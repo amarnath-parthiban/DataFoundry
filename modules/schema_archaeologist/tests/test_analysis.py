@@ -32,7 +32,13 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
     assert run.status == "completed"
     assert run.config == api.RunConfig()
     assert run.algorithm_version == "0.1.0.dev0"
-    assert [p.name for p in run.metadata.phases] == ["read structure", "profile"]
+    assert [p.name for p in run.metadata.phases] == [
+        "read structure",
+        "profile",
+        "generate candidates",
+        "prune",
+        "probe containment",
+    ]
     assert run.metadata.row_counts == {"main.customer": 2}
     profiles = adapters.runs.profiles(run.id)
     assert [(p.column, p.null_count) for p in profiles] == [("email", 1), ("id", 0)]
@@ -54,3 +60,47 @@ def test_structure_change_is_recorded_as_a_failed_run_with_no_results(
     assert failed.error_class == "CatalogError"
     assert [p.name for p in failed.metadata.phases] == []
     assert adapters.runs.profiles(failed.id) == []
+
+
+MUSIC = """
+CREATE TABLE artist (artist_id INTEGER, name TEXT);
+INSERT INTO artist VALUES (1, 'AC/DC'), (2, 'Accept'), (3, 'Aerosmith');
+CREATE TABLE album (album_id INTEGER, title TEXT, artist_id INTEGER);
+INSERT INTO album VALUES (10, 'Let There Be Rock', 1), (11, 'Balls', 2), (12, 'Restless', 2),
+    (13, 'Toys', 3);
+CREATE TABLE album_genre (album_id INTEGER, genre TEXT);
+INSERT INTO album_genre VALUES (10, 'rock'), (10, 'hard'), (11, 'metal'), (13, 'rock');
+"""
+
+
+def test_inference_finds_keys_and_contained_candidates_without_declarations(
+    tmp_path: Path,
+) -> None:
+    from schema_archaeologist.application.analysis import _infer, _Phases
+    from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
+
+    path = tmp_path / "music.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript(MUSIC)
+    connection.close()
+    adapters = api.in_memory()
+    source = api.add_source(adapters, name="music", url=f"sqlite:///{path.as_posix()}")
+    structure = api.take_snapshot(adapters, source, None).snapshot.structure
+
+    import logging
+
+    phases = _Phases(logging.LoggerAdapter(logging.getLogger("test"), {}))
+    with DuckDbDataProbe().open(source, None) as probe:
+        inference = _infer(probe, structure, api.RunConfig(), phases)
+
+    keys = {(k.asset, k.columns) for k in inference.keys}
+    assert ("main.artist", ("artist_id",)) in keys
+    assert ("main.album", ("album_id",)) in keys
+    assert ("main.album_genre", ("album_id", "genre")) in keys
+    links = {
+        (c.candidate.dependent_asset, c.candidate.dependent_columns, c.candidate.referenced_asset)
+        for c in inference.containments
+    }
+    assert ("main.album", ("artist_id",), "main.artist") in links
+    assert ("main.album_genre", ("album_id",), "main.album") in links
+    assert all(c.ratio is not None and c.ratio >= 0.9 for c in inference.containments)

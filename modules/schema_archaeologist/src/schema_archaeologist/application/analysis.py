@@ -15,10 +15,14 @@ from uuid import UUID, uuid4
 
 from schema_archaeologist.application import events
 from schema_archaeologist.application.catalog import Adapters
+from schema_archaeologist.application.ports import ProbeSession
+from schema_archaeologist.domain import candidates
+from schema_archaeologist.domain.candidates import KeyCandidate
 from schema_archaeologist.domain.errors import CatalogError
-from schema_archaeologist.domain.profiles import ColumnProfile
+from schema_archaeologist.domain.profiles import AssetProfile, ColumnProfile, Containment
 from schema_archaeologist.domain.runs import AnalysisRun, PhaseTiming, RunConfig, RunMetadata
 from schema_archaeologist.domain.sources import DataSource
+from schema_archaeologist.domain.structure import SnapshotStructure
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +67,53 @@ class _Phases:
                 **timing.model_dump(exclude={"name"}),
             },
         )
+
+
+@dataclass(frozen=True)
+class Inference:
+    """What a run inferred, in memory until the persist phase."""
+
+    asset_profiles: list[AssetProfile]
+    keys: list[KeyCandidate]
+    containments: list[Containment]
+
+
+def _infer(
+    probe: ProbeSession,
+    structure: SnapshotStructure,
+    config: RunConfig,
+    phases: _Phases,
+) -> Inference:
+    assets = structure.assets
+    with phases.phase("profile", count_in=len(assets)) as step:
+        asset_profiles = probe.profile(assets)
+        step.count_out = sum(len(a.columns) for a in asset_profiles)
+    profiles = {(c.asset, c.column): c for a in asset_profiles for c in a.columns}
+    row_counts = {a.asset: a.row_count for a in asset_profiles}
+
+    with phases.phase("generate candidates", count_in=len(candidates.tables(structure))) as step:
+        keys = candidates.single_column_keys(structure, profiles, row_counts)
+        for width in range(2, config.max_key_width + 1):
+            to_check = candidates.composite_key_candidates(
+                structure, profiles, row_counts, keys, width
+            )
+            checks = [probe.key_check(c.asset, c.columns) for c in to_check]
+            keys += [KeyCandidate(asset=k.asset, columns=k.columns) for k in checks if k.is_unique]
+        raw = candidates.relationship_candidates(structure, keys)
+        step.count_out = len(raw)
+
+    with phases.phase("prune", count_in=len(raw)) as step:
+        kept = candidates.prune(raw, profiles, row_counts, config.min_containment)
+        step.count_out = len(kept)
+
+    with phases.phase("probe containment", count_in=len(kept)) as step:
+        containments = [
+            c
+            for c in probe.containment(kept)
+            if c.ratio is not None and c.ratio >= config.min_containment
+        ]
+        step.count_out = len(containments)
+    return Inference(asset_profiles=asset_profiles, keys=keys, containments=containments)
 
 
 def analyze(
@@ -124,12 +175,8 @@ def analyze(
                     "Take a new snapshot first."
                 )
             step.count_out = len(structure.assets)
-        with (
-            adapters.probe.open(source, password) as probe,
-            phases.phase("profile", count_in=len(assets)) as step,
-        ):
-            asset_profiles = probe.profile(assets)
-            step.count_out = sum(len(a.columns) for a in asset_profiles)
+        with adapters.probe.open(source, password) as probe:
+            inference = _infer(probe, snapshot.structure, config, phases)
     except Exception as error:
         failed = record(error=error)
         adapters.runs.add(failed, [])
@@ -144,6 +191,7 @@ def analyze(
         )
         raise
 
+    asset_profiles = inference.asset_profiles
     profiles: list[ColumnProfile] = [c for a in asset_profiles for c in a.columns]
     run = record(row_counts={a.asset: a.row_count for a in asset_profiles})
     with phases.phase("persist", count_in=len(profiles)) as step:
