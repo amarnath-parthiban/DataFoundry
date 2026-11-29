@@ -1,0 +1,383 @@
+"""End-to-end verification for DataFoundry, as described in docs/VERIFICATION.md.
+
+Run from the repo root:
+
+    uv run python scripts/verify.py                 # every stage
+    uv run python scripts/verify.py --stage eval    # one stage; repeat --stage for more
+
+Stages: static, tests, benchmark, eval, e2e. The `tests` and `e2e` stages use PostgreSQL at
+DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's maintenance
+database, such as .../postgres. `e2e` creates a scratch database named
+datafoundry_verify_<random>, migrates it, uses it and drops it. It never touches any other
+database. Without a URL, those parts are reported as SKIP.
+
+Results print as they run and are written to verification-results/<UTC time>.md (git-ignored).
+Edit EXPECTED below when a deliberate change moves a number.
+"""
+
+import argparse
+import json
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import psycopg
+from sqlalchemy.engine import make_url
+
+ROOT = Path(__file__).resolve().parent.parent
+STAGES = ("static", "tests", "benchmark", "eval", "e2e")
+
+# What a correct build produces today. These are regression guards, not the evaluation pass
+# bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
+EXPECTED: dict[str, Any] = {
+    # `analyze` on stripped TPC-H SF0.01 with the shipped prior model.
+    "e2e_keys": 6,
+    "e2e_relationships": 10,
+    "e2e_findings": 2,
+    "e2e_model_kind": "prior",
+    # `eval` on Chinook and TPC-H: two leave-one-database-out folds.
+    "eval_databases": ["chinook", "tpch"],
+    "eval_min_pooled_relationship_precision": 0.9,
+    "eval_min_pooled_key_recall": 0.9,
+    "eval_max_ece": 0.15,
+    "eval_pass_bar_checks": 7,
+}
+
+
+@dataclass
+class Result:
+    stage: str
+    name: str
+    status: str  # PASS, FAIL or SKIP
+    detail: str = ""
+
+
+@dataclass
+class Verifier:
+    postgres_url: str | None
+    results: list[Result] = field(default_factory=list)
+
+    def record(self, stage: str, name: str, ok: bool | None, detail: str = "") -> bool:
+        status = "SKIP" if ok is None else "PASS" if ok else "FAIL"
+        self.results.append(Result(stage, name, status, detail))
+        print(f"[{status}] {stage}: {name}" + (f" ({detail})" if detail else ""), flush=True)
+        return bool(ok)
+
+    def command(
+        self,
+        stage: str,
+        name: str,
+        args: list[str],
+        env: dict[str, str] | None = None,
+        expect_exit: int = 0,
+    ) -> subprocess.CompletedProcess[str]:
+        """Run `uv run <args>`; record PASS when it exits with `expect_exit`."""
+        completed = subprocess.run(  # noqa: S603 - fixed argument lists, no shell
+            ["uv", "run", *args],  # noqa: S607
+            cwd=ROOT,
+            env={**os.environ, **(env or {})},
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        tail = (completed.stdout + completed.stderr).strip().splitlines()[-1:] or [""]
+        self.record(
+            stage,
+            name,
+            completed.returncode == expect_exit,
+            f"exit {completed.returncode}: {tail[0][:160]}",
+        )
+        return completed
+
+
+def static(v: Verifier) -> None:
+    v.command("static", "ruff check", ["ruff", "check"])
+    v.command("static", "ruff format --check", ["ruff", "format", "--check"])
+    v.command("static", "lint-imports (module boundaries)", ["lint-imports"])
+    v.command("static", "mypy --strict", ["mypy"])
+
+
+def tests(v: Verifier) -> None:
+    env = {"DATAFOUNDRY_TEST_DATABASE_URL": v.postgres_url} if v.postgres_url else {}
+    done = v.command(
+        "tests", "pytest (default suite)", ["pytest", "-q", "-p", "no:cacheprovider"], env
+    )
+    skipped = "skipped" in done.stdout.splitlines()[-1] if done.stdout else False
+    v.record(
+        "tests",
+        "PostgreSQL tests ran, none skipped",
+        None if not v.postgres_url else not skipped,
+        "no PostgreSQL URL given" if not v.postgres_url else "",
+    )
+
+
+def benchmark(v: Verifier) -> None:
+    v.command(
+        "benchmark",
+        "pytest -m benchmark (Chinook ground truth, LODO on Chinook and TPC-H)",
+        ["pytest", "-m", "benchmark", "-q", "-p", "no:cacheprovider"],
+    )
+
+
+def _datafoundry(
+    v: Verifier, stage: str, name: str, args: list[str], env: dict[str, str], expect_exit: int = 0
+) -> str:
+    return v.command(stage, name, ["datafoundry", *args], env, expect_exit).stdout.strip()
+
+
+def evaluation(v: Verifier, work: Path) -> None:
+    env = {"DATAFOUNDRY_LOG_DIR": str(work / "eval-logs")}
+    out = work / "evaluation"
+    path = _datafoundry(
+        v,
+        "eval",
+        "datafoundry eval --benchmark chinook --benchmark tpch",
+        ["eval", "--benchmark", "chinook", "--benchmark", "tpch", "--out", str(out)],
+        env,
+    )
+    if not path or not Path(path).is_file():
+        v.record("eval", "evaluation.json written", False, "no report path printed")
+        return
+    report = json.loads(Path(path).read_text("utf-8"))
+    names = [d["database"] for d in report["databases"]]
+    v.record("eval", "one fold per database", names == EXPECTED["eval_databases"], str(names))
+    for database, model in report["fold_models"].items():
+        trained = [t["database"] for t in model["trained_on"]]
+        v.record(
+            "eval",
+            f"fold model for {database} not trained on it",
+            database not in trained and bool(trained),
+            f"trained on {trained}",
+        )
+    files = sorted(p.name for p in out.glob("sa-model-*-without-*.json"))
+    v.record("eval", "fold model files written", len(files) == len(names), ", ".join(files))
+    precision = report["pooled_relationships"]["precision"]
+    v.record(
+        "eval",
+        "pooled Relationship precision",
+        precision >= EXPECTED["eval_min_pooled_relationship_precision"],
+        f"{precision:.3f}",
+    )
+    recall = report["pooled_keys"]["recall"]
+    v.record(
+        "eval",
+        "pooled Key recall",
+        recall >= EXPECTED["eval_min_pooled_key_recall"],
+        f"{recall:.3f}",
+    )
+    ece = report["calibration"]["ece"]
+    v.record("eval", "ECE", ece <= EXPECTED["eval_max_ece"], f"{ece:.3f}")
+    checks = report["pass_bar"]
+    v.record(
+        "eval",
+        "pass bar has every check, `passed` agrees with them",
+        len(checks) == EXPECTED["eval_pass_bar_checks"]
+        and report["passed"] == all(c["passed"] for c in checks),
+        "; ".join(f"{c['name']} {'ok' if c['passed'] else 'MISS'}" for c in checks),
+    )
+    (log,) = (work / "eval-logs").glob("*-eval-*.jsonl") or [None]
+    lines = [json.loads(line) for line in log.read_text("utf-8").splitlines()] if log else []
+    events = {line.get("event") for line in lines}
+    v.record(
+        "eval",
+        "log has eval.fold.completed and eval.completed under one trace ID",
+        {"eval.fold.completed", "eval.completed"} <= events
+        and {line["trace_id"] for line in lines} == {report["trace_id"]},
+        f"{len(lines)} lines",
+    )
+    _datafoundry(
+        v,
+        "eval",
+        "datafoundry eval refuses to overwrite a report directory",
+        ["eval", "--benchmark", "chinook", "--benchmark", "tpch", "--out", str(out)],
+        env,
+        1,
+    )
+
+
+def _psycopg_url(url: str, database: str) -> str:
+    return (
+        make_url(url)
+        .set(drivername="postgresql", database=database)
+        .render_as_string(hide_password=False)
+    )
+
+
+def e2e(v: Verifier, work: Path) -> None:
+    if not v.postgres_url:
+        v.record("e2e", "analyze TPC-H end to end on a scratch database", None, "no PostgreSQL URL")
+        return
+    url = make_url(v.postgres_url)
+    scratch = f"datafoundry_verify_{secrets.token_hex(4)}"
+    admin = _psycopg_url(v.postgres_url, url.database or "postgres")
+    with psycopg.connect(admin, autocommit=True) as connection:
+        connection.execute(f'CREATE DATABASE "{scratch}"')
+    v.record("e2e", "scratch database created", True, scratch)
+    try:
+        _e2e_steps(v, work, url.set(database=scratch).render_as_string(hide_password=False))
+    finally:
+        with psycopg.connect(admin, autocommit=True) as connection:
+            connection.execute(f'DROP DATABASE "{scratch}" WITH (FORCE)')
+        v.record("e2e", "scratch database dropped", True, scratch)
+
+
+def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
+    logs = work / "e2e-logs"
+    env = {"DATAFOUNDRY_DATABASE_URL": database_url, "DATAFOUNDRY_LOG_DIR": str(logs)}
+    v.command(
+        "e2e", "alembic upgrade head (scratch database only)", ["alembic", "upgrade", "head"], env
+    )
+    stripped = v.command(
+        "e2e",
+        "prepare stripped TPC-H SF0.01",
+        [
+            "python",
+            "-c",
+            "from schema_archaeologist.evaluation import benchmarks as b;"
+            "print(b.prepare(b.load_benchmark('tpch')))",
+        ],
+    ).stdout.strip()
+    source_url = f"sqlite:///{Path(stripped).as_posix()}"
+    _datafoundry(v, "e2e", "source add", ["source", "add", "tpch", source_url], env)
+    _datafoundry(
+        v,
+        "e2e",
+        "source add refuses a duplicate name",
+        ["source", "add", "tpch", source_url],
+        env,
+        1,
+    )
+    first = _datafoundry(v, "e2e", "snapshot take", ["snapshot", "take", "tpch"], env)
+    second = _datafoundry(v, "e2e", "snapshot take again", ["snapshot", "take", "tpch"], env)
+    v.record(
+        "e2e",
+        "an unchanged source reuses its snapshot",
+        first.endswith("created") and second == first.replace("created", "unchanged"),
+        f"{first} / {second}",
+    )
+    snapshot = first.split()[0] if first else ""
+    diff = _datafoundry(v, "e2e", "snapshot diff", ["snapshot", "diff", snapshot, snapshot], env)
+    v.record("e2e", "a snapshot diffed with itself has no changes", diff == "No changes.", diff)
+    analyzed = _datafoundry(v, "e2e", "analyze", ["analyze", "tpch"], env)
+    run_id, _, status = analyzed.partition(" ")
+    v.record("e2e", "run completed", status == "completed", analyzed)
+    report_path = _datafoundry(
+        v, "e2e", "report", ["report", run_id, "--out", str(work / "report")], env
+    )
+    if not report_path or not Path(report_path).is_file():
+        v.record("e2e", "run.json written", False)
+        return
+    report = json.loads(Path(report_path).read_text("utf-8"))
+    kinds = [c["kind"] for c in report["claims"]]
+    for kind, key in (
+        ("key", "e2e_keys"),
+        ("relationship", "e2e_relationships"),
+        ("finding", "e2e_findings"),
+    ):
+        v.record(
+            "e2e",
+            f"{kind} count",
+            kinds.count(kind) == EXPECTED[key],
+            f"{kinds.count(kind)}, expected {EXPECTED[key]}",
+        )
+    model = report["run"]["config"]["model"]
+    v.record(
+        "e2e",
+        "run records its model",
+        model["kind"] == EXPECTED["e2e_model_kind"],
+        model["version"],
+    )
+    v.record(
+        "e2e",
+        "every claim carries Evidence",
+        all("evidence" in c for c in report["claims"]),
+    )
+    password = make_url(database_url).password or ""
+    lines = [
+        (path.name, json.loads(line))
+        for path in logs.glob("*.jsonl")
+        for line in path.read_text("utf-8").splitlines()
+    ]
+    v.record(
+        "e2e",
+        "every log line has a trace ID",
+        bool(lines) and all(len(line.get("trace_id", "")) == 32 for _, line in lines),
+        f"{len(lines)} lines in {len(list(logs.glob('*.jsonl')))} files",
+    )
+    leaked = [name for name, line in lines if password and password in json.dumps(line)] + [
+        name for name, line in lines if "postgresql" in json.dumps(line)
+    ]
+    v.record(
+        "e2e",
+        "no log line holds the password or a connection URL",
+        not leaked,
+        ", ".join(set(leaked)),
+    )
+    v.record(
+        "e2e",
+        "run events carry the run ID",
+        any(
+            line.get("event") == "run.completed" and line.get("run_id") == run_id
+            for _, line in lines
+        ),
+    )
+
+
+def write_results(v: Verifier, started: datetime) -> Path:
+    directory = ROOT / "verification-results"
+    directory.mkdir(exist_ok=True)
+    path = directory / f"{started:%Y%m%dT%H%M%SZ}.md"
+    counts = {s: sum(r.status == s for r in v.results) for s in ("PASS", "FAIL", "SKIP")}
+    rows = "\n".join(
+        f"| {r.status} | {r.stage} | {r.name} | {r.detail.replace('|', '/')} |" for r in v.results
+    )
+    path.write_text(
+        f"# Verification {started:%Y-%m-%d %H:%M} UTC\n\n"
+        f"{counts['PASS']} passed, {counts['FAIL']} failed, {counts['SKIP']} skipped.\n\n"
+        "| Status | Stage | Check | Detail |\n|---|---|---|---|\n"
+        f"{rows}\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
+    parser.add_argument("--stage", action="append", choices=STAGES, help="Run only this stage.")
+    parser.add_argument(
+        "--postgres-url",
+        default=os.environ.get("DATAFOUNDRY_TEST_DATABASE_URL"),
+        help="A PostgreSQL maintenance database URL. Default: DATAFOUNDRY_TEST_DATABASE_URL.",
+    )
+    options = parser.parse_args()
+    stages = options.stage or list(STAGES)
+    started = datetime.now(UTC)
+    v = Verifier(postgres_url=options.postgres_url)
+    with tempfile.TemporaryDirectory(prefix="datafoundry-verify-") as temporary:
+        work = Path(temporary)
+        for stage in stages:
+            print(f"== {stage}", flush=True)
+            {
+                "static": lambda: static(v),
+                "tests": lambda: tests(v),
+                "benchmark": lambda: benchmark(v),
+                "eval": lambda: evaluation(v, work),
+                "e2e": lambda: e2e(v, work),
+            }[stage]()
+    path = write_results(v, started)
+    failed = sum(r.status == "FAIL" for r in v.results)
+    print(f"\n{len(v.results)} checks, {failed} failed. Results: {path}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

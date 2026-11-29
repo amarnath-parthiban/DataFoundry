@@ -65,7 +65,7 @@ def sqlite_source(name: str, path: Path) -> DataSource:
 def collect(benchmark: Benchmark, path: Path, sha256: str, config: RunConfig) -> Collected:
     source = sqlite_source(benchmark.name, path)
     structure = SqlAlchemySchemaReader().read(source, None)
-    phases = Phases(logging.LoggerAdapter(logger, {"benchmark": benchmark.name}))
+    phases = Phases(logging.LoggerAdapter(logger, {"benchmark": benchmark.name}, merge_extra=True))
     with DuckDbDataProbe().open(source, None) as probe:
         inference = infer(probe, structure, config, phases)
 

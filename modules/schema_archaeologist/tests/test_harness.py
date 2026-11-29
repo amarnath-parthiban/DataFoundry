@@ -1,0 +1,134 @@
+"""The `eval` harness: leave-one-database-out folds, baselines, calibration and the pass bar."""
+
+import logging
+from pathlib import Path
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+
+from schema_archaeologist.domain.runs import RunConfig
+from schema_archaeologist.domain.structure import DeclaredRelationship
+from schema_archaeologist.evaluation import benchmarks, harness, training
+from schema_archaeologist.evaluation.benchmarks import GroundTruth, TrueKey
+from schema_archaeologist.evaluation.metrics import relationship_id
+from schema_archaeologist.infrastructure.models import load_model
+
+
+def test_each_database_is_scored_by_a_model_not_trained_on_it(
+    tmp_path: Path, school: tuple[benchmarks.Benchmark, Path], caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    tpch = benchmarks.load_benchmark("tpch")
+    report = harness.evaluate_prepared(
+        [(tpch, benchmarks.prepare(tpch, tmp_path)), school], trace_id="e" * 32
+    )
+
+    assert [d.database for d in report.databases] == ["tpch", "school"]
+    for database, model in report.fold_models.items():
+        assert model.kind == "trained"
+        assert [t.database for t in model.trained_on] == [
+            d.database for d in report.databases if d.database != database
+        ]
+    assert sum(b.count for b in report.calibration.bins) == report.calibration.count > 0
+    assert len(report.pass_bar) == 7
+    assert report.passed == all(c.passed for c in report.pass_bar)
+    pooled = report.databases[0].relationships + report.databases[1].relationships
+    assert report.pooled_relationships == pooled
+    assert all(d.latency_ms > 0 for d in report.databases)
+    events = [getattr(r, "event", None) for r in caplog.records]
+    assert events.count("eval.fold.completed") == 2
+    assert events.count("eval.completed") == 1
+    assert events.count("phase.completed") == 4 * 2 + 2  # four inference phases each, one score
+
+    out = tmp_path / "eval"
+    path = harness.write_evaluation(report, out)
+    assert harness.EvaluationReport.model_validate_json(path.read_text("utf-8")) == report
+    assert sorted(p.name for p in out.glob("sa-model-*.json")) == [
+        f"sa-model-{report.algorithm_version}-without-school.json",
+        f"sa-model-{report.algorithm_version}-without-tpch.json",
+    ]
+    with pytest.raises(FileExistsError):
+        harness.write_evaluation(report, out)  # evaluation reports are never overwritten
+
+
+def test_leave_one_out_needs_two_databases(school: tuple[benchmarks.Benchmark, Path]) -> None:
+    with pytest.raises(harness.EvaluationError, match="at least two"):
+        harness.evaluate_prepared([school], trace_id="e" * 32)
+
+
+def test_naming_baseline_matches_same_named_columns(
+    school: tuple[benchmarks.Benchmark, Path],
+) -> None:
+    model, sha256 = load_model()
+    collected = training.collect(*school, "school", RunConfig(model=model, model_sha256=sha256))
+    predicted = harness.naming_baseline(collected)
+    assert (
+        relationship_id("main.course", ["teacher_id"], "main.teacher", ["teacher_id"]) in predicted
+    )
+    assert all(link[0] != link[1] for link in predicted)
+
+
+def _link(a: str, ac: str, b: str, bc: str) -> DeclaredRelationship:
+    return DeclaredRelationship(from_asset=a, from_columns=(ac,), to_asset=b, to_columns=(bc,))
+
+
+@pytest.mark.parametrize(
+    ("link", "error", "similarity", "expected"),
+    [
+        (("s.a", ("x", "y"), "s.b", ("x", "y")), "false negative", 1.0, "composite missed"),
+        (("s.c", ("b_id",), "s.b", ("id",)), "false negative", 0.1, "naming mismatch"),
+        (("s.c", ("b_id",), "s.b", ("id",)), "false negative", 0.9, "unclassified"),
+        (("s.b", ("id",), "s.c", ("b_id",)), "false positive", 0.9, "PK-to-PK"),
+        (("s.d", ("c_id",), "s.b", ("id",)), "false positive", 0.9, "transitive"),
+        (("s.d", ("v",), "s.b", ("id",)), "false positive", 0.1, "coincidental overlap"),
+        (("s.d", ("v",), "s.b", ("id",)), "false positive", 0.9, "unclassified"),
+    ],
+)
+def test_failure_classes(
+    link: tuple[str, tuple[str, ...], str, tuple[str, ...]],
+    error: str,
+    similarity: float,
+    expected: str,
+) -> None:
+    truth = GroundTruth(
+        database="s",
+        keys=(TrueKey(asset="s.b", columns=("id",)), TrueKey(asset="s.c", columns=("b_id",))),
+        # s.c (b_id) is its own Key and references s.b: s.d -> s.c -> s.b is a chain.
+        relationships=(_link("s.c", "b_id", "s.b", "id"), _link("s.d", "c_id", "s.c", "b_id")),
+    )
+    benchmark = benchmarks.load_benchmark("tpch").model_copy(update={"ground_truth": truth})
+    identity = relationship_id(*link)
+    assert (
+        harness._classify_link(identity, error, benchmark, {identity: similarity})  # type: ignore[arg-type]
+        == expected
+    )
+
+
+def test_perfectly_calibrated_scores_have_zero_ece() -> None:
+    pairs = [(0.25, i < 1) for i in range(4)] + [(0.75, i < 3) for i in range(4)]
+    calibration = harness._calibration(pairs)
+    assert calibration.ece == pytest.approx(0.0)
+    assert calibration.brier == pytest.approx(0.1875)
+    assert [b.count for b in calibration.bins if b.count] == [4, 4]
+
+
+@given(st.lists(st.tuples(st.floats(0, 1), st.booleans()), min_size=1))
+def test_ece_and_brier_are_bounded_and_every_score_lands_in_a_bin(
+    pairs: list[tuple[float, bool]],
+) -> None:
+    calibration = harness._calibration(pairs)
+    assert 0 <= calibration.ece <= 1
+    assert 0 <= calibration.brier <= 1
+    assert sum(b.count for b in calibration.bins) == len(pairs)
+
+
+@pytest.mark.benchmark
+def test_chinook_and_tpch_evaluate_end_to_end() -> None:
+    """Regression guard on real benchmarks, not the pass bar: two folds are too few for it."""
+    report = harness.evaluate(["chinook", "tpch"], trace_id="f" * 32)
+    assert report.pooled_relationships.precision >= 0.9
+    assert report.pooled_keys.recall >= 0.9
+    assert report.calibration.ece <= 0.15
+    by_name = {d.database: d for d in report.databases}
+    assert by_name["chinook"].relationships.f1 >= 0.8

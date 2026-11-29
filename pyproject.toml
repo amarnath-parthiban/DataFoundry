@@ -47,7 +47,7 @@ known-first-party = ["schema_archaeologist", "datafoundry_cli"]
 [tool.mypy]
 strict = true
 python_version = "3.13"
-files = ["apps", "modules", "migrations", "conftest.py"]
+files = ["apps", "modules", "migrations", "scripts", "conftest.py"]
 explicit_package_bases = true
 mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src"]
 
