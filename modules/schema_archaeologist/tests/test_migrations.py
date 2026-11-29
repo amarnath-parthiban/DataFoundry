@@ -125,3 +125,57 @@ def test_snapshots_cannot_be_changed(
     _snapshot_twice(app_url)
     with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
         connection.execute(text(statement))
+
+
+@pytest.mark.postgres
+def test_duckdb_probe_reads_postgres_read_only(
+    engine: Engine, app_url: str, source_schema: str
+) -> None:
+    import duckdb
+
+    from schema_archaeologist.domain.profiles import InclusionCandidate
+    from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
+    from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
+
+    with engine.begin() as connection:
+        connection.exec_driver_sql("""
+            INSERT INTO public.region VALUES ('eu'), ('us');
+            INSERT INTO shop.customer VALUES (1, 'a@x', 'eu'), (2, 'b@x', NULL);
+            INSERT INTO shop.orders VALUES (1, 1, 50), (2, 1, 150.5), (3, 2, NULL);
+        """)
+    url = make_url(app_url)
+    source = api.DataSource(
+        id=uuid4(),
+        workspace_id=uuid4(),
+        name="probe",
+        kind=api.SourceKind.POSTGRESQL,
+        url=url._replace(password=None).render_as_string(hide_password=False),
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    password = url.password if isinstance(url.password, str) else None
+    structure = SqlAlchemySchemaReader().read(source, password)
+    shop = [a for a in structure.assets if a.qualified_name.startswith("shop.")]
+
+    with DuckDbDataProbe().open(source, password) as probe:
+        profiles = {p.asset: p for p in probe.profile(shop)}
+        (orders_to_customer,) = probe.containment(
+            [
+                InclusionCandidate(
+                    dependent_asset="shop.orders",
+                    dependent_columns=("customer_id",),
+                    referenced_asset="shop.customer",
+                    referenced_columns=("id",),
+                )
+            ]
+        )
+        email = probe.key_check("shop.customer", ("email",))
+        with pytest.raises(duckdb.Error):
+            probe._connection.execute("CREATE TABLE src.shop.intruder (x INTEGER)")
+
+    assert profiles["shop.orders"].row_count == 3
+    total = next(c for c in profiles["shop.orders"].columns if c.column == "total")
+    assert (total.null_count, total.min_value, total.max_value) == (1, 50.0, 150.5)
+    assert profiles["shop.big_orders"].row_count == 1
+    assert orders_to_customer.ratio == 1.0
+    assert email.is_unique

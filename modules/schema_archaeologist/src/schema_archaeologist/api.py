@@ -11,10 +11,11 @@ from schema_archaeologist.application.catalog import (
     get_source,
     take_snapshot,
 )
-from schema_archaeologist.application.ports import SchemaReader
+from schema_archaeologist.application.ports import DataProbe, SchemaReader
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 from schema_archaeologist.infrastructure.repositories import (
     InMemoryDataSourceRepository,
@@ -32,15 +33,17 @@ def connect(database_url: str) -> Adapters:
         sources=PostgresDataSourceRepository(engine),
         snapshots=PostgresSnapshotRepository(engine),
         reader=SqlAlchemySchemaReader(),
+        probe=DuckDbDataProbe(),
     )
 
 
-def in_memory(reader: SchemaReader | None = None) -> Adapters:
+def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None) -> Adapters:
     """Adapters with in-memory app state, for evaluation and tests."""
     return Adapters(
         sources=InMemoryDataSourceRepository(),
         snapshots=InMemorySnapshotRepository(),
         reader=reader or SqlAlchemySchemaReader(),
+        probe=probe or DuckDbDataProbe(),
     )
 
 
