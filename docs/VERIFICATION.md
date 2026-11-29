@@ -1,6 +1,6 @@
 # Verification
 
-`scripts/verify.py` checks that a build works the way a user would use it. It runs the definition-of-done checks, then drives the real `datafoundry` CLI. Every check prints PASS, FAIL or SKIP. The results are also written to `verification-results/<UTC time>.md`, which git ignores, so you can compare runs.
+`scripts/verify.py` checks that a build works the way a user would use it. It runs the definition-of-done checks, then drives the real `datafoundry` CLI. Every check prints PASS, FAIL or SKIP. The results are also written to `verification-results/`, which git ignores, in three forms named by the UTC start time: `.md` (a table of checks), `.json` (the same checks plus stage timings and the commit) and `.html` (a page you can open offline: what failed, time per stage, and checks across every run kept in the folder).
 
 ## Running it
 
@@ -30,6 +30,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 | `benchmark` | `pytest -m benchmark`: Chinook's download matches its ground truth, and LODO runs end to end | ~10 s |
 | `eval` | `datafoundry eval` on Chinook and TPC-H (details below) | ~10 s |
 | `e2e` | the full CLI on stripped TPC-H against a scratch database (details below) | ~30 s |
+| `report-html` | `run.html` for stripped Chinook, written with in-memory app state (details below) | ~10 s |
 
 ### `eval`
 
@@ -47,11 +48,19 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 - `snapshot take` twice: the second reuses the same snapshot as `unchanged`.
 - `snapshot diff` of a snapshot with itself prints `No changes.`
 - `analyze`: the run completes with the expected Key, Relationship and Finding counts, and records the shipped model's kind.
-- `report`: writes `run.json`, and every claim has Evidence.
+- `report`: writes `run.json` and `run.html` (checked as in `report-html`), and every claim has Evidence.
 - Logs:
   - Every line has a 32-character `trace_id`.
   - The `run.completed` line has the run ID.
   - No line contains the database password or a `postgresql` URL.
+
+### `report-html`
+
+- `run.html` has a Content-Security-Policy with `default-src 'none'`, so a browser fetches nothing.
+- No `src`, `href` or `action` points outside the file, and no CSS loads a URL.
+- The JSON embedded in the page parses to exactly the document in `run.json`.
+- Cytoscape.js and the page script are inlined.
+- Every claim's ID is in the page, so each has its `verdict` command.
 
 ## Adjusting it
 
@@ -64,5 +73,6 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 ## What it does not cover
 
 - PostgreSQL as a *source*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests.
-- The HTML report and Verdicts, which are not built yet.
+- Verdicts, which are not built yet.
+- How `run.html` looks. The checks prove it is offline and carries the right data; open it in a browser to judge the page.
 - Mutation testing (`mutmut`). It needs WSL2 or Linux, so run it separately: `uv run --group mutation mutmut run`.

@@ -49,7 +49,7 @@ strict = true
 python_version = "3.13"
 files = ["apps", "modules", "migrations", "scripts", "conftest.py"]
 explicit_package_bases = true
-mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src"]
+mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src", "scripts"]
 
 [[tool.mypy.overrides]]
 # scikit-learn ships no type information; it is used only for training.

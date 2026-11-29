@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{ nonce }}'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Schema Archaeologist">
+<title>{{ title }}</title>
+<style>
+{{ style | safe }}
+</style>
+</head>
+<body>
+<a class="skip" href="#claims">Skip to the claims tables</a>
+<header class="masthead">
+  <p class="product">Schema Archaeologist run report</p>
+  <h1 id="source-name"></h1>
+  <p id="summary" class="summary"></p>
+  <p id="status-failed" class="failed" hidden></p>
+</header>
+
+<main>
+  <section class="dig" aria-labelledby="graph-title">
+    <div class="graph-pane">
+      <div class="graph-bar">
+        <h2 id="graph-title">Relationships</h2>
+        <label class="threshold" for="threshold">
+          <span>Show claims with confidence of at least <output id="threshold-value" for="threshold"></output></span>
+          <input id="threshold" type="range" min="0" max="1" step="0.01" value="0">
+        </label>
+      </div>
+      <div id="graph" class="graph" role="img" aria-label="Graph of data assets and the Relationships between them. The Relationships table below lists the same claims."></div>
+      <p class="graph-key"><span class="key-line"></span>Arrows point from the dependent columns to the Key they reference. Thicker means more confident. Click one to see its Evidence.</p>
+    </div>
+    <aside id="detail" class="detail" aria-live="polite" tabindex="-1">
+      <p class="empty">Select a Relationship in the graph, or any row in the tables below, to see its Evidence and record a Verdict.</p>
+    </aside>
+  </section>
+
+  <section id="findings-section" aria-labelledby="findings-title">
+    <h2 id="findings-title">Findings</h2>
+    <p class="lede">Things in the data that deserve a person's attention.</p>
+    <ul id="findings" class="findings"></ul>
+  </section>
+
+  <section id="claims" aria-labelledby="claims-title">
+    <h2 id="claims-title">Claims</h2>
+    <p class="lede">Every inferred Key and Relationship. Rows below the confidence threshold are dimmed.</p>
+    <h3>Relationships</h3>
+    <div class="table-wrap"><table id="relationships" class="claims-table">
+      <thead><tr><th scope="col">Dependent columns</th><th scope="col">References</th><th scope="col" class="num">Confidence</th><th scope="col">Declared</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Keys</h3>
+    <div class="table-wrap"><table id="keys" class="claims-table">
+      <thead><tr><th scope="col">Data asset</th><th scope="col">Columns</th><th scope="col" class="num">Confidence</th><th scope="col">Declared</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="run-title">
+    <h2 id="run-title">How this run was made</h2>
+    <div class="run-grid">
+      <dl id="run-facts" class="facts"></dl>
+      <figure class="chart-card">
+        <figcaption>Time spent in each phase, in milliseconds</figcaption>
+        <div id="phases"></div>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script type="application/json" id="run-data">{{ data | safe }}</script>
+<script nonce="{{ nonce }}">{{ cytoscape | safe }}</script>
+<script nonce="{{ nonce }}">{{ script | safe }}</script>
+</body>
+</html>

@@ -30,7 +30,7 @@ from schema_archaeologist.evaluation.harness import (
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
-from schema_archaeologist.infrastructure.report import write_json_report
+from schema_archaeologist.infrastructure.report import write_html_report, write_json_report
 from schema_archaeologist.infrastructure.repositories import (
     InMemoryDataSourceRepository,
     InMemoryRunRepository,
@@ -105,5 +105,6 @@ __all__ = [
     "metadata",
     "take_snapshot",
     "write_evaluation",
+    "write_html_report",
     "write_json_report",
 ]

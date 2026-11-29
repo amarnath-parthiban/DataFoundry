@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ## Status
 
-Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is a hand-set prior until the evaluation harness trains one; the HTML report, Verdicts and the `eval` command are next. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
+Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is a hand-set prior until the evaluation harness trains one; `datafoundry report` writes an offline HTML page per run. Verdicts are next. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
 
 Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
 
@@ -51,7 +51,7 @@ uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5
 PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook   # prints the AnalysisRun ID and its status
-uv run datafoundry report <run-id>   # writes the run's Keys, Relationships, Findings and profiles as JSON
+uv run datafoundry report <run-id>   # writes run.json and run.html, an offline page with the graph and Evidence
 ```
 
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.

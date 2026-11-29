@@ -5,13 +5,14 @@ Run from the repo root:
     uv run python scripts/verify.py                 # every stage
     uv run python scripts/verify.py --stage eval    # one stage; repeat --stage for more
 
-Stages: static, tests, benchmark, eval, e2e. The `tests` and `e2e` stages use PostgreSQL at
-DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's maintenance
+Stages: static, tests, benchmark, eval, e2e, report-html. The `tests` and `e2e` stages use
+PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's maintenance
 database, such as .../postgres. `e2e` creates a scratch database named
 datafoundry_verify_<random>, migrates it, uses it and drops it. It never touches any other
 database. Without a URL, those parts are reported as SKIP.
 
-Results print as they run and are written to verification-results/<UTC time>.md (git-ignored).
+Results print as they run and are written to verification-results/ (git-ignored) as
+<UTC time>.md, <UTC time>.json and <UTC time>.html; the HTML page also charts earlier runs.
 Edit EXPECTED below when a deliberate change moves a number.
 """
 
@@ -22,16 +23,19 @@ import secrets
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass, field
+import time
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 import psycopg
+import verify_report
 from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parent.parent
-STAGES = ("static", "tests", "benchmark", "eval", "e2e")
+STAGES = ("static", "tests", "benchmark", "eval", "e2e", "report-html")
 
 # What a correct build produces today. These are regression guards, not the evaluation pass
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
@@ -62,6 +66,7 @@ class Result:
 class Verifier:
     postgres_url: str | None
     results: list[Result] = field(default_factory=list)
+    timings: dict[str, float] = field(default_factory=dict)
 
     def record(self, stage: str, name: str, ok: bool | None, detail: str = "") -> bool:
         status = "SKIP" if ok is None else "PASS" if ok else "FAIL"
@@ -268,12 +273,14 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
     analyzed = _datafoundry(v, "e2e", "analyze", ["analyze", "tpch"], env)
     run_id, _, status = analyzed.partition(" ")
     v.record("e2e", "run completed", status == "completed", analyzed)
-    report_path = _datafoundry(
+    printed = _datafoundry(
         v, "e2e", "report", ["report", run_id, "--out", str(work / "report")], env
-    )
-    if not report_path or not Path(report_path).is_file():
-        v.record("e2e", "run.json written", False)
+    ).splitlines()
+    if len(printed) != 2 or not all(Path(p).is_file() for p in printed):
+        v.record("e2e", "run.json and run.html written", False, " / ".join(printed))
         return
+    report_path, page_path = printed
+    check_page(v, "e2e", Path(report_path), Path(page_path))
     report = json.loads(Path(report_path).read_text("utf-8"))
     kinds = [c["kind"] for c in report["claims"]]
     for kind, key in (
@@ -330,6 +337,103 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
     )
 
 
+class _Page(HTMLParser):
+    """The tags of a page, and the text of each <script> with an id."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.tags: list[tuple[str, dict[str, str | None]]] = []
+        self.scripts: dict[str, str] = {}
+        self._script: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.tags.append((tag, dict(attrs)))
+        self._script = (dict(attrs).get("id") or "") if tag == "script" else None
+
+    def handle_data(self, data: str) -> None:
+        if self._script:
+            self.scripts[self._script] = self.scripts.get(self._script, "") + data
+
+    def handle_endtag(self, tag: str) -> None:
+        self._script = None
+
+
+def check_page(v: Verifier, stage: str, json_path: Path, page_path: Path) -> None:
+    """run.html works offline and embeds exactly the document in run.json."""
+    text = page_path.read_text("utf-8")
+    page = _Page()
+    page.feed(text)
+    policies = [
+        a.get("content") or ""
+        for t, a in page.tags
+        if t == "meta" and a.get("http-equiv") == "Content-Security-Policy"
+    ]
+    v.record(
+        stage,
+        "run.html forbids network fetches (CSP default-src 'none')",
+        len(policies) == 1 and "default-src 'none'" in policies[0],
+    )
+    external = [
+        f"{name}={value}"
+        for _, attrs in page.tags
+        for name, value in attrs.items()
+        if name in ("src", "href", "action") and value and not value.startswith("#")
+    ]
+    v.record(
+        stage,
+        "run.html loads nothing from outside the file",
+        not external and "url(http" not in text and "@import" not in text,
+        ", ".join(external)[:160],
+    )
+    embedded = page.scripts.get("run-data")
+    same = embedded is not None and json.loads(embedded) == json.loads(json_path.read_text("utf-8"))
+    v.record(stage, "run.html embeds the same document as run.json", same)
+    v.record(
+        stage,
+        "run.html inlines Cytoscape.js and the page script",
+        "cytoscape" in text and sum(t == "script" for t, _ in page.tags) == 3,
+    )
+
+
+REPORT_SCRIPT = """
+import sys
+from pathlib import Path
+from schema_archaeologist import api
+from schema_archaeologist.evaluation import benchmarks as b
+db = b.prepare(b.load_benchmark("chinook"))
+a = api.in_memory()
+s = api.add_source(a, name="chinook", url=f"sqlite:///{Path(db).as_posix()}")
+api.take_snapshot(a, s, None)
+r = api.build_report(a, api.analyze(a, s, None, trace_id="0" * 32).id)
+print(api.write_json_report(r, Path(sys.argv[1])))
+print(api.write_html_report(r, Path(sys.argv[1])))
+"""
+
+
+def report_html(v: Verifier, work: Path) -> None:
+    """Analyze stripped Chinook with in-memory app state and check the page it reports."""
+    out = work / "report-html"
+    printed = v.command(
+        "report-html",
+        "write run.json and run.html for stripped Chinook",
+        ["python", "-c", REPORT_SCRIPT, str(out)],
+    ).stdout.splitlines()
+    if len(printed) != 2:
+        v.record("report-html", "both files written", False, " / ".join(printed))
+        return
+    json_path, page_path = (Path(p) for p in printed)
+    check_page(v, "report-html", json_path, page_path)
+    report = json.loads(json_path.read_text("utf-8"))
+    claim_ids = [c["id"] for c in report["claims"]]
+    text = page_path.read_text("utf-8")
+    v.record(
+        "report-html",
+        "every claim ID is in the page for its verdict command",
+        bool(claim_ids) and all(i in text for i in claim_ids),
+        f"{len(claim_ids)} claims",
+    )
+
+
 def write_results(v: Verifier, started: datetime) -> Path:
     directory = ROOT / "verification-results"
     directory.mkdir(exist_ok=True)
@@ -344,8 +448,46 @@ def write_results(v: Verifier, started: datetime) -> Path:
         "| Status | Stage | Check | Detail |\n|---|---|---|---|\n"
         f"{rows}\n",
         encoding="utf-8",
+        newline="",
     )
+    record = {
+        "id": path.stem,
+        "started": started.isoformat(),
+        "duration_s": round((datetime.now(UTC) - started).total_seconds(), 1),
+        "commit": _git("rev-parse", "HEAD") or "unknown",
+        "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
+        "postgres": bool(v.postgres_url),
+        "stages": [
+            {
+                "name": stage,
+                "duration_s": round(seconds, 1),
+                "checks": sum(r.stage == stage for r in v.results),
+                "status": _stage_status([r.status for r in v.results if r.stage == stage]),
+            }
+            for stage, seconds in v.timings.items()
+        ],
+        "results": [asdict(r) for r in v.results],
+    }
+    path.with_suffix(".json").write_text(json.dumps(record, indent=2), "utf-8", newline="")
+    records = [json.loads(p.read_text("utf-8")) for p in sorted(directory.glob("*.json"))]
+    page = verify_report.render(record, verify_report.past_runs(directory, records))
+    path.with_suffix(".html").write_text(page, encoding="utf-8", newline="")
     return path
+
+
+def _stage_status(statuses: list[str]) -> str:
+    return "FAIL" if "FAIL" in statuses else "PASS" if "PASS" in statuses else "SKIP"
+
+
+def _git(*args: str) -> str:
+    done = subprocess.run(  # noqa: S603 - fixed argument list, no shell
+        ["git", *args],  # noqa: S607
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.stdout.strip()
 
 
 def main() -> int:
@@ -366,16 +508,19 @@ def main() -> int:
         work = Path(temporary)
         for stage in stages:
             print(f"== {stage}", flush=True)
+            began = time.perf_counter()
             {
                 "static": lambda: static(v),
                 "tests": lambda: tests(v),
                 "benchmark": lambda: benchmark(v),
                 "eval": lambda: evaluation(v, work),
                 "e2e": lambda: e2e(v, work),
+                "report-html": lambda: report_html(v, work),
             }[stage]()
+            v.timings[stage] = time.perf_counter() - began
     path = write_results(v, started)
     failed = sum(r.status == "FAIL" for r in v.results)
-    print(f"\n{len(v.results)} checks, {failed} failed. Results: {path}")
+    print(f"\n{len(v.results)} checks, {failed} failed. Results: {path} and its .html")
     return 1 if failed else 0
 
 
