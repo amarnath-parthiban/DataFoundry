@@ -4,12 +4,23 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Pre-code (Phase 0: definition and architecture). The repo holds only two planning docs:
+Phase 1: the repo skeleton exists; Schema Archaeologist has no domain code yet. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
 
-- `datafoundry_architecture_and_roadmap.md` — the authoritative blueprint. Read the relevant section before designing or building anything.
-- `descripton_of_modules.md` — original per-module idea brief (stacks, MVP scope, hard problems).
+## Commands
 
-There is no `pyproject.toml`, test suite, or CI yet, so no build/lint/test commands exist. Planned tooling (decided in `.wayfinder/006-phase1-stack.md`): uv workspaces with Python 3.13; ruff, strict mypy, pytest + Hypothesis; mutmut 3 for mutation testing (needs `fork`, so run it in WSL2 or Linux CI, not native Windows); PostgreSQL via `docker compose` on Docker Engine in WSL2; GitHub Actions. Architecture decisions are recorded in `docs/adr/`. Add the real commands here once they exist. The roadmap says to start code only after the Phase 0 foundational artifacts (ADRs, domain model, module boundaries) are written.
+Run from the repo root (uv workspace, Python 3.13):
+
+- `uv sync` — install the workspace and dev tools.
+- `uv run ruff check` and `uv run ruff format` — lint and format.
+- `uv run lint-imports` — module boundary contracts (in `pyproject.toml`).
+- `uv run mypy` — strict type check.
+- `uv run pytest` — tests; `benchmark` tests are excluded. `postgres` tests skip unless `DATAFOUNDRY_TEST_DATABASE_URL` is set (they fail in CI instead).
+- `uv run pytest -m benchmark` — evaluation runs on benchmark databases.
+- `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
+- `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
+- mutmut needs `fork`: run `uv run --group mutation mutmut run` in WSL2 or Linux only.
+
+Work on a branch and open a pull request; `main` takes squash merges only. Every change meets `docs/DEFINITION_OF_DONE.md`.
 
 ## What DataFoundry is
 
@@ -56,5 +67,5 @@ Open planning decisions live in the wayfinder map at `.wayfinder/000-map.md`.
 ## Docs and Claude Code setup
 
 - Keep this file concise. Put detailed procedures in `docs/` and `.claude/skills/`.
-- Planned docs: `PROJECT.md`, `VISION.md`, `ROADMAP.md`, `ARCHITECTURE.md`, `DOMAIN_MODEL.md`, `MODULE_BOUNDARIES.md`, `ENGINEERING_STANDARDS.md`, `AI_ENGINEERING.md`, `EVALUATION_STRATEGY.md`, `THREAT_MODEL.md`, `DEFINITION_OF_DONE.md`.
+- Docs still to write, in `docs/`, as the code lands: `THREAT_MODEL.md` (with `source add`), `ARCHITECTURE.md` (with the first end-to-end `analyze`), `EVALUATION_STRATEGY.md` (with the eval harness), `RELEASE.md` (with the first release), `AI_ENGINEERING.md` (when a feature calls an LLM). The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
 - Planned subagents in `.claude/agents/`: architect (read-only), backend-engineer, data-engineer, ai-engineer, qa-engineer, security-reviewer. Prefer skills, hooks, and subagents over adding MCP integrations.

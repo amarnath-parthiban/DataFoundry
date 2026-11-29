@@ -1,3 +1,5 @@
+> Historical background. Where this differs from the decisions in `.wayfinder/` and `docs/adr/`, those win.
+
 1. Pipeline Autopsy — AI-assisted data incident investigation
 Strong fit for data engineering
  Data systems / agents

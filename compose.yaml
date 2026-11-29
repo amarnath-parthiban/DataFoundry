@@ -1,0 +1,20 @@
+# Local PostgreSQL for app state, tests and benchmark databases. Start: docker compose up -d
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: datafoundry
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      DATAFOUNDRY_READER_PASSWORD: ${DATAFOUNDRY_READER_PASSWORD:?set DATAFOUNDRY_READER_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432" # not reachable from other machines
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./compose/init-postgres.sh:/docker-entrypoint-initdb.d/init-postgres.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "datafoundry"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

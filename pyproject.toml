@@ -1,0 +1,91 @@
+# Workspace root: holds workspace membership, dev tooling and tool config. Not installable.
+[tool.uv]
+package = false
+required-version = ">=0.13.10,<0.14"
+
+[tool.uv.workspace]
+members = ["apps/cli", "modules/schema_archaeologist"]
+
+[tool.uv.sources]
+datafoundry-cli = { workspace = true }
+datafoundry-schema-archaeologist = { workspace = true }
+
+[project]
+name = "datafoundry-workspace"
+version = "0.1.0.dev0"
+requires-python = ">=3.13,<3.14"
+dependencies = ["datafoundry-cli", "datafoundry-schema-archaeologist"]
+
+[dependency-groups]
+dev = [
+    "alembic>=1.16",
+    "hypothesis>=6.140",
+    "import-linter>=2.5",
+    "mypy>=1.18",
+    "psycopg[binary]>=3.2",
+    "pytest>=8.4",
+    "ruff>=0.14",
+]
+mutation = ["mutmut>=3.3"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["docs/background"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PT", "N"]
+ignore = ["S101"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["schema_archaeologist", "datafoundry_cli"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["apps", "modules", "migrations", "conftest.py"]
+explicit_package_bases = true
+mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src"]
+
+[tool.pytest.ini_options]
+testpaths = ["apps/cli/tests", "modules/schema_archaeologist/tests"]
+addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]
+markers = [
+    "postgres: needs a live PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL",
+    "benchmark: evaluation run on benchmark databases; excluded by default",
+]
+
+[tool.importlinter]
+root_packages = ["schema_archaeologist", "datafoundry_cli"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Schema Archaeologist layers"
+type = "layers"
+layers = [
+    "schema_archaeologist.evaluation",
+    "schema_archaeologist.infrastructure",
+    "schema_archaeologist.application",
+    "schema_archaeologist.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain and application stay framework-free"
+type = "forbidden"
+source_modules = ["schema_archaeologist.domain", "schema_archaeologist.application"]
+forbidden_modules = ["sqlalchemy", "duckdb", "typer", "fastapi", "sklearn", "jinja2"]
+
+[[tool.importlinter.contracts]]
+name = "Apps use only the module api"
+type = "forbidden"
+source_modules = ["datafoundry_cli"]
+forbidden_modules = [
+    "schema_archaeologist.domain",
+    "schema_archaeologist.application",
+    "schema_archaeologist.infrastructure",
+    "schema_archaeologist.evaluation",
+]
+allow_indirect_imports = true
+
+[tool.mutmut]
+paths_to_mutate = ["modules/schema_archaeologist/src/schema_archaeologist/domain/"]
