@@ -24,7 +24,12 @@ snapshot_app = typer.Typer(no_args_is_help=True, help="Take and compare SchemaSn
 app.add_typer(source_app, name="source")
 app.add_typer(snapshot_app, name="snapshot")
 
-_GROUPS = {"source", "snapshot"}
+# Every command's logged name. A test checks this matches the registered commands.
+COMMANDS: dict[tuple[str, ...], str] = {
+    ("source", "add"): "source add",
+    ("snapshot", "take"): "snapshot take",
+    ("snapshot", "diff"): "snapshot diff",
+}
 
 
 def _print_version(value: bool) -> None:
@@ -108,11 +113,12 @@ def _snapshot_id(value: str) -> uuid.UUID:
 
 
 def _command_name(args: Sequence[str]) -> str:
-    """The subcommand path, such as `snapshot diff`, without arguments: argv is never logged."""
+    """The subcommand path, such as `snapshot diff`, or `unknown`. Only names from `COMMANDS`
+    are returned: argv may hold a URL or password, and this name goes in logs and file names."""
     words = [arg for arg in args if not arg.startswith("-")]
-    if words and words[0] in _GROUPS:
-        return " ".join(words[:2])
-    return words[0] if words else ""
+    if not words:
+        return ""
+    return COMMANDS.get(tuple(words[:2]), "unknown")
 
 
 def run(args: Sequence[str] | None = None) -> int:

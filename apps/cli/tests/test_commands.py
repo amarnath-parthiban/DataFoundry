@@ -116,3 +116,24 @@ def test_event_fields_must_not_collide_with_reserved_keys() -> None:
     record.severity = "boom"
     with pytest.raises(ValueError, match="reserved"):
         logs.JsonFormatter().format(record)
+
+
+def test_unknown_command_logs_no_argv_text(tmp_path: Path) -> None:
+    secret = "hunter2-very-secret"  # noqa: S105
+    assert main.run([f"postgresql://reader:{secret}@127.0.0.1/pagila"]) == 2
+
+    (path,) = (tmp_path / "logs").iterdir()
+    assert "-unknown-" in path.name
+    assert secret not in path.name + path.read_text(encoding="utf-8")
+
+
+def test_every_registered_command_has_a_logged_name() -> None:
+    import typer
+
+    root = typer.main.get_command(main.app)
+    registered = {
+        (group_name, command_name)
+        for group_name, group in root.commands.items()  # type: ignore[attr-defined]
+        for command_name in group.commands
+    }
+    assert registered == set(main.COMMANDS)
