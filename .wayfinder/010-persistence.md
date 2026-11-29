@@ -24,7 +24,7 @@ Grilled 2026-11-28. Input: [Phase 1 stack and dev environment](006-phase1-stack.
 - **Claim table:** one table with a `kind` of key, relationship or finding. Its columns are `subject`, `subject_key` (canonical text, indexed with the DataSource), `confidence`, `matches_declared` and `evidence`. The domain keeps a separate Pydantic class for each kind.
 - **Immutability:** repositories offer no update or delete. A PostgreSQL trigger raises on UPDATE or DELETE for the snapshot, run, profile, claim and Verdict tables, and a test proves it. DataSource and Workspace stay editable. There is no delete command; you reset by dropping the app database.
 - **Schema evolution:** stored rows are never migrated. Until the first tagged release, a breaking change resets the app database. After it, readers accept every older `schema_version`.
-- **Run lifecycle:** the run ID is a `uuid4` generated when the run starts, and every log line carries it. Inference runs in memory. The run row and all its results are inserted in one transaction at the end.
+- **Run lifecycle:** the run ID is a `uuid4` generated when the run starts, and every log line carries it (amended by [Structured events and execution IDs in Phase 1](013-events-and-execution-ids.md): every line carries the invocation's `trace_id`, and run and phase lines carry the run ID). Inference runs in memory. The run row and all its results are inserted in one transaction at the end.
   - A run that fails with a caught error is recorded with status `failed`, the error class and message, and no results.
   - A killed process leaves only its log lines.
   - The application generates every ID (`uuid4`); the database generates none.

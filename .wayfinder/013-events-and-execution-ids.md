@@ -2,8 +2,8 @@
 id: "013"
 title: Structured events and execution IDs in Phase 1
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "000"
 blocked_by: []
 ---
@@ -16,3 +16,28 @@ CLAUDE.md rule 5 says every execution has a traceable ID and important operation
 - Which operations emit events, and what an event looks like (fields, format, library).
 - Where events go (stderr, a JSONL file, a table) and how long they are kept.
 - How this stays compatible with a later ExecutionEvent entity and OpenTelemetry without building either now.
+
+## Resolution
+
+Grilled 2026-11-28. Inputs: [Persistence of snapshots, runs and results](010-persistence.md), [Module boundaries and shared packages](012-module-boundaries.md). No ADR: nothing here is hard to reverse.
+
+- **Not ExecutionEvents.** ExecutionEvent stays deferred and means an event from a WorkflowRun under investigation (Pipeline Autopsy). DataFoundry's own events are operational log records, not a domain entity, and get no glossary entry. "Compatible later" means compatible with OpenTelemetry only.
+- **Trace ID:** every CLI invocation (`source add`, `snapshot`, `snapshot diff`, `analyze`, `report`, `verdict`, `eval`) gets a `trace_id`: a `uuid4` as 32 lowercase hex characters (the W3C trace-id shape). `apps/cli` generates it. Entity IDs (run, snapshot, verdict, eval report) stay separate. The AnalysisRun's metadata document and the eval JSON report record the `trace_id`.
+- **Events are stdlib `logging` records** with an `event` name and fields passed via `extra=`. `apps/cli` installs the handlers: a JSON formatter and a filter that stamps `trace_id` from a contextvar. Modules call only `logging.getLogger(__name__)`. `domain` logs nothing; use cases log counts from what the domain returns. No structlog, no event bus, no port.
+- **Run ID:** every line carries `trace_id`. Only `run.*` and `phase.*` lines carry `run_id`, via a `LoggerAdapter` in the use case. One invocation runs at most one AnalysisRun, so `trace_id` maps to it. This amends "every log line carries the run ID" in [Persistence of snapshots, runs and results](010-persistence.md).
+- **Sinks:**
+  - One JSONL file per invocation at DEBUG, named `<utc-timestamp>-<command>-<trace_id>.jsonl`, in `DATAFOUNDRY_LOG_DIR` (default `~/.datafoundry/logs`). Each line is flushed as written, so a killed process leaves its lines.
+  - Human-readable lines on stderr at INFO; a global `-v` switches to DEBUG. stdout holds only results and printed IDs.
+  - No database table: `eval` never writes to the app database.
+- **Line shape:** a flat JSON object. Reserved keys use OpenTelemetry log-model names: `timestamp` (RFC 3339 UTC, milliseconds), `severity`, `event`, `trace_id`, `logger`, and `message` when there is free text. Event fields are top-level; a field that collides with a reserved key fails a test. `schema_version: 1` appears only on `command.started`.
+- **Catalogue** (event names are string constants in one module per emitting layer; no generic function tracing):
+  - All commands: `command.started` (command, DataFoundry version, Python version, platform, `schema_version`), then `command.completed` (duration_ms, exit code) or `command.failed` (error class, message, traceback).
+  - `snapshot`: `snapshot.created` or `snapshot.unchanged` (snapshot ID, asset and column counts, duration).
+  - `analyze`: `run.started` (run ID, snapshot ID, model version); one `phase.completed` per phase (read structure, profile, generate candidates, prune, probe containment, score, select, reconcile, derive Findings, persist) with duration_ms and counts in and out; then `run.completed` (Key, Relationship and Finding counts) or `run.failed`. Phase timings are computed once, stored in the run's metadata for the report, and emitted.
+  - DuckDB probe: `probe.batch` at DEBUG (batch size, duration).
+  - `verdict.recorded`, `source.added`.
+  - `eval`: `eval.fold.completed` per held-out database (metrics), `eval.completed` (pass-bar status, report ID).
+- **Never logged:** raw argv, connection URLs, sample values, row data. Allowed: IDs, counts, durations, names of DataSources, assets and columns, error class and message. Driver messages may echo a value; record that in `THREAT_MODEL.md`.
+- **Retention:** kept forever, with no rotation or cleanup command. The user deletes the directory. Documented in the README and `THREAT_MODEL.md` (logs hold asset and column names).
+- **Tests:** (1) `analyze` on SQLite Chinook with in-memory repositories: every line parses and has `trace_id`; the sequence is `command.started`, `run.started`, phases in order, `run.completed`, `command.completed`; the run's metadata records the same `trace_id`. (2) `source add` with a password URL: the password appears nowhere in the log file.
+- **OpenTelemetry** stays out until a second process exists (a worker or the API). Its logs bridge hooks stdlib `logging` then.
