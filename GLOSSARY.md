@@ -63,7 +63,7 @@ An observable fact that supports or weakens an inferred claim: an inferred relat
 _Avoid_: Reason, justification
 
 **Verdict**:
-A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges. A later verdict on the same claim supersedes an earlier one, and it is shown on later claims with the same subject in the same data source.
+A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source.
 _Avoid_: Review status, approval, label
 
 **Scoring model**:

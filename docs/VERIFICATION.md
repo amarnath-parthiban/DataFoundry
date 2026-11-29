@@ -17,7 +17,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 ## What touches what
 
 - **Your app database:** never touched. `DATAFOUNDRY_DATABASE_URL` from your shell is ignored.
-- **The scratch database:** the `e2e` stage creates `datafoundry_verify_<random>`, migrates it, uses it, and drops it, even when a step fails.
+- **The scratch databases:** the `e2e` and `verdict` stages each create `datafoundry_verify_<random>`, migrate it, use it, and drop it, even when a step fails.
 - **Logs and reports:** written to a temporary directory and deleted afterwards. `~/.datafoundry/logs` and `~/.datafoundry/reports` are not touched.
 - **Benchmark cache:** shared with normal use (`~/.datafoundry/benchmarks`), so a warm cache means no downloads. A cold cache downloads Chinook (1 MB, pinned by sha256).
 
@@ -31,6 +31,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 | `eval` | `datafoundry eval` on Chinook and TPC-H (details below) | ~10 s |
 | `e2e` | the full CLI on stripped TPC-H against a scratch database (details below) | ~30 s |
 | `report-html` | `run.html` for stripped Chinook, written with in-memory app state (details below) | ~10 s |
+| `verdict` | Verdicts through the CLI on stripped Chinook against a scratch database (details below) | ~30 s |
 
 ### `eval`
 
@@ -62,6 +63,15 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 - Cytoscape.js and the page script are inlined.
 - Every claim's ID is in the page, so each has its `verdict` command.
 
+### `verdict`
+
+- `analyze` stripped Chinook, then `verdict reject` a Relationship with a note and `verdict accept` a Key. Both print the Verdict's ID.
+- A Verdict on an unknown claim ID exits 1.
+- `analyze` again: the new run's report shows both Verdicts on its matching claims, as made in the first run, and the claims' confidences are unchanged.
+- `run.html` shows the note, and passes the `report-html` checks.
+- `UPDATE verdict` raises: the table is append-only.
+- The log has one `verdict.recorded` event per Verdict, and the note appears in no log line.
+
 ## Adjusting it
 
 The numbers a correct build should produce are in `EXPECTED` at the top of `scripts/verify.py`. Each is commented with where it comes from.
@@ -73,6 +83,5 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 ## What it does not cover
 
 - PostgreSQL as a *source*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests.
-- Verdicts, which are not built yet.
 - How `run.html` looks. The checks prove it is offline and carries the right data; open it in a browser to judge the page.
 - Mutation testing (`mutmut`). It needs WSL2 or Linux, so run it separately: `uv run --group mutation mutmut run`.

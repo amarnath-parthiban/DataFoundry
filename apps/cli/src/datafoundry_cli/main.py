@@ -1,5 +1,6 @@
 """Composition root for the `datafoundry` command."""
 
+import getpass
 import logging
 import os
 import platform
@@ -24,6 +25,10 @@ source_app = typer.Typer(no_args_is_help=True, help="Register DataSources.")
 snapshot_app = typer.Typer(no_args_is_help=True, help="Take and compare SchemaSnapshots.")
 app.add_typer(source_app, name="source")
 app.add_typer(snapshot_app, name="snapshot")
+verdict_app = typer.Typer(
+    no_args_is_help=True, help="Accept or reject a claim. Verdicts never change scores."
+)
+app.add_typer(verdict_app, name="verdict")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
@@ -33,6 +38,8 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("analyze",): "analyze",
     ("report",): "report",
     ("eval",): "eval",
+    ("verdict", "accept"): "verdict accept",
+    ("verdict", "reject"): "verdict reject",
 }
 
 
@@ -150,6 +157,41 @@ def report(
     built = api.build_report(adapters(), run)
     typer.echo(api.write_json_report(built, directory))
     typer.echo(api.write_html_report(built, directory))
+
+
+Note = Annotated[str | None, typer.Option(help="Why, in a sentence. Shown in later reports.")]
+By = Annotated[str | None, typer.Option("--by", help="Who decided. Default: your OS username.")]
+
+
+def _verdict(claim_id: str, decision: api.Decision, note: str | None, by: str | None) -> None:
+    verdict = api.record_verdict(
+        adapters(),
+        _uuid(claim_id, "claim"),
+        decision,
+        decided_by=by or getpass.getuser(),
+        note=note,
+    )
+    typer.echo(verdict.id)
+
+
+@verdict_app.command("accept")
+def verdict_accept(
+    claim_id: Annotated[str, typer.Argument(help="The claim's ID, from the run report.")],
+    note: Note = None,
+    by: By = None,
+) -> None:
+    """Record that a claim is right. Prints the Verdict's ID."""
+    _verdict(claim_id, "accept", note, by)
+
+
+@verdict_app.command("reject")
+def verdict_reject(
+    claim_id: Annotated[str, typer.Argument(help="The claim's ID, from the run report.")],
+    note: Note = None,
+    by: By = None,
+) -> None:
+    """Record that a claim is wrong. Prints the Verdict's ID."""
+    _verdict(claim_id, "reject", note, by)
 
 
 @app.command("eval")

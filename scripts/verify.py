@@ -5,11 +5,11 @@ Run from the repo root:
     uv run python scripts/verify.py                 # every stage
     uv run python scripts/verify.py --stage eval    # one stage; repeat --stage for more
 
-Stages: static, tests, benchmark, eval, e2e, report-html. The `tests` and `e2e` stages use
-PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's maintenance
-database, such as .../postgres. `e2e` creates a scratch database named
-datafoundry_verify_<random>, migrates it, uses it and drops it. It never touches any other
-database. Without a URL, those parts are reported as SKIP.
+Stages: static, tests, benchmark, eval, e2e, report-html, verdict. The `tests`, `e2e` and
+`verdict` stages use PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of
+a server's maintenance database, such as .../postgres. `e2e` and `verdict` each create a scratch
+database named datafoundry_verify_<random>, migrate it, use it and drop it. They never touch any
+other database. Without a URL, those parts are reported as SKIP.
 
 Results print as they run and are written to verification-results/ (git-ignored) as
 <UTC time>.md, <UTC time>.json and <UTC time>.html; the HTML page also charts earlier runs.
@@ -24,6 +24,8 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -35,7 +37,7 @@ import verify_report
 from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parent.parent
-STAGES = ("static", "tests", "benchmark", "eval", "e2e", "report-html")
+STAGES = ("static", "tests", "benchmark", "eval", "e2e", "report-html", "verdict")
 
 # What a correct build produces today. These are regression guards, not the evaluation pass
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
@@ -215,30 +217,42 @@ def _psycopg_url(url: str, database: str) -> str:
     )
 
 
-def e2e(v: Verifier, work: Path) -> None:
-    if not v.postgres_url:
-        v.record("e2e", "analyze TPC-H end to end on a scratch database", None, "no PostgreSQL URL")
-        return
+@contextmanager
+def scratch_database(v: Verifier, stage: str) -> Iterator[str]:
+    """A new database datafoundry_verify_<random>, migrated to head, dropped afterwards."""
+    assert v.postgres_url
     url = make_url(v.postgres_url)
     scratch = f"datafoundry_verify_{secrets.token_hex(4)}"
     admin = _psycopg_url(v.postgres_url, url.database or "postgres")
     with psycopg.connect(admin, autocommit=True) as connection:
         connection.execute(f'CREATE DATABASE "{scratch}"')
-    v.record("e2e", "scratch database created", True, scratch)
+    v.record(stage, "scratch database created", True, scratch)
+    database_url = url.set(database=scratch).render_as_string(hide_password=False)
     try:
-        _e2e_steps(v, work, url.set(database=scratch).render_as_string(hide_password=False))
+        v.command(
+            stage,
+            "alembic upgrade head (scratch database only)",
+            ["alembic", "upgrade", "head"],
+            {"DATAFOUNDRY_DATABASE_URL": database_url},
+        )
+        yield database_url
     finally:
         with psycopg.connect(admin, autocommit=True) as connection:
             connection.execute(f'DROP DATABASE "{scratch}" WITH (FORCE)')
-        v.record("e2e", "scratch database dropped", True, scratch)
+        v.record(stage, "scratch database dropped", True, scratch)
+
+
+def e2e(v: Verifier, work: Path) -> None:
+    if not v.postgres_url:
+        v.record("e2e", "analyze TPC-H end to end on a scratch database", None, "no PostgreSQL URL")
+        return
+    with scratch_database(v, "e2e") as database_url:
+        _e2e_steps(v, work, database_url)
 
 
 def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
     logs = work / "e2e-logs"
     env = {"DATAFOUNDRY_DATABASE_URL": database_url, "DATAFOUNDRY_LOG_DIR": str(logs)}
-    v.command(
-        "e2e", "alembic upgrade head (scratch database only)", ["alembic", "upgrade", "head"], env
-    )
     stripped = v.command(
         "e2e",
         "prepare stripped TPC-H SF0.01",
@@ -434,6 +448,133 @@ def report_html(v: Verifier, work: Path) -> None:
     )
 
 
+NOTE = "verify: shared name only"
+
+
+def verdict(v: Verifier, work: Path) -> None:
+    if not v.postgres_url:
+        v.record("verdict", "record and report Verdicts on a scratch database", None, "no URL")
+        return
+    with scratch_database(v, "verdict") as database_url:
+        _verdict_steps(v, work, database_url)
+
+
+def _report(v: Verifier, env: dict[str, str], run_id: str, out: Path) -> dict[str, Any]:
+    printed = _datafoundry(
+        v, "verdict", "report", ["report", run_id, "--out", str(out)], env
+    ).splitlines()
+    if len(printed) != 2:
+        return {"claims": [], "verdicts": {}}
+    check_page(v, "verdict", Path(printed[0]), Path(printed[1]))
+    report: dict[str, Any] = json.loads(Path(printed[0]).read_text("utf-8"))
+    report["page"] = Path(printed[1]).read_text("utf-8")
+    return report
+
+
+def _verdict_steps(v: Verifier, work: Path, database_url: str) -> None:
+    logs = work / "verdict-logs"
+    env = {"DATAFOUNDRY_DATABASE_URL": database_url, "DATAFOUNDRY_LOG_DIR": str(logs)}
+    stripped = v.command(
+        "verdict",
+        "prepare stripped Chinook",
+        [
+            "python",
+            "-c",
+            "from schema_archaeologist.evaluation import benchmarks as b;"
+            "print(b.prepare(b.load_benchmark('chinook')))",
+        ],
+    ).stdout.strip()
+    source_url = f"sqlite:///{Path(stripped).as_posix()}"
+    _datafoundry(v, "verdict", "source add", ["source", "add", "chinook", source_url], env)
+    _datafoundry(v, "verdict", "snapshot take", ["snapshot", "take", "chinook"], env)
+    first = _datafoundry(v, "verdict", "analyze", ["analyze", "chinook"], env).split(" ")[0]
+    before = _report(v, env, first, work / "verdict-first")
+    link = next((c for c in before["claims"] if c["kind"] == "relationship"), None)
+    key = next((c for c in before["claims"] if c["kind"] == "key"), None)
+    if not link or not key:
+        v.record("verdict", "the run has a Relationship and a Key to judge", False)
+        return
+    rejected = _datafoundry(
+        v,
+        "verdict",
+        "verdict reject with a note",
+        ["verdict", "reject", link["id"], "--note", NOTE, "--by", "verifier"],
+        env,
+    )
+    accepted = _datafoundry(
+        v, "verdict", "verdict accept", ["verdict", "accept", key["id"], "--by", "verifier"], env
+    )
+    _datafoundry(
+        v,
+        "verdict",
+        "verdict on an unknown claim is refused",
+        ["verdict", "accept", "00000000-0000-4000-8000-000000000000"],
+        env,
+        1,
+    )
+    second = _datafoundry(v, "verdict", "analyze again", ["analyze", "chinook"], env).split(" ")[0]
+    after = _report(v, env, second, work / "verdict-second")
+    later = {_subject(c): c for c in after["claims"]}
+    shown = [
+        after["verdicts"].get(later[_subject(c)]["id"]) if _subject(c) in later else None
+        for c in (link, key)
+    ]
+    v.record(
+        "verdict",
+        "the next run's report shows both Verdicts, made in the first run",
+        all(s and s["run_id"] == first for s in shown)
+        and [s["decision"] for s in shown if s] == ["reject", "accept"]
+        and [s["id"] for s in shown if s] == [rejected, accepted],
+        ", ".join(f"{s['decision']} in {s['run_id'][:8]}" for s in shown if s),
+    )
+    v.record(
+        "verdict",
+        "Verdicts never change scores",
+        all(
+            later[_subject(c)]["confidence"] == c["confidence"]
+            for c in (link, key)
+            if _subject(c) in later
+        ),
+    )
+    v.record("verdict", "run.html shows the note", NOTE in after.get("page", ""))
+    database = make_url(database_url).database or ""
+    try:
+        with psycopg.connect(_psycopg_url(database_url, database)) as connection:
+            connection.execute("UPDATE verdict SET decision = 'accept'")
+        v.record("verdict", "the verdict table is append-only", False, "UPDATE succeeded")
+    except psycopg.Error as error:
+        v.record("verdict", "the verdict table is append-only", "append-only" in str(error))
+    lines = [
+        json.loads(line)
+        for path in logs.glob("*-verdict-*.jsonl")
+        for line in path.read_text("utf-8").splitlines()
+    ]
+    recorded = {line.get("verdict_id") for line in lines if line.get("event") == "verdict.recorded"}
+    v.record(
+        "verdict",
+        "verdict.recorded events carry the Verdict IDs, never the note",
+        recorded == {rejected, accepted} and NOTE not in json.dumps(lines),
+        f"{len(recorded)} events",
+    )
+
+
+SUBJECT_FIELDS = (
+    "kind",
+    "asset",
+    "columns",
+    "dependent_asset",
+    "dependent_columns",
+    "referenced_asset",
+    "referenced_columns",
+    "finding",
+)
+
+
+def _subject(claim: dict[str, Any]) -> tuple[str, ...]:
+    """What a claim is about, independent of its ID and run."""
+    return tuple(json.dumps(claim.get(k)) for k in SUBJECT_FIELDS)
+
+
 def write_results(v: Verifier, started: datetime) -> Path:
     directory = ROOT / "verification-results"
     directory.mkdir(exist_ok=True)
@@ -516,6 +657,7 @@ def main() -> int:
                 "eval": lambda: evaluation(v, work),
                 "e2e": lambda: e2e(v, work),
                 "report-html": lambda: report_html(v, work),
+                "verdict": lambda: verdict(v, work),
             }[stage]()
             v.timings[stage] = time.perf_counter() - began
     path = write_results(v, started)

@@ -13,6 +13,7 @@ from schema_archaeologist.application.ports import (
     RunRepository,
     SchemaReader,
     SnapshotRepository,
+    VerdictRepository,
 )
 from schema_archaeologist.domain.diff import diff_structures
 from schema_archaeologist.domain.errors import CatalogError
@@ -32,6 +33,7 @@ class Adapters:
     reader: SchemaReader
     probe: DataProbe
     runs: RunRepository
+    verdicts: VerdictRepository
     # The scoring model `analyze` uses unless its config names another, and its file hash.
     model: ScoringModel
     model_sha256: str

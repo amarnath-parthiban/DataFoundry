@@ -215,3 +215,43 @@ def test_eval_refuses_unknown_benchmarks_a_single_fold_and_an_existing_directory
     assert "at least two benchmarks" in capsys.readouterr().err
     assert main.run(["eval", "--out", str(tmp_path)]) == 1
     assert "already exists" in capsys.readouterr().err
+
+
+def test_verdicts_are_recorded_logged_and_reported(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with sqlite3.connect(music_db) as connection:
+        connection.executemany("INSERT INTO artist VALUES (?, ?)", [(i, f"a{i}") for i in range(9)])
+    connection.close()
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+    main.run(["analyze", "music"])
+    run_id = capsys.readouterr().out.split()[-2]
+    main.run(["report", run_id, "--out", str(tmp_path / "first")])
+    report_path = Path(capsys.readouterr().out.splitlines()[0])
+    claim_id = json.loads(report_path.read_text(encoding="utf-8"))["claims"][0]["id"]
+
+    assert main.run(["verdict", "reject", claim_id, "--note", "not a key", "--by", "ana"]) == 0
+    verdict_id = capsys.readouterr().out.strip()
+    assert str(uuid.UUID(verdict_id)) == verdict_id
+    (line,) = [
+        x for x in _log_lines(tmp_path, "verdict-reject") if x["event"] == "verdict.recorded"
+    ]
+    assert (line["verdict_id"], line["claim_id"], line["decision"]) == (
+        verdict_id,
+        claim_id,
+        "reject",
+    )
+    assert "not a key" not in json.dumps(_log_lines(tmp_path, "verdict-reject"))
+
+    main.run(["report", run_id, "--out", str(tmp_path / "second")])
+    path = Path(capsys.readouterr().out.splitlines()[0])
+    verdict = json.loads(path.read_text(encoding="utf-8"))["verdicts"][claim_id]
+    assert (verdict["decision"], verdict["note"], verdict["decided_by"]) == (
+        "reject",
+        "not a key",
+        "ana",
+    )
+    assert main.run(["verdict", "accept", str(uuid.uuid4())]) == 1
+    assert "No claim" in capsys.readouterr().err
+    assert main.run(["verdict", "accept", "not-a-claim"]) == 2

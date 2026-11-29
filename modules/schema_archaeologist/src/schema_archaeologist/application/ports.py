@@ -1,7 +1,8 @@
 """The ports the use cases orchestrate through. Repositories offer no update or delete (rule 10)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
@@ -20,6 +21,7 @@ from schema_archaeologist.domain.structure import (
     SchemaSnapshot,
     SnapshotStructure,
 )
+from schema_archaeologist.domain.verdicts import Verdict
 
 
 class SchemaReader(Protocol):
@@ -65,6 +67,15 @@ class SnapshotRepository(Protocol):
     def latest(self, source_id: UUID) -> SchemaSnapshot | None: ...
 
 
+@dataclass(frozen=True)
+class StoredClaim:
+    """A claim with the run and DataSource it belongs to."""
+
+    claim: Claim
+    run_id: UUID
+    data_source_id: UUID
+
+
 class RunRepository(Protocol):
     def add(
         self,
@@ -78,6 +89,16 @@ class RunRepository(Protocol):
 
     def claims(self, run_id: UUID) -> list[Claim]: ...
 
+    def claim(self, claim_id: UUID) -> StoredClaim | None: ...
+
     def get(self, run_id: UUID) -> AnalysisRun | None: ...
 
     def profiles(self, run_id: UUID) -> list[ColumnProfile]: ...
+
+
+class VerdictRepository(Protocol):
+    def add(self, verdict: Verdict) -> None: ...
+
+    def for_subjects(self, data_source_id: UUID, subject_keys: Collection[str]) -> list[Verdict]:
+        """Every Verdict in the DataSource on any of these subjects, in no particular order."""
+        ...

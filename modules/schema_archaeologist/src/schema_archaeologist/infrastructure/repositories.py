@@ -1,23 +1,26 @@
 """PostgreSQL and in-memory repositories. Neither offers update or delete (rule 10)."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import Any
 from uuid import UUID
 
 from pydantic import TypeAdapter
 from sqlalchemy import Engine, select
 
+from schema_archaeologist.application.ports import StoredClaim
 from schema_archaeologist.domain.claims import Claim
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.domain.verdicts import Verdict
 from schema_archaeologist.infrastructure.tables import (
     analysis_run,
     claim,
     column_profile,
     data_source,
     schema_snapshot,
+    verdict,
 )
 
 
@@ -170,6 +173,18 @@ class PostgresRunRepository:
             )
         return [_claim_from_row(dict(row)) for row in rows]
 
+    def claim(self, claim_id: UUID) -> StoredClaim | None:
+        with self._engine.connect() as connection:
+            row = connection.execute(select(claim).where(claim.c.id == claim_id)).mappings().first()
+        if row is None:
+            return None
+        values = dict(row)
+        return StoredClaim(
+            claim=_claim_from_row(values),
+            run_id=values["run_id"],
+            data_source_id=values["data_source_id"],
+        )
+
 
 _CLAIM: TypeAdapter[Claim] = TypeAdapter(Claim)
 _ROW_FIELDS = {"id", "kind", "confidence", "matches_declared", "evidence"}
@@ -199,6 +214,7 @@ class InMemoryRunRepository:
         self._runs: dict[UUID, AnalysisRun] = {}
         self._profiles: dict[UUID, list[ColumnProfile]] = {}
         self._claims: dict[UUID, list[Claim]] = {}
+        self._sources: dict[UUID, UUID] = {}
 
     def add(
         self,
@@ -208,7 +224,11 @@ class InMemoryRunRepository:
         data_source_id: UUID | None = None,
     ) -> None:
         self._runs[run.id] = run
+        if claims and data_source_id is None:
+            raise ValueError("claims need their data source")
         self._claims[run.id] = sorted(claims, key=lambda c: c.subject_key)
+        if data_source_id is not None:
+            self._sources[run.id] = data_source_id
         self._profiles[run.id] = sorted(profiles, key=lambda p: (p.asset, p.column))
 
     def get(self, run_id: UUID) -> AnalysisRun | None:
@@ -219,3 +239,48 @@ class InMemoryRunRepository:
 
     def claims(self, run_id: UUID) -> list[Claim]:
         return list(self._claims.get(run_id, []))
+
+    def claim(self, claim_id: UUID) -> StoredClaim | None:
+        for run_id, claims in self._claims.items():
+            for item in claims:
+                if item.id == claim_id:
+                    return StoredClaim(item, run_id, self._sources[run_id])
+        return None
+
+
+class PostgresVerdictRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, item: Verdict) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(
+                verdict.insert().values(**item.model_dump(exclude={"schema_version"}))
+            )
+
+    def for_subjects(self, data_source_id: UUID, subject_keys: Collection[str]) -> list[Verdict]:
+        if not subject_keys:
+            return []
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(verdict).where(
+                    verdict.c.data_source_id == data_source_id,
+                    verdict.c.subject_key.in_(list(subject_keys)),
+                )
+            ).mappings()
+            return [Verdict.model_validate(dict(row)) for row in rows]
+
+
+class InMemoryVerdictRepository:
+    def __init__(self) -> None:
+        self._rows: list[Verdict] = []
+
+    def add(self, item: Verdict) -> None:
+        self._rows.append(item)
+
+    def for_subjects(self, data_source_id: UUID, subject_keys: Collection[str]) -> list[Verdict]:
+        return [
+            v
+            for v in self._rows
+            if v.data_source_id == data_source_id and v.subject_key in subject_keys
+        ]

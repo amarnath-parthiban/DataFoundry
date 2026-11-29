@@ -8,6 +8,8 @@
   const keys = claims.filter((c) => c.kind === "key").sort(byConfidence);
   const relationships = claims.filter((c) => c.kind === "relationship").sort(byConfidence);
   const findings = claims.filter((c) => c.kind === "finding");
+  // The Verdict that counts for each claim, possibly made on an earlier run's claim.
+  const verdicts = data.verdicts || {};
   const SVG = "http://www.w3.org/2000/svg";
 
   function byConfidence(a, b) { return b.confidence - a.confidence; }
@@ -86,6 +88,13 @@
     rows_with_null: "Rows with a null",
     distinct_count: "Distinct rows",
   };
+
+  function verdictWord(v) { return v.decision === "accept" ? "Accepted" : "Rejected"; }
+  function verdictText(v) {
+    const where = v.run_id === run.id ? "in this run" : `in run ${v.run_id.slice(0, 8)}`;
+    return `${verdictWord(v)} ${where} by ${v.decided_by} on ${utc(v.decided_at)}`
+      + (v.note ? `: “${v.note}”` : ".");
+  }
 
   // ---- tooltip -----------------------------------------------------------------------
   const tooltip = document.getElementById("tooltip");
@@ -187,7 +196,7 @@
 
   function verdictCommands(c) {
     return [
-      el("h4", {}, "Record a Verdict"),
+      el("h4", {}, verdicts[c.id] ? "Record a new Verdict" : "Record a Verdict"),
       el("p", {}, "Run one of these where DataFoundry can reach the app database. The next report shows it."),
       el("div", { class: "commands" },
         copyRow(`datafoundry verdict accept ${c.id}`),
@@ -228,6 +237,7 @@
       c.kind === "finding" && c.finding !== "orphaned_values" ? null
         : el("div", { class: "confidence-line" }, el("span", { class: "value" }, two(c.confidence)), el("span", { class: "of" }, "confidence")),
       declared,
+      verdicts[c.id] ? el("p", { class: "verdict-note" }, verdictText(verdicts[c.id])) : null,
       c.kind === "finding" ? null : el("h4", {}, "Why: each feature's push on the score"),
       c.kind === "finding" ? null : contributionChart(c),
       rivals(c),
@@ -268,6 +278,7 @@
   findings.forEach((f) => findingList.append(el("li", {},
     el("span", { class: "label" }, FINDING_LABELS[f.finding] || human(f.finding)),
     el("span", { class: "message" }, shortText(f.message)),
+    verdicts[f.id] ? el("span", { class: "verdict-note" }, verdictText(verdicts[f.id])) : null,
     el("button", { type: "button", on: { click: () => showClaim(f, true) } }, "Show the Evidence"))));
 
   // ---- claim tables ------------------------------------------------------------------
@@ -277,12 +288,14 @@
   }
   function fillTable(id, list, cells, empty) {
     const body = document.querySelector(`#${id} tbody`);
-    if (!list.length) body.append(el("tr", { class: "empty-row" }, el("td", { colspan: 4 }, empty)));
+    if (!list.length) body.append(el("tr", { class: "empty-row" }, el("td", { colspan: 5 }, empty)));
     list.forEach((c) => {
       const [first, ...rest] = cells(c);
       const tr = el("tr", { "data-id": c.id, "aria-selected": "false" },
         el("td", {}, el("button", { type: "button", class: "link" }, first)), rest,
-        confidenceCell(c), el("td", {}, c.matches_declared ? "Yes" : "No"));
+        confidenceCell(c), el("td", {}, c.matches_declared ? "Yes" : "No"),
+        el("td", { title: verdicts[c.id] ? verdictText(verdicts[c.id]) : null },
+          verdicts[c.id] ? verdictWord(verdicts[c.id]) : "Not reviewed"));
       tr.addEventListener("click", () => showClaim(c, false));
       tr.querySelector("button").addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showClaim(c, true); }
