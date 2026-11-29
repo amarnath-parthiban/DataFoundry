@@ -144,10 +144,12 @@ def report(
         typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<run-id>/."),
     ] = None,
 ) -> None:
-    """Write a run's report as JSON. Prints the file's path."""
+    """Write a run's report: run.json and the offline page run.html. Prints both paths."""
     run = _uuid(run_id, "run")
     directory = out or Path.home() / ".datafoundry" / "reports" / str(run)
-    typer.echo(api.write_json_report(api.build_report(adapters(), run), directory))
+    built = api.build_report(adapters(), run)
+    typer.echo(api.write_json_report(built, directory))
+    typer.echo(api.write_html_report(built, directory))
 
 
 @app.command("eval")

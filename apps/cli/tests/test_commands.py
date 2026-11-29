@@ -186,7 +186,7 @@ def test_analyze_needs_a_snapshot(music_db: Path, capsys: pytest.CaptureFixture[
     assert "No snapshot" in capsys.readouterr().err
 
 
-def test_report_writes_the_run_as_json(
+def test_report_writes_the_run_as_json_and_html(
     music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
@@ -196,7 +196,9 @@ def test_report_writes_the_run_as_json(
     run_id = capsys.readouterr().out.split()[0]
 
     assert main.run(["report", run_id, "--out", str(tmp_path / "report")]) == 0
-    path = Path(capsys.readouterr().out.strip())
+    path, page = (Path(line) for line in capsys.readouterr().out.splitlines())
+    assert (path.name, page.name) == ("run.json", "run.html")
+    assert run_id in page.read_text(encoding="utf-8")
     report = json.loads(path.read_text(encoding="utf-8"))
     assert report["source_name"] == "music"
     assert report["run"]["id"] == run_id

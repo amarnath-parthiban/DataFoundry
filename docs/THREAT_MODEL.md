@@ -48,11 +48,13 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Reports
 
-- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` (or `--out`). It holds asset and column names, each column's minimum and maximum value, and the counts behind each claim. It holds no password and no URL.
+- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
+- `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
 
 ### Untrusted names in output
 
-- Names from a DataSource are printed to the terminal as plain text. The HTML reports (not built yet) will escape them: Jinja2 with autoescape on and data embedded via `|tojson`.
+- Names from a DataSource are printed to the terminal as plain text.
+- `run.html` treats them as hostile. The run's JSON is embedded in a `<script type="application/json">` element with `<`, `>` and `&` escaped, so a name cannot close the element. The page script inserts every name with `textContent`, never as HTML, and the CSP nonce blocks any injected script or inline handler. A test analyzes a table named `</script><img src=x onerror=alert(1)>`.
 
 ### Immutability (rule 10)
 

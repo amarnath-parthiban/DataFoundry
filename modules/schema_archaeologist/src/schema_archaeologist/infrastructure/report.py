@@ -1,12 +1,60 @@
-"""Report writer. JSON for now; the offline HTML page (ticket 009) comes next."""
+"""Report writers: the run's JSON export and its offline HTML page (ticket 009).
 
+The HTML page is one self-contained file: the run's JSON, the page's script and style and the
+vendored Cytoscape.js are inlined, and a Content-Security-Policy forbids every network fetch.
+"""
+
+import secrets
+from importlib.resources import files
 from pathlib import Path
 
+from jinja2 import Environment, PackageLoader, select_autoescape
+
 from schema_archaeologist.application.report import RunReport
+
+CYTOSCAPE = "cytoscape-3.35.0.min.js"
+
+_TEMPLATES = files("schema_archaeologist") / "infrastructure" / "templates"
+_environment = Environment(
+    loader=PackageLoader("schema_archaeologist", "infrastructure/templates"),
+    autoescape=select_autoescape(["html", "j2"]),
+)
+
+
+def _json(report: RunReport) -> str:
+    return report.model_dump_json(indent=2)
+
+
+def script_safe(json_text: str) -> str:
+    """JSON that cannot close its `<script>` element: `<`, `>` and `&` only occur in strings,
+    where the escapes decode back to the same text."""
+    return json_text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
+def _asset(name: str) -> str:
+    text = (_TEMPLATES / name).read_text(encoding="utf-8")
+    if "</script" in text.lower():
+        raise ValueError(f"{name} would close its inline <script> element")
+    return text
 
 
 def write_json_report(report: RunReport, directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "run.json"
-    path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    path.write_text(_json(report), encoding="utf-8", newline="")
+    return path
+
+
+def write_html_report(report: RunReport, directory: Path) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "run.html"
+    html = _environment.get_template("run.html.j2").render(
+        title=f"{report.source_name}: run {report.run.id}",
+        nonce=secrets.token_urlsafe(16),
+        data=script_safe(_json(report)),
+        style=_asset("run.css"),
+        script=_asset("run.js"),
+        cytoscape=_asset(f"vendor/{CYTOSCAPE}"),
+    )
+    path.write_text(html, encoding="utf-8", newline="")
     return path
