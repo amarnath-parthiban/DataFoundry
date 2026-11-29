@@ -46,6 +46,10 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
 - When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
 
+### Reports
+
+- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` (or `--out`). It holds asset and column names, each column's minimum and maximum value, and the counts behind each claim. It holds no password and no URL.
+
 ### Untrusted names in output
 
 - Names from a DataSource are printed to the terminal as plain text. The HTML reports (not built yet) will escape them: Jinja2 with autoescape on and data embedded via `|tojson`.
@@ -53,7 +57,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run` and `column_profile`. Claims and Verdicts get the same triggers when their tables land.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile` and `claim`. Verdicts get the same trigger when their table lands.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code

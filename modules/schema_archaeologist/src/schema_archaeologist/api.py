@@ -2,7 +2,7 @@
 
 from sqlalchemy import create_engine
 
-from schema_archaeologist.application.analysis import analyze, get_run
+from schema_archaeologist.application.analysis import analyze, get_claims, get_run
 from schema_archaeologist.application.catalog import (
     Adapters,
     SnapshotResult,
@@ -13,6 +13,8 @@ from schema_archaeologist.application.catalog import (
     take_snapshot,
 )
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
+from schema_archaeologist.application.report import RunReport, build_report
+from schema_archaeologist.domain.claims import Claim, Finding, InferredKey, InferredRelationship
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
@@ -21,6 +23,7 @@ from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStruct
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
+from schema_archaeologist.infrastructure.report import write_json_report
 from schema_archaeologist.infrastructure.repositories import (
     InMemoryDataSourceRepository,
     InMemoryRunRepository,
@@ -65,17 +68,24 @@ __all__ = [
     "Adapters",
     "AnalysisRun",
     "CatalogError",
+    "Claim",
     "ColumnProfile",
     "DataSource",
+    "Finding",
+    "InferredKey",
+    "InferredRelationship",
     "RunConfig",
+    "RunReport",
     "SchemaSnapshot",
     "SnapshotResult",
     "SnapshotStructure",
     "SourceKind",
     "add_source",
     "analyze",
+    "build_report",
     "connect",
     "diff_snapshots",
+    "get_claims",
     "get_run",
     "get_snapshot",
     "get_source",
@@ -83,4 +93,5 @@ __all__ = [
     "load_model",
     "metadata",
     "take_snapshot",
+    "write_json_report",
 ]

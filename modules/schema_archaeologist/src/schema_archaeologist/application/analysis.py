@@ -19,15 +19,23 @@ from schema_archaeologist.application.catalog import Adapters
 from schema_archaeologist.application.ports import ProbeSession
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
+from schema_archaeologist.domain.claims import Claim, Finding
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.features import (
     FeatureContext,
     key_features,
     relationship_features,
 )
-from schema_archaeologist.domain.profiles import AssetProfile, ColumnProfile, Containment
+from schema_archaeologist.domain.findings import derive_findings
+from schema_archaeologist.domain.profiles import (
+    AssetProfile,
+    ColumnProfile,
+    Containment,
+    InclusionCandidate,
+)
 from schema_archaeologist.domain.runs import AnalysisRun, PhaseTiming, RunConfig, RunMetadata
 from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, ScoringModel, score
+from schema_archaeologist.domain.selection import Selection, select
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SnapshotStructure
 
@@ -165,6 +173,62 @@ def score_inference(
     return Scored(keys=keys, relationships=relationships)
 
 
+def _select(
+    scored: Scored, structure: SnapshotStructure, config: RunConfig, phases: Phases
+) -> Selection:
+    with phases.phase("select", count_in=len(scored.keys) + len(scored.relationships)) as step:
+        selection = select(
+            scored.keys,
+            scored.relationships,
+            structure,
+            min_key_confidence=config.min_key_confidence,
+            min_relationship_confidence=config.min_relationship_confidence,
+        )
+        step.count_out = len(selection.keys) + len(selection.relationships)
+    return selection
+
+
+def _reconcile_and_derive(
+    probe: ProbeSession,
+    selection: Selection,
+    structure: SnapshotStructure,
+    inference: Inference,
+    phases: Phases,
+) -> list[Finding]:
+    """Inference ran blind; now check the declared Keys and Relationships against the data."""
+    declared_keys = {(k.asset, frozenset(k.columns)): k for k in structure.keys}.values()
+    with phases.phase(
+        "reconcile", count_in=len(declared_keys) + len(structure.relationships)
+    ) as step:
+        key_checks = [probe.key_check(k.asset, k.columns) for k in declared_keys]
+        containments = probe.containment(
+            [
+                InclusionCandidate(
+                    dependent_asset=r.from_asset,
+                    dependent_columns=r.from_columns,
+                    referenced_asset=r.to_asset,
+                    referenced_columns=r.to_columns,
+                )
+                for r in structure.relationships
+            ]
+        )
+        step.count_out = sum(k.matches_declared for k in selection.keys) + sum(
+            r.matches_declared for r in selection.relationships
+        )
+    with phases.phase(
+        "derive Findings", count_in=len(selection.keys) + len(selection.relationships)
+    ) as step:
+        findings = derive_findings(
+            selection,
+            structure,
+            key_checks,
+            containments,
+            {a.asset: a.row_count for a in inference.asset_profiles},
+        )
+        step.count_out = len(findings)
+    return findings
+
+
 def analyze(
     adapters: Adapters,
     source: DataSource,
@@ -226,7 +290,11 @@ def analyze(
             step.count_out = len(structure.assets)
         with adapters.probe.open(source, password) as probe:
             inference = infer(probe, snapshot.structure, config, phases)
-        score_inference(inference, snapshot.structure, config.model, phases)
+            scored = score_inference(inference, snapshot.structure, config.model, phases)
+            selection = _select(scored, snapshot.structure, config, phases)
+            findings = _reconcile_and_derive(
+                probe, selection, snapshot.structure, inference, phases
+            )
     except Exception as error:
         failed = record(error=error)
         adapters.runs.add(failed, [])
@@ -243,18 +311,19 @@ def analyze(
 
     asset_profiles = inference.asset_profiles
     profiles: list[ColumnProfile] = [c for a in asset_profiles for c in a.columns]
+    claims: list[Claim] = [*selection.keys, *selection.relationships, *findings]
     run = record(row_counts={a.asset: a.row_count for a in asset_profiles})
-    with phases.phase("persist", count_in=len(profiles)) as step:
-        adapters.runs.add(run, profiles)
-        step.count_out = len(profiles)
+    with phases.phase("persist", count_in=len(profiles) + len(claims)) as step:
+        adapters.runs.add(run, profiles, claims, data_source_id=source.id)
+        step.count_out = len(profiles) + len(claims)
     log.info(
         "Completed run %s",
         run_id,
         extra={
             "event": events.RUN_COMPLETED,
-            "key_count": 0,
-            "relationship_count": 0,
-            "finding_count": 0,
+            "key_count": len(selection.keys),
+            "relationship_count": len(selection.relationships),
+            "finding_count": len(findings),
         },
     )
     return run
@@ -265,3 +334,8 @@ def get_run(adapters: Adapters, run_id: UUID) -> AnalysisRun:
     if run is None:
         raise CatalogError(f"No run with ID {run_id}.")
     return run
+
+
+def get_claims(adapters: Adapters, run_id: UUID) -> list[Claim]:
+    get_run(adapters, run_id)
+    return adapters.runs.claims(run_id)

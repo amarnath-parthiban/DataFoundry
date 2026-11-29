@@ -1,0 +1,118 @@
+"""Claims: the inferred Keys, inferred Relationships and Findings an AnalysisRun produces.
+
+Each kind is its own class (ticket 010); all share an ID, a confidence, whether they match a
+declared constraint, Evidence, and a canonical `subject_key` that later runs of the same
+DataSource use to show earlier Verdicts.
+"""
+
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+CLAIM_SCHEMA_VERSION: Literal[1] = 1
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class Rival(_Frozen):
+    """A candidate the claim beat, with its confidence and the feature it lost most on."""
+
+    subject: str
+    confidence: float
+    lost_on: str | None
+
+
+class Evidence(_Frozen):
+    schema_version: Literal[1] = CLAIM_SCHEMA_VERSION
+    features: dict[str, float] = Field(default_factory=dict)
+    contributions: dict[str, float] = Field(default_factory=dict)
+    rivals: tuple[Rival, ...] = ()
+    # Observed counts behind the claim, such as distinct and missing values for an orphan.
+    observations: dict[str, float] = Field(default_factory=dict)
+
+
+def _columns(columns: tuple[str, ...]) -> str:
+    return ", ".join(columns)
+
+
+class InferredKey(_Frozen):
+    kind: Literal["key"] = "key"
+    id: UUID
+    asset: str
+    columns: tuple[str, ...]
+    confidence: float
+    matches_declared: bool
+    evidence: Evidence
+
+    @property
+    def subject_key(self) -> str:
+        return f"key:{self.asset}({_columns(tuple(sorted(self.columns)))})"
+
+    def describe(self) -> str:
+        return f"{self.asset} ({_columns(self.columns)})"
+
+
+class InferredRelationship(_Frozen):
+    kind: Literal["relationship"] = "relationship"
+    id: UUID
+    dependent_asset: str
+    dependent_columns: tuple[str, ...]
+    referenced_asset: str
+    referenced_columns: tuple[str, ...]
+    confidence: float
+    matches_declared: bool
+    evidence: Evidence
+
+    @property
+    def subject_key(self) -> str:
+        pairs = sorted(zip(self.dependent_columns, self.referenced_columns, strict=True))
+        dependent = _columns(tuple(d for d, _ in pairs))
+        referenced = _columns(tuple(r for _, r in pairs))
+        return (
+            f"relationship:{self.dependent_asset}({dependent})"
+            f"->{self.referenced_asset}({referenced})"
+        )
+
+    def describe(self) -> str:
+        return (
+            f"{self.dependent_asset} ({_columns(self.dependent_columns)})"
+            f" -> {self.referenced_asset} ({_columns(self.referenced_columns)})"
+        )
+
+
+FindingKind = Literal[
+    "orphaned_values",
+    "declared_key_violated",
+    "declared_relationship_violated",
+    "asset_without_key",
+]
+
+
+class Finding(_Frozen):
+    kind: Literal["finding"] = "finding"
+    id: UUID
+    finding: FindingKind
+    asset: str
+    # The columns concerned, and for a Relationship the columns it references.
+    columns: tuple[str, ...] = ()
+    referenced_asset: str | None = None
+    referenced_columns: tuple[str, ...] = ()
+    confidence: float
+    matches_declared: bool | None = None
+    evidence: Evidence
+    message: str
+
+    @property
+    def subject_key(self) -> str:
+        target = (
+            f"->{self.referenced_asset}({_columns(self.referenced_columns)})"
+            if self.referenced_asset
+            else ""
+        )
+        return f"finding:{self.finding}:{self.asset}({_columns(self.columns)}){target}"
+
+
+Claim = Annotated[InferredKey | InferredRelationship | Finding, Field(discriminator="kind")]

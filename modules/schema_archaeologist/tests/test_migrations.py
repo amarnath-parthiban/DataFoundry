@@ -125,11 +125,15 @@ def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
     run = api.analyze(adapters, source, password, trace_id="0" * 32)
     assert api.get_run(adapters, run.id) == run
     assert adapters.runs.profiles(run.id)
+    claims = api.get_claims(adapters, run.id)
+    assert {"key", "relationship"} <= {c.kind for c in claims}
+    report = api.build_report(adapters, run.id)
+    assert report.claims == claims
     return run
 
 
 @pytest.mark.postgres
-@pytest.mark.parametrize("table", ["schema_snapshot", "analysis_run", "column_profile"])
+@pytest.mark.parametrize("table", ["schema_snapshot", "analysis_run", "column_profile", "claim"])
 @pytest.mark.parametrize(
     "statement",
     [
@@ -141,7 +145,11 @@ def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
 def test_snapshots_runs_and_profiles_cannot_be_changed(
     engine: Engine, analyzed: api.AnalysisRun, table: str, statement: str
 ) -> None:
-    column = {"schema_snapshot": "content_hash", "analysis_run": "status"}.get(table, "asset")
+    column = {
+        "schema_snapshot": "content_hash",
+        "analysis_run": "status",
+        "claim": "kind",
+    }.get(table, "asset")
     sql = statement.format(table=table, column=column)
     with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
         connection.execute(text(sql))

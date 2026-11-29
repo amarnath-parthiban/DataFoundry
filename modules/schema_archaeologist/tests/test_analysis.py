@@ -42,6 +42,9 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
         "prune",
         "probe containment",
         "score",
+        "select",
+        "reconcile",
+        "derive Findings",
     ]
     assert run.metadata.row_counts == {"main.customer": 2}
     profiles = adapters.runs.profiles(run.id)
