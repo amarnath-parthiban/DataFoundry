@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from schema_archaeologist.application import events
 from schema_archaeologist.application.ports import (
+    DataProbe,
     DataSourceRepository,
     SchemaReader,
     SnapshotRepository,
@@ -27,6 +28,7 @@ class Adapters:
     sources: DataSourceRepository
     snapshots: SnapshotRepository
     reader: SchemaReader
+    probe: DataProbe
 
 
 @dataclass(frozen=True)

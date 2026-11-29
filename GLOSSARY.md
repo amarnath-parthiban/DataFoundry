@@ -46,6 +46,14 @@ _Avoid_: Join, link, foreign key (when origin is unknown)
 Something suspicious that deserves a human's attention, such as an orphaned value or a declared relationship the data contradicts. An inferred relationship is not a finding.
 _Avoid_: Issue, alert, anomaly (as the general term)
 
+**Candidate**:
+A key or relationship an analysis run considers before scoring and selection. A candidate that loses is not kept as a claim; it is recorded as a rival in the winner's evidence.
+_Avoid_: Hypothesis, guess
+
+**Containment ratio**:
+The share of a candidate relationship's distinct, non-null dependent values that also appear in the referenced columns. Below 1.0, the missing values are orphans.
+_Avoid_: Inclusion score, overlap
+
 **Claim**:
 An inferred key, inferred relationship or finding produced by an analysis run: the thing evidence supports and a verdict judges. Declared keys and relationships are not claims; they belong to the schema snapshot.
 _Avoid_: Result, prediction, inference

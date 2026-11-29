@@ -28,6 +28,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Every connection to a DataSource is read-only, whatever the role allows:
   - PostgreSQL connections set `default_transaction_read_only=on` at connect time.
   - SQLite files are opened with `mode=ro`.
+- Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
 - Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this.
 - Reflection reads catalog metadata only. Later commands that profile data will read values through the same read-only connections.
 
@@ -41,7 +42,9 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Raw values
 
-- Profiles and Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
+- Column profiles hold counts, lengths, and each column's minimum and maximum value. The minimum and maximum are real values from the source and are stored in app state.
+- Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
+- When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
 
 ### Untrusted names in output
 
@@ -52,6 +55,10 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Repositories offer no update or delete.
 - PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`. Runs, profiles, claims and Verdicts get the same triggers when their tables land.
 - There is no delete command. To reset, drop the app database.
+
+### Downloaded code
+
+- On first use DuckDB downloads its `sqlite` and `postgres` extensions from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
 
 ## Not covered
 

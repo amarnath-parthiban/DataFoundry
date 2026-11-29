@@ -5,6 +5,7 @@ description = "Infer keys and relationships in undocumented databases."
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "duckdb>=1.4,<2",
     "psycopg[binary]>=3.2",
     "pydantic>=2.11",
     "sqlalchemy>=2.0",
