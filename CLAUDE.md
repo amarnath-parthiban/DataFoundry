@@ -13,13 +13,18 @@ There is no `pyproject.toml`, test suite, or CI yet, so no build/lint/test comma
 
 ## What DataFoundry is
 
-An AI-assisted data engineering and operational intelligence platform: one modular monolith with five independently usable modules. Build order:
+An AI-assisted data engineering and operational intelligence platform: one modular monolith with five independently usable modules. It is a portfolio piece first. Modules are built one at a time, and each must be evaluated and demoable before the next starts. Build order (decided in `.wayfinder/001-module-scope.md`, which revises the blueprint's order):
 
-1. **Schema Archaeologist** — discover, profile, and infer relationships in undocumented databases; versioned schema snapshots. MVP: PostgreSQL + SQLite. Core is statistical/structural inference, not LLM descriptions.
-2. **Data Mirage** — synthetic relational data with fidelity and privacy auditing; SDV as baseline. Statistical similarity does not prove privacy.
-3. **ContractBreaker** — API and data contract testing built on Hypothesis and Schemathesis (wraps them, does not replace them). LLM proposes hypotheses; deterministic infrastructure decides pass/fail.
-4. **Intent Compiler** — natural language to typed IR to deterministic execution. The LLM is a front end to a conventional compiler; it never runs arbitrary SQL or Python.
-5. **Pipeline Autopsy** — evidence-backed root-cause ranking for pipeline failures, using OpenLineage. The LLM is an investigator, not the source of truth.
+1. **Schema Archaeologist** (flagship) — discover, profile, and infer relationships in undocumented databases; versioned schema snapshots. MVP: PostgreSQL + SQLite. Core is statistical/structural inference, not LLM descriptions.
+2. **Data Mirage** — synthetic relational data with fidelity and privacy auditing; reuses Schema Archaeologist's profiling and relationship graph. SDV is BSL-licensed, so it is optional, not core. Statistical similarity does not prove privacy.
+3. **Pipeline Autopsy** (stretch) — evidence-backed root-cause ranking for pipeline failures, using OpenLineage. The LLM is an investigator, not the source of truth.
+
+Planned, not scheduled:
+
+- **ContractBreaker** — API and data contract testing built on Hypothesis and Schemathesis (wraps them, does not replace them). LLM proposes hypotheses; deterministic infrastructure decides pass/fail.
+- **Intent Compiler** — natural language to typed IR to deterministic execution. The LLM is a front end to a conventional compiler; it never runs arbitrary SQL or Python.
+
+Open planning decisions live in the wayfinder map at `.wayfinder/000-map.md`.
 
 ## Architecture
 
