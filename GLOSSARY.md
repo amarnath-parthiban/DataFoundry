@@ -1,0 +1,59 @@
+# DataFoundry
+
+The shared language of DataFoundry: discovering, profiling and reasoning about data sources. These terms are used across modules; module-specific terms are added when a module first needs them.
+
+## Language
+
+**Workspace**:
+The boundary that owns data sources and everything derived from them. There is one default workspace for now.
+_Avoid_: Project, tenant, environment
+
+**DataSource**:
+A system that holds data and can be connected to, such as a database.
+_Avoid_: Connection, database (when meaning the registered source)
+
+**DataAsset**:
+A data object inside a data source, such as a table or view.
+_Avoid_: Table (when meaning the general concept), object, dataset
+
+A data asset's identity is its qualified name: the same name across snapshots is the same asset, and a renamed asset is a new one.
+
+**Column**:
+A named attribute of a data asset as recorded in one schema snapshot. It exists only within that snapshot.
+_Avoid_: Field, attribute
+
+**SchemaSnapshot**:
+The immutable structure of a whole data source at one point in time. A structural change produces a new snapshot; it never edits an old one.
+_Avoid_: Schema version, table snapshot
+
+**AnalysisRun**:
+One traceable execution of analysis against exactly one schema snapshot, under a recorded algorithm version and configuration. Re-analysing the same snapshot produces a new run.
+_Avoid_: Job, scan, execution
+
+**ColumnProfile**:
+The statistics and inferred properties of one column, as produced by an analysis run.
+_Avoid_: Column stats
+
+**Key**:
+One or more columns that uniquely identify the rows of a data asset. Its origin is either declared or inferred (with a confidence).
+_Avoid_: Candidate key, unique column combination, UCC
+
+**Relationship**:
+A link between columns of data assets. Its origin is either declared (stated in the source's schema) or inferred (proposed by an analysis run with a confidence).
+_Avoid_: Join, link, foreign key (when origin is unknown)
+
+**Finding**:
+Something suspicious that deserves a human's attention, such as an orphaned value or a declared relationship the data contradicts. An inferred relationship is not a finding.
+_Avoid_: Issue, alert, anomaly (as the general term)
+
+**Evidence**:
+An observable fact that supports or weakens an inferred claim: an inferred relationship, an inferred key, or a finding.
+_Avoid_: Reason, justification
+
+**Verdict**:
+A human's accept or reject decision on an inferred key, inferred relationship or finding. It is a separate record and never changes the claim it judges.
+_Avoid_: Review status, approval, label
+
+**ModelInvocation**:
+One recorded LLM request and response, with its latency and metadata.
+_Avoid_: LLM call, prompt
