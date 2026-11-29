@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "database": "pagila",
+  "keys": [
+    {
+      "asset": "public.actor",
+      "columns": [
+        "actor_id"
+      ]
+    },
+    {
+      "asset": "public.address",
+      "columns": [
+        "address_id"
+      ]
+    },
+    {
+      "asset": "public.category",
+      "columns": [
+        "category_id"
+      ]
+    },
+    {
+      "asset": "public.city",
+      "columns": [
+        "city_id"
+      ]
+    },
+    {
+      "asset": "public.country",
+      "columns": [
+        "country_id"
+      ]
+    },
+    {
+      "asset": "public.customer",
+      "columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "asset": "public.film",
+      "columns": [
+        "film_id"
+      ]
+    },
+    {
+      "asset": "public.film_actor",
+      "columns": [
+        "actor_id",
+        "film_id"
+      ]
+    },
+    {
+      "asset": "public.film_category",
+      "columns": [
+        "film_id",
+        "category_id"
+      ]
+    },
+    {
+      "asset": "public.inventory",
+      "columns": [
+        "inventory_id"
+      ]
+    },
+    {
+      "asset": "public.language",
+      "columns": [
+        "language_id"
+      ]
+    },
+    {
+      "asset": "public.payment",
+      "columns": [
+        "payment_date",
+        "payment_id"
+      ]
+    },
+    {
+      "asset": "public.rental",
+      "columns": [
+        "rental_date",
+        "inventory_id",
+        "customer_id"
+      ]
+    },
+    {
+      "asset": "public.rental",
+      "columns": [
+        "rental_id"
+      ]
+    },
+    {
+      "asset": "public.staff",
+      "columns": [
+        "staff_id"
+      ]
+    },
+    {
+      "asset": "public.store",
+      "columns": [
+        "manager_staff_id"
+      ]
+    },
+    {
+      "asset": "public.store",
+      "columns": [
+        "store_id"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "public.address",
+      "from_columns": [
+        "city_id"
+      ],
+      "to_asset": "public.city",
+      "to_columns": [
+        "city_id"
+      ]
+    },
+    {
+      "from_asset": "public.city",
+      "from_columns": [
+        "country_id"
+      ],
+      "to_asset": "public.country",
+      "to_columns": [
+        "country_id"
+      ]
+    },
+    {
+      "from_asset": "public.customer",
+      "from_columns": [
+        "address_id"
+      ],
+      "to_asset": "public.address",
+      "to_columns": [
+        "address_id"
+      ]
+    },
+    {
+      "from_asset": "public.customer",
+      "from_columns": [
+        "store_id"
+      ],
+      "to_asset": "public.store",
+      "to_columns": [
+        "store_id"
+      ]
+    },
+    {
+      "from_asset": "public.film",
+      "from_columns": [
+        "language_id"
+      ],
+      "to_asset": "public.language",
+      "to_columns": [
+        "language_id"
+      ]
+    },
+    {
+      "from_asset": "public.film",
+      "from_columns": [
+        "original_language_id"
+      ],
+      "to_asset": "public.language",
+      "to_columns": [
+        "language_id"
+      ]
+    },
+    {
+      "from_asset": "public.film_actor",
+      "from_columns": [
+        "actor_id"
+      ],
+      "to_asset": "public.actor",
+      "to_columns": [
+        "actor_id"
+      ]
+    },
+    {
+      "from_asset": "public.film_actor",
+      "from_columns": [
+        "film_id"
+      ],
+      "to_asset": "public.film",
+      "to_columns": [
+        "film_id"
+      ]
+    },
+    {
+      "from_asset": "public.film_category",
+      "from_columns": [
+        "category_id"
+      ],
+      "to_asset": "public.category",
+      "to_columns": [
+        "category_id"
+      ]
+    },
+    {
+      "from_asset": "public.film_category",
+      "from_columns": [
+        "film_id"
+      ],
+      "to_asset": "public.film",
+      "to_columns": [
+        "film_id"
+      ]
+    },
+    {
+      "from_asset": "public.inventory",
+      "from_columns": [
+        "film_id"
+      ],
+      "to_asset": "public.film",
+      "to_columns": [
+        "film_id"
+      ]
+    },
+    {
+      "from_asset": "public.inventory",
+      "from_columns": [
+        "store_id"
+      ],
+      "to_asset": "public.store",
+      "to_columns": [
+        "store_id"
+      ]
+    },
+    {
+      "from_asset": "public.rental",
+      "from_columns": [
+        "customer_id"
+      ],
+      "to_asset": "public.customer",
+      "to_columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "from_asset": "public.rental",
+      "from_columns": [
+        "inventory_id"
+      ],
+      "to_asset": "public.inventory",
+      "to_columns": [
+        "inventory_id"
+      ]
+    },
+    {
+      "from_asset": "public.rental",
+      "from_columns": [
+        "staff_id"
+      ],
+      "to_asset": "public.staff",
+      "to_columns": [
+        "staff_id"
+      ]
+    },
+    {
+      "from_asset": "public.staff",
+      "from_columns": [
+        "address_id"
+      ],
+      "to_asset": "public.address",
+      "to_columns": [
+        "address_id"
+      ]
+    },
+    {
+      "from_asset": "public.staff",
+      "from_columns": [
+        "store_id"
+      ],
+      "to_asset": "public.store",
+      "to_columns": [
+        "store_id"
+      ]
+    },
+    {
+      "from_asset": "public.store",
+      "from_columns": [
+        "address_id"
+      ],
+      "to_asset": "public.address",
+      "to_columns": [
+        "address_id"
+      ]
+    }
+  ]
+}

@@ -26,6 +26,8 @@ from schema_archaeologist.evaluation.benchmarks import benchmark_names
 from schema_archaeologist.evaluation.harness import (
     EvaluationError,
     EvaluationReport,
+    Parity,
+    engine_parity,
     evaluate,
     write_evaluation,
 )
@@ -90,6 +92,7 @@ __all__ = [
     "Finding",
     "InferredKey",
     "InferredRelationship",
+    "Parity",
     "RunConfig",
     "RunReport",
     "SchemaSnapshot",
@@ -103,6 +106,7 @@ __all__ = [
     "build_report",
     "connect",
     "diff_snapshots",
+    "engine_parity",
     "evaluate",
     "get_claims",
     "get_run",

@@ -1,0 +1,21 @@
+{
+  "kind": "postgres_dump",
+  "files": [
+    {
+      "url": "https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks-oltp-install-script.zip",
+      "filename": "AdventureWorks-oltp-install-script.zip",
+      "sha256": "58962e94ea386ef7cd3d8a08211bfd42a79d9b81bdd68fd4b6b0051de6c5bd42",
+      "size": 17486641,
+      "role": "archive"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/lorint/AdventureWorks-for-Postgres/b474991f0df1c4bf55ca4735eb0254ca0709eed2/install.sql",
+      "filename": "adventureworks-for-postgres-b474991-install.sql",
+      "sha256": "27f71c99365aa5f44dba5d3b7ca092a654fcf50e6931c4dbe96ba2a13f8b7e0e",
+      "size": 194955,
+      "role": "script"
+    }
+  ],
+  "convert_csv": true,
+  "license": "MIT (microsoft/sql-server-samples data; lorint/AdventureWorks-for-Postgres script)"
+}

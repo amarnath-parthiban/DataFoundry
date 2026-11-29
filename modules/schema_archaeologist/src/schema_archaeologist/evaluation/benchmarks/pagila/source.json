@@ -1,0 +1,20 @@
+{
+  "kind": "postgres_dump",
+  "files": [
+    {
+      "url": "https://raw.githubusercontent.com/devrimgunduz/pagila/pagila-v3.1.0/pagila-schema.sql",
+      "filename": "pagila-v3.1.0-schema.sql",
+      "sha256": "8ce358e4c8014087b85296694a0893887bd7a4190e3ce407f2721b86b98e5707",
+      "size": 52422,
+      "role": "script"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/devrimgunduz/pagila/pagila-v3.1.0/pagila-data.sql",
+      "filename": "pagila-v3.1.0-data.sql",
+      "sha256": "fb81bec377687c83e11d2a24916ae28656d85550bf0ada798305bf7e2af9823b",
+      "size": 3032902,
+      "role": "script"
+    }
+  ],
+  "license": "PostgreSQL License"
+}

@@ -61,7 +61,11 @@ def test_naming_baseline_matches_same_named_columns(
     school: tuple[benchmarks.Benchmark, Path],
 ) -> None:
     model, sha256 = load_model()
-    collected = training.collect(*school, "school", RunConfig(model=model, model_sha256=sha256))
+    collected = training.collect(
+        school[0],
+        benchmarks.PreparedDatabase.sqlite("school", school[1]),
+        RunConfig(model=model, model_sha256=sha256),
+    )
     predicted = harness.naming_baseline(collected)
     assert (
         relationship_id("main.course", ["teacher_id"], "main.teacher", ["teacher_id"]) in predicted

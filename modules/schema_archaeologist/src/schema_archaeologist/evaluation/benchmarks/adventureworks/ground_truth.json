@@ -1,0 +1,1355 @@
+{
+  "schema_version": 1,
+  "database": "adventureworks",
+  "keys": [
+    {
+      "asset": "humanresources.department",
+      "columns": [
+        "departmentid"
+      ]
+    },
+    {
+      "asset": "humanresources.employee",
+      "columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "humanresources.employeedepartmenthistory",
+      "columns": [
+        "businessentityid",
+        "startdate",
+        "departmentid",
+        "shiftid"
+      ]
+    },
+    {
+      "asset": "humanresources.employeepayhistory",
+      "columns": [
+        "businessentityid",
+        "ratechangedate"
+      ]
+    },
+    {
+      "asset": "humanresources.jobcandidate",
+      "columns": [
+        "jobcandidateid"
+      ]
+    },
+    {
+      "asset": "humanresources.shift",
+      "columns": [
+        "shiftid"
+      ]
+    },
+    {
+      "asset": "person.address",
+      "columns": [
+        "addressid"
+      ]
+    },
+    {
+      "asset": "person.addresstype",
+      "columns": [
+        "addresstypeid"
+      ]
+    },
+    {
+      "asset": "person.businessentity",
+      "columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "person.businessentityaddress",
+      "columns": [
+        "businessentityid",
+        "addressid",
+        "addresstypeid"
+      ]
+    },
+    {
+      "asset": "person.businessentitycontact",
+      "columns": [
+        "businessentityid",
+        "personid",
+        "contacttypeid"
+      ]
+    },
+    {
+      "asset": "person.contacttype",
+      "columns": [
+        "contacttypeid"
+      ]
+    },
+    {
+      "asset": "person.countryregion",
+      "columns": [
+        "countryregioncode"
+      ]
+    },
+    {
+      "asset": "person.emailaddress",
+      "columns": [
+        "businessentityid",
+        "emailaddressid"
+      ]
+    },
+    {
+      "asset": "person.password",
+      "columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "person.person",
+      "columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "person.personphone",
+      "columns": [
+        "businessentityid",
+        "phonenumber",
+        "phonenumbertypeid"
+      ]
+    },
+    {
+      "asset": "person.phonenumbertype",
+      "columns": [
+        "phonenumbertypeid"
+      ]
+    },
+    {
+      "asset": "person.stateprovince",
+      "columns": [
+        "stateprovinceid"
+      ]
+    },
+    {
+      "asset": "production.billofmaterials",
+      "columns": [
+        "billofmaterialsid"
+      ]
+    },
+    {
+      "asset": "production.culture",
+      "columns": [
+        "cultureid"
+      ]
+    },
+    {
+      "asset": "production.document",
+      "columns": [
+        "documentnode"
+      ]
+    },
+    {
+      "asset": "production.document",
+      "columns": [
+        "rowguid"
+      ]
+    },
+    {
+      "asset": "production.illustration",
+      "columns": [
+        "illustrationid"
+      ]
+    },
+    {
+      "asset": "production.location",
+      "columns": [
+        "locationid"
+      ]
+    },
+    {
+      "asset": "production.product",
+      "columns": [
+        "productid"
+      ]
+    },
+    {
+      "asset": "production.productcategory",
+      "columns": [
+        "productcategoryid"
+      ]
+    },
+    {
+      "asset": "production.productcosthistory",
+      "columns": [
+        "productid",
+        "startdate"
+      ]
+    },
+    {
+      "asset": "production.productdescription",
+      "columns": [
+        "productdescriptionid"
+      ]
+    },
+    {
+      "asset": "production.productdocument",
+      "columns": [
+        "productid",
+        "documentnode"
+      ]
+    },
+    {
+      "asset": "production.productinventory",
+      "columns": [
+        "productid",
+        "locationid"
+      ]
+    },
+    {
+      "asset": "production.productlistpricehistory",
+      "columns": [
+        "productid",
+        "startdate"
+      ]
+    },
+    {
+      "asset": "production.productmodel",
+      "columns": [
+        "productmodelid"
+      ]
+    },
+    {
+      "asset": "production.productmodelillustration",
+      "columns": [
+        "productmodelid",
+        "illustrationid"
+      ]
+    },
+    {
+      "asset": "production.productmodelproductdescriptionculture",
+      "columns": [
+        "productmodelid",
+        "productdescriptionid",
+        "cultureid"
+      ]
+    },
+    {
+      "asset": "production.productphoto",
+      "columns": [
+        "productphotoid"
+      ]
+    },
+    {
+      "asset": "production.productproductphoto",
+      "columns": [
+        "productid",
+        "productphotoid"
+      ]
+    },
+    {
+      "asset": "production.productreview",
+      "columns": [
+        "productreviewid"
+      ]
+    },
+    {
+      "asset": "production.productsubcategory",
+      "columns": [
+        "productsubcategoryid"
+      ]
+    },
+    {
+      "asset": "production.scrapreason",
+      "columns": [
+        "scrapreasonid"
+      ]
+    },
+    {
+      "asset": "production.transactionhistory",
+      "columns": [
+        "transactionid"
+      ]
+    },
+    {
+      "asset": "production.transactionhistoryarchive",
+      "columns": [
+        "transactionid"
+      ]
+    },
+    {
+      "asset": "production.unitmeasure",
+      "columns": [
+        "unitmeasurecode"
+      ]
+    },
+    {
+      "asset": "production.workorder",
+      "columns": [
+        "workorderid"
+      ]
+    },
+    {
+      "asset": "production.workorderrouting",
+      "columns": [
+        "workorderid",
+        "productid",
+        "operationsequence"
+      ]
+    },
+    {
+      "asset": "purchasing.productvendor",
+      "columns": [
+        "productid",
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "purchasing.purchaseorderdetail",
+      "columns": [
+        "purchaseorderid",
+        "purchaseorderdetailid"
+      ]
+    },
+    {
+      "asset": "purchasing.purchaseorderheader",
+      "columns": [
+        "purchaseorderid"
+      ]
+    },
+    {
+      "asset": "purchasing.shipmethod",
+      "columns": [
+        "shipmethodid"
+      ]
+    },
+    {
+      "asset": "purchasing.vendor",
+      "columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "sales.countryregioncurrency",
+      "columns": [
+        "countryregioncode",
+        "currencycode"
+      ]
+    },
+    {
+      "asset": "sales.creditcard",
+      "columns": [
+        "creditcardid"
+      ]
+    },
+    {
+      "asset": "sales.currency",
+      "columns": [
+        "currencycode"
+      ]
+    },
+    {
+      "asset": "sales.currencyrate",
+      "columns": [
+        "currencyrateid"
+      ]
+    },
+    {
+      "asset": "sales.customer",
+      "columns": [
+        "customerid"
+      ]
+    },
+    {
+      "asset": "sales.personcreditcard",
+      "columns": [
+        "businessentityid",
+        "creditcardid"
+      ]
+    },
+    {
+      "asset": "sales.salesorderdetail",
+      "columns": [
+        "salesorderid",
+        "salesorderdetailid"
+      ]
+    },
+    {
+      "asset": "sales.salesorderheader",
+      "columns": [
+        "salesorderid"
+      ]
+    },
+    {
+      "asset": "sales.salesorderheadersalesreason",
+      "columns": [
+        "salesorderid",
+        "salesreasonid"
+      ]
+    },
+    {
+      "asset": "sales.salesperson",
+      "columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "asset": "sales.salespersonquotahistory",
+      "columns": [
+        "businessentityid",
+        "quotadate"
+      ]
+    },
+    {
+      "asset": "sales.salesreason",
+      "columns": [
+        "salesreasonid"
+      ]
+    },
+    {
+      "asset": "sales.salestaxrate",
+      "columns": [
+        "salestaxrateid"
+      ]
+    },
+    {
+      "asset": "sales.salesterritory",
+      "columns": [
+        "territoryid"
+      ]
+    },
+    {
+      "asset": "sales.salesterritoryhistory",
+      "columns": [
+        "businessentityid",
+        "startdate",
+        "territoryid"
+      ]
+    },
+    {
+      "asset": "sales.shoppingcartitem",
+      "columns": [
+        "shoppingcartitemid"
+      ]
+    },
+    {
+      "asset": "sales.specialoffer",
+      "columns": [
+        "specialofferid"
+      ]
+    },
+    {
+      "asset": "sales.specialofferproduct",
+      "columns": [
+        "specialofferid",
+        "productid"
+      ]
+    },
+    {
+      "asset": "sales.store",
+      "columns": [
+        "businessentityid"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "humanresources.employee",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "humanresources.employeedepartmenthistory",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "humanresources.employee",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "humanresources.employeedepartmenthistory",
+      "from_columns": [
+        "departmentid"
+      ],
+      "to_asset": "humanresources.department",
+      "to_columns": [
+        "departmentid"
+      ]
+    },
+    {
+      "from_asset": "humanresources.employeedepartmenthistory",
+      "from_columns": [
+        "shiftid"
+      ],
+      "to_asset": "humanresources.shift",
+      "to_columns": [
+        "shiftid"
+      ]
+    },
+    {
+      "from_asset": "humanresources.employeepayhistory",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "humanresources.employee",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "humanresources.jobcandidate",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "humanresources.employee",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.address",
+      "from_columns": [
+        "stateprovinceid"
+      ],
+      "to_asset": "person.stateprovince",
+      "to_columns": [
+        "stateprovinceid"
+      ]
+    },
+    {
+      "from_asset": "person.businessentityaddress",
+      "from_columns": [
+        "addressid"
+      ],
+      "to_asset": "person.address",
+      "to_columns": [
+        "addressid"
+      ]
+    },
+    {
+      "from_asset": "person.businessentityaddress",
+      "from_columns": [
+        "addresstypeid"
+      ],
+      "to_asset": "person.addresstype",
+      "to_columns": [
+        "addresstypeid"
+      ]
+    },
+    {
+      "from_asset": "person.businessentityaddress",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.businessentity",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.businessentitycontact",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.businessentity",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.businessentitycontact",
+      "from_columns": [
+        "contacttypeid"
+      ],
+      "to_asset": "person.contacttype",
+      "to_columns": [
+        "contacttypeid"
+      ]
+    },
+    {
+      "from_asset": "person.businessentitycontact",
+      "from_columns": [
+        "personid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.emailaddress",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.password",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.person",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.businessentity",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.personphone",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "person.personphone",
+      "from_columns": [
+        "phonenumbertypeid"
+      ],
+      "to_asset": "person.phonenumbertype",
+      "to_columns": [
+        "phonenumbertypeid"
+      ]
+    },
+    {
+      "from_asset": "person.stateprovince",
+      "from_columns": [
+        "countryregioncode"
+      ],
+      "to_asset": "person.countryregion",
+      "to_columns": [
+        "countryregioncode"
+      ]
+    },
+    {
+      "from_asset": "person.stateprovince",
+      "from_columns": [
+        "territoryid"
+      ],
+      "to_asset": "sales.salesterritory",
+      "to_columns": [
+        "territoryid"
+      ]
+    },
+    {
+      "from_asset": "production.billofmaterials",
+      "from_columns": [
+        "componentid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.billofmaterials",
+      "from_columns": [
+        "productassemblyid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.billofmaterials",
+      "from_columns": [
+        "unitmeasurecode"
+      ],
+      "to_asset": "production.unitmeasure",
+      "to_columns": [
+        "unitmeasurecode"
+      ]
+    },
+    {
+      "from_asset": "production.document",
+      "from_columns": [
+        "owner"
+      ],
+      "to_asset": "humanresources.employee",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "production.product",
+      "from_columns": [
+        "productmodelid"
+      ],
+      "to_asset": "production.productmodel",
+      "to_columns": [
+        "productmodelid"
+      ]
+    },
+    {
+      "from_asset": "production.product",
+      "from_columns": [
+        "productsubcategoryid"
+      ],
+      "to_asset": "production.productsubcategory",
+      "to_columns": [
+        "productsubcategoryid"
+      ]
+    },
+    {
+      "from_asset": "production.product",
+      "from_columns": [
+        "sizeunitmeasurecode"
+      ],
+      "to_asset": "production.unitmeasure",
+      "to_columns": [
+        "unitmeasurecode"
+      ]
+    },
+    {
+      "from_asset": "production.product",
+      "from_columns": [
+        "weightunitmeasurecode"
+      ],
+      "to_asset": "production.unitmeasure",
+      "to_columns": [
+        "unitmeasurecode"
+      ]
+    },
+    {
+      "from_asset": "production.productcosthistory",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.productdocument",
+      "from_columns": [
+        "documentnode"
+      ],
+      "to_asset": "production.document",
+      "to_columns": [
+        "documentnode"
+      ]
+    },
+    {
+      "from_asset": "production.productdocument",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.productinventory",
+      "from_columns": [
+        "locationid"
+      ],
+      "to_asset": "production.location",
+      "to_columns": [
+        "locationid"
+      ]
+    },
+    {
+      "from_asset": "production.productinventory",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.productlistpricehistory",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.productmodelillustration",
+      "from_columns": [
+        "illustrationid"
+      ],
+      "to_asset": "production.illustration",
+      "to_columns": [
+        "illustrationid"
+      ]
+    },
+    {
+      "from_asset": "production.productmodelillustration",
+      "from_columns": [
+        "productmodelid"
+      ],
+      "to_asset": "production.productmodel",
+      "to_columns": [
+        "productmodelid"
+      ]
+    },
+    {
+      "from_asset": "production.productmodelproductdescriptionculture",
+      "from_columns": [
+        "cultureid"
+      ],
+      "to_asset": "production.culture",
+      "to_columns": [
+        "cultureid"
+      ]
+    },
+    {
+      "from_asset": "production.productmodelproductdescriptionculture",
+      "from_columns": [
+        "productdescriptionid"
+      ],
+      "to_asset": "production.productdescription",
+      "to_columns": [
+        "productdescriptionid"
+      ]
+    },
+    {
+      "from_asset": "production.productmodelproductdescriptionculture",
+      "from_columns": [
+        "productmodelid"
+      ],
+      "to_asset": "production.productmodel",
+      "to_columns": [
+        "productmodelid"
+      ]
+    },
+    {
+      "from_asset": "production.productproductphoto",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.productproductphoto",
+      "from_columns": [
+        "productphotoid"
+      ],
+      "to_asset": "production.productphoto",
+      "to_columns": [
+        "productphotoid"
+      ]
+    },
+    {
+      "from_asset": "production.productreview",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.productsubcategory",
+      "from_columns": [
+        "productcategoryid"
+      ],
+      "to_asset": "production.productcategory",
+      "to_columns": [
+        "productcategoryid"
+      ]
+    },
+    {
+      "from_asset": "production.transactionhistory",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.workorder",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "production.workorder",
+      "from_columns": [
+        "scrapreasonid"
+      ],
+      "to_asset": "production.scrapreason",
+      "to_columns": [
+        "scrapreasonid"
+      ]
+    },
+    {
+      "from_asset": "production.workorderrouting",
+      "from_columns": [
+        "locationid"
+      ],
+      "to_asset": "production.location",
+      "to_columns": [
+        "locationid"
+      ]
+    },
+    {
+      "from_asset": "production.workorderrouting",
+      "from_columns": [
+        "workorderid"
+      ],
+      "to_asset": "production.workorder",
+      "to_columns": [
+        "workorderid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.productvendor",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "purchasing.vendor",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.productvendor",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.productvendor",
+      "from_columns": [
+        "unitmeasurecode"
+      ],
+      "to_asset": "production.unitmeasure",
+      "to_columns": [
+        "unitmeasurecode"
+      ]
+    },
+    {
+      "from_asset": "purchasing.purchaseorderdetail",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.purchaseorderdetail",
+      "from_columns": [
+        "purchaseorderid"
+      ],
+      "to_asset": "purchasing.purchaseorderheader",
+      "to_columns": [
+        "purchaseorderid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.purchaseorderheader",
+      "from_columns": [
+        "employeeid"
+      ],
+      "to_asset": "humanresources.employee",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.purchaseorderheader",
+      "from_columns": [
+        "shipmethodid"
+      ],
+      "to_asset": "purchasing.shipmethod",
+      "to_columns": [
+        "shipmethodid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.purchaseorderheader",
+      "from_columns": [
+        "vendorid"
+      ],
+      "to_asset": "purchasing.vendor",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "purchasing.vendor",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.businessentity",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.countryregioncurrency",
+      "from_columns": [
+        "countryregioncode"
+      ],
+      "to_asset": "person.countryregion",
+      "to_columns": [
+        "countryregioncode"
+      ]
+    },
+    {
+      "from_asset": "sales.countryregioncurrency",
+      "from_columns": [
+        "currencycode"
+      ],
+      "to_asset": "sales.currency",
+      "to_columns": [
+        "currencycode"
+      ]
+    },
+    {
+      "from_asset": "sales.currencyrate",
+      "from_columns": [
+        "fromcurrencycode"
+      ],
+      "to_asset": "sales.currency",
+      "to_columns": [
+        "currencycode"
+      ]
+    },
+    {
+      "from_asset": "sales.currencyrate",
+      "from_columns": [
+        "tocurrencycode"
+      ],
+      "to_asset": "sales.currency",
+      "to_columns": [
+        "currencycode"
+      ]
+    },
+    {
+      "from_asset": "sales.customer",
+      "from_columns": [
+        "personid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.customer",
+      "from_columns": [
+        "storeid"
+      ],
+      "to_asset": "sales.store",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.customer",
+      "from_columns": [
+        "territoryid"
+      ],
+      "to_asset": "sales.salesterritory",
+      "to_columns": [
+        "territoryid"
+      ]
+    },
+    {
+      "from_asset": "sales.personcreditcard",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.person",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.personcreditcard",
+      "from_columns": [
+        "creditcardid"
+      ],
+      "to_asset": "sales.creditcard",
+      "to_columns": [
+        "creditcardid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderdetail",
+      "from_columns": [
+        "salesorderid"
+      ],
+      "to_asset": "sales.salesorderheader",
+      "to_columns": [
+        "salesorderid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderdetail",
+      "from_columns": [
+        "specialofferid",
+        "productid"
+      ],
+      "to_asset": "sales.specialofferproduct",
+      "to_columns": [
+        "specialofferid",
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "billtoaddressid"
+      ],
+      "to_asset": "person.address",
+      "to_columns": [
+        "addressid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "creditcardid"
+      ],
+      "to_asset": "sales.creditcard",
+      "to_columns": [
+        "creditcardid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "currencyrateid"
+      ],
+      "to_asset": "sales.currencyrate",
+      "to_columns": [
+        "currencyrateid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "customerid"
+      ],
+      "to_asset": "sales.customer",
+      "to_columns": [
+        "customerid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "salespersonid"
+      ],
+      "to_asset": "sales.salesperson",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "shipmethodid"
+      ],
+      "to_asset": "purchasing.shipmethod",
+      "to_columns": [
+        "shipmethodid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "shiptoaddressid"
+      ],
+      "to_asset": "person.address",
+      "to_columns": [
+        "addressid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheader",
+      "from_columns": [
+        "territoryid"
+      ],
+      "to_asset": "sales.salesterritory",
+      "to_columns": [
+        "territoryid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheadersalesreason",
+      "from_columns": [
+        "salesorderid"
+      ],
+      "to_asset": "sales.salesorderheader",
+      "to_columns": [
+        "salesorderid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesorderheadersalesreason",
+      "from_columns": [
+        "salesreasonid"
+      ],
+      "to_asset": "sales.salesreason",
+      "to_columns": [
+        "salesreasonid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesperson",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "humanresources.employee",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesperson",
+      "from_columns": [
+        "territoryid"
+      ],
+      "to_asset": "sales.salesterritory",
+      "to_columns": [
+        "territoryid"
+      ]
+    },
+    {
+      "from_asset": "sales.salespersonquotahistory",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "sales.salesperson",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.salestaxrate",
+      "from_columns": [
+        "stateprovinceid"
+      ],
+      "to_asset": "person.stateprovince",
+      "to_columns": [
+        "stateprovinceid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesterritory",
+      "from_columns": [
+        "countryregioncode"
+      ],
+      "to_asset": "person.countryregion",
+      "to_columns": [
+        "countryregioncode"
+      ]
+    },
+    {
+      "from_asset": "sales.salesterritoryhistory",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "sales.salesperson",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.salesterritoryhistory",
+      "from_columns": [
+        "territoryid"
+      ],
+      "to_asset": "sales.salesterritory",
+      "to_columns": [
+        "territoryid"
+      ]
+    },
+    {
+      "from_asset": "sales.shoppingcartitem",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "sales.specialofferproduct",
+      "from_columns": [
+        "productid"
+      ],
+      "to_asset": "production.product",
+      "to_columns": [
+        "productid"
+      ]
+    },
+    {
+      "from_asset": "sales.specialofferproduct",
+      "from_columns": [
+        "specialofferid"
+      ],
+      "to_asset": "sales.specialoffer",
+      "to_columns": [
+        "specialofferid"
+      ]
+    },
+    {
+      "from_asset": "sales.store",
+      "from_columns": [
+        "businessentityid"
+      ],
+      "to_asset": "person.businessentity",
+      "to_columns": [
+        "businessentityid"
+      ]
+    },
+    {
+      "from_asset": "sales.store",
+      "from_columns": [
+        "salespersonid"
+      ],
+      "to_asset": "sales.salesperson",
+      "to_columns": [
+        "businessentityid"
+      ]
+    }
+  ]
+}

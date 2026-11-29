@@ -204,10 +204,18 @@ def evaluate(
         Path | None,
         typer.Option(help="New directory to write to. Default: ~/.datafoundry/evaluations/<id>/."),
     ] = None,
+    engine: Annotated[
+        str | None,
+        typer.Option(
+            help="postgresql or sqlite. Default: postgresql when "
+            "DATAFOUNDRY_BENCHMARK_DATABASE_URL is set, else sqlite."
+        ),
+    ] = None,
 ) -> None:
     """Leave-one-database-out evaluation on the benchmarks. Prints the report's path.
 
-    Needs no app database. Downloads pinned benchmark files on first use.
+    Needs no app database. Downloads pinned benchmark files on first use. On PostgreSQL, each
+    benchmark gets its own database on the server at DATAFOUNDRY_BENCHMARK_DATABASE_URL.
     """
     known = api.benchmark_names()
     names = benchmark or known
@@ -220,7 +228,21 @@ def evaluate(
         raise api.EvaluationError(
             f"{out} already exists; evaluation reports are never overwritten."
         )
-    report = api.evaluate(names, trace_id=logs.trace_id_var.get())
+    server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+    chosen = engine or ("postgresql" if server_url else "sqlite")
+    if chosen not in ("postgresql", "sqlite"):
+        raise typer.BadParameter(f"{chosen!r} is not postgresql or sqlite.")
+    if chosen == "postgresql" and not server_url:
+        raise api.EvaluationError(
+            "Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL maintenance database URL."
+        )
+    typer.echo(f"Evaluating on {chosen}.", err=True)
+    report = api.evaluate(
+        names,
+        trace_id=logs.trace_id_var.get(),
+        engine="postgresql" if chosen == "postgresql" else "sqlite",
+        server_url=server_url,
+    )
     directory = out or Path.home() / ".datafoundry" / "evaluations" / str(report.id)
     for check in report.pass_bar:
         mark = "pass" if check.passed else "FAIL"
