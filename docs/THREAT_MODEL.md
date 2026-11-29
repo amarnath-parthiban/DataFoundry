@@ -1,0 +1,60 @@
+# Threat model
+
+DataFoundry runs on one machine for one user. It connects to databases the user registers as DataSources, keeps its own state in a local PostgreSQL (the app database), and writes log files and reports under `~/.datafoundry/`. This page lists what it protects, what it trusts, and the controls in place. Update it when a change adds a new input, output or stored value.
+
+## What is worth protecting
+
+- **Source credentials.** Passwords for the databases a user registers.
+- **Source data.** Rows in those databases. DataFoundry reads structure and statistics, not whole rows.
+- **Source structure.** Asset and column names can reveal a business on their own.
+- **App state.** Snapshots, runs, claims and Verdicts are the record of what was observed and decided (rule 10).
+
+## Trust boundaries
+
+- **A DataSource is untrusted input.** Its asset names, column names, type names and values may contain anything, including markup or text crafted to mislead a reader.
+- **The user and the local machine are trusted.** Anyone with the user's OS account can read `~/.datafoundry/` and the environment variables that hold passwords. DataFoundry does not defend against them.
+- **The app database is trusted** but is not allowed to forget: see Immutability below.
+
+## Controls
+
+### Credentials
+
+- `source add` rejects a URL with an embedded password, including an empty one and a `password=` query parameter. Its error message does not echo the URL.
+- A DataSource stores its URL without a password, plus the *name* of the environment variable that holds it (`--password-env`). `snapshot take` reads that variable at run time. No password is stored in app state, written to a log, or put in a report.
+- The app database URL comes from `DATAFOUNDRY_DATABASE_URL` and is never logged.
+
+### Read-only access to sources (rule 9)
+
+- Every connection to a DataSource is read-only, whatever the role allows:
+  - PostgreSQL connections set `default_transaction_read_only=on` at connect time.
+  - SQLite files are opened with `mode=ro`.
+- Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this.
+- Reflection reads catalog metadata only. Later commands that profile data will read values through the same read-only connections.
+
+### Logs
+
+- One JSONL file per invocation in `DATAFOUNDRY_LOG_DIR` (default `~/.datafoundry/logs`), plus human-readable lines on stderr.
+- Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING.
+- Logged: IDs, counts, durations, error class and message, and the names of DataSources, assets and columns. Logs can therefore reveal source structure.
+- A database driver's error message can echo a value or a host and user name. It is logged as the error message.
+- Logs are kept forever, with no rotation. Delete the directory to remove them.
+
+### Raw values
+
+- Profiles and Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
+
+### Untrusted names in output
+
+- Names from a DataSource are printed to the terminal as plain text. The HTML reports (not built yet) will escape them: Jinja2 with autoescape on and data embedded via `|tojson`.
+
+### Immutability (rule 10)
+
+- Repositories offer no update or delete.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`. Runs, profiles, claims and Verdicts get the same triggers when their tables land.
+- There is no delete command. To reset, drop the app database.
+
+## Not covered
+
+- Encryption at rest of the app database, logs or reports. Use full-disk encryption.
+- Several users or a network-exposed service. There is no authentication because nothing listens on a port.
+- A malicious SQLite file that targets a SQLite parser bug. DataFoundry relies on the SQLite library bundled with Python.

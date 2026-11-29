@@ -1,0 +1,139 @@
+"""The `datafoundry` commands through `run`, with in-memory app state and real log files."""
+
+import json
+import logging
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from datafoundry_cli import logs, main
+from schema_archaeologist import api
+
+
+@pytest.fixture(autouse=True)
+def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
+    adapters = api.in_memory()
+    monkeypatch.setattr(main, "adapters", lambda: adapters)
+    monkeypatch.setenv("DATAFOUNDRY_LOG_DIR", str(tmp_path / "logs"))
+    return adapters
+
+
+@pytest.fixture
+def music_db(tmp_path: Path) -> Path:
+    path = tmp_path / "music.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE artist (artist_id INTEGER PRIMARY KEY, name TEXT)")
+    connection.close()
+    return path
+
+
+def _log_lines(tmp_path: Path, command: str) -> list[dict[str, Any]]:
+    (path,) = (tmp_path / "logs").glob(f"*-{command}-*.jsonl")
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_source_snapshot_and_diff(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"]) == 0
+    assert main.run(["snapshot", "take", "music"]) == 0
+    first_id, status = capsys.readouterr().out.split()[-2:]
+    assert status == "created"
+
+    with sqlite3.connect(music_db) as connection:
+        connection.execute("ALTER TABLE artist ADD COLUMN country TEXT")
+    connection.close()
+    assert main.run(["snapshot", "take", "music"]) == 0
+    second_id = capsys.readouterr().out.split()[0]
+    assert main.run(["snapshot", "diff", first_id, second_id]) == 0
+    assert capsys.readouterr().out.strip() == "+ column main.artist.country TEXT NULL"
+
+    assert main.run(["snapshot", "diff", first_id, first_id]) == 0
+    assert capsys.readouterr().out.strip() == "No changes."
+
+
+def test_every_line_carries_the_trace_id_and_events_are_bracketed(
+    music_db: Path, tmp_path: Path
+) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+
+    lines = _log_lines(tmp_path, "snapshot-take")
+    assert [line["event"] for line in lines] == [
+        "command.started",
+        "snapshot.created",
+        "command.completed",
+    ]
+    trace_id = lines[0]["trace_id"]
+    assert len(trace_id) == 32
+    assert all(line["trace_id"] == trace_id for line in lines)
+    assert lines[0]["schema_version"] == 1
+    assert lines[1]["asset_count"] == 1
+    assert lines[-1]["exit_code"] == 0
+
+
+def test_password_url_is_refused_and_never_logged(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    secret = "hunter2-very-secret"  # noqa: S105
+    code = main.run(["source", "add", "pg", f"postgresql://reader:{secret}@127.0.0.1/pagila"])
+
+    assert code == 1
+    captured = capsys.readouterr()
+    assert "contains a password" in captured.err
+    log_text = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "logs").iterdir())
+    assert secret not in log_text + captured.out + captured.err
+    assert _log_lines(tmp_path, "source-add")[-1]["event"] == "command.failed"
+
+
+def test_missing_password_variable_is_reported(
+    app_state: api.Adapters, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("PAGILA_PASSWORD", raising=False)
+    api.add_source(
+        app_state,
+        name="pg",
+        url="postgresql://reader@127.0.0.1/x",
+        password_env="PAGILA_PASSWORD",  # noqa: S106
+    )
+
+    assert main.run(["snapshot", "take", "pg"]) == 1
+    assert "PAGILA_PASSWORD" in capsys.readouterr().err
+
+
+def test_usage_errors_exit_2_and_help_writes_no_log(tmp_path: Path) -> None:
+    assert main.run(["snapshot", "diff", "not-a-uuid", "x"]) == 2
+    assert main.run(["--help"]) == 0
+    assert [p.name.split("-", 1)[1].rsplit("-", 1)[0] for p in (tmp_path / "logs").iterdir()] == [
+        "snapshot-diff"
+    ]
+
+
+def test_event_fields_must_not_collide_with_reserved_keys() -> None:
+    record = logging.LogRecord("x", logging.INFO, "", 0, "m", None, None)
+    record.severity = "boom"
+    with pytest.raises(ValueError, match="reserved"):
+        logs.JsonFormatter().format(record)
+
+
+def test_unknown_command_logs_no_argv_text(tmp_path: Path) -> None:
+    secret = "hunter2-very-secret"  # noqa: S105
+    assert main.run([f"postgresql://reader:{secret}@127.0.0.1/pagila"]) == 2
+
+    (path,) = (tmp_path / "logs").iterdir()
+    assert "-unknown-" in path.name
+    assert secret not in path.name + path.read_text(encoding="utf-8")
+
+
+def test_every_registered_command_has_a_logged_name() -> None:
+    import typer
+
+    root = typer.main.get_command(main.app)
+    registered = {
+        (group_name, command_name)
+        for group_name, group in root.commands.items()  # type: ignore[attr-defined]
+        for command_name in group.commands
+    }
+    assert registered == set(main.COMMANDS)

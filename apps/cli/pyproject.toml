@@ -7,7 +7,7 @@ license = "MIT"
 dependencies = ["datafoundry-schema-archaeologist", "typer>=0.20"]
 
 [project.scripts]
-datafoundry = "datafoundry_cli.main:app"
+datafoundry = "datafoundry_cli.main:entrypoint"
 
 [tool.uv.sources]
 datafoundry-schema-archaeologist = { workspace = true }
