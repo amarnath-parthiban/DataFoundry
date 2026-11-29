@@ -58,6 +58,10 @@ _Avoid_: Reason, justification
 A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges. A later verdict on the same claim supersedes an earlier one, and it is shown on later claims with the same subject in the same data source.
 _Avoid_: Review status, approval, label
 
+**Scoring model**:
+The trained, versioned weights an analysis run uses to turn a candidate's features into a confidence. It is recorded on every analysis run.
+_Avoid_: Classifier, weights, ML model
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt
