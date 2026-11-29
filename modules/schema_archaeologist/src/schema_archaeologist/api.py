@@ -18,6 +18,7 @@ from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 from schema_archaeologist.infrastructure.repositories import (
@@ -34,23 +35,29 @@ from schema_archaeologist.infrastructure.tables import metadata
 def connect(database_url: str) -> Adapters:
     """The default adapters: PostgreSQL app state at `database_url`, reflection for sources."""
     engine = create_engine(database_url)
+    model, model_sha256 = load_model()
     return Adapters(
         sources=PostgresDataSourceRepository(engine),
         snapshots=PostgresSnapshotRepository(engine),
         reader=SqlAlchemySchemaReader(),
         probe=DuckDbDataProbe(),
         runs=PostgresRunRepository(engine),
+        model=model,
+        model_sha256=model_sha256,
     )
 
 
 def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None) -> Adapters:
     """Adapters with in-memory app state, for evaluation and tests."""
+    model, model_sha256 = load_model()
     return Adapters(
         sources=InMemoryDataSourceRepository(),
         snapshots=InMemorySnapshotRepository(),
         reader=reader or SqlAlchemySchemaReader(),
         probe=probe or DuckDbDataProbe(),
         runs=InMemoryRunRepository(),
+        model=model,
+        model_sha256=model_sha256,
     )
 
 
@@ -73,6 +80,7 @@ __all__ = [
     "get_snapshot",
     "get_source",
     "in_memory",
+    "load_model",
     "metadata",
     "take_snapshot",
 ]

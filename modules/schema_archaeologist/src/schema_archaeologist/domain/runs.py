@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from schema_archaeologist.domain.scoring import ScoringModel
+
 RUN_SCHEMA_VERSION: Literal[1] = 1
 
 
@@ -19,6 +21,9 @@ class RunConfig(_Frozen):
     schema_version: Literal[1] = RUN_SCHEMA_VERSION
     max_key_width: int = Field(default=3, ge=1, le=3)
     min_containment: float = Field(default=0.9, gt=0, le=1)
+    # The whole model (version, training provenance, coefficients) and its file's sha256.
+    model: ScoringModel
+    model_sha256: str
 
 
 class PhaseTiming(_Frozen):

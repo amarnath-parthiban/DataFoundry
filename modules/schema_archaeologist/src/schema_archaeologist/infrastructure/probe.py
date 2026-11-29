@@ -122,6 +122,20 @@ def _load(connection: duckdb.DuckDBPyConnection, extension: str) -> None:
 class DuckDbProbeSession:
     def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
         self._connection = connection
+        self._copies: dict[str, str] = {}
+        self._distincts: dict[tuple[str, tuple[str, ...]], tuple[str, int]] = {}
+
+    def _local(self, qualified_name: str) -> str:
+        """A DuckDB copy of the asset, made on first use: one scan of the source, then every
+        query runs on DuckDB's own columnar table instead of the source scanner."""
+        # shortcut: holds every touched asset in memory; fine to TPC-H SF1, sample beyond that.
+        if qualified_name not in self._copies:
+            name = _identifier(f"copy_{len(self._copies)}")
+            self._connection.execute(
+                f"CREATE TEMP TABLE {name} AS SELECT * FROM {_table(qualified_name)}"
+            )
+            self._copies[qualified_name] = name
+        return self._copies[qualified_name]
 
     def profile(self, assets: Sequence[AssetStructure]) -> list[AssetProfile]:
         started = time.perf_counter()
@@ -130,7 +144,7 @@ class DuckDbProbeSession:
         return profiles
 
     def _profile_asset(self, asset: AssetStructure) -> AssetProfile:
-        table = _table(asset.qualified_name)
+        table = self._local(asset.qualified_name)
         types = dict(
             self._connection.execute(
                 f"SELECT column_name, column_type FROM (DESCRIBE {table})"
@@ -180,24 +194,30 @@ class DuckDbProbeSession:
         self._log_batch("containment", len(candidates), started)
         return results
 
+    def _distinct(self, asset: str, columns: tuple[str, ...]) -> tuple[str, int]:
+        """A cached temp table of the distinct non-null value tuples of `columns`, as c0, c1..,
+        and its row count. Candidates share columns, so each set is computed once."""
+        cache_key = (asset, columns)
+        if cache_key not in self._distincts:
+            name = _identifier(f"distinct_{len(self._distincts)}")
+            selected = ", ".join(f"{_identifier(c)} AS c{i}" for i, c in enumerate(columns))
+            not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
+            self._connection.execute(
+                f"CREATE TEMP TABLE {name} AS SELECT DISTINCT {selected}"
+                f" FROM {self._local(asset)} WHERE {not_null}"
+            )
+            row = self._connection.execute(f"SELECT count(*) FROM {name}").fetchone()
+            assert row is not None
+            self._distincts[cache_key] = (name, row[0])
+        return self._distincts[cache_key]
+
     def _containment(self, candidate: InclusionCandidate) -> Containment:
-        width = range(len(candidate.dependent_columns))
-        dependent = ", ".join(
-            f"{_identifier(c)} AS c{i}" for i, c in enumerate(candidate.dependent_columns)
+        dependent, dependent_distinct = self._distinct(
+            candidate.dependent_asset, candidate.dependent_columns
         )
-        referenced = ", ".join(
-            f"{_identifier(c)} AS k{i}" for i, c in enumerate(candidate.referenced_columns)
-        )
-        not_null = " AND ".join(
-            f"{_identifier(c)} IS NOT NULL" for c in candidate.dependent_columns
-        )
-        matches = " AND ".join(f"d.c{i} = r.k{i}" for i in width)
-        query = (
-            f"WITH d AS (SELECT DISTINCT {dependent} FROM {_table(candidate.dependent_asset)}"
-            f" WHERE {not_null}),"
-            f" r AS (SELECT DISTINCT {referenced} FROM {_table(candidate.referenced_asset)})"
-            f" SELECT (SELECT count(*) FROM d), (SELECT count(*) FROM d ANTI JOIN r ON {matches})"
-        )
+        referenced, _ = self._distinct(candidate.referenced_asset, candidate.referenced_columns)
+        matches = " AND ".join(f"d.c{i} = r.c{i}" for i in range(len(candidate.dependent_columns)))
+        query = f"SELECT count(*) FROM {dependent} d ANTI JOIN {referenced} r ON {matches}"
         try:
             row = self._connection.execute(query).fetchone()
         except duckdb.Error as error:
@@ -209,10 +229,12 @@ class DuckDbProbeSession:
                 error=type(error).__name__,
             )
         assert row is not None
-        return Containment(candidate=candidate, dependent_distinct=row[0], missing_distinct=row[1])
+        return Containment(
+            candidate=candidate, dependent_distinct=dependent_distinct, missing_distinct=row[0]
+        )
 
     def key_check(self, asset: str, columns: tuple[str, ...]) -> KeyCheck:
-        table = _table(asset)
+        table = self._local(asset)
         names = ", ".join(_identifier(c) for c in columns)
         any_null = " OR ".join(f"{_identifier(c)} IS NULL" for c in columns)
         row = self._connection.execute(

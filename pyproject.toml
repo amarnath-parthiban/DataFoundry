@@ -51,6 +51,11 @@ files = ["apps", "modules", "migrations", "conftest.py"]
 explicit_package_bases = true
 mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src"]
 
+[[tool.mypy.overrides]]
+# scikit-learn ships no type information; it is used only for training.
+module = ["sklearn.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["apps/cli/tests", "modules/schema_archaeologist/tests"]
 addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]

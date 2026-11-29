@@ -16,6 +16,7 @@ from schema_archaeologist.application.ports import (
 )
 from schema_archaeologist.domain.diff import diff_structures
 from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.scoring import ScoringModel
 from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import SchemaSnapshot
 
@@ -31,6 +32,9 @@ class Adapters:
     reader: SchemaReader
     probe: DataProbe
     runs: RunRepository
+    # The scoring model `analyze` uses unless its config names another, and its file hash.
+    model: ScoringModel
+    model_sha256: str
 
 
 @dataclass(frozen=True)
