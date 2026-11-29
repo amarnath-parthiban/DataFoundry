@@ -1,0 +1,5 @@
+{
+  "kind": "tpch",
+  "scale_factor": 0.01,
+  "license": "TPC EULA: generated locally, never committed"
+}

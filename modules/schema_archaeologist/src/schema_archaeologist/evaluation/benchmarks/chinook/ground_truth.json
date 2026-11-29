@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "database": "chinook",
+  "keys": [
+    {
+      "asset": "main.Album",
+      "columns": [
+        "AlbumId"
+      ]
+    },
+    {
+      "asset": "main.Artist",
+      "columns": [
+        "ArtistId"
+      ]
+    },
+    {
+      "asset": "main.Customer",
+      "columns": [
+        "CustomerId"
+      ]
+    },
+    {
+      "asset": "main.Employee",
+      "columns": [
+        "EmployeeId"
+      ]
+    },
+    {
+      "asset": "main.Genre",
+      "columns": [
+        "GenreId"
+      ]
+    },
+    {
+      "asset": "main.Invoice",
+      "columns": [
+        "InvoiceId"
+      ]
+    },
+    {
+      "asset": "main.InvoiceLine",
+      "columns": [
+        "InvoiceLineId"
+      ]
+    },
+    {
+      "asset": "main.MediaType",
+      "columns": [
+        "MediaTypeId"
+      ]
+    },
+    {
+      "asset": "main.Playlist",
+      "columns": [
+        "PlaylistId"
+      ]
+    },
+    {
+      "asset": "main.Track",
+      "columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "asset": "main.PlaylistTrack",
+      "columns": [
+        "PlaylistId",
+        "TrackId"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "main.Album",
+      "from_columns": [
+        "ArtistId"
+      ],
+      "to_asset": "main.Artist",
+      "to_columns": [
+        "ArtistId"
+      ]
+    },
+    {
+      "from_asset": "main.Customer",
+      "from_columns": [
+        "SupportRepId"
+      ],
+      "to_asset": "main.Employee",
+      "to_columns": [
+        "EmployeeId"
+      ]
+    },
+    {
+      "from_asset": "main.Employee",
+      "from_columns": [
+        "ReportsTo"
+      ],
+      "to_asset": "main.Employee",
+      "to_columns": [
+        "EmployeeId"
+      ]
+    },
+    {
+      "from_asset": "main.Invoice",
+      "from_columns": [
+        "CustomerId"
+      ],
+      "to_asset": "main.Customer",
+      "to_columns": [
+        "CustomerId"
+      ]
+    },
+    {
+      "from_asset": "main.InvoiceLine",
+      "from_columns": [
+        "InvoiceId"
+      ],
+      "to_asset": "main.Invoice",
+      "to_columns": [
+        "InvoiceId"
+      ]
+    },
+    {
+      "from_asset": "main.InvoiceLine",
+      "from_columns": [
+        "TrackId"
+      ],
+      "to_asset": "main.Track",
+      "to_columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "from_asset": "main.PlaylistTrack",
+      "from_columns": [
+        "PlaylistId"
+      ],
+      "to_asset": "main.Playlist",
+      "to_columns": [
+        "PlaylistId"
+      ]
+    },
+    {
+      "from_asset": "main.PlaylistTrack",
+      "from_columns": [
+        "TrackId"
+      ],
+      "to_asset": "main.Track",
+      "to_columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "from_asset": "main.Track",
+      "from_columns": [
+        "AlbumId"
+      ],
+      "to_asset": "main.Album",
+      "to_columns": [
+        "AlbumId"
+      ]
+    },
+    {
+      "from_asset": "main.Track",
+      "from_columns": [
+        "GenreId"
+      ],
+      "to_asset": "main.Genre",
+      "to_columns": [
+        "GenreId"
+      ]
+    },
+    {
+      "from_asset": "main.Track",
+      "from_columns": [
+        "MediaTypeId"
+      ],
+      "to_asset": "main.MediaType",
+      "to_columns": [
+        "MediaTypeId"
+      ]
+    }
+  ]
+}
