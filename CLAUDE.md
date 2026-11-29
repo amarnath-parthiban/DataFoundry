@@ -35,7 +35,7 @@ Open planning decisions live in the wayfinder map at `.wayfinder/000-map.md`.
   - `packages/` — shared: `core`, `metadata`, `execution`, `ai`, `observability`, `integrations`
   - `modules/` — one folder per module. Most use `domain/ application/ infrastructure/ evaluation/`. `intent_compiler` uses `parser/ ir/ validation/ compiler/ runtime/ evaluation/`. `pipeline_autopsy` uses `ingestion/ reconstruction/ anomaly_detection/ root_cause/ recovery/ evaluation/`.
   - `tests/`, `benchmarks/`, `examples/`, `docs/`, `infra/`
-- Shared entities (Workspace, DataAsset, SchemaSnapshot, DatasetVersion, Workflow, Finding, Incident, …) are defined in the blueprint. Reuse them rather than inventing module-local equivalents.
+- Shared entities and their vocabulary are defined in `GLOSSARY.md` (Workspace, DataSource, DataAsset, SchemaSnapshot, AnalysisRun, Key, Relationship, Finding, Evidence, Verdict, …). Use those terms, and reuse those entities rather than inventing module-local equivalents. Blueprint entities not yet in the glossary (DatasetVersion, Workflow, Incident, …) are defined by the module that first needs them.
 - Promote code into `packages/` only when at least two modules need it.
 
 ## Rules
