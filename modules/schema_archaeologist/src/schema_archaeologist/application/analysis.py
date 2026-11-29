@@ -6,6 +6,7 @@ end (`.wayfinder/010-persistence.md`). A caught failure is recorded as a failed 
 
 import logging
 import time
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -19,8 +20,14 @@ from schema_archaeologist.application.ports import ProbeSession
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
 from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.features import (
+    FeatureContext,
+    key_features,
+    relationship_features,
+)
 from schema_archaeologist.domain.profiles import AssetProfile, ColumnProfile, Containment
 from schema_archaeologist.domain.runs import AnalysisRun, PhaseTiming, RunConfig, RunMetadata
+from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, ScoringModel, score
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SnapshotStructure
 
@@ -37,7 +44,7 @@ class _Phase:
     count_out: int = 0
 
 
-class _Phases:
+class Phases:
     """Times each phase once: the timings go into the run's metadata and into an event."""
 
     def __init__(self, log: logging.LoggerAdapter[logging.Logger]) -> None:
@@ -77,12 +84,26 @@ class Inference:
     keys: list[KeyCandidate]
     containments: list[Containment]
 
+    def feature_context(self, structure: SnapshotStructure) -> FeatureContext:
+        return FeatureContext.build(
+            structure,
+            {(c.asset, c.column): c for a in self.asset_profiles for c in a.columns},
+            {a.asset: a.row_count for a in self.asset_profiles},
+            self.keys,
+        )
 
-def _infer(
+    def key_references(self) -> Counter[tuple[str, tuple[str, ...]]]:
+        return Counter(
+            (c.candidate.referenced_asset, c.candidate.referenced_columns)
+            for c in self.containments
+        )
+
+
+def infer(
     probe: ProbeSession,
     structure: SnapshotStructure,
     config: RunConfig,
-    phases: _Phases,
+    phases: "Phases",
 ) -> Inference:
     assets = structure.assets
     with phases.phase("profile", count_in=len(assets)) as step:
@@ -116,6 +137,34 @@ def _infer(
     return Inference(asset_profiles=asset_profiles, keys=keys, containments=containments)
 
 
+@dataclass(frozen=True)
+class Scored:
+    keys: list[ScoredKey]
+    relationships: list[ScoredRelationship]
+
+
+def score_inference(
+    inference: Inference, structure: SnapshotStructure, model: ScoringModel, phases: "Phases"
+) -> Scored:
+    count = len(inference.keys) + len(inference.containments)
+    with phases.phase("score", count_in=count) as step:
+        context = inference.feature_context(structure)
+        references = inference.key_references()
+        keys = [
+            ScoredKey(key=k, score=score(model.keys, key_features(context, k, references)))
+            for k in inference.keys
+        ]
+        relationships = [
+            ScoredRelationship(
+                containment=c,
+                score=score(model.relationships, relationship_features(context, c)),
+            )
+            for c in inference.containments
+        ]
+        step.count_out = len(keys) + len(relationships)
+    return Scored(keys=keys, relationships=relationships)
+
+
 def analyze(
     adapters: Adapters,
     source: DataSource,
@@ -124,7 +173,7 @@ def analyze(
     trace_id: str,
     config: RunConfig | None = None,
 ) -> AnalysisRun:
-    config = config or RunConfig()
+    config = config or RunConfig(model=adapters.model, model_sha256=adapters.model_sha256)
     snapshot = adapters.snapshots.latest(source.id)
     if snapshot is None:
         raise CatalogError(
@@ -142,10 +191,10 @@ def analyze(
             "event": events.RUN_STARTED,
             "snapshot_id": str(snapshot.id),
             "source_name": source.name,
-            "model_version": None,
+            "model_version": config.model.version,
         },
     )
-    phases = _Phases(log)
+    phases = Phases(log)
     assets = snapshot.structure.assets
 
     def record(
@@ -176,7 +225,8 @@ def analyze(
                 )
             step.count_out = len(structure.assets)
         with adapters.probe.open(source, password) as probe:
-            inference = _infer(probe, snapshot.structure, config, phases)
+            inference = infer(probe, snapshot.structure, config, phases)
+        score_inference(inference, snapshot.structure, config.model, phases)
     except Exception as error:
         failed = record(error=error)
         adapters.runs.add(failed, [])

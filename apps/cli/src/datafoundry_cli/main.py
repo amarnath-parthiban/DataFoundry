@@ -8,6 +8,7 @@ import time
 import uuid
 from collections.abc import Sequence
 from importlib.metadata import version
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -102,11 +103,25 @@ def snapshot_diff(
 @app.command("analyze")
 def analyze(
     source: Annotated[str, typer.Argument(help="The source's name.")],
+    model: Annotated[
+        Path | None,
+        typer.Option(help="A scoring model file to use instead of the one this release ships."),
+    ] = None,
 ) -> None:
     """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
     wired = adapters()
     data_source = api.get_source(wired, source)
-    run = api.analyze(wired, data_source, _password(data_source), trace_id=logs.trace_id_var.get())
+    config = None
+    if model is not None:
+        scoring_model, sha256 = api.load_model(model)
+        config = api.RunConfig(model=scoring_model, model_sha256=sha256)
+    run = api.analyze(
+        wired,
+        data_source,
+        _password(data_source),
+        trace_id=logs.trace_id_var.get(),
+        config=config,
+    )
     typer.echo(f"{run.id} {run.status}")
 
 

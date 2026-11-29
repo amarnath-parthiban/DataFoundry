@@ -1,5 +1,6 @@
 """The `analyze` use case on SQLite with in-memory app state."""
 
+import math
 import sqlite3
 from pathlib import Path
 
@@ -30,7 +31,9 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
     run = api.analyze(adapters, source, None, trace_id="a" * 32)
 
     assert run.status == "completed"
-    assert run.config == api.RunConfig()
+    assert run.config.model == adapters.model
+    assert run.config.model_sha256 == adapters.model_sha256
+    assert run.config.model.kind == "prior"
     assert run.algorithm_version == "0.1.0.dev0"
     assert [p.name for p in run.metadata.phases] == [
         "read structure",
@@ -38,6 +41,7 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
         "generate candidates",
         "prune",
         "probe containment",
+        "score",
     ]
     assert run.metadata.row_counts == {"main.customer": 2}
     profiles = adapters.runs.profiles(run.id)
@@ -76,7 +80,7 @@ INSERT INTO album_genre VALUES (10, 'rock'), (10, 'hard'), (11, 'metal'), (13, '
 def test_inference_finds_keys_and_contained_candidates_without_declarations(
     tmp_path: Path,
 ) -> None:
-    from schema_archaeologist.application.analysis import _infer, _Phases
+    from schema_archaeologist.application.analysis import Phases, infer, score_inference
     from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 
     path = tmp_path / "music.db"
@@ -89,9 +93,11 @@ def test_inference_finds_keys_and_contained_candidates_without_declarations(
 
     import logging
 
-    phases = _Phases(logging.LoggerAdapter(logging.getLogger("test"), {}))
+    phases = Phases(logging.LoggerAdapter(logging.getLogger("test"), {}))
+    config = api.RunConfig(model=adapters.model, model_sha256=adapters.model_sha256)
     with DuckDbDataProbe().open(source, None) as probe:
-        inference = _infer(probe, structure, api.RunConfig(), phases)
+        inference = infer(probe, structure, config, phases)
+    scored = score_inference(inference, structure, config.model, phases)
 
     keys = {(k.asset, k.columns) for k in inference.keys}
     assert ("main.artist", ("artist_id",)) in keys
@@ -104,3 +110,20 @@ def test_inference_finds_keys_and_contained_candidates_without_declarations(
     assert ("main.album", ("artist_id",), "main.artist") in links
     assert ("main.album_genre", ("album_id",), "main.album") in links
     assert all(c.ratio is not None and c.ratio >= 0.9 for c in inference.containments)
+
+    confidence = {
+        (r.containment.candidate.dependent_asset, r.containment.candidate.dependent_columns): (
+            r.score.confidence
+        )
+        for r in scored.relationships
+    }
+    # The prior ranks the named, contained link far above a coincidental overlap.
+    assert confidence[("main.album", ("artist_id",))] > 0.8
+    key_confidence = {(k.key.asset, k.key.columns): k.score.confidence for k in scored.keys}
+    assert (
+        key_confidence[("main.artist", ("artist_id",))] > key_confidence[("main.artist", ("name",))]
+    )
+    one = scored.relationships[0].score
+    assert sum(one.contributions.values()) + config.model.relationships.intercept == (
+        pytest.approx(math.log(one.confidence / (1 - one.confidence)))
+    )

@@ -158,6 +158,7 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
         ("phase.completed", "generate candidates"),
         ("phase.completed", "prune"),
         ("phase.completed", "probe containment"),
+        ("phase.completed", "score"),
         ("phase.completed", "persist"),
         ("run.completed", None),
         ("command.completed", None),
