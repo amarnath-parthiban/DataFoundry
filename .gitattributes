@@ -1,0 +1,4 @@
+# LF everywhere so sha256-pinned files hash the same on Windows and Linux.
+* text=auto eol=lf
+*.sqlite binary
+*.db binary

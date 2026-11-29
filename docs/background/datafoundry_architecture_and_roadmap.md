@@ -1,3 +1,5 @@
+> Historical background. Where this differs from the decisions in `.wayfinder/` and `docs/adr/`, those win.
+
 # DataFoundry: Architecture, Product Strategy, and Implementation Roadmap
 
 > **A unified AI-assisted data engineering and operational intelligence platform**
