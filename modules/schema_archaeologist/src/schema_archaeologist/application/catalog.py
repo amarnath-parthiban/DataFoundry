@@ -10,6 +10,7 @@ from schema_archaeologist.application import events
 from schema_archaeologist.application.ports import (
     DataProbe,
     DataSourceRepository,
+    RunRepository,
     SchemaReader,
     SnapshotRepository,
 )
@@ -29,6 +30,7 @@ class Adapters:
     snapshots: SnapshotRepository
     reader: SchemaReader
     probe: DataProbe
+    runs: RunRepository
 
 
 @dataclass(frozen=True)

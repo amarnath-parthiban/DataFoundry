@@ -32,12 +32,14 @@ from schema_archaeologist.infrastructure import events
 logger = logging.getLogger(__name__)
 
 _ALIAS = "src"
-# DuckDB types whose min and max are taken natively; anything else is compared as text.
-_ORDERED_TYPES = (
+# DuckDB types whose min and max are taken natively and returned as they are.
+_NATIVE_TYPES = (
     "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT",
     "UINTEGER", "UBIGINT", "UHUGEINT", "FLOAT", "DOUBLE", "DECIMAL", "VARCHAR", "BOOLEAN",
-    "DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL",
 )  # fmt: skip
+# Ordered natively, but the min and max come back as text: DuckDB needs pytz to hand a
+# TIMESTAMP WITH TIME ZONE to Python, and ISO 8601 text keeps its order.
+_TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
 
 
 def _identifier(name: str) -> str:
@@ -78,6 +80,7 @@ class DuckDbDataProbe:
     def open(self, source: DataSource, password: str | None) -> Iterator["DuckDbProbeSession"]:
         connection = duckdb.connect(":memory:")
         try:
+            connection.execute("SET TimeZone = 'UTC'")
             _attach(connection, source, password)
             yield DuckDbProbeSession(connection)
         finally:
@@ -137,12 +140,16 @@ class DuckDbProbeSession:
         for column in asset.columns:
             name = _identifier(column.name)
             text = f"CAST({name} AS VARCHAR)"
-            ordered = name if types.get(column.name, "").startswith(_ORDERED_TYPES) else text
+            column_type = types.get(column.name, "")
+            ordered = name if column_type.startswith(_NATIVE_TYPES + _TEXT_RESULT_TYPES) else text
+            low, high = f"min({ordered})", f"max({ordered})"
+            if column_type.startswith(_TEXT_RESULT_TYPES):
+                low, high = f"CAST({low} AS VARCHAR)", f"CAST({high} AS VARCHAR)"
             parts += [
                 f"count(*) - count({name})",
                 f"count(DISTINCT {ordered})",
-                f"min({ordered})",
-                f"max({ordered})",
+                low,
+                high,
                 f"min(length({text}))",
                 f"max(length({text}))",
                 f"avg(length({text}))",

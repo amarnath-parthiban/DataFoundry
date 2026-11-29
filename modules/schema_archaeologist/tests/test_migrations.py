@@ -110,21 +110,41 @@ def test_source_connection_is_read_only(app_url: str) -> None:
     engine.dispose()
 
 
+@pytest.fixture(scope="module")
+def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
+    """A completed run on the test database, so every immutable table has rows."""
+    adapters = api.connect(app_url)
+    url = make_url(app_url)
+    source = api.add_source(
+        adapters,
+        name=f"analyzed-{uuid4().hex[:8]}",
+        url=url._replace(password=None).render_as_string(hide_password=False),
+    )
+    password = url.password if isinstance(url.password, str) else None
+    api.take_snapshot(adapters, source, password)
+    run = api.analyze(adapters, source, password, trace_id="0" * 32)
+    assert api.get_run(adapters, run.id) == run
+    assert adapters.runs.profiles(run.id)
+    return run
+
+
 @pytest.mark.postgres
+@pytest.mark.parametrize("table", ["schema_snapshot", "analysis_run", "column_profile"])
 @pytest.mark.parametrize(
     "statement",
     [
-        "UPDATE schema_snapshot SET content_hash = 'x'",
-        "DELETE FROM schema_snapshot",
-        "TRUNCATE schema_snapshot",
+        "UPDATE {table} SET {column} = {column}",
+        "DELETE FROM {table}",
+        "TRUNCATE {table} CASCADE",
     ],
 )
-def test_snapshots_cannot_be_changed(
-    engine: Engine, app_url: str, source_schema: str, statement: str
+def test_snapshots_runs_and_profiles_cannot_be_changed(
+    engine: Engine, analyzed: api.AnalysisRun, table: str, statement: str
 ) -> None:
-    _snapshot_twice(app_url)
+    column = {"schema_snapshot": "content_hash", "analysis_run": "status"}.get(table, "asset")
+    sql = statement.format(table=table, column=column)
     with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
-        connection.execute(text(statement))
+        connection.execute(text(sql))
 
 
 @pytest.mark.postgres

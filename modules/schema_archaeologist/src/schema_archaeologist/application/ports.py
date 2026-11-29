@@ -7,10 +7,12 @@ from uuid import UUID
 
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
+    ColumnProfile,
     Containment,
     InclusionCandidate,
     KeyCheck,
 )
+from schema_archaeologist.domain.runs import AnalysisRun
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import (
     AssetStructure,
@@ -60,3 +62,13 @@ class SnapshotRepository(Protocol):
     def get(self, snapshot_id: UUID) -> SchemaSnapshot | None: ...
 
     def latest(self, source_id: UUID) -> SchemaSnapshot | None: ...
+
+
+class RunRepository(Protocol):
+    def add(self, run: AnalysisRun, profiles: Sequence[ColumnProfile]) -> None:
+        """Insert the run and all its results in one transaction."""
+        ...
+
+    def get(self, run_id: UUID) -> AnalysisRun | None: ...
+
+    def profiles(self, run_id: UUID) -> list[ColumnProfile]: ...
