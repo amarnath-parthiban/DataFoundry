@@ -46,12 +46,16 @@ _Avoid_: Join, link, foreign key (when origin is unknown)
 Something suspicious that deserves a human's attention, such as an orphaned value or a declared relationship the data contradicts. An inferred relationship is not a finding.
 _Avoid_: Issue, alert, anomaly (as the general term)
 
+**Claim**:
+An inferred key, inferred relationship or finding produced by an analysis run: the thing evidence supports and a verdict judges. Declared keys and relationships are not claims; they belong to the schema snapshot.
+_Avoid_: Result, prediction, inference
+
 **Evidence**:
 An observable fact that supports or weakens an inferred claim: an inferred relationship, an inferred key, or a finding. It includes the rival candidates the claim beat, with why they lost.
 _Avoid_: Reason, justification
 
 **Verdict**:
-A human's accept or reject decision on an inferred key, inferred relationship or finding. It is a separate record and never changes the claim it judges.
+A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges. A later verdict on the same claim supersedes an earlier one, and it is shown on later claims with the same subject in the same data source.
 _Avoid_: Review status, approval, label
 
 **ModelInvocation**:
