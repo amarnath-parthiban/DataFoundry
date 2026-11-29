@@ -4,8 +4,10 @@ The immutability triggers live in the migration, since autogenerate cannot see t
 """
 
 from sqlalchemy import (
+    Boolean,
     Column,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     MetaData,
@@ -73,4 +75,20 @@ column_profile = Table(
     Column("column_name", Text, nullable=False),
     Column("statistics", JSONB, nullable=False),
     PrimaryKeyConstraint("run_id", "asset", "column_name"),
+)
+
+claim = Table(
+    "claim",
+    metadata,
+    Column("id", SqlUuid, primary_key=True),
+    Column("run_id", SqlUuid, ForeignKey("analysis_run.id"), nullable=False, index=True),
+    # Denormalised from run -> snapshot -> source, to find earlier Verdicts by subject.
+    Column("data_source_id", SqlUuid, ForeignKey("data_source.id"), nullable=False),
+    Column("kind", Text, nullable=False),
+    Column("subject", JSONB, nullable=False),
+    Column("subject_key", Text, nullable=False),
+    Column("confidence", Float, nullable=False),
+    Column("matches_declared", Boolean),
+    Column("evidence", JSONB, nullable=False),
+    Index("ix_claim_source_subject_key", "data_source_id", "subject_key"),
 )

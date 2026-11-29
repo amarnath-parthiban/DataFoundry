@@ -31,6 +31,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
     ("analyze",): "analyze",
+    ("report",): "report",
 }
 
 
@@ -122,7 +123,30 @@ def analyze(
         trace_id=logs.trace_id_var.get(),
         config=config,
     )
+    claims = api.get_claims(wired, run.id)
+    counts = {
+        kind: sum(c.kind == kind for c in claims) for kind in ("key", "relationship", "finding")
+    }
     typer.echo(f"{run.id} {run.status}")
+    typer.echo(
+        f"{counts['key']} Keys, {counts['relationship']} Relationships, "
+        f"{counts['finding']} Findings. Inspect them with `datafoundry report {run.id}`.",
+        err=True,
+    )
+
+
+@app.command("report")
+def report(
+    run_id: Annotated[str, typer.Argument(help="The AnalysisRun's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<run-id>/."),
+    ] = None,
+) -> None:
+    """Write a run's report as JSON. Prints the file's path."""
+    run = _uuid(run_id, "run")
+    directory = out or Path.home() / ".datafoundry" / "reports" / str(run)
+    typer.echo(api.write_json_report(api.build_report(adapters(), run), directory))
 
 
 def _password(source: api.DataSource) -> str | None:
@@ -138,10 +162,14 @@ def _password(source: api.DataSource) -> str | None:
 
 
 def _snapshot_id(value: str) -> uuid.UUID:
+    return _uuid(value, "snapshot")
+
+
+def _uuid(value: str, what: str) -> uuid.UUID:
     try:
         return uuid.UUID(value)
     except ValueError:
-        raise typer.BadParameter(f"{value!r} is not a snapshot ID.") from None
+        raise typer.BadParameter(f"{value!r} is not a {what} ID.") from None
 
 
 def _command_name(args: Sequence[str]) -> str:

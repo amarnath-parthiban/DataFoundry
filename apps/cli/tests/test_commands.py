@@ -147,7 +147,9 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
     main.run(["snapshot", "take", "music"])
     capsys.readouterr()
     assert main.run(["analyze", "music"]) == 0
-    run_id, status = capsys.readouterr().out.split()
+    captured = capsys.readouterr()
+    run_id, status = captured.out.split()
+    assert "Findings" in captured.err
 
     lines = [line for line in _log_lines(tmp_path, "analyze") if line["event"] != "probe.batch"]
     assert [(line["event"], line.get("phase")) for line in lines] == [
@@ -159,6 +161,9 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
         ("phase.completed", "prune"),
         ("phase.completed", "probe containment"),
         ("phase.completed", "score"),
+        ("phase.completed", "select"),
+        ("phase.completed", "reconcile"),
+        ("phase.completed", "derive Findings"),
         ("phase.completed", "persist"),
         ("run.completed", None),
         ("command.completed", None),
@@ -179,3 +184,21 @@ def test_analyze_needs_a_snapshot(music_db: Path, capsys: pytest.CaptureFixture[
     main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
     assert main.run(["analyze", "music"]) == 1
     assert "No snapshot" in capsys.readouterr().err
+
+
+def test_report_writes_the_run_as_json(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+    capsys.readouterr()
+    main.run(["analyze", "music"])
+    run_id = capsys.readouterr().out.split()[0]
+
+    assert main.run(["report", run_id, "--out", str(tmp_path / "report")]) == 0
+    path = Path(capsys.readouterr().out.strip())
+    report = json.loads(path.read_text(encoding="utf-8"))
+    assert report["source_name"] == "music"
+    assert report["run"]["id"] == run_id
+    assert {c["kind"] for c in report["claims"]} <= {"key", "relationship", "finding"}
+    assert main.run(["report", "not-a-run"]) == 2

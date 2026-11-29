@@ -20,7 +20,7 @@ depends_on: str | Sequence[str] | None = None
 DEFAULT_WORKSPACE_ID = "6d1c2f0e-6f7a-4c39-9b8e-5a3e0f1d2c4b"
 
 # Rule 10, ADR 0003: these tables are append-only, whoever connects.
-IMMUTABLE_TABLES = ("schema_snapshot", "analysis_run", "column_profile")
+IMMUTABLE_TABLES = ("schema_snapshot", "analysis_run", "column_profile", "claim")
 
 
 def upgrade() -> None:
@@ -84,6 +84,24 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("run_id", "asset", "column_name"),
     )
 
+    op.create_table(
+        "claim",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("run_id", sa.Uuid(), nullable=False),
+        sa.Column("data_source_id", sa.Uuid(), nullable=False),
+        sa.Column("kind", sa.Text(), nullable=False),
+        sa.Column("subject", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("subject_key", sa.Text(), nullable=False),
+        sa.Column("confidence", sa.Float(), nullable=False),
+        sa.Column("matches_declared", sa.Boolean(), nullable=True),
+        sa.Column("evidence", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.ForeignKeyConstraint(["run_id"], ["analysis_run.id"]),
+        sa.ForeignKeyConstraint(["data_source_id"], ["data_source.id"]),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_claim_run_id", "claim", ["run_id"])
+    op.create_index("ix_claim_source_subject_key", "claim", ["data_source_id", "subject_key"])
+
     op.execute(f"INSERT INTO workspace (id, name) VALUES ('{DEFAULT_WORKSPACE_ID}', 'default')")  # noqa: S608
     op.execute("""
         CREATE FUNCTION forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -105,6 +123,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_index("ix_claim_source_subject_key", table_name="claim")
+    op.drop_index("ix_claim_run_id", table_name="claim")
+    op.drop_table("claim")
     op.drop_table("column_profile")
     op.drop_index("ix_analysis_run_snapshot_id", table_name="analysis_run")
     op.drop_table("analysis_run")

@@ -21,6 +21,8 @@ class RunConfig(_Frozen):
     schema_version: Literal[1] = RUN_SCHEMA_VERSION
     max_key_width: int = Field(default=3, ge=1, le=3)
     min_containment: float = Field(default=0.9, gt=0, le=1)
+    min_key_confidence: float = Field(default=0.5, ge=0, le=1)
+    min_relationship_confidence: float = Field(default=0.5, ge=0, le=1)
     # The whole model (version, training provenance, coefficients) and its file's sha256.
     model: ScoringModel
     model_sha256: str

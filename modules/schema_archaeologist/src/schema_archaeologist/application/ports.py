@@ -5,6 +5,7 @@ from contextlib import AbstractContextManager
 from typing import Protocol
 from uuid import UUID
 
+from schema_archaeologist.domain.claims import Claim
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
     ColumnProfile,
@@ -65,9 +66,17 @@ class SnapshotRepository(Protocol):
 
 
 class RunRepository(Protocol):
-    def add(self, run: AnalysisRun, profiles: Sequence[ColumnProfile]) -> None:
+    def add(
+        self,
+        run: AnalysisRun,
+        profiles: Sequence[ColumnProfile],
+        claims: Sequence[Claim] = (),
+        data_source_id: UUID | None = None,
+    ) -> None:
         """Insert the run and all its results in one transaction."""
         ...
+
+    def claims(self, run_id: UUID) -> list[Claim]: ...
 
     def get(self, run_id: UUID) -> AnalysisRun | None: ...
 

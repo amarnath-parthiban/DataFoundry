@@ -4,14 +4,17 @@ from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
+from pydantic import TypeAdapter
 from sqlalchemy import Engine, select
 
+from schema_archaeologist.domain.claims import Claim
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
 from schema_archaeologist.infrastructure.tables import (
     analysis_run,
+    claim,
     column_profile,
     data_source,
     schema_snapshot,
@@ -102,7 +105,15 @@ class PostgresRunRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def add(self, run: AnalysisRun, profiles: Sequence[ColumnProfile]) -> None:
+    def add(
+        self,
+        run: AnalysisRun,
+        profiles: Sequence[ColumnProfile],
+        claims: Sequence[Claim] = (),
+        data_source_id: UUID | None = None,
+    ) -> None:
+        if claims and data_source_id is None:
+            raise ValueError("claims need their data source")
         values = run.model_dump(exclude={"config", "metadata"})
         values["config"] = run.config.model_dump(mode="json")
         values["run_metadata"] = run.metadata.model_dump(mode="json")
@@ -120,6 +131,10 @@ class PostgresRunRepository:
                         }
                         for p in profiles
                     ],
+                )
+            if claims:
+                connection.execute(
+                    claim.insert(), [_claim_row(c, run.id, data_source_id) for c in claims]
                 )
 
     def get(self, run_id: UUID) -> AnalysisRun | None:
@@ -144,14 +159,56 @@ class PostgresRunRepository:
             ).scalars()
             return [ColumnProfile.model_validate(row) for row in rows]
 
+    def claims(self, run_id: UUID) -> list[Claim]:
+        with self._engine.connect() as connection:
+            rows = (
+                connection.execute(
+                    select(claim).where(claim.c.run_id == run_id).order_by(claim.c.subject_key)
+                )
+                .mappings()
+                .all()
+            )
+        return [_claim_from_row(dict(row)) for row in rows]
+
+
+_CLAIM: TypeAdapter[Claim] = TypeAdapter(Claim)
+_ROW_FIELDS = {"id", "kind", "confidence", "matches_declared", "evidence"}
+
+
+def _claim_row(item: Claim, run_id: UUID, data_source_id: UUID | None) -> dict[str, Any]:
+    document = item.model_dump(mode="json")
+    return {
+        "id": item.id,
+        "run_id": run_id,
+        "data_source_id": data_source_id,
+        "kind": item.kind,
+        "subject": {k: v for k, v in document.items() if k not in _ROW_FIELDS},
+        "subject_key": item.subject_key,
+        "confidence": item.confidence,
+        "matches_declared": item.matches_declared,
+        "evidence": document["evidence"],
+    }
+
+
+def _claim_from_row(row: dict[str, Any]) -> Claim:
+    return _CLAIM.validate_python({**row["subject"], **{k: row[k] for k in _ROW_FIELDS}})
+
 
 class InMemoryRunRepository:
     def __init__(self) -> None:
         self._runs: dict[UUID, AnalysisRun] = {}
         self._profiles: dict[UUID, list[ColumnProfile]] = {}
+        self._claims: dict[UUID, list[Claim]] = {}
 
-    def add(self, run: AnalysisRun, profiles: Sequence[ColumnProfile]) -> None:
+    def add(
+        self,
+        run: AnalysisRun,
+        profiles: Sequence[ColumnProfile],
+        claims: Sequence[Claim] = (),
+        data_source_id: UUID | None = None,
+    ) -> None:
         self._runs[run.id] = run
+        self._claims[run.id] = sorted(claims, key=lambda c: c.subject_key)
         self._profiles[run.id] = sorted(profiles, key=lambda p: (p.asset, p.column))
 
     def get(self, run_id: UUID) -> AnalysisRun | None:
@@ -159,3 +216,6 @@ class InMemoryRunRepository:
 
     def profiles(self, run_id: UUID) -> list[ColumnProfile]:
         return list(self._profiles.get(run_id, []))
+
+    def claims(self, run_id: UUID) -> list[Claim]:
+        return list(self._claims.get(run_id, []))
