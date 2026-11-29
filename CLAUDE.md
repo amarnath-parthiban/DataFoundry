@@ -29,7 +29,7 @@ Open planning decisions live in the wayfinder map at `.wayfinder/000-map.md`.
 ## Architecture
 
 - Modular monolith with independently executable workers. Do not split into microservices.
-- Stack: Python, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic; React + TypeScript; PostgreSQL for app state, DuckDB for analytics; Ollama for local LLM inference; Dagster, OpenLineage, OpenTelemetry. Everything runs locally at $0.
+- Stack: Python, Pydantic v2, SQLAlchemy 2, Alembic; Typer CLI (`datafoundry`) plus static HTML reports; FastAPI and React + TypeScript are deferred until after the Schema Archaeologist MVP (`.wayfinder/009-phase1-interface.md`); PostgreSQL for app state, DuckDB for analytics; Ollama for local LLM inference; Dagster, OpenLineage, OpenTelemetry. Everything runs locally at $0.
 - Target layout (create directories as needed, not all at once):
   - `apps/` — `api`, `web`, `worker`
   - `packages/` — shared: `core`, `metadata`, `execution`, `ai`, `observability`, `integrations`
