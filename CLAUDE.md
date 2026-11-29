@@ -9,7 +9,7 @@ Pre-code (Phase 0: definition and architecture). The repo holds only two plannin
 - `datafoundry_architecture_and_roadmap.md` — the authoritative blueprint. Read the relevant section before designing or building anything.
 - `descripton_of_modules.md` — original per-module idea brief (stacks, MVP scope, hard problems).
 
-There is no `pyproject.toml`, test suite, or CI yet, so no build/lint/test commands exist. Planned tooling: Poetry, Pytest + Hypothesis, Docker Compose, GitHub Actions. Add the real commands here once they exist. The roadmap says to start code only after the Phase 0 foundational artifacts (ADRs, domain model, module boundaries) are written.
+There is no `pyproject.toml`, test suite, or CI yet, so no build/lint/test commands exist. Planned tooling (decided in `.wayfinder/006-phase1-stack.md`): uv workspaces with Python 3.13; ruff, strict mypy, pytest + Hypothesis; mutmut 3 for mutation testing (needs `fork`, so run it in WSL2 or Linux CI, not native Windows); PostgreSQL via `docker compose` on Docker Engine in WSL2; GitHub Actions. Architecture decisions are recorded in `docs/adr/`. Add the real commands here once they exist. The roadmap says to start code only after the Phase 0 foundational artifacts (ADRs, domain model, module boundaries) are written.
 
 ## What DataFoundry is
 
