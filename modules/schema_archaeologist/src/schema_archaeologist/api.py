@@ -2,6 +2,7 @@
 
 from sqlalchemy import create_engine
 
+from schema_archaeologist.application.analysis import analyze, get_run
 from schema_archaeologist.application.catalog import (
     Adapters,
     SnapshotResult,
@@ -13,14 +14,18 @@ from schema_archaeologist.application.catalog import (
 )
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
 from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.profiles import ColumnProfile
+from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 from schema_archaeologist.infrastructure.repositories import (
     InMemoryDataSourceRepository,
+    InMemoryRunRepository,
     InMemorySnapshotRepository,
     PostgresDataSourceRepository,
+    PostgresRunRepository,
     PostgresSnapshotRepository,
 )
 from schema_archaeologist.infrastructure.tables import metadata
@@ -34,6 +39,7 @@ def connect(database_url: str) -> Adapters:
         snapshots=PostgresSnapshotRepository(engine),
         reader=SqlAlchemySchemaReader(),
         probe=DuckDbDataProbe(),
+        runs=PostgresRunRepository(engine),
     )
 
 
@@ -44,20 +50,26 @@ def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None
         snapshots=InMemorySnapshotRepository(),
         reader=reader or SqlAlchemySchemaReader(),
         probe=probe or DuckDbDataProbe(),
+        runs=InMemoryRunRepository(),
     )
 
 
 __all__ = [
     "Adapters",
+    "AnalysisRun",
     "CatalogError",
+    "ColumnProfile",
     "DataSource",
+    "RunConfig",
     "SchemaSnapshot",
     "SnapshotResult",
     "SnapshotStructure",
     "SourceKind",
     "add_source",
+    "analyze",
     "connect",
     "diff_snapshots",
+    "get_run",
     "get_snapshot",
     "get_source",
     "in_memory",

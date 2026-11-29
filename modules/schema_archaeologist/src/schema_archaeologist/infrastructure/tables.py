@@ -3,7 +3,17 @@
 The immutability triggers live in the migration, since autogenerate cannot see triggers.
 """
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, MetaData, Table, Text, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    PrimaryKeyConstraint,
+    Table,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy import Uuid as SqlUuid
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -38,4 +48,29 @@ schema_snapshot = Table(
     Column("content_hash", Text, nullable=False),
     Column("structure", JSONB, nullable=False),
     Index("ix_schema_snapshot_source_taken_at", "data_source_id", "taken_at"),
+)
+
+analysis_run = Table(
+    "analysis_run",
+    metadata,
+    Column("id", SqlUuid, primary_key=True),
+    Column("snapshot_id", SqlUuid, ForeignKey("schema_snapshot.id"), nullable=False, index=True),
+    Column("status", Text, nullable=False),
+    Column("started_at", DateTime(timezone=True), nullable=False),
+    Column("finished_at", DateTime(timezone=True), nullable=False),
+    Column("algorithm_version", Text, nullable=False),
+    Column("config", JSONB, nullable=False),
+    Column("run_metadata", JSONB, nullable=False),
+    Column("error_class", Text),
+    Column("error_message", Text),
+)
+
+column_profile = Table(
+    "column_profile",
+    metadata,
+    Column("run_id", SqlUuid, ForeignKey("analysis_run.id"), nullable=False),
+    Column("asset", Text, nullable=False),
+    Column("column_name", Text, nullable=False),
+    Column("statistics", JSONB, nullable=False),
+    PrimaryKeyConstraint("run_id", "asset", "column_name"),
 )

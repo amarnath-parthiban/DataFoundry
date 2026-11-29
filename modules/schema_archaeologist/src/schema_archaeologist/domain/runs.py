@@ -1,0 +1,51 @@
+"""An AnalysisRun: one traceable execution of analysis against one SchemaSnapshot."""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+RUN_SCHEMA_VERSION: Literal[1] = 1
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class RunConfig(_Frozen):
+    """Everything that changes a run's results, recorded on the run."""
+
+    schema_version: Literal[1] = RUN_SCHEMA_VERSION
+    max_key_width: int = Field(default=3, ge=1, le=3)
+    min_containment: float = Field(default=0.9, gt=0, le=1)
+
+
+class PhaseTiming(_Frozen):
+    name: str
+    duration_ms: int
+    count_in: int
+    count_out: int
+
+
+class RunMetadata(_Frozen):
+    """What the run saw and how long it took. The persist phase is not in `phases`: it is
+    timed after this document is written, and only emitted as an event."""
+
+    schema_version: Literal[1] = RUN_SCHEMA_VERSION
+    trace_id: str
+    phases: tuple[PhaseTiming, ...] = ()
+    row_counts: dict[str, int] = Field(default_factory=dict)
+
+
+class AnalysisRun(_Frozen):
+    id: UUID
+    snapshot_id: UUID
+    status: Literal["completed", "failed"]
+    started_at: datetime
+    finished_at: datetime
+    algorithm_version: str
+    config: RunConfig
+    metadata: RunMetadata
+    error_class: str | None = None
+    error_message: str | None = None

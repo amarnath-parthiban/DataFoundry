@@ -3,6 +3,7 @@
 import json
 import logging
 import sqlite3
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -132,8 +133,45 @@ def test_every_registered_command_has_a_logged_name() -> None:
 
     root = typer.main.get_command(main.app)
     registered = {
-        (group_name, command_name)
-        for group_name, group in root.commands.items()  # type: ignore[attr-defined]
-        for command_name in group.commands
+        (name, *([sub] if sub else []))
+        for name, command in root.commands.items()  # type: ignore[attr-defined]
+        for sub in getattr(command, "commands", None) or [None]
     }
     assert registered == set(main.COMMANDS)
+
+
+def test_analyze_events_and_run_metadata_share_the_trace_id(
+    app_state: api.Adapters, music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+    capsys.readouterr()
+    assert main.run(["analyze", "music"]) == 0
+    run_id, status = capsys.readouterr().out.split()
+
+    lines = [line for line in _log_lines(tmp_path, "analyze") if line["event"] != "probe.batch"]
+    assert [(line["event"], line.get("phase")) for line in lines] == [
+        ("command.started", None),
+        ("run.started", None),
+        ("phase.completed", "read structure"),
+        ("phase.completed", "profile"),
+        ("phase.completed", "persist"),
+        ("run.completed", None),
+        ("command.completed", None),
+    ]
+    trace_id = lines[0]["trace_id"]
+    assert all(line["trace_id"] == trace_id for line in lines)
+    assert {line.get("run_id") for line in lines[1:-1]} == {run_id}
+    assert "run_id" not in lines[0]
+    assert "run_id" not in lines[-1]
+
+    run = api.get_run(app_state, uuid.UUID(run_id))
+    assert status == run.status == "completed"
+    assert run.metadata.trace_id == trace_id
+    assert run.metadata.row_counts == {"main.artist": 0}
+
+
+def test_analyze_needs_a_snapshot(music_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    assert main.run(["analyze", "music"]) == 1
+    assert "No snapshot" in capsys.readouterr().err

@@ -1,4 +1,4 @@
-"""Initial app state: workspace, data_source, schema_snapshot. Edited in place until the first tag.
+"""Initial app state. Edited in place until the first tag (ticket 014).
 
 Revision ID: 0001
 Revises:
@@ -20,7 +20,7 @@ depends_on: str | Sequence[str] | None = None
 DEFAULT_WORKSPACE_ID = "6d1c2f0e-6f7a-4c39-9b8e-5a3e0f1d2c4b"
 
 # Rule 10, ADR 0003: these tables are append-only, whoever connects.
-IMMUTABLE_TABLES = ("schema_snapshot",)
+IMMUTABLE_TABLES = ("schema_snapshot", "analysis_run", "column_profile")
 
 
 def upgrade() -> None:
@@ -58,6 +58,32 @@ def upgrade() -> None:
         "ix_schema_snapshot_source_taken_at", "schema_snapshot", ["data_source_id", "taken_at"]
     )
 
+    op.create_table(
+        "analysis_run",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("snapshot_id", sa.Uuid(), nullable=False),
+        sa.Column("status", sa.Text(), nullable=False),
+        sa.Column("started_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("finished_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("algorithm_version", sa.Text(), nullable=False),
+        sa.Column("config", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("run_metadata", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column("error_class", sa.Text(), nullable=True),
+        sa.Column("error_message", sa.Text(), nullable=True),
+        sa.ForeignKeyConstraint(["snapshot_id"], ["schema_snapshot.id"]),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_analysis_run_snapshot_id", "analysis_run", ["snapshot_id"])
+    op.create_table(
+        "column_profile",
+        sa.Column("run_id", sa.Uuid(), nullable=False),
+        sa.Column("asset", sa.Text(), nullable=False),
+        sa.Column("column_name", sa.Text(), nullable=False),
+        sa.Column("statistics", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.ForeignKeyConstraint(["run_id"], ["analysis_run.id"]),
+        sa.PrimaryKeyConstraint("run_id", "asset", "column_name"),
+    )
+
     op.execute(f"INSERT INTO workspace (id, name) VALUES ('{DEFAULT_WORKSPACE_ID}', 'default')")  # noqa: S608
     op.execute("""
         CREATE FUNCTION forbid_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -79,6 +105,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_table("column_profile")
+    op.drop_index("ix_analysis_run_snapshot_id", table_name="analysis_run")
+    op.drop_table("analysis_run")
     op.drop_index("ix_schema_snapshot_source_taken_at", table_name="schema_snapshot")
     op.drop_table("schema_snapshot")
     op.drop_table("data_source")

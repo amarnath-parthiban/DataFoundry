@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ## Status
 
-Early Phase 1. You can register DataSources, snapshot their structure and diff snapshots. Profiling and inference are not built yet. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
+Early Phase 1. You can register DataSources, snapshot their structure, diff snapshots, and run an analysis that profiles every column. Key and relationship inference are not built yet. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
 
 Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
 
@@ -50,7 +50,10 @@ uv run datafoundry source add chinook sqlite:///path/to/chinook.db
 uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5432/pagila --password-env PAGILA_PASSWORD
 PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
+uv run datafoundry analyze chinook   # prints the AnalysisRun ID and its status
 ```
+
+`analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
 
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 

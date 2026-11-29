@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Phase 1: Schema Archaeologist can register DataSources, take SchemaSnapshots and diff them; profiling and inference are next. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
+Phase 1: Schema Archaeologist can register DataSources, take and diff SchemaSnapshots, and run `analyze` (profiles only); inference is next. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
 
 ## Commands
 

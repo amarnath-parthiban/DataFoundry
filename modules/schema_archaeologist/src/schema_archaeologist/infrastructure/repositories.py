@@ -1,13 +1,21 @@
 """PostgreSQL and in-memory repositories. Neither offers update or delete (rule 10)."""
 
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Engine, select
 
+from schema_archaeologist.domain.profiles import ColumnProfile
+from schema_archaeologist.domain.runs import AnalysisRun
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
-from schema_archaeologist.infrastructure.tables import data_source, schema_snapshot
+from schema_archaeologist.infrastructure.tables import (
+    analysis_run,
+    column_profile,
+    data_source,
+    schema_snapshot,
+)
 
 
 class PostgresDataSourceRepository:
@@ -88,3 +96,66 @@ class InMemorySnapshotRepository:
     def latest(self, source_id: UUID) -> SchemaSnapshot | None:
         mine = [s for s in self._rows if s.data_source_id == source_id]
         return max(mine, key=lambda s: s.taken_at, default=None)
+
+
+class PostgresRunRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, run: AnalysisRun, profiles: Sequence[ColumnProfile]) -> None:
+        values = run.model_dump(exclude={"config", "metadata"})
+        values["config"] = run.config.model_dump(mode="json")
+        values["run_metadata"] = run.metadata.model_dump(mode="json")
+        with self._engine.begin() as connection:
+            connection.execute(analysis_run.insert().values(**values))
+            if profiles:
+                connection.execute(
+                    column_profile.insert(),
+                    [
+                        {
+                            "run_id": run.id,
+                            "asset": p.asset,
+                            "column_name": p.column,
+                            "statistics": p.model_dump(mode="json"),
+                        }
+                        for p in profiles
+                    ],
+                )
+
+    def get(self, run_id: UUID) -> AnalysisRun | None:
+        with self._engine.connect() as connection:
+            row = (
+                connection.execute(select(analysis_run).where(analysis_run.c.id == run_id))
+                .mappings()
+                .first()
+            )
+        if row is None:
+            return None
+        values = dict(row)
+        values["metadata"] = values.pop("run_metadata")
+        return AnalysisRun.model_validate(values)
+
+    def profiles(self, run_id: UUID) -> list[ColumnProfile]:
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(column_profile.c.statistics)
+                .where(column_profile.c.run_id == run_id)
+                .order_by(column_profile.c.asset, column_profile.c.column_name)
+            ).scalars()
+            return [ColumnProfile.model_validate(row) for row in rows]
+
+
+class InMemoryRunRepository:
+    def __init__(self) -> None:
+        self._runs: dict[UUID, AnalysisRun] = {}
+        self._profiles: dict[UUID, list[ColumnProfile]] = {}
+
+    def add(self, run: AnalysisRun, profiles: Sequence[ColumnProfile]) -> None:
+        self._runs[run.id] = run
+        self._profiles[run.id] = sorted(profiles, key=lambda p: (p.asset, p.column))
+
+    def get(self, run_id: UUID) -> AnalysisRun | None:
+        return self._runs.get(run_id)
+
+    def profiles(self, run_id: UUID) -> list[ColumnProfile]:
+        return list(self._profiles.get(run_id, []))

@@ -29,6 +29,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("source", "add"): "source add",
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
+    ("analyze",): "analyze",
 }
 
 
@@ -84,14 +85,7 @@ def snapshot_take(
     """Snapshot a source's structure. Prints the snapshot ID and whether it is new."""
     wired = adapters()
     data_source = api.get_source(wired, source)
-    password = None
-    if data_source.password_env:
-        password = os.environ.get(data_source.password_env)
-        if password is None:
-            raise api.CatalogError(
-                f"Set the environment variable {data_source.password_env} to the password."
-            )
-    result = api.take_snapshot(wired, data_source, password)
+    result = api.take_snapshot(wired, data_source, _password(data_source))
     typer.echo(f"{result.snapshot.id} {'unchanged' if result.unchanged else 'created'}")
 
 
@@ -103,6 +97,29 @@ def snapshot_diff(
     """Print what changed between two snapshots."""
     lines = api.diff_snapshots(adapters(), _snapshot_id(old), _snapshot_id(new))
     typer.echo("\n".join(lines) if lines else "No changes.")
+
+
+@app.command("analyze")
+def analyze(
+    source: Annotated[str, typer.Argument(help="The source's name.")],
+) -> None:
+    """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
+    wired = adapters()
+    data_source = api.get_source(wired, source)
+    run = api.analyze(wired, data_source, _password(data_source), trace_id=logs.trace_id_var.get())
+    typer.echo(f"{run.id} {run.status}")
+
+
+def _password(source: api.DataSource) -> str | None:
+    """Only the CLI reads configuration, including each source's password variable."""
+    if not source.password_env:
+        return None
+    password = os.environ.get(source.password_env)
+    if password is None:
+        raise api.CatalogError(
+            f"Set the environment variable {source.password_env} to the password."
+        )
+    return password
 
 
 def _snapshot_id(value: str) -> uuid.UUID:
@@ -118,7 +135,7 @@ def _command_name(args: Sequence[str]) -> str:
     words = [arg for arg in args if not arg.startswith("-")]
     if not words:
         return ""
-    return COMMANDS.get(tuple(words[:2]), "unknown")
+    return COMMANDS.get(tuple(words[:2])) or COMMANDS.get(tuple(words[:1]), "unknown")
 
 
 def run(args: Sequence[str] | None = None) -> int:

@@ -53,7 +53,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`. Runs, profiles, claims and Verdicts get the same triggers when their tables land.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run` and `column_profile`. Claims and Verdicts get the same triggers when their tables land.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code
