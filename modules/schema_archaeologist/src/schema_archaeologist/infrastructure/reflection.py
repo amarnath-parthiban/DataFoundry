@@ -96,7 +96,11 @@ def _keys(inspector: Inspector, schema: str) -> list[DeclaredKey]:
             keys.append(_key(schema, table, pk["constrained_columns"], "primary"))
     for (_, table), uniques in inspector.get_multi_unique_constraints(schema=schema).items():
         keys += [_key(schema, table, u["column_names"], "unique") for u in uniques]
-    for (_, table), indexes in inspector.get_multi_indexes(schema=schema).items():
+    # SQLite keeps inline UNIQUE constraints as internal auto indexes, hidden by default.
+    extra: dict[str, Any] = (
+        {"include_auto_indexes": True} if inspector.dialect.name == "sqlite" else {}
+    )
+    for (_, table), indexes in inspector.get_multi_indexes(schema=schema, **extra).items():
         keys += [
             _key(schema, table, index["column_names"], "unique")  # type: ignore[arg-type]
             for index in indexes

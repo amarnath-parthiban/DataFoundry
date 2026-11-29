@@ -1,0 +1,8 @@
+{
+  "kind": "download",
+  "url": "https://github.com/lerocha/chinook-database/releases/download/v1.4.5/Chinook_Sqlite.sqlite",
+  "filename": "Chinook_Sqlite-1.4.5.sqlite",
+  "sha256": null,
+  "size": 1067008,
+  "license": "MIT"
+}

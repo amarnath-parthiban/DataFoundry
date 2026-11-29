@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "database": "tpch",
+  "keys": [
+    {
+      "asset": "main.region",
+      "columns": [
+        "r_regionkey"
+      ]
+    },
+    {
+      "asset": "main.nation",
+      "columns": [
+        "n_nationkey"
+      ]
+    },
+    {
+      "asset": "main.supplier",
+      "columns": [
+        "s_suppkey"
+      ]
+    },
+    {
+      "asset": "main.customer",
+      "columns": [
+        "c_custkey"
+      ]
+    },
+    {
+      "asset": "main.part",
+      "columns": [
+        "p_partkey"
+      ]
+    },
+    {
+      "asset": "main.partsupp",
+      "columns": [
+        "ps_partkey",
+        "ps_suppkey"
+      ]
+    },
+    {
+      "asset": "main.orders",
+      "columns": [
+        "o_orderkey"
+      ]
+    },
+    {
+      "asset": "main.lineitem",
+      "columns": [
+        "l_orderkey",
+        "l_linenumber"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "main.nation",
+      "from_columns": [
+        "n_regionkey"
+      ],
+      "to_asset": "main.region",
+      "to_columns": [
+        "r_regionkey"
+      ]
+    },
+    {
+      "from_asset": "main.supplier",
+      "from_columns": [
+        "s_nationkey"
+      ],
+      "to_asset": "main.nation",
+      "to_columns": [
+        "n_nationkey"
+      ]
+    },
+    {
+      "from_asset": "main.customer",
+      "from_columns": [
+        "c_nationkey"
+      ],
+      "to_asset": "main.nation",
+      "to_columns": [
+        "n_nationkey"
+      ]
+    },
+    {
+      "from_asset": "main.partsupp",
+      "from_columns": [
+        "ps_partkey"
+      ],
+      "to_asset": "main.part",
+      "to_columns": [
+        "p_partkey"
+      ]
+    },
+    {
+      "from_asset": "main.partsupp",
+      "from_columns": [
+        "ps_suppkey"
+      ],
+      "to_asset": "main.supplier",
+      "to_columns": [
+        "s_suppkey"
+      ]
+    },
+    {
+      "from_asset": "main.orders",
+      "from_columns": [
+        "o_custkey"
+      ],
+      "to_asset": "main.customer",
+      "to_columns": [
+        "c_custkey"
+      ]
+    },
+    {
+      "from_asset": "main.lineitem",
+      "from_columns": [
+        "l_orderkey"
+      ],
+      "to_asset": "main.orders",
+      "to_columns": [
+        "o_orderkey"
+      ]
+    },
+    {
+      "from_asset": "main.lineitem",
+      "from_columns": [
+        "l_partkey"
+      ],
+      "to_asset": "main.part",
+      "to_columns": [
+        "p_partkey"
+      ]
+    },
+    {
+      "from_asset": "main.lineitem",
+      "from_columns": [
+        "l_suppkey"
+      ],
+      "to_asset": "main.supplier",
+      "to_columns": [
+        "s_suppkey"
+      ]
+    },
+    {
+      "from_asset": "main.lineitem",
+      "from_columns": [
+        "l_partkey",
+        "l_suppkey"
+      ],
+      "to_asset": "main.partsupp",
+      "to_columns": [
+        "ps_partkey",
+        "ps_suppkey"
+      ]
+    }
+  ]
+}
