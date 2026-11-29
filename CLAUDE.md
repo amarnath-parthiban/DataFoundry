@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Phase 1: Schema Archaeologist's `analyze` infers, scores, selects and reconciles Keys and Relationships and derives Findings (hand-set prior model). Next: HTML report, Verdicts, `eval` with leave-one-database-out training, PostgreSQL benchmarks. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
+Phase 1: Schema Archaeologist's `analyze` infers, scores, selects and reconciles Keys and Relationships and derives Findings (hand-set prior model). `eval` runs leave-one-database-out on Chinook and TPC-H. Next: HTML report, Verdicts, PostgreSQL benchmarks, dirty variants, ablation. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
 
 ## Commands
 
@@ -16,6 +16,7 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run mypy` — strict type check.
 - `uv run pytest` — tests; `benchmark` tests are excluded. `postgres` tests skip unless `DATAFOUNDRY_TEST_DATABASE_URL` is set (they fail in CI instead).
 - `uv run pytest -m benchmark` — evaluation runs on benchmark databases.
+- `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
 - `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
 - mutmut needs `fork`: run `uv run --group mutation mutmut run` in WSL2 or Linux only.
@@ -67,5 +68,5 @@ Open planning decisions live in the wayfinder map at `.wayfinder/000-map.md`.
 ## Docs and Claude Code setup
 
 - Keep this file concise. Put detailed procedures in `docs/` and `.claude/skills/`.
-- Docs still to write, in `docs/`, as the code lands: `THREAT_MODEL.md` (with `source add`), `ARCHITECTURE.md` (with the first end-to-end `analyze`), `EVALUATION_STRATEGY.md` (with the eval harness), `RELEASE.md` (with the first release), `AI_ENGINEERING.md` (when a feature calls an LLM). The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
+- Docs still to write, in `docs/`, as the code lands: `THREAT_MODEL.md` (with `source add`), `ARCHITECTURE.md` (with the first end-to-end `analyze`), `RELEASE.md` (with the first release), `AI_ENGINEERING.md` (when a feature calls an LLM). The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
 - Planned subagents in `.claude/agents/`: architect (read-only), backend-engineer, data-engineer, ai-engineer, qa-engineer, security-reviewer. Prefer skills, hooks, and subagents over adding MCP integrations.

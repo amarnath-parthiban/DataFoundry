@@ -20,6 +20,13 @@ from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.evaluation.benchmarks import benchmark_names
+from schema_archaeologist.evaluation.harness import (
+    EvaluationError,
+    EvaluationReport,
+    evaluate,
+    write_evaluation,
+)
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
@@ -71,6 +78,8 @@ __all__ = [
     "Claim",
     "ColumnProfile",
     "DataSource",
+    "EvaluationError",
+    "EvaluationReport",
     "Finding",
     "InferredKey",
     "InferredRelationship",
@@ -82,9 +91,11 @@ __all__ = [
     "SourceKind",
     "add_source",
     "analyze",
+    "benchmark_names",
     "build_report",
     "connect",
     "diff_snapshots",
+    "evaluate",
     "get_claims",
     "get_run",
     "get_snapshot",
@@ -93,5 +104,6 @@ __all__ = [
     "load_model",
     "metadata",
     "take_snapshot",
+    "write_evaluation",
     "write_json_report",
 ]

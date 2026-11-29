@@ -56,6 +56,14 @@ uv run datafoundry report <run-id>   # writes the run's Keys, Relationships, Fin
 
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
 
+Measure inference on the benchmark databases with leave-one-database-out training. It needs no app database:
+
+```sh
+uv run datafoundry eval   # prints the pass-bar checks, writes evaluation.json and each fold model
+```
+
+`eval` downloads each pinned benchmark file on first use and generates TPC-H locally. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
+
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 
 Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never rotated or deleted, and they contain asset and column names. Delete the directory to remove them. See the [threat model](docs/THREAT_MODEL.md).

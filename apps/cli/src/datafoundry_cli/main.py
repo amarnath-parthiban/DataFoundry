@@ -32,6 +32,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("snapshot", "diff"): "snapshot diff",
     ("analyze",): "analyze",
     ("report",): "report",
+    ("eval",): "eval",
 }
 
 
@@ -147,6 +148,43 @@ def report(
     run = _uuid(run_id, "run")
     directory = out or Path.home() / ".datafoundry" / "reports" / str(run)
     typer.echo(api.write_json_report(api.build_report(adapters(), run), directory))
+
+
+@app.command("eval")
+def evaluate(
+    benchmark: Annotated[
+        list[str] | None,
+        typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
+    ] = None,
+    out: Annotated[
+        Path | None,
+        typer.Option(help="New directory to write to. Default: ~/.datafoundry/evaluations/<id>/."),
+    ] = None,
+) -> None:
+    """Leave-one-database-out evaluation on the benchmarks. Prints the report's path.
+
+    Needs no app database. Downloads pinned benchmark files on first use.
+    """
+    known = api.benchmark_names()
+    names = benchmark or known
+    unknown = sorted(set(names) - set(known))
+    if unknown:
+        raise api.EvaluationError(
+            f"Unknown benchmark {', '.join(unknown)}. Choose from {', '.join(known)}."
+        )
+    if out is not None and out.exists():
+        raise api.EvaluationError(
+            f"{out} already exists; evaluation reports are never overwritten."
+        )
+    report = api.evaluate(names, trace_id=logs.trace_id_var.get())
+    directory = out or Path.home() / ".datafoundry" / "evaluations" / str(report.id)
+    for check in report.pass_bar:
+        mark = "pass" if check.passed else "FAIL"
+        typer.echo(
+            f"{mark}  {check.name}: {check.actual:.3f} (bar {check.threshold:.3f})", err=True
+        )
+    typer.echo(f"Pass bar {'met' if report.passed else 'missed'}.", err=True)
+    typer.echo(api.write_evaluation(report, directory))
 
 
 def _password(source: api.DataSource) -> str | None:

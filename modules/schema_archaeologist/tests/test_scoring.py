@@ -1,7 +1,6 @@
 """Names, features, hand scoring and training."""
 
 import math
-import sqlite3
 from pathlib import Path
 
 import pytest
@@ -14,9 +13,7 @@ from schema_archaeologist.domain.names import NameIndex, tokens
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, score
 from schema_archaeologist.evaluation import benchmarks, training
-from schema_archaeologist.evaluation.strip import strip_sqlite
 from schema_archaeologist.infrastructure.models import load_model
-from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
 
 @pytest.mark.parametrize(
@@ -83,59 +80,15 @@ def test_a_prior_cannot_claim_training_data() -> None:
         )
 
 
-SCHOOL = """
-CREATE TABLE teacher (teacher_id INTEGER PRIMARY KEY, name TEXT);
-CREATE TABLE course (course_id INTEGER PRIMARY KEY, title TEXT,
-    teacher_id INTEGER REFERENCES teacher (teacher_id), credits INTEGER);
-CREATE TABLE student (student_id INTEGER PRIMARY KEY, name TEXT, year INTEGER);
-CREATE TABLE enrolment (student_id INTEGER REFERENCES student (student_id),
-    course_id INTEGER REFERENCES course (course_id), grade INTEGER,
-    PRIMARY KEY (student_id, course_id));
-"""
-
-
-def _school(tmp_path: Path) -> tuple[benchmarks.Benchmark, Path]:
-    declared = tmp_path / "school.db"
-    with sqlite3.connect(declared) as connection:
-        connection.executescript(SCHOOL)
-        connection.executemany(
-            "INSERT INTO teacher VALUES (?, ?)", [(i, f"t{i}") for i in range(1, 9)]
-        )
-        connection.executemany(
-            "INSERT INTO course VALUES (?, ?, ?, ?)",
-            [(i, f"c{i}", 1 + i % 8, 1 + i % 5) for i in range(1, 31)],
-        )
-        connection.executemany(
-            "INSERT INTO student VALUES (?, ?, ?)",
-            [(i, f"s{i}", 1 + i % 4) for i in range(1, 121)],
-        )
-        connection.executemany(
-            "INSERT INTO enrolment VALUES (?, ?, ?)",
-            [(s, 1 + (s + 7 * k) % 30, k) for s in range(1, 121) for k in (1, 2, 3)],
-        )
-    connection.close()
-    stripped = tmp_path / "school-stripped.db"
-    strip_sqlite(declared, stripped)
-    source = training.sqlite_source("school", declared)
-    truth = benchmarks.derive_ground_truth("school", SqlAlchemySchemaReader().read(source, None))
-    tpch = benchmarks.load_benchmark("tpch")
-    school = tpch.model_copy(
-        update={
-            "name": "school",
-            "ground_truth": truth,
-            "undeclared_but_valid": benchmarks.UndeclaredButValid(),
-        }
-    )
-    return school, stripped
-
-
-def test_training_fits_a_model_that_hand_scoring_reproduces(tmp_path: Path) -> None:
+def test_training_fits_a_model_that_hand_scoring_reproduces(
+    tmp_path: Path, school: tuple[benchmarks.Benchmark, Path]
+) -> None:
     prior, sha256 = load_model()
     config = RunConfig(model=prior, model_sha256=sha256)
     tpch = benchmarks.load_benchmark("tpch")
     collected = [
         training.collect(tpch, benchmarks.prepare(tpch, tmp_path), "tpch-sf0.01", config),
-        training.collect(*_school(tmp_path), "school-test", config),
+        training.collect(*school, "school-test", config),
     ]
     for c in collected:
         assert {e.label for e in c.relationships} == {True, False}
