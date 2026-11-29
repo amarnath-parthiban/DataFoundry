@@ -47,7 +47,7 @@ Something suspicious that deserves a human's attention, such as an orphaned valu
 _Avoid_: Issue, alert, anomaly (as the general term)
 
 **Evidence**:
-An observable fact that supports or weakens an inferred claim: an inferred relationship, an inferred key, or a finding.
+An observable fact that supports or weakens an inferred claim: an inferred relationship, an inferred key, or a finding. It includes the rival candidates the claim beat, with why they lost.
 _Avoid_: Reason, justification
 
 **Verdict**:

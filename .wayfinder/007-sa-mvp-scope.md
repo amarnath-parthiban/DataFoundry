@@ -2,8 +2,8 @@
 id: "007"
 title: Schema Archaeologist MVP scope
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "000"
 blocked_by: ["003"]
 ---
@@ -11,3 +11,28 @@ blocked_by: ["003"]
 ## Question
 
 Which inferences does the MVP make (keys, foreign keys, entity types, suspicious structures)? What is the confidence-scoring method? How does it differ from prior art?
+
+## Resolution
+
+Grilled 2026-11-28. Input: [Prior art for relationship inference](003-fk-inference-prior-art.md).
+
+- **Inferences:** the MVP infers Keys, Relationships and Findings only. Labelling a data asset's role (lookup, junction, fact) is out of scope for this map: the benchmark has no ground truth for it.
+- **Width:** inferred Keys have at most 3 columns. Inferred Relationships are single-column, plus composite ones only where the referenced Key (declared or inferred) is composite. The width cap is configuration recorded on the AnalysisRun.
+- **Approximate inclusion:** a candidate Relationship needs a containment ratio of at least 0.9 (configurable). The ratio is a scoring feature. When it is below 1.0, the missing values raise an orphaned-values Finding.
+- **Confidence scoring:** logistic regression over named features, with Platt-style probability output. Candidate features include containment, name similarity, distribution score, value-length difference, table-size ratio, cardinality and data-type match.
+  - Trained and scored leave-one-database-out, so no database is scored by a model trained on it.
+  - Each feature's contribution to the logit is recorded as Evidence.
+  - Keys get a separate model of the same form.
+  - Model coefficients are versioned together with the algorithm version on the AnalysisRun.
+  - Stack addition: scikit-learn (or a small hand-written logistic regression).
+- **Joint selection:** keys and relationships are chosen together, HoPF-style. An inferred Relationship must reference a Key, and each dependent column set references at most one Key. Losing candidates are not stored as Relationships. Each loser is recorded as Evidence on the winner: the rival, its confidence, and the feature it lost on.
+- **Declared constraints:** inference runs blind to declared keys and relationships, then reconciles with them. An inferred claim that matches a declared one is kept and marked as matching. A declared Key or Relationship that the data contradicts raises a Finding.
+- **Finding kinds (MVP):**
+  - Orphaned values under a declared or inferred Relationship.
+  - A declared Key or Relationship that the data violates.
+  - A data asset with no Key, declared or inferred.
+  - PK-to-PK, transitive and self-referencing Relationships are handled in scoring and selection, not reported as Findings.
+- **Name features:** string similarity only: tokenised, rare-token-weighted, with abbreviation and plural handling. sentence-transformers is not added. The evaluation ablation may test embeddings later as an experiment.
+- **LLM:** none in the MVP, so no Ollama. LLM narration of Evidence is out of scope for this map.
+- **Scale:** full scans in DuckDB, cheapest rejects first: type compatibility, then range and distinct-count checks, then the containment query. Sized for the benchmark databases, up to TPC-H SF1. Sampling is deferred.
+- **Difference from prior art:** a local, SQL-native, open HoPF-style pipeline. Every Key and Relationship carries per-feature Evidence and its rejected rivals. Approximate inclusion makes it tolerate dirty data. Its confidence is calibrated and measured on a reproducible benchmark.
