@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ## Status
 
-Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is a hand-set prior until the evaluation harness trains one; `datafoundry report` writes an offline HTML page per run. Verdicts are next. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
+Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is a hand-set prior until the evaluation harness trains one; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
 
 Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
 
@@ -52,9 +52,12 @@ PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snaps
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook   # prints the AnalysisRun ID and its status
 uv run datafoundry report <run-id>   # writes run.json and run.html, an offline page with the graph and Evidence
+uv run datafoundry verdict reject <claim-id> --note "coincidental overlap"   # or accept; prints the Verdict ID
 ```
 
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
+
+A Verdict records whether a person agrees with a claim. It never changes a score. The next report shows it on the claim, and on the same claim in later runs of that source. Verdicts need the `verdict` table from migration `0002`: if your app database predates it, run `uv run alembic upgrade head` again.
 
 Measure inference on the benchmark databases with leave-one-database-out training. It needs no app database:
 

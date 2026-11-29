@@ -51,6 +51,11 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
 - `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
 
+### Verdicts
+
+- A Verdict stores who decided (the OS username, or `--by`) and an optional note of up to 2,000 characters. Both appear in later `run.json` and `run.html` files of the same source.
+- The note is free text, so it is never logged: the `verdict.recorded` event carries only IDs and the decision.
+
 ### Untrusted names in output
 
 - Names from a DataSource are printed to the terminal as plain text.
@@ -59,7 +64,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile` and `claim`. Verdicts get the same trigger when their table lands.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`).
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code

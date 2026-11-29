@@ -129,11 +129,15 @@ def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
     assert {"key", "relationship"} <= {c.kind for c in claims}
     report = api.build_report(adapters, run.id)
     assert report.claims == claims
+    verdict = api.record_verdict(adapters, claims[0].id, "accept", decided_by="tester", note="ok")
+    assert api.build_report(adapters, run.id).verdicts == {claims[0].id: verdict}
     return run
 
 
 @pytest.mark.postgres
-@pytest.mark.parametrize("table", ["schema_snapshot", "analysis_run", "column_profile", "claim"])
+@pytest.mark.parametrize(
+    "table", ["schema_snapshot", "analysis_run", "column_profile", "claim", "verdict"]
+)
 @pytest.mark.parametrize(
     "statement",
     [
@@ -149,6 +153,7 @@ def test_snapshots_runs_and_profiles_cannot_be_changed(
         "schema_snapshot": "content_hash",
         "analysis_run": "status",
         "claim": "kind",
+        "verdict": "decision",
     }.get(table, "asset")
     sql = statement.format(table=table, column=column)
     with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
@@ -207,3 +212,21 @@ def test_duckdb_probe_reads_postgres_read_only(
     assert profiles["shop.big_orders"].row_count == 1
     assert orders_to_customer.ratio == 1.0
     assert email.is_unique
+
+
+@pytest.mark.postgres
+def test_verdict_revision_downgrades_and_upgrades(app_url: str, analyzed: api.AnalysisRun) -> None:
+    """0002 only adds the verdict table: going back to 0001 and forward again keeps the rest."""
+    config = Config(ALEMBIC_INI)
+    config.set_main_option("sqlalchemy.url", app_url.replace("%", "%%"))
+    command.downgrade(config, "0001")
+    engine = create_engine(app_url)
+    try:
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT to_regclass('verdict')")).scalar() is None
+            assert connection.execute(text("SELECT count(*) FROM claim")).scalar()
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT count(*) FROM verdict")).scalar() == 0
+    finally:
+        engine.dispose()

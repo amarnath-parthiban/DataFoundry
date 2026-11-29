@@ -14,12 +14,14 @@ from schema_archaeologist.application.catalog import (
 )
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
 from schema_archaeologist.application.report import RunReport, build_report
+from schema_archaeologist.application.verdicts import record_verdict
 from schema_archaeologist.domain.claims import Claim, Finding, InferredKey, InferredRelationship
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.domain.verdicts import Decision, Verdict
 from schema_archaeologist.evaluation.benchmarks import benchmark_names
 from schema_archaeologist.evaluation.harness import (
     EvaluationError,
@@ -35,9 +37,11 @@ from schema_archaeologist.infrastructure.repositories import (
     InMemoryDataSourceRepository,
     InMemoryRunRepository,
     InMemorySnapshotRepository,
+    InMemoryVerdictRepository,
     PostgresDataSourceRepository,
     PostgresRunRepository,
     PostgresSnapshotRepository,
+    PostgresVerdictRepository,
 )
 from schema_archaeologist.infrastructure.tables import metadata
 
@@ -52,6 +56,7 @@ def connect(database_url: str) -> Adapters:
         reader=SqlAlchemySchemaReader(),
         probe=DuckDbDataProbe(),
         runs=PostgresRunRepository(engine),
+        verdicts=PostgresVerdictRepository(engine),
         model=model,
         model_sha256=model_sha256,
     )
@@ -66,6 +71,7 @@ def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None
         reader=reader or SqlAlchemySchemaReader(),
         probe=probe or DuckDbDataProbe(),
         runs=InMemoryRunRepository(),
+        verdicts=InMemoryVerdictRepository(),
         model=model,
         model_sha256=model_sha256,
     )
@@ -78,6 +84,7 @@ __all__ = [
     "Claim",
     "ColumnProfile",
     "DataSource",
+    "Decision",
     "EvaluationError",
     "EvaluationReport",
     "Finding",
@@ -89,6 +96,7 @@ __all__ = [
     "SnapshotResult",
     "SnapshotStructure",
     "SourceKind",
+    "Verdict",
     "add_source",
     "analyze",
     "benchmark_names",
@@ -103,6 +111,7 @@ __all__ = [
     "in_memory",
     "load_model",
     "metadata",
+    "record_verdict",
     "take_snapshot",
     "write_evaluation",
     "write_html_report",

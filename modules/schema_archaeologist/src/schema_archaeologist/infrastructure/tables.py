@@ -5,6 +5,7 @@ The immutability triggers live in the migration, since autogenerate cannot see t
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     Float,
@@ -91,4 +92,20 @@ claim = Table(
     Column("matches_declared", Boolean),
     Column("evidence", JSONB, nullable=False),
     Index("ix_claim_source_subject_key", "data_source_id", "subject_key"),
+)
+
+verdict = Table(
+    "verdict",
+    metadata,
+    Column("id", SqlUuid, primary_key=True),
+    Column("claim_id", SqlUuid, ForeignKey("claim.id"), nullable=False, index=True),
+    Column("run_id", SqlUuid, ForeignKey("analysis_run.id"), nullable=False),
+    Column("data_source_id", SqlUuid, ForeignKey("data_source.id"), nullable=False),
+    Column("subject_key", Text, nullable=False),
+    Column("decision", Text, nullable=False),
+    Column("note", Text),
+    Column("decided_by", Text, nullable=False),
+    Column("decided_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("decision IN ('accept', 'reject')", name="ck_verdict_decision"),
+    Index("ix_verdict_source_subject_key", "data_source_id", "subject_key"),
 )
