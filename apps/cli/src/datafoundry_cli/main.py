@@ -1,11 +1,30 @@
 """Composition root for the `datafoundry` command."""
 
+import logging
+import os
+import platform
+import sys
+import time
+import uuid
+from collections.abc import Sequence
 from importlib.metadata import version
 from typing import Annotated
 
 import typer
 
-app = typer.Typer(no_args_is_help=True)
+from datafoundry_cli import logs
+from schema_archaeologist import api
+
+logger = logging.getLogger(__name__)
+
+# Pretty tracebacks off: they can print locals, and `run` reports errors itself.
+app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
+source_app = typer.Typer(no_args_is_help=True, help="Register DataSources.")
+snapshot_app = typer.Typer(no_args_is_help=True, help="Take and compare SchemaSnapshots.")
+app.add_typer(source_app, name="source")
+app.add_typer(snapshot_app, name="snapshot")
+
+_GROUPS = {"source", "snapshot"}
 
 
 def _print_version(value: bool) -> None:
@@ -22,5 +41,138 @@ def main(
             "--version", callback=_print_version, is_eager=True, help="Print the version."
         ),
     ] = False,
+    verbose: Annotated[
+        bool, typer.Option("--verbose", "-v", help="Show DEBUG events on stderr.")
+    ] = False,
 ) -> None:
     """DataFoundry: AI-assisted data engineering, local-first."""
+
+
+def adapters() -> api.Adapters:
+    """The app-state adapters. Tests replace this function."""
+    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
+    if not url:
+        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
+    return api.connect(url)
+
+
+@source_app.command("add")
+def source_add(
+    name: Annotated[str, typer.Argument(help="A short name for the source.")],
+    url: Annotated[
+        str, typer.Argument(help="postgresql://user@host/db or sqlite:///path, with no password.")
+    ],
+    password_env: Annotated[
+        str | None,
+        typer.Option(help="Name of the environment variable that holds the password."),
+    ] = None,
+) -> None:
+    """Register a DataSource. Prints its ID."""
+    source = api.add_source(adapters(), name=name, url=url, password_env=password_env)
+    typer.echo(source.id)
+
+
+@snapshot_app.command("take")
+def snapshot_take(
+    source: Annotated[str, typer.Argument(help="The source's name.")],
+) -> None:
+    """Snapshot a source's structure. Prints the snapshot ID and whether it is new."""
+    wired = adapters()
+    data_source = api.get_source(wired, source)
+    password = None
+    if data_source.password_env:
+        password = os.environ.get(data_source.password_env)
+        if password is None:
+            raise api.CatalogError(
+                f"Set the environment variable {data_source.password_env} to the password."
+            )
+    result = api.take_snapshot(wired, data_source, password)
+    typer.echo(f"{result.snapshot.id} {'unchanged' if result.unchanged else 'created'}")
+
+
+@snapshot_app.command("diff")
+def snapshot_diff(
+    old: Annotated[str, typer.Argument(help="The earlier snapshot's ID.")],
+    new: Annotated[str, typer.Argument(help="The later snapshot's ID.")],
+) -> None:
+    """Print what changed between two snapshots."""
+    lines = api.diff_snapshots(adapters(), _snapshot_id(old), _snapshot_id(new))
+    typer.echo("\n".join(lines) if lines else "No changes.")
+
+
+def _snapshot_id(value: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        raise typer.BadParameter(f"{value!r} is not a snapshot ID.") from None
+
+
+def _command_name(args: Sequence[str]) -> str:
+    """The subcommand path, such as `snapshot diff`, without arguments: argv is never logged."""
+    words = [arg for arg in args if not arg.startswith("-")]
+    if words and words[0] in _GROUPS:
+        return " ".join(words[:2])
+    return words[0] if words else ""
+
+
+def run(args: Sequence[str] | None = None) -> int:
+    """Run one invocation under a fresh trace ID, bracketed by command events."""
+    args = list(sys.argv[1:] if args is None else args)
+    command = _command_name(args)
+    if not command or {"--help", "--version"} & set(args):
+        return _invoke(args)
+
+    trace_id = uuid.uuid4().hex
+    verbose = bool({"-v", "--verbose"} & set(args))
+    with logs.configured(command, trace_id, verbose=verbose):
+        logger.debug(
+            "Started %s",
+            command,
+            extra={
+                "event": "command.started",
+                "schema_version": 1,
+                "command": command,
+                "datafoundry_version": version("datafoundry-cli"),
+                "python_version": platform.python_version(),
+                "platform": platform.platform(),
+            },
+        )
+        started = time.perf_counter()
+        try:
+            exit_code = _invoke(args)
+        except Exception as error:
+            typer.echo(f"Error: {error}", err=True)
+            logger.debug(
+                "Failed %s",
+                command,
+                exc_info=True,
+                extra={
+                    "event": "command.failed",
+                    "error_class": type(error).__name__,
+                    "error_message": str(error),
+                },
+            )
+            return 1
+        logger.debug(
+            "Completed %s",
+            command,
+            extra={
+                "event": "command.completed",
+                "duration_ms": round((time.perf_counter() - started) * 1000),
+                "exit_code": exit_code,
+            },
+        )
+        return exit_code
+
+
+def _invoke(args: list[str]) -> int:
+    """Typer prints usage errors and exits; any other exception reaches `run`."""
+    try:
+        app(args, prog_name="datafoundry")
+    except SystemExit as done:
+        return done.code if isinstance(done.code, int) else 1
+    return 0
+
+
+def entrypoint() -> None:
+    sys.exit(run())

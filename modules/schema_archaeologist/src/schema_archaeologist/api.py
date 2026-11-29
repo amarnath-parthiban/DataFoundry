@@ -1,5 +1,63 @@
 """Schema Archaeologist's public interface. Nothing outside the module imports anything else."""
 
+from sqlalchemy import create_engine
+
+from schema_archaeologist.application.catalog import (
+    Adapters,
+    SnapshotResult,
+    add_source,
+    diff_snapshots,
+    get_snapshot,
+    get_source,
+    take_snapshot,
+)
+from schema_archaeologist.application.ports import SchemaReader
+from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.sources import DataSource, SourceKind
+from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
+from schema_archaeologist.infrastructure.repositories import (
+    InMemoryDataSourceRepository,
+    InMemorySnapshotRepository,
+    PostgresDataSourceRepository,
+    PostgresSnapshotRepository,
+)
 from schema_archaeologist.infrastructure.tables import metadata
 
-__all__ = ["metadata"]
+
+def connect(database_url: str) -> Adapters:
+    """The default adapters: PostgreSQL app state at `database_url`, reflection for sources."""
+    engine = create_engine(database_url)
+    return Adapters(
+        sources=PostgresDataSourceRepository(engine),
+        snapshots=PostgresSnapshotRepository(engine),
+        reader=SqlAlchemySchemaReader(),
+    )
+
+
+def in_memory(reader: SchemaReader | None = None) -> Adapters:
+    """Adapters with in-memory app state, for evaluation and tests."""
+    return Adapters(
+        sources=InMemoryDataSourceRepository(),
+        snapshots=InMemorySnapshotRepository(),
+        reader=reader or SqlAlchemySchemaReader(),
+    )
+
+
+__all__ = [
+    "Adapters",
+    "CatalogError",
+    "DataSource",
+    "SchemaSnapshot",
+    "SnapshotResult",
+    "SnapshotStructure",
+    "SourceKind",
+    "add_source",
+    "connect",
+    "diff_snapshots",
+    "get_snapshot",
+    "get_source",
+    "in_memory",
+    "metadata",
+    "take_snapshot",
+]

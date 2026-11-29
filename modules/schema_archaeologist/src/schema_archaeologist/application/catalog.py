@@ -1,0 +1,113 @@
+"""Use cases for registering DataSources, taking SchemaSnapshots and diffing them."""
+
+import logging
+import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from schema_archaeologist.application import events
+from schema_archaeologist.application.ports import (
+    DataSourceRepository,
+    SchemaReader,
+    SnapshotRepository,
+)
+from schema_archaeologist.domain.diff import diff_structures
+from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.sources import DataSource, new_data_source
+from schema_archaeologist.domain.structure import SchemaSnapshot
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class Adapters:
+    """The wired ports. `schema_archaeologist.api` builds one."""
+
+    sources: DataSourceRepository
+    snapshots: SnapshotRepository
+    reader: SchemaReader
+
+
+@dataclass(frozen=True)
+class SnapshotResult:
+    snapshot: SchemaSnapshot
+    unchanged: bool
+
+
+def add_source(
+    adapters: Adapters, *, name: str, url: str, password_env: str | None = None
+) -> DataSource:
+    source = new_data_source(
+        id=uuid4(), name=name, url=url, password_env=password_env, added_at=datetime.now(UTC)
+    )
+    if adapters.sources.get_by_name(name) is not None:
+        raise CatalogError(f"A source named {name!r} already exists.")
+    adapters.sources.add(source)
+    logger.info(
+        "Added source %s",
+        name,
+        extra={
+            "event": events.SOURCE_ADDED,
+            "source_id": str(source.id),
+            "source_name": name,
+            "kind": source.kind.value,
+        },
+    )
+    return source
+
+
+def get_source(adapters: Adapters, name: str) -> DataSource:
+    source = adapters.sources.get_by_name(name)
+    if source is None:
+        raise CatalogError(f"No source named {name!r}. Add it with `datafoundry source add`.")
+    return source
+
+
+def take_snapshot(adapters: Adapters, source: DataSource, password: str | None) -> SnapshotResult:
+    """Read the source's structure. An unchanged content hash returns the latest snapshot."""
+    started = time.perf_counter()
+    structure = adapters.reader.read(source, password)
+    content_hash = structure.content_hash()
+
+    latest = adapters.snapshots.latest(source.id)
+    unchanged = latest is not None and latest.content_hash == content_hash
+    if latest is not None and unchanged:
+        snapshot = latest
+    else:
+        snapshot = SchemaSnapshot(
+            id=uuid4(),
+            data_source_id=source.id,
+            taken_at=datetime.now(UTC),
+            content_hash=content_hash,
+            structure=structure,
+        )
+        adapters.snapshots.add(snapshot)
+
+    logger.info(
+        "Snapshot %s of %s is %s",
+        snapshot.id,
+        source.name,
+        "unchanged" if unchanged else "new",
+        extra={
+            "event": events.SNAPSHOT_UNCHANGED if unchanged else events.SNAPSHOT_CREATED,
+            "snapshot_id": str(snapshot.id),
+            "source_name": source.name,
+            "asset_count": len(structure.assets),
+            "column_count": structure.column_count,
+            "duration_ms": round((time.perf_counter() - started) * 1000),
+        },
+    )
+    return SnapshotResult(snapshot=snapshot, unchanged=unchanged)
+
+
+def get_snapshot(adapters: Adapters, snapshot_id: UUID) -> SchemaSnapshot:
+    snapshot = adapters.snapshots.get(snapshot_id)
+    if snapshot is None:
+        raise CatalogError(f"No snapshot with ID {snapshot_id}.")
+    return snapshot
+
+
+def diff_snapshots(adapters: Adapters, old_id: UUID, new_id: UUID) -> tuple[str, ...]:
+    old, new = get_snapshot(adapters, old_id), get_snapshot(adapters, new_id)
+    return diff_structures(old.structure, new.structure)

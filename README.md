@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ## Status
 
-Early Phase 1. The repository skeleton, tooling and CI are in place; Schema Archaeologist's inference is not built yet. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
+Early Phase 1. You can register DataSources, snapshot their structure and diff snapshots. Profiling and inference are not built yet. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
 
 Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
 
@@ -33,6 +33,28 @@ To run the full test suite, start PostgreSQL first:
    ```
 
 Use `127.0.0.1` rather than `localhost`: on Windows, `localhost` tries IPv6 first and stalls.
+
+## Usage
+
+Schema Archaeologist keeps its state in PostgreSQL. Start it as in the quick start, then create the app database's tables once:
+
+```sh
+export DATAFOUNDRY_DATABASE_URL=postgresql+psycopg://datafoundry:<password>@127.0.0.1:5432/datafoundry
+uv run alembic upgrade head
+```
+
+Register a source, snapshot it, and compare two snapshots:
+
+```sh
+uv run datafoundry source add chinook sqlite:///path/to/chinook.db
+uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5432/pagila --password-env PAGILA_PASSWORD
+PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
+uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
+```
+
+A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
+
+Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never rotated or deleted, and they contain asset and column names. Delete the directory to remove them. See the [threat model](docs/THREAT_MODEL.md).
 
 ## Development
 
