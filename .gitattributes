@@ -2,3 +2,4 @@
 * text=auto eol=lf
 *.sqlite binary
 *.db binary
+*.gif binary
