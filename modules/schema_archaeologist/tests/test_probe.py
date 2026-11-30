@@ -110,6 +110,26 @@ def test_composite_containment(session: DuckDbProbeSession) -> None:
     assert (result.dependent_distinct, result.ratio) == (4, 1.0)
 
 
+def test_composite_dependent_sets_are_dropped_after_use(session: DuckDbProbeSession) -> None:
+    def temp_tables() -> int:
+        row = session._connection.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE temporary AND table_name LIKE 'distinct_%'"
+        ).fetchone()
+        assert row is not None
+        return int(row[0])
+
+    (result,) = session.containment(
+        [
+            _candidate(
+                "main.album", ("album_id", "artist_id"), "main.album", ("artist_id", "album_id")
+            )
+        ]
+    )
+    # The dependent pair was made for this one candidate and dropped: only cached sets remain.
+    assert result.dependent_distinct == 4
+    assert temp_tables() == len(session._distincts)
+
+
 def test_key_check(session: DuckDbProbeSession) -> None:
     assert session.key_check("main.artist", ("artist_id",)).is_unique
     album_id = session.key_check("main.album", ("album_id",))
@@ -129,6 +149,29 @@ def test_attachment_is_read_only(session: DuckDbProbeSession) -> None:
 def test_mismatched_candidate_widths_are_rejected() -> None:
     with pytest.raises(ValueError, match="same, non-zero number"):
         _candidate("a.b", ("x", "y"), "a.c", ("x",))
+
+
+@pytest.mark.parametrize(
+    ("dependent", "missing", "holds"),
+    [
+        (100, 10, True),  # 0.90
+        (100, 11, False),
+        (4, 1, True),  # one stray value among a few
+        (2, 1, True),
+        (3, 2, False),
+        (1, 1, False),  # nothing left found
+        (0, 0, False),
+    ],
+)
+def test_containment_holds_at_the_bar_or_with_one_missing_value(
+    dependent: int, missing: int, holds: bool
+) -> None:
+    result = Containment(
+        candidate=_candidate("a.b", ("x",), "a.c", ("y",)),
+        dependent_distinct=dependent,
+        missing_distinct=missing,
+    )
+    assert result.holds(0.9) is holds
 
 
 @given(st.integers(0, 1000), st.integers(0, 1000))

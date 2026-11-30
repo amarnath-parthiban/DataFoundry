@@ -72,6 +72,23 @@ def test_each_dependent_column_references_one_selected_key_and_losers_become_riv
     assert link.subject_key == "relationship:s.c(a_id)->s.a(id)"
 
 
+def test_nested_keys_exclude_each_other_and_the_more_confident_wins() -> None:
+    def key(columns: tuple[str, ...], confidence: float) -> ScoredKey:
+        return ScoredKey(key=KeyCandidate(asset="s.t", columns=columns), score=_score(confidence))
+
+    keys = [key(("a",), 0.7), key(("a", "b"), 0.9), key(("c",), 0.6), key(("b", "c"), 0.4)]
+    selection = select(
+        keys,
+        [],
+        SnapshotStructure(assets=()),
+        min_key_confidence=0.5,
+        min_relationship_confidence=0.5,
+    )
+
+    assert [k.columns for k in selection.keys] == [("a", "b"), ("c",)]
+    assert {r.subject for r in selection.keys[0].evidence.rivals} == {"s.t (a)", "s.t (b, c)"}
+
+
 DIRTY = """
 CREATE TABLE artist (artist_id INTEGER PRIMARY KEY, name TEXT);
 CREATE TABLE album (album_id INTEGER PRIMARY KEY, title TEXT,

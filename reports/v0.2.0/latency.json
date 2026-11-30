@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-30T11:14:36.100532+00:00",
+  "algorithm_version": "0.2.0",
+  "benchmark": "tpch",
+  "scale_factor": 1.0,
+  "model": {
+    "version": "0.2.0-without-tpch",
+    "sha256": "2ddbb55b1fe875e3ba8c622f8f0f3a9d13b4ac21fe3e785368dd02492fa0dfe6"
+  },
+  "runs": [
+    {
+      "engine": "sqlite",
+      "rows": 8661245,
+      "row_counts": {
+        "main.customer": 150000,
+        "main.lineitem": 6001215,
+        "main.nation": 25,
+        "main.orders": 1500000,
+        "main.part": 200000,
+        "main.partsupp": 800000,
+        "main.region": 5,
+        "main.supplier": 10000
+      },
+      "snapshot_ms": 33,
+      "analysis_ms": 144042,
+      "phases": [
+        {
+          "name": "read structure",
+          "duration_ms": 18,
+          "count_in": 8,
+          "count_out": 8
+        },
+        {
+          "name": "profile",
+          "duration_ms": 9991,
+          "count_in": 8,
+          "count_out": 61
+        },
+        {
+          "name": "generate candidates",
+          "duration_ms": 54322,
+          "count_in": 8,
+          "count_out": 2596
+        },
+        {
+          "name": "prune",
+          "duration_ms": 7,
+          "count_in": 2596,
+          "count_out": 1078
+        },
+        {
+          "name": "probe containment",
+          "duration_ms": 79359,
+          "count_in": 1078,
+          "count_out": 50
+        },
+        {
+          "name": "score",
+          "duration_ms": 10,
+          "count_in": 126,
+          "count_out": 126
+        },
+        {
+          "name": "select",
+          "duration_ms": 1,
+          "count_in": 126,
+          "count_out": 17
+        },
+        {
+          "name": "reconcile",
+          "duration_ms": 0,
+          "count_in": 0,
+          "count_out": 0
+        },
+        {
+          "name": "derive Findings",
+          "duration_ms": 0,
+          "count_in": 17,
+          "count_out": 1
+        }
+      ],
+      "keys": {
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      "relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    {
+      "engine": "postgresql",
+      "rows": 8661245,
+      "row_counts": {
+        "main.customer": 150000,
+        "main.lineitem": 6001215,
+        "main.nation": 25,
+        "main.orders": 1500000,
+        "main.part": 200000,
+        "main.partsupp": 800000,
+        "main.region": 5,
+        "main.supplier": 10000
+      },
+      "snapshot_ms": 612,
+      "analysis_ms": 217766,
+      "phases": [
+        {
+          "name": "read structure",
+          "duration_ms": 609,
+          "count_in": 8,
+          "count_out": 8
+        },
+        {
+          "name": "profile",
+          "duration_ms": 6088,
+          "count_in": 8,
+          "count_out": 61
+        },
+        {
+          "name": "generate candidates",
+          "duration_ms": 88505,
+          "count_in": 8,
+          "count_out": 2596
+        },
+        {
+          "name": "prune",
+          "duration_ms": 7,
+          "count_in": 2596,
+          "count_out": 1078
+        },
+        {
+          "name": "probe containment",
+          "duration_ms": 122019,
+          "count_in": 1078,
+          "count_out": 50
+        },
+        {
+          "name": "score",
+          "duration_ms": 8,
+          "count_in": 126,
+          "count_out": 126
+        },
+        {
+          "name": "select",
+          "duration_ms": 1,
+          "count_in": 126,
+          "count_out": 17
+        },
+        {
+          "name": "reconcile",
+          "duration_ms": 0,
+          "count_in": 0,
+          "count_out": 0
+        },
+        {
+          "name": "derive Findings",
+          "duration_ms": 0,
+          "count_in": 17,
+          "count_out": 1
+        }
+      ],
+      "keys": {
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      "relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  ]
+}

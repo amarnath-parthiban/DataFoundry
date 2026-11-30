@@ -4,7 +4,12 @@ from hypothesis import strategies as st
 
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
-from schema_archaeologist.domain.profiles import ColumnProfile, InclusionCandidate, Scalar
+from schema_archaeologist.domain.profiles import (
+    ColumnProfile,
+    Containment,
+    InclusionCandidate,
+    Scalar,
+)
 from schema_archaeologist.domain.structure import SnapshotStructure
 from schema_archaeologist.domain.types import type_family
 
@@ -59,7 +64,7 @@ def _profile(asset: str, column: str, values: list[Scalar]) -> ColumnProfile:
 
 
 def _shop() -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], dict[str, int]]:
-    data: dict[str, dict[str, tuple[str, list[Scalar]]]] = {
+    data: Data = {
         "s.customer": {
             "id": ("INTEGER", [1, 2, 3]),
             "email": ("TEXT", ["a", "b", "c"]),
@@ -75,6 +80,15 @@ def _shop() -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], di
             "label": ("TEXT", ["a", "b", "a"]),
         },
     }
+    return _build(data)
+
+
+Data = dict[str, dict[str, tuple[str, list[Scalar]]]]
+
+
+def _build(
+    data: Data,
+) -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], dict[str, int]]:
     structure = SnapshotStructure.model_validate(
         {
             "assets": [
@@ -110,13 +124,44 @@ def test_single_column_keys_need_no_nulls_and_full_distinctness() -> None:
     }
 
 
-def test_composite_candidates_only_on_tables_without_a_single_key() -> None:
-    structure, profiles, rows = _shop()
+def _stock() -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], dict[str, int]]:
+    return _build(
+        {
+            "s.stock": {
+                "rowguid": ("UUID", ["u1", "u2", "u3", "u4"]),
+                "shop_id": ("INTEGER", [1, 1, 2, 2]),
+                "item_id": ("INTEGER", [5, 6, 5, 6]),
+                "price": ("REAL", [1.0, 2.0, 3.0, 4.0]),
+            },
+        }
+    )
+
+
+def test_a_single_column_key_does_not_stop_the_composite_search() -> None:
+    structure, profiles, rows = _stock()
     singles = candidates.single_column_keys(structure, profiles, rows)
+    assert [k.columns for k in singles] == [("rowguid",)]
     pairs = candidates.composite_key_candidates(structure, profiles, rows, singles, 2)
-    assert [(k.asset, k.columns) for k in pairs] == [("s.tag", ("order_id", "label"))]
-    known = [*singles, *pairs]
-    assert candidates.composite_key_candidates(structure, profiles, rows, known, 3) == []
+    assert [k.columns for k in pairs] == [("shop_id", "item_id")]
+
+
+def test_leading_key_candidates_are_leading_supersets_of_a_known_key() -> None:
+    structure, profiles, rows = _stock()
+    singles = candidates.single_column_keys(structure, profiles, rows)
+    leading = candidates.leading_key_candidates(structure, profiles, singles, 3)
+    assert [k.columns for k in leading] == [
+        ("rowguid", "shop_id"),
+        ("rowguid", "shop_id", "item_id"),
+    ]
+    # A leading prefix that is a Key itself ends the run.
+    known = [*singles, KeyCandidate(asset="s.stock", columns=("rowguid", "shop_id"))]
+    assert candidates.leading_key_candidates(structure, profiles, known, 3) == []
+    # A float or a column with nulls ends it too: customer stops at REAL score, orders at
+    # customer_id, and tag has no known Key to hold.
+    shop, shop_profiles, shop_rows = _shop()
+    shop_keys = candidates.single_column_keys(shop, shop_profiles, shop_rows)
+    leading = candidates.leading_key_candidates(shop, shop_profiles, shop_keys, 3)
+    assert [(k.asset, k.columns) for k in leading] == [("s.customer", ("id", "email"))]
 
 
 def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -> None:
@@ -131,7 +176,7 @@ def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -
     }
 
 
-def test_prune_drops_disjoint_ranges_all_null_and_too_many_distinct_values() -> None:
+def test_prune_drops_disjoint_ranges_all_null_and_two_values_too_many() -> None:
     structure, profiles, rows = _shop()
     raw = candidates.relationship_candidates(
         structure,
@@ -143,7 +188,14 @@ def test_prune_drops_disjoint_ranges_all_null_and_too_many_distinct_values() -> 
     kept = candidates.prune(raw, profiles, rows, 0.9)
     assert {(c.dependent_asset, c.dependent_columns, c.referenced_columns) for c in kept} == {
         ("s.orders", ("customer_id",), ("id",)),
+        # Four values against a three-row Key: below 0.9, but one missing value may hold.
+        ("s.orders", ("id",), ("id",)),
         ("s.tag", ("label",), ("email",)),  # ranges overlap; containment decides
+    }
+    tighter = {**rows, "s.customer": 2}
+    assert ("s.orders", ("id",)) not in {
+        (c.dependent_asset, c.dependent_columns)
+        for c in candidates.prune(raw, profiles, tighter, 0.9)
     }
 
 
@@ -151,7 +203,7 @@ small = st.lists(st.one_of(st.none(), st.integers(0, 12)), min_size=1, max_size=
 
 
 @given(small, st.lists(st.integers(0, 12), min_size=2, max_size=12, unique=True), st.floats(0.5, 1))
-def test_prune_never_drops_a_candidate_that_meets_the_threshold(
+def test_prune_never_drops_a_candidate_that_would_hold(
     dependent: list[int | None], referenced: list[int], threshold: float
 ) -> None:
     profiles = {
@@ -165,5 +217,10 @@ def test_prune_never_drops_a_candidate_that_meets_the_threshold(
         referenced_columns=("id",),
     )
     values = {v for v in dependent if v is not None}
-    if values and len(values & set(referenced)) / len(values) >= threshold:
+    containment = Containment(
+        candidate=candidate,
+        dependent_distinct=len(values),
+        missing_distinct=len(values - set(referenced)),
+    )
+    if containment.holds(threshold):
         assert candidates.prune([candidate], profiles, {"a.ref": len(referenced)}, threshold)

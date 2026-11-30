@@ -6,6 +6,7 @@ Source names are untrusted: they only ever reach SQL as quoted identifiers.
 import logging
 import math
 import time
+from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
@@ -124,6 +125,7 @@ class DuckDbProbeSession:
         self._connection = connection
         self._copies: dict[str, str] = {}
         self._distincts: dict[tuple[str, tuple[str, ...]], tuple[str, int]] = {}
+        self._made = 0
 
     def _local(self, qualified_name: str) -> str:
         """A DuckDB copy of the asset, made on first use: one scan of the source, then every
@@ -189,22 +191,38 @@ class DuckDbProbeSession:
         return AssetProfile(asset=asset.qualified_name, row_count=row[0], columns=tuple(columns))
 
     def containment(self, candidates: Sequence[InclusionCandidate]) -> list[Containment]:
+        """Probed by dependent column set. A composite set can be as large as its table
+        (millions of rows in TPC-H SF1's lineitem), so it is dropped once its group is done."""
         started = time.perf_counter()
-        results = [self._containment(candidate) for candidate in candidates]
+        groups: defaultdict[tuple[str, tuple[str, ...]], list[int]] = defaultdict(list)
+        for index, candidate in enumerate(candidates):
+            groups[(candidate.dependent_asset, candidate.dependent_columns)].append(index)
+        results: dict[int, Containment] = {}
+        for (asset, columns), indices in groups.items():
+            for index in indices:
+                results[index] = self._containment(candidates[index])
+            if len(columns) > 1 and (asset, columns) in self._distincts:
+                name, _ = self._distincts.pop((asset, columns))
+                self._connection.execute(f"DROP TABLE {name}")
         self._log_batch("containment", len(candidates), started)
-        return results
+        return [results[index] for index in range(len(candidates))]
+
+    def _values(self, asset: str, columns: tuple[str, ...], *, distinct: bool) -> str:
+        """A query for the non-null value tuples of `columns`, as c0, c1.."""
+        selected = ", ".join(f"{_identifier(c)} AS c{i}" for i, c in enumerate(columns))
+        not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
+        unique = "DISTINCT " if distinct else ""
+        return f"SELECT {unique}{selected} FROM {self._local(asset)} WHERE {not_null}"
 
     def _distinct(self, asset: str, columns: tuple[str, ...]) -> tuple[str, int]:
-        """A cached temp table of the distinct non-null value tuples of `columns`, as c0, c1..,
-        and its row count. Candidates share columns, so each set is computed once."""
+        """A cached temp table of the distinct non-null value tuples of `columns`, and its row
+        count. Candidates share columns, so each set is made once."""
         cache_key = (asset, columns)
         if cache_key not in self._distincts:
-            name = _identifier(f"distinct_{len(self._distincts)}")
-            selected = ", ".join(f"{_identifier(c)} AS c{i}" for i, c in enumerate(columns))
-            not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
+            self._made += 1
+            name = _identifier(f"distinct_{self._made}")
             self._connection.execute(
-                f"CREATE TEMP TABLE {name} AS SELECT DISTINCT {selected}"
-                f" FROM {self._local(asset)} WHERE {not_null}"
+                f"CREATE TEMP TABLE {name} AS {self._values(asset, columns, distinct=True)}"
             )
             row = self._connection.execute(f"SELECT count(*) FROM {name}").fetchone()
             assert row is not None
@@ -215,7 +233,15 @@ class DuckDbProbeSession:
         dependent, dependent_distinct = self._distinct(
             candidate.dependent_asset, candidate.dependent_columns
         )
-        referenced, _ = self._distinct(candidate.referenced_asset, candidate.referenced_columns)
+        if len(candidate.referenced_columns) > 1:
+            # Read in place rather than cached: an anti join needs no DISTINCT, and a composite
+            # Key holds a row for each of its table's rows.
+            values = self._values(
+                candidate.referenced_asset, candidate.referenced_columns, distinct=False
+            )
+            referenced = f"({values})"
+        else:
+            referenced, _ = self._distinct(candidate.referenced_asset, candidate.referenced_columns)
         matches = " AND ".join(f"d.c{i} = r.c{i}" for i in range(len(candidate.dependent_columns)))
         query = f"SELECT count(*) FROM {dependent} d ANTI JOIN {referenced} r ON {matches}"
         try:

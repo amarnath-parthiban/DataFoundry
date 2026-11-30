@@ -1,0 +1,3848 @@
+{
+  "schema_version": 1,
+  "source_name": "pagila-clean",
+  "run": {
+    "id": "ff95600a-de7a-4d98-8a5f-4b72a6fe1ead",
+    "snapshot_id": "b2400415-c2ef-4214-9408-1481c19f0042",
+    "status": "completed",
+    "started_at": "2026-11-30T11:08:21.540360Z",
+    "finished_at": "2026-11-30T11:08:24.974141Z",
+    "algorithm_version": "0.2.0",
+    "config": {
+      "schema_version": 1,
+      "max_key_width": 3,
+      "min_containment": 0.9,
+      "min_key_confidence": 0.5,
+      "min_relationship_confidence": 0.5,
+      "model": {
+        "schema_version": 1,
+        "version": "0.2.0-without-pagila",
+        "kind": "trained",
+        "trained_on": [
+          {
+            "database": "adventureworks",
+            "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+          },
+          {
+            "database": "chinook",
+            "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+          },
+          {
+            "database": "northwind",
+            "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+          },
+          {
+            "database": "tpch",
+            "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+          }
+        ],
+        "notes": "",
+        "keys": {
+          "intercept": -4.354100808118511,
+          "weights": {
+            "width": -1.0650219133530099,
+            "key_name": 1.9958714563559634,
+            "first_position": 1.8832707299813254,
+            "leading": 3.0014906889242248,
+            "redundant": -3.5098288516469704,
+            "integer_type": 0.8070917973183771,
+            "short_values": 1.2818841569168322,
+            "references": -0.286110237107851,
+            "association": 1.1668335654684618,
+            "inside_association": -2.917056520367282
+          }
+        },
+        "relationships": {
+          "intercept": -10.063438228424559,
+          "weights": {
+            "containment": 0.9908069478647605,
+            "name_similarity": 2.92041152430086,
+            "names_referenced_table": 3.543479152237844,
+            "key_coverage": 0.3035742080604949,
+            "range_fit": 1.6792378952795204,
+            "length_difference": -2.4474539547437826,
+            "table_size_ratio": -0.8206574283462144,
+            "dependent_uniqueness": -1.71679879973904,
+            "exact_type_match": 1.2157732579672482,
+            "dependent_is_key": -1.1734264207866745,
+            "self_reference": 1.0730698766072693,
+            "most_specific": 3.062655594253179
+          }
+        }
+      },
+      "model_sha256": "99eba53579f4f4d73456ffec7666c8288f3e7a96c95518e0d763794f575b66f3"
+    },
+    "metadata": {
+      "schema_version": 1,
+      "trace_id": "5240192c99de4c939328eac419c1f293",
+      "phases": [
+        {
+          "name": "read structure",
+          "duration_ms": 419,
+          "count_in": 22,
+          "count_out": 22
+        },
+        {
+          "name": "profile",
+          "duration_ms": 1830,
+          "count_in": 22,
+          "count_out": 129
+        },
+        {
+          "name": "generate candidates",
+          "duration_ms": 76,
+          "count_in": 15,
+          "count_out": 1410
+        },
+        {
+          "name": "prune",
+          "duration_ms": 3,
+          "count_in": 1410,
+          "count_out": 692
+        },
+        {
+          "name": "probe containment",
+          "duration_ms": 983,
+          "count_in": 692,
+          "count_out": 348
+        },
+        {
+          "name": "score",
+          "duration_ms": 18,
+          "count_in": 415,
+          "count_out": 415
+        },
+        {
+          "name": "select",
+          "duration_ms": 2,
+          "count_in": 415,
+          "count_out": 33
+        },
+        {
+          "name": "reconcile",
+          "duration_ms": 0,
+          "count_in": 0,
+          "count_out": 0
+        },
+        {
+          "name": "derive Findings",
+          "duration_ms": 0,
+          "count_in": 33,
+          "count_out": 0
+        }
+      ],
+      "row_counts": {
+        "public.actor": 200,
+        "public.actor_info": 200,
+        "public.address": 603,
+        "public.category": 16,
+        "public.city": 600,
+        "public.country": 109,
+        "public.customer": 599,
+        "public.customer_list": 599,
+        "public.film": 1000,
+        "public.film_actor": 5462,
+        "public.film_category": 1000,
+        "public.film_list": 997,
+        "public.inventory": 4581,
+        "public.language": 6,
+        "public.nicer_but_slower_film_list": 997,
+        "public.payment": 16049,
+        "public.rental": 16044,
+        "public.sales_by_film_category": 16,
+        "public.sales_by_store": 2,
+        "public.staff": 2,
+        "public.staff_list": 2,
+        "public.store": 2
+      }
+    },
+    "error_class": null,
+    "error_message": null
+  },
+  "profiles": [
+    {
+      "schema_version": 1,
+      "asset": "public.actor",
+      "column": "actor_id",
+      "null_count": 0,
+      "distinct_count": 200,
+      "min_value": 1,
+      "max_value": 200,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.46
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor",
+      "column": "first_name",
+      "null_count": 0,
+      "distinct_count": 128,
+      "min_value": "ADAM",
+      "max_value": "ZERO",
+      "min_length": 2,
+      "max_length": 11,
+      "mean_length": 5.305
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor",
+      "column": "last_name",
+      "null_count": 0,
+      "distinct_count": 121,
+      "min_value": "AKROYD",
+      "max_value": "ZELLWEGER",
+      "min_length": 3,
+      "max_length": 12,
+      "mean_length": 6.23
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:34:33+00",
+      "max_value": "2022-02-15 09:34:33+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor_info",
+      "column": "actor_id",
+      "null_count": 0,
+      "distinct_count": 200,
+      "min_value": 1,
+      "max_value": 200,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.46
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor_info",
+      "column": "film_info",
+      "null_count": 0,
+      "distinct_count": 200,
+      "min_value": "Action: AMADEUS HOLY, BAREFOOT MANCHURIAN, BULL SHAWSHANK, Animation: BORROWERS BEDAZZLED, DOGMA FAMILY, FORRESTER COMANCHEROS, Children: FURY MURDER, MURDER ANTITRUST, SPLENDOR PATTON, Classics: CONSPIRACY SPIRIT, Comedy: ELEMENT FREDDY, HEAVEN FREEDOM, Drama: SPICE SORORITY, WARDROBE PHANTOM, Family: CHOCOLAT HARRY, GLADIATOR WESTWARD, GREASE YOUTH, NETWORK PEAK, RUSH GOODFELLAS, Foreign: LOST BIRD, MULHOLLAND BEAST, Music: CLUE GRAIL, INSIDER ARIZONA, Sports: ARTIST COLDBLOODED, MOSQUITO ARMAGEDDON, TUXEDO MILE",
+      "max_value": "Children: NOON PAPI, Classics: JERK PAYCHECK, LOVER TRUMAN, PATIENT SISTER, Comedy: ANTHEM LUKE, PURE RUNNER, Documentary: SPOILERS HELLFIGHTERS, Family: NATURAL STOCK, SENSIBILITY REAR, Foreign: COWBOY DOOM, CROSSING DIVORCE, Games: CANDLES GRAPES, ROXANNE REBEL, WANDA CHAMBER, Horror: HIGH ENCINO, SLEEPING SUSPECTS, New: FLASH WARS, REDEMPTION COMFORTS, Sci-Fi: ATTACKS HATE, DAISY MENAGERIE, OPEN AFRICAN, Sports: DURHAM PANKY, KRAMER CHOCOLATE, SQUAD FISH, TRADING PINOCCHIO, Travel: MADIGAN DORADO, STONE FIRE, SWEET BROTHERHOOD",
+      "min_length": 292,
+      "max_length": 830,
+      "mean_length": 552.015
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor_info",
+      "column": "first_name",
+      "null_count": 0,
+      "distinct_count": 128,
+      "min_value": "ADAM",
+      "max_value": "ZERO",
+      "min_length": 2,
+      "max_length": 11,
+      "mean_length": 5.305
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.actor_info",
+      "column": "last_name",
+      "null_count": 0,
+      "distinct_count": 121,
+      "min_value": "AKROYD",
+      "max_value": "ZELLWEGER",
+      "min_length": 3,
+      "max_length": 12,
+      "mean_length": 6.23
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "address",
+      "null_count": 0,
+      "distinct_count": 603,
+      "min_value": "1 Valle de Santiago Avenue",
+      "max_value": "999 Sanaa Loop",
+      "min_length": 9,
+      "max_length": 38,
+      "mean_length": 19.466003316749585
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "address2",
+      "null_count": 4,
+      "distinct_count": 1,
+      "min_value": "",
+      "max_value": "",
+      "min_length": 0,
+      "max_length": 0,
+      "mean_length": 0.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "address_id",
+      "null_count": 0,
+      "distinct_count": 603,
+      "min_value": 1,
+      "max_value": 605,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8208955223880596
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "city_id",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": 1,
+      "max_value": 600,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8192371475953566
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "district",
+      "null_count": 0,
+      "distinct_count": 378,
+      "min_value": "",
+      "max_value": "al-Sharqiya",
+      "min_length": 0,
+      "max_length": 20,
+      "mean_length": 8.782752902155888
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:45:30+00",
+      "max_value": "2022-02-15 09:45:30+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "phone",
+      "null_count": 0,
+      "distinct_count": 602,
+      "min_value": "",
+      "max_value": "99883471275",
+      "min_length": 0,
+      "max_length": 12,
+      "mean_length": 11.832504145936982
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.address",
+      "column": "postal_code",
+      "null_count": 0,
+      "distinct_count": 597,
+      "min_value": "",
+      "max_value": "99865",
+      "min_length": 0,
+      "max_length": 5,
+      "mean_length": 4.845771144278607
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.category",
+      "column": "category_id",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": 1,
+      "max_value": 16,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.4375
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.category",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:46:27+00",
+      "max_value": "2022-02-15 09:46:27+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.category",
+      "column": "name",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": "Action",
+      "max_value": "Travel",
+      "min_length": 3,
+      "max_length": 11,
+      "mean_length": 6.4375
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.city",
+      "column": "city",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": "A Corua (La Corua)",
+      "max_value": "s-Hertogenbosch",
+      "min_length": 2,
+      "max_length": 26,
+      "mean_length": 8.363333333333333
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.city",
+      "column": "city_id",
+      "null_count": 0,
+      "distinct_count": 600,
+      "min_value": 1,
+      "max_value": 600,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.82
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.city",
+      "column": "country_id",
+      "null_count": 0,
+      "distinct_count": 109,
+      "min_value": 1,
+      "max_value": 109,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.078333333333333
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.city",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:45:25+00",
+      "max_value": "2022-02-15 09:45:25+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.country",
+      "column": "country",
+      "null_count": 0,
+      "distinct_count": 109,
+      "min_value": "Afghanistan",
+      "max_value": "Zambia",
+      "min_length": 4,
+      "max_length": 37,
+      "mean_length": 8.935779816513762
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.country",
+      "column": "country_id",
+      "null_count": 0,
+      "distinct_count": 109,
+      "min_value": 1,
+      "max_value": 109,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.0091743119266057
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.country",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:44:00+00",
+      "max_value": "2022-02-15 09:44:00+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "active",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 0,
+      "max_value": 1,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "activebool",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": true,
+      "max_value": true,
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "address_id",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": 5,
+      "max_value": 605,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8330550918196993
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "create_date",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-14",
+      "max_value": "2022-02-14",
+      "min_length": 10,
+      "max_length": 10,
+      "mean_length": 10.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "customer_id",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": 1,
+      "max_value": 599,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8196994991652753
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "email",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": "AARON.SELBY@sakilacustomer.org",
+      "max_value": "ZACHARY.HITE@sakilacustomer.org",
+      "min_length": 26,
+      "max_length": 40,
+      "mean_length": 31.871452420701168
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "first_name",
+      "null_count": 0,
+      "distinct_count": 591,
+      "min_value": "AARON",
+      "max_value": "ZACHARY",
+      "min_length": 2,
+      "max_length": 11,
+      "mean_length": 5.664440734557596
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "last_name",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": "ABNEY",
+      "max_value": "YOUNG",
+      "min_length": 2,
+      "max_length": 12,
+      "mean_length": 6.207011686143573
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:57:20+00",
+      "max_value": "2022-02-15 09:57:20+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer",
+      "column": "store_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "address",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": "1 Valle de Santiago Avenue",
+      "max_value": "999 Sanaa Loop",
+      "min_length": 9,
+      "max_length": 38,
+      "mean_length": 19.475792988313856
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "city",
+      "null_count": 0,
+      "distinct_count": 597,
+      "min_value": "A Corua (La Corua)",
+      "max_value": "s-Hertogenbosch",
+      "min_length": 2,
+      "max_length": 26,
+      "mean_length": 8.35559265442404
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "country",
+      "null_count": 0,
+      "distinct_count": 108,
+      "min_value": "Afghanistan",
+      "max_value": "Zambia",
+      "min_length": 4,
+      "max_length": 37,
+      "mean_length": 8.156928213689483
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "id",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": 1,
+      "max_value": 599,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8196994991652753
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "name",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": "AARON SELBY",
+      "max_value": "ZACHARY HITE",
+      "min_length": 7,
+      "max_length": 21,
+      "mean_length": 12.871452420701168
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "notes",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "active",
+      "max_value": "active",
+      "min_length": 6,
+      "max_length": 6,
+      "mean_length": 6.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "phone",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": "102396298916",
+      "max_value": "99883471275",
+      "min_length": 9,
+      "max_length": 12,
+      "mean_length": 11.876460767946577
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "sid",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.customer_list",
+      "column": "zip code",
+      "null_count": 0,
+      "distinct_count": 596,
+      "min_value": "1027",
+      "max_value": "99865",
+      "min_length": 1,
+      "max_length": 5,
+      "mean_length": 4.878130217028381
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "description",
+      "null_count": 0,
+      "distinct_count": 1000,
+      "min_value": "A Action-Packed Character Study of a Astronaut And a Explorer who must Reach a Monkey in A MySQL Convention",
+      "max_value": "A Unbelieveable Yarn of a Student And a Database Administrator who must Outgun a Husband in An Abandoned Mine Shaft",
+      "min_length": 70,
+      "max_length": 130,
+      "mean_length": 93.842
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "film_id",
+      "null_count": 0,
+      "distinct_count": 1000,
+      "min_value": 1,
+      "max_value": 1000,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 2.893
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "fulltext",
+      "null_count": 0,
+      "distinct_count": 1000,
+      "min_value": "'abandon':19 'amaz':4 'amus':20 'car':8 'documentari':5 'escap':14 'lumberjack':16 'must':13 'park':21 'robot':11 'south':1 'wait':2",
+      "max_value": "'intrepid':4 'kill':15 'malkovich':1 'must':14 'outback':20 'pet':2 'reflect':5 'shark':12 'squirrel':17 'waitress':8",
+      "min_length": 98,
+      "max_length": 205,
+      "mean_length": 133.479
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "language_id",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": 1,
+      "max_value": 1,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-09-10 16:46:03.905795+00",
+      "max_value": "2022-09-10 16:46:03.905795+00",
+      "min_length": 29,
+      "max_length": 29,
+      "mean_length": 29.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "length",
+      "null_count": 0,
+      "distinct_count": 140,
+      "min_value": 46,
+      "max_value": 185,
+      "min_length": 2,
+      "max_length": 3,
+      "mean_length": 2.622
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "original_language_id",
+      "null_count": 1000,
+      "distinct_count": 0,
+      "min_value": null,
+      "max_value": null,
+      "min_length": null,
+      "max_length": null,
+      "mean_length": null
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "rating",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": "G",
+      "max_value": "R",
+      "min_length": 1,
+      "max_length": 5,
+      "mean_length": 2.926
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "release_year",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2006",
+      "max_value": "2006",
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "rental_duration",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": 3,
+      "max_value": 7,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "rental_rate",
+      "null_count": 0,
+      "distinct_count": 3,
+      "min_value": 0.99,
+      "max_value": 4.99,
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "replacement_cost",
+      "null_count": 0,
+      "distinct_count": 21,
+      "min_value": 9.99,
+      "max_value": 29.99,
+      "min_length": 4,
+      "max_length": 5,
+      "mean_length": 4.959
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "special_features",
+      "null_count": 0,
+      "distinct_count": 15,
+      "min_value": "['Behind the Scenes']",
+      "max_value": "['Trailers', 'Deleted Scenes', 'Behind the Scenes']",
+      "min_length": 10,
+      "max_length": 59,
+      "mean_length": 31.166
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film",
+      "column": "title",
+      "null_count": 0,
+      "distinct_count": 1000,
+      "min_value": "ACADEMY DINOSAUR",
+      "max_value": "ZORRO ARK",
+      "min_length": 8,
+      "max_length": 27,
+      "mean_length": 14.235
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_actor",
+      "column": "actor_id",
+      "null_count": 0,
+      "distinct_count": 200,
+      "min_value": 1,
+      "max_value": 200,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.4738191138777004
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_actor",
+      "column": "film_id",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": 1,
+      "max_value": 1000,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 2.8905162943976563
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_actor",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 10:05:03+00",
+      "max_value": "2022-02-15 10:05:03+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_category",
+      "column": "category_id",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": 1,
+      "max_value": 16,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.423
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_category",
+      "column": "film_id",
+      "null_count": 0,
+      "distinct_count": 1000,
+      "min_value": 1,
+      "max_value": 1000,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 2.893
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_category",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 10:07:09+00",
+      "max_value": "2022-02-15 10:07:09+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "actors",
+      "null_count": 0,
+      "distinct_count": 996,
+      "min_value": "ADAM GRANT, NATALIE HOPKINS, JUDE CRUISE",
+      "max_value": "ZERO CAGE, RALPH CRUZ",
+      "min_length": 8,
+      "max_length": 216,
+      "mean_length": 77.61183550651955
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "category",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": "Action",
+      "max_value": "Travel",
+      "min_length": 3,
+      "max_length": 11,
+      "mean_length": 6.4844533600802405
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "description",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": "A Action-Packed Character Study of a Astronaut And a Explorer who must Reach a Monkey in A MySQL Convention",
+      "max_value": "A Unbelieveable Yarn of a Student And a Database Administrator who must Outgun a Husband in An Abandoned Mine Shaft",
+      "min_length": 70,
+      "max_length": 130,
+      "mean_length": 93.83049147442327
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "fid",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": 1,
+      "max_value": 1000,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 2.892678034102307
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "length",
+      "null_count": 0,
+      "distinct_count": 140,
+      "min_value": 46,
+      "max_value": 185,
+      "min_length": 2,
+      "max_length": 3,
+      "mean_length": 2.62086258776329
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "price",
+      "null_count": 0,
+      "distinct_count": 3,
+      "min_value": 0.99,
+      "max_value": 4.99,
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "rating",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": "G",
+      "max_value": "R",
+      "min_length": 1,
+      "max_length": 5,
+      "mean_length": 2.9317953861584756
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.film_list",
+      "column": "title",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": "ACADEMY DINOSAUR",
+      "max_value": "ZORRO ARK",
+      "min_length": 8,
+      "max_length": 27,
+      "mean_length": 14.234704112337011
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.inventory",
+      "column": "film_id",
+      "null_count": 0,
+      "distinct_count": 958,
+      "min_value": 1,
+      "max_value": 1000,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 2.8936913337699193
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.inventory",
+      "column": "inventory_id",
+      "null_count": 0,
+      "distinct_count": 4581,
+      "min_value": 1,
+      "max_value": 4581,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 3.7583497053045187
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.inventory",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 10:09:17+00",
+      "max_value": "2022-02-15 10:09:17+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.inventory",
+      "column": "store_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.language",
+      "column": "language_id",
+      "null_count": 0,
+      "distinct_count": 6,
+      "min_value": 1,
+      "max_value": 6,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.language",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 10:02:19+00",
+      "max_value": "2022-02-15 10:02:19+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.language",
+      "column": "name",
+      "null_count": 0,
+      "distinct_count": 6,
+      "min_value": "English",
+      "max_value": "Mandarin",
+      "min_length": 6,
+      "max_length": 8,
+      "mean_length": 7.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "actors",
+      "null_count": 0,
+      "distinct_count": 996,
+      "min_value": "AdamGrant, NatalieHopkins, JudeCruise",
+      "max_value": "ZeroCage, RalphCruz",
+      "min_length": 7,
+      "max_length": 201,
+      "mean_length": 72.13340020060181
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "category",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": "Action",
+      "max_value": "Travel",
+      "min_length": 3,
+      "max_length": 11,
+      "mean_length": 6.4844533600802405
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "description",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": "A Action-Packed Character Study of a Astronaut And a Explorer who must Reach a Monkey in A MySQL Convention",
+      "max_value": "A Unbelieveable Yarn of a Student And a Database Administrator who must Outgun a Husband in An Abandoned Mine Shaft",
+      "min_length": 70,
+      "max_length": 130,
+      "mean_length": 93.83049147442327
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "fid",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": 1,
+      "max_value": 1000,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 2.892678034102307
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "length",
+      "null_count": 0,
+      "distinct_count": 140,
+      "min_value": 46,
+      "max_value": 185,
+      "min_length": 2,
+      "max_length": 3,
+      "mean_length": 2.62086258776329
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "price",
+      "null_count": 0,
+      "distinct_count": 3,
+      "min_value": 0.99,
+      "max_value": 4.99,
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "rating",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": "G",
+      "max_value": "R",
+      "min_length": 1,
+      "max_length": 5,
+      "mean_length": 2.9317953861584756
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.nicer_but_slower_film_list",
+      "column": "title",
+      "null_count": 0,
+      "distinct_count": 997,
+      "min_value": "ACADEMY DINOSAUR",
+      "max_value": "ZORRO ARK",
+      "min_length": 8,
+      "max_length": 27,
+      "mean_length": 14.234704112337011
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.payment",
+      "column": "amount",
+      "null_count": 0,
+      "distinct_count": 19,
+      "min_value": 0.0,
+      "max_value": 11.99,
+      "min_length": 4,
+      "max_length": 5,
+      "mean_length": 4.007103246308181
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.payment",
+      "column": "customer_id",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": 1,
+      "max_value": 599,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8168110162626956
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.payment",
+      "column": "payment_date",
+      "null_count": 0,
+      "distinct_count": 16049,
+      "min_value": "2022-01-23 13:03:52.212496+00",
+      "max_value": "2022-07-27 10:39:20.739759+00",
+      "min_length": 24,
+      "max_length": 29,
+      "mean_length": 28.883918001121565
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.payment",
+      "column": "payment_id",
+      "null_count": 0,
+      "distinct_count": 16049,
+      "min_value": 16050,
+      "max_value": 32098,
+      "min_length": 5,
+      "max_length": 5,
+      "mean_length": 5.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.payment",
+      "column": "rental_id",
+      "null_count": 0,
+      "distinct_count": 16044,
+      "min_value": 1,
+      "max_value": 16049,
+      "min_length": 1,
+      "max_length": 5,
+      "mean_length": 4.307994267555611
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.payment",
+      "column": "staff_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "customer_id",
+      "null_count": 0,
+      "distinct_count": 599,
+      "min_value": 1,
+      "max_value": 599,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.8168162552979306
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "inventory_id",
+      "null_count": 0,
+      "distinct_count": 4580,
+      "min_value": 1,
+      "max_value": 4581,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 3.761780104712042
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 3,
+      "min_value": "2022-02-15 21:30:53+00",
+      "max_value": "2022-02-23 09:12:08+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "rental_date",
+      "null_count": 0,
+      "distinct_count": 15815,
+      "min_value": "2022-02-14 15:16:03+00",
+      "max_value": "2022-08-23 21:50:12+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "rental_id",
+      "null_count": 0,
+      "distinct_count": 16044,
+      "min_value": 1,
+      "max_value": 16049,
+      "min_length": 1,
+      "max_length": 5,
+      "mean_length": 4.3080902518075295
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "return_date",
+      "null_count": 183,
+      "distinct_count": 15836,
+      "min_value": "2022-05-25 22:55:21+00",
+      "max_value": "2022-09-02 01:35:22+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.rental",
+      "column": "staff_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.sales_by_film_category",
+      "column": "category",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": "Action",
+      "max_value": "Travel",
+      "min_length": 3,
+      "max_length": 11,
+      "mean_length": 6.4375
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.sales_by_film_category",
+      "column": "total_sales",
+      "null_count": 0,
+      "distinct_count": 16,
+      "min_value": 3417.72,
+      "max_value": 5314.21,
+      "min_length": 6,
+      "max_length": 7,
+      "mean_length": 6.9375
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.sales_by_store",
+      "column": "manager",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Jon Stephens",
+      "max_value": "Mike Hillyer",
+      "min_length": 12,
+      "max_length": 12,
+      "mean_length": 12.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.sales_by_store",
+      "column": "store",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Lethbridge,Canada",
+      "max_value": "Woodridge,Australia",
+      "min_length": 17,
+      "max_length": 19,
+      "mean_length": 18.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.sales_by_store",
+      "column": "total_sales",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 33689.74,
+      "max_value": 33726.77,
+      "min_length": 8,
+      "max_length": 8,
+      "mean_length": 8.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "active",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": true,
+      "max_value": true,
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "address_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 3,
+      "max_value": 4,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "email",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Jon.Stephens@sakilastaff.com",
+      "max_value": "Mike.Hillyer@sakilastaff.com",
+      "min_length": 28,
+      "max_length": 28,
+      "mean_length": 28.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "first_name",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Jon",
+      "max_value": "Mike",
+      "min_length": 3,
+      "max_length": 4,
+      "mean_length": 3.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "last_name",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Hillyer",
+      "max_value": "Stephens",
+      "min_length": 7,
+      "max_length": 8,
+      "mean_length": 7.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-05-16 15:13:11.79328+00",
+      "max_value": "2022-05-16 15:13:11.79328+00",
+      "min_length": 28,
+      "max_length": 28,
+      "mean_length": 28.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "password",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "8cb2237d0679ca88db6464eac60da96345513964",
+      "max_value": "8cb2237d0679ca88db6464eac60da96345513964",
+      "min_length": 40,
+      "max_length": 40,
+      "mean_length": 40.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "picture",
+      "null_count": 1,
+      "distinct_count": 1,
+      "min_value": "\\x89PNG\\x0D\\x0AZ\\x0A",
+      "max_value": "\\x89PNG\\x0D\\x0AZ\\x0A",
+      "min_length": 20,
+      "max_length": 20,
+      "mean_length": 20.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "staff_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "store_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff",
+      "column": "username",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Jon",
+      "max_value": "Mike",
+      "min_length": 3,
+      "max_length": 4,
+      "mean_length": 3.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "address",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "1411 Lillydale Drive",
+      "max_value": "23 Workhaven Lane",
+      "min_length": 17,
+      "max_length": 20,
+      "mean_length": 18.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "city",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Lethbridge",
+      "max_value": "Woodridge",
+      "min_length": 9,
+      "max_length": 10,
+      "mean_length": 9.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "country",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Australia",
+      "max_value": "Canada",
+      "min_length": 6,
+      "max_length": 9,
+      "mean_length": 7.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "name",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Jon Stephens",
+      "max_value": "Mike Hillyer",
+      "min_length": 12,
+      "max_length": 12,
+      "mean_length": 12.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "phone",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "14033335568",
+      "max_value": "6172235589",
+      "min_length": 10,
+      "max_length": 11,
+      "mean_length": 10.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "sid",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.staff_list",
+      "column": "zip code",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "",
+      "max_value": "",
+      "min_length": 0,
+      "max_length": 0,
+      "mean_length": 0.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.store",
+      "column": "address_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.store",
+      "column": "last_update",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "2022-02-15 09:57:12+00",
+      "max_value": "2022-02-15 09:57:12+00",
+      "min_length": 22,
+      "max_length": 22,
+      "mean_length": 22.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.store",
+      "column": "manager_staff_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "public.store",
+      "column": "store_id",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 1,
+      "max_value": 2,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    }
+  ],
+  "claims": [
+    {
+      "kind": "key",
+      "id": "abd88fb0-1a48-4dc7-971f-d40411a16161",
+      "asset": "public.actor",
+      "columns": [
+        "actor_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.actor (actor_id, first_name)",
+            "confidence": 0.08122290266911932,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.actor (actor_id, first_name, last_name)",
+            "confidence": 0.018742729901555642,
+            "lost_on": "redundant"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "3eb9ab67-2519-486f-80e9-76b76e1749f6",
+      "asset": "public.address",
+      "columns": [
+        "address_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.address (address_id, address)",
+            "confidence": 0.023945676916469438,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.address (city_id, phone)",
+            "confidence": 0.01339026355229263,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.address (district, phone)",
+            "confidence": 0.00547397905801702,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.address (address)",
+            "confidence": 0.004411484761635289,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "4c28f295-7193-437b-9531-41fedd5a38c5",
+      "asset": "public.category",
+      "columns": [
+        "category_id"
+      ],
+      "confidence": 0.963947620916967,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.9241962407465937,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.26442200557419243,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.category (category_id, name)",
+            "confidence": 0.08122290266911932,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.category (name)",
+            "confidence": 0.01571594751444663,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.category (category_id, name, last_update)",
+            "confidence": 0.005272769062972429,
+            "lost_on": "redundant"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "f3502ed1-5d2e-41ec-8ad5-2164d5b87d6c",
+      "asset": "public.city",
+      "columns": [
+        "city_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.city (city_id, city)",
+            "confidence": 0.023945676916469438,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.city (city_id, city, country_id)",
+            "confidence": 0.00958203495479261,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.city (city, country_id)",
+            "confidence": 0.003752285286634249,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "ae18d851-686e-49fc-bf52-c9e502c81f59",
+      "asset": "public.country",
+      "columns": [
+        "country_id"
+      ],
+      "confidence": 0.9635552047333565,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.9634572526320548,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.2756549829938359,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.country (country_id, country)",
+            "confidence": 0.023945676916469438,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.country (country_id, country, last_update)",
+            "confidence": 0.005272769062972429,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.country (country)",
+            "confidence": 0.004411484761635289,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "fbffbbda-918a-4456-9360-d1bd08138619",
+      "asset": "public.customer",
+      "columns": [
+        "customer_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.customer (customer_id, store_id)",
+            "confidence": 0.178971312836224,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.customer (address_id)",
+            "confidence": 0.071147366758751,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.customer (customer_id, store_id, first_name)",
+            "confidence": 0.033687745271480454,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.customer (last_name)",
+            "confidence": 0.01571594751444663,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.customer (email)",
+            "confidence": 0.004411484761635289,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "20cb9b91-9de0-41e5-83c0-c40f110faff3",
+      "asset": "public.film",
+      "columns": [
+        "film_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.film (film_id, title)",
+            "confidence": 0.023945676916469438,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.film (film_id, title, description)",
+            "confidence": 0.005272769062972429,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.film (title)",
+            "confidence": 0.004411484761635289,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.film (description)",
+            "confidence": 0.004411484761635289,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "d6ad3924-85b2-4c04-a2bd-f3603296a0b5",
+      "asset": "public.film_actor",
+      "columns": [
+        "actor_id",
+        "film_id"
+      ],
+      "confidence": 0.9690141413747946,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 2.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.7324081924454066,
+          "association": 1.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -2.1300438267060198,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.20954948160028783,
+          "association": 1.1668335654684618,
+          "inside_association": -0.0
+        },
+        "rivals": [],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "22cf81e2-c512-44b1-b42f-1a2eb94c41eb",
+      "asset": "public.film_category",
+      "columns": [
+        "film_id",
+        "category_id"
+      ],
+      "confidence": 0.9747239688352743,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 2.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.0,
+          "association": 1.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -2.1300438267060198,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.0,
+          "association": 1.1668335654684618,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.film_category (film_id)",
+            "confidence": 0.5859673778270302,
+            "lost_on": "inside_association"
+          },
+          {
+            "subject": "public.film_category (film_id, category_id, last_update)",
+            "confidence": 0.013313263417899002,
+            "lost_on": "redundant"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "2c569e2a-b18d-4af2-a236-04b84652f2dc",
+      "asset": "public.inventory",
+      "columns": [
+        "inventory_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.inventory (inventory_id, film_id)",
+            "confidence": 0.178971312836224,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.inventory (inventory_id, film_id, store_id)",
+            "confidence": 0.05982305046429987,
+            "lost_on": "redundant"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "3ea0920c-df56-4860-8c45-7f7923c891ca",
+      "asset": "public.language",
+      "columns": [
+        "language_id"
+      ],
+      "confidence": 0.9643875864425623,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.8796857765384195,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.25168710610581124,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.language (language_id, name)",
+            "confidence": 0.08122290266911932,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.language (name)",
+            "confidence": 0.01571594751444663,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.language (language_id, name, last_update)",
+            "confidence": 0.005272769062972429,
+            "lost_on": "redundant"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "199895a2-8f4b-4322-a936-11f0bdc6f1f0",
+      "asset": "public.payment",
+      "columns": [
+        "payment_id"
+      ],
+      "confidence": 0.9720906175718018,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.0,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.payment (payment_id, customer_id)",
+            "confidence": 0.178971312836224,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.payment (payment_id, customer_id, staff_id)",
+            "confidence": 0.05982305046429987,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.payment (customer_id, rental_id)",
+            "confidence": 0.030373558144166365,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.payment (staff_id, rental_id, amount)",
+            "confidence": 0.006280966042598525,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.payment (payment_date)",
+            "confidence": 0.004411484761635289,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "756d4b7b-df6a-4467-9381-367d47c3b682",
+      "asset": "public.rental",
+      "columns": [
+        "rental_id"
+      ],
+      "confidence": 0.9631862673211041,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.286110237107851,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.rental (inventory_id, customer_id)",
+            "confidence": 0.032382053768648736,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.rental (rental_id, rental_date)",
+            "confidence": 0.023945676916469438,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.rental (rental_id, rental_date, inventory_id)",
+            "confidence": 0.00958203495479261,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.rental (rental_date, inventory_id)",
+            "confidence": 0.003752285286634249,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "5f112e6a-d14c-41a5-bd9e-6e3227406880",
+      "asset": "public.staff",
+      "columns": [
+        "staff_id"
+      ],
+      "confidence": 0.9651691084389774,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.7992984242661235,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.22868746168671228,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.staff (address_id)",
+            "confidence": 0.08849015927428848,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.staff (staff_id, first_name)",
+            "confidence": 0.08122290266911932,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.staff (store_id)",
+            "confidence": 0.07169771759220113,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.staff (staff_id, first_name, last_name)",
+            "confidence": 0.018742729901555642,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.staff (last_name)",
+            "confidence": 0.01571594751444663,
+            "lost_on": "leading"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "key",
+      "id": "baa4a931-0dcb-4b89-ac52-dd9993ac6fb4",
+      "asset": "public.store",
+      "columns": [
+        "store_id"
+      ],
+      "confidence": 0.9651691084389774,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.7992984242661235,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.0650219133530099,
+          "key_name": 1.9958714563559634,
+          "first_position": 1.8832707299813254,
+          "leading": 3.0014906889242248,
+          "redundant": -0.0,
+          "integer_type": 0.8070917973183771,
+          "short_values": 1.2818841569168322,
+          "references": -0.22868746168671228,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "public.store (store_id, manager_staff_id)",
+            "confidence": 0.178971312836224,
+            "lost_on": "redundant"
+          },
+          {
+            "subject": "public.store (manager_staff_id)",
+            "confidence": 0.07169771759220113,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.store (address_id)",
+            "confidence": 0.07169771759220113,
+            "lost_on": "leading"
+          },
+          {
+            "subject": "public.store (store_id, manager_staff_id, address_id)",
+            "confidence": 0.05982305046429987,
+            "lost_on": "redundant"
+          }
+        ],
+        "observations": {}
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "6d39fb9f-3654-4472-bf67-c75508abe76b",
+      "dependent_asset": "public.address",
+      "dependent_columns": [
+        "city_id"
+      ],
+      "referenced_asset": "public.city",
+      "referenced_columns": [
+        "city_id"
+      ],
+      "confidence": 0.8749364638429833,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.9983333333333333,
+          "range_fit": 1.0,
+          "length_difference": 0.00027051503710753334,
+          "table_size_ratio": 0.0007220205855025435,
+          "dependent_uniqueness": 0.9933665008291874,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.30306825104706075,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0006620730973864935,
+          "table_size_ratio": -0.0005925315569115453,
+          "dependent_uniqueness": -1.705410416324519,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.address (city_id) -> public.customer (address_id)",
+            "confidence": 0.019220858164370084,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.address (city_id) -> public.customer (customer_id)",
+            "confidence": 0.01904282799306331,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.address (city_id) -> public.address (address_id)",
+            "confidence": 0.0027460782336669372,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.address (city_id) -> public.film (film_id)",
+            "confidence": 0.0008488298468125995,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.address (city_id) -> public.film_category (film_id)",
+            "confidence": 0.0008488298468125995,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 599.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "6a008742-c0e8-4a48-a6f4-1bf81f3d4a3e",
+      "dependent_asset": "public.city",
+      "dependent_columns": [
+        "country_id"
+      ],
+      "referenced_asset": "public.country",
+      "referenced_columns": [
+        "country_id"
+      ],
+      "confidence": 0.9550643045747024,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.03327619313876222,
+          "table_size_ratio": 0.24690825081433998,
+          "dependent_uniqueness": 0.18166666666666667,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.08144195049628151,
+          "table_size_ratio": -0.20262709015075833,
+          "dependent_uniqueness": -0.3118851152859256,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.city (country_id) -> public.city (city_id)",
+            "confidence": 0.00443677022878325,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.city (country_id) -> public.actor (actor_id)",
+            "confidence": 0.0019772525467619427,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.city (country_id) -> public.film (film_id)",
+            "confidence": 0.0015745112572568163,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.city (country_id) -> public.film_category (film_id)",
+            "confidence": 0.0015745112572568163,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.city (country_id) -> public.address (address_id)",
+            "confidence": 0.001562380675896617,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 109.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "14052e11-66ca-40c0-8853-1b1c237af1b6",
+      "dependent_asset": "public.customer",
+      "dependent_columns": [
+        "address_id"
+      ],
+      "referenced_asset": "public.address",
+      "referenced_columns": [
+        "address_id"
+      ],
+      "confidence": 0.6792979885158745,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.9933665008291874,
+          "range_fit": 1.0,
+          "length_difference": 0.004292034230731968,
+          "table_size_ratio": -0.0009634965836133052,
+          "dependent_uniqueness": 1.0,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 1.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3015604488030455,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.010504556151900645,
+          "table_size_ratio": 0.0007907006285284584,
+          "dependent_uniqueness": -1.71679879973904,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -1.1734264207866745,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.customer (address_id) -> public.customer (customer_id)",
+            "confidence": 0.016948747040170038,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.customer (address_id) -> public.city (city_id)",
+            "confidence": 0.005957375507928862,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.customer (address_id) -> public.film (film_id)",
+            "confidence": 0.0002711757035232783,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.customer (address_id) -> public.film_category (film_id)",
+            "confidence": 0.0002711757035232783,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.customer (address_id) -> public.inventory (inventory_id)",
+            "confidence": 0.00014885813470685649,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 599.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "5f138d82-4843-4b96-961e-149606a4a5f2",
+      "dependent_asset": "public.customer",
+      "dependent_columns": [
+        "store_id"
+      ],
+      "referenced_asset": "public.store",
+      "referenced_columns": [
+        "store_id"
+      ],
+      "confidence": 0.9511698013835808,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 0.8254656089084434,
+          "dependent_uniqueness": 0.00333889816360601,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.6774244837950452,
+          "dependent_uniqueness": -0.005732216359729683,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.customer (store_id) -> public.store (address_id)",
+            "confidence": 0.8659348439495614,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.customer (store_id) -> public.store (manager_staff_id)",
+            "confidence": 0.7680695306458699,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.customer (store_id) -> public.staff (store_id)",
+            "confidence": 0.36028312825450887,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.customer (store_id) -> public.staff (staff_id)",
+            "confidence": 0.05249227518340232,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.customer (store_id) -> public.language (language_id)",
+            "confidence": 0.0023476618083649353,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 2.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "1dbf0c04-473d-47a7-80fc-0d3cbaca9fb5",
+      "dependent_asset": "public.film",
+      "dependent_columns": [
+        "language_id"
+      ],
+      "referenced_asset": "public.language",
+      "referenced_columns": [
+        "language_id"
+      ],
+      "confidence": 0.9421337435912758,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.16666666666666666,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 0.7406162498721187,
+          "dependent_uniqueness": 0.001,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.050595701343415816,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.6077922270114703,
+          "dependent_uniqueness": -0.00171679879973904,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.film (language_id) -> public.store (address_id)",
+            "confidence": 0.042674480694629195,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film (language_id) -> public.staff (store_id)",
+            "confidence": 0.04204253912970407,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film (language_id) -> public.store (store_id)",
+            "confidence": 0.04204253912970407,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film (language_id) -> public.staff (staff_id)",
+            "confidence": 0.04168080566883629,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film (language_id) -> public.store (manager_staff_id)",
+            "confidence": 0.03487935329823735,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 1.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "1b6aa8ed-e2f9-4b74-9d1a-1a6881971195",
+      "dependent_asset": "public.film_actor",
+      "dependent_columns": [
+        "actor_id"
+      ],
+      "referenced_asset": "public.actor",
+      "referenced_columns": [
+        "actor_id"
+      ],
+      "confidence": 0.9601916336782139,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.005586145648312583,
+          "table_size_ratio": 0.47877390004657777,
+          "dependent_uniqueness": 0.03661662394727206,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.013671834258737402,
+          "table_size_ratio": -0.392909357571512,
+          "dependent_uniqueness": -0.06286337604317246,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.film_actor (actor_id) -> public.address (address_id)",
+            "confidence": 0.002319642077169281,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_actor (actor_id) -> public.film (film_id)",
+            "confidence": 0.00227831576842577,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_actor (actor_id) -> public.film_category (film_id)",
+            "confidence": 0.00227831576842577,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_actor (actor_id) -> public.city (city_id)",
+            "confidence": 0.0022559990291707694,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_actor (actor_id) -> public.customer (customer_id)",
+            "confidence": 0.00223031798885597,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 200.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "6c8aa445-c9f3-45c1-a60d-cbbfe617691e",
+      "dependent_asset": "public.film_actor",
+      "dependent_columns": [
+        "film_id"
+      ],
+      "referenced_asset": "public.film",
+      "referenced_columns": [
+        "film_id"
+      ],
+      "confidence": 0.9582900233805234,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.997,
+          "range_fit": 1.0,
+          "length_difference": 0.0008585225034025081,
+          "table_size_ratio": 0.24578389860123817,
+          "dependent_uniqueness": 0.18253387037715121,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.30266348543631344,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.002101194296189001,
+          "table_size_ratio": -0.20170438215499883,
+          "dependent_uniqueness": -0.3133739295752147,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.film_actor (film_id) -> public.film_category (film_id)",
+            "confidence": 0.7817295016120382,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_actor (film_id) -> public.inventory (inventory_id)",
+            "confidence": 0.001623046778011355,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_actor (film_id) -> public.rental (rental_id)",
+            "confidence": 0.0014748113084787169,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 997.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "418f1a5d-63be-4f95-932f-1efb46f26b4a",
+      "dependent_asset": "public.film_category",
+      "dependent_columns": [
+        "category_id"
+      ],
+      "referenced_asset": "public.category",
+      "referenced_columns": [
+        "category_id"
+      ],
+      "confidence": 0.9572656046291673,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.010086956521739101,
+          "table_size_ratio": 0.598626672448025,
+          "dependent_uniqueness": 0.016,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.02468736163045895,
+          "table_size_ratio": -0.49126742555064784,
+          "dependent_uniqueness": -0.02746878079582464,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.film_category (category_id) -> public.film_category (film_id)",
+            "confidence": 0.01068727553939282,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_category (category_id) -> public.country (country_id)",
+            "confidence": 0.0014602935369607399,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_category (category_id) -> public.actor (actor_id)",
+            "confidence": 0.0011422158492807434,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_category (category_id) -> public.film (film_id)",
+            "confidence": 0.001123950701798072,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_category (category_id) -> public.address (address_id)",
+            "confidence": 0.0010783315068223494,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 16.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "46901192-d82d-4cd0-8bc7-aff85ecfbca9",
+      "dependent_asset": "public.film_category",
+      "dependent_columns": [
+        "film_id"
+      ],
+      "referenced_asset": "public.film",
+      "referenced_columns": [
+        "film_id"
+      ],
+      "confidence": 0.6818474854197427,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 0.0,
+          "dependent_uniqueness": 1.0,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 1.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.0,
+          "dependent_uniqueness": -1.71679879973904,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -1.1734264207866745,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.film_category (film_id) -> public.inventory (inventory_id)",
+            "confidence": 0.0032285096842708592,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.film_category (film_id) -> public.rental (rental_id)",
+            "confidence": 0.0029330652016591905,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 1000.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "cc48d370-f9ed-416b-9ed0-a707740e664b",
+      "dependent_asset": "public.inventory",
+      "dependent_columns": [
+        "film_id"
+      ],
+      "referenced_asset": "public.film",
+      "referenced_columns": [
+        "film_id"
+      ],
+      "confidence": 0.9568652337911796,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.958,
+          "range_fit": 1.0,
+          "length_difference": 0.00023891068195542602,
+          "table_size_ratio": 0.22032009725869453,
+          "dependent_uniqueness": 0.20912464527395766,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.2908240913219541,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0005847228933823415,
+          "table_size_ratio": -0.18080732442930808,
+          "dependent_uniqueness": -0.359024940002183,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.inventory (film_id) -> public.film_category (film_id)",
+            "confidence": 0.7756852769342156,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.inventory (film_id) -> public.inventory (inventory_id)",
+            "confidence": 0.004614039982626612,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.inventory (film_id) -> public.rental (rental_id)",
+            "confidence": 0.001440277865271467,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 958.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "ddc49844-e292-4e27-aa55-4fc02e1d30fb",
+      "dependent_asset": "public.inventory",
+      "dependent_columns": [
+        "store_id"
+      ],
+      "referenced_asset": "public.store",
+      "referenced_columns": [
+        "store_id"
+      ],
+      "confidence": 0.9443331075871074,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 1.0,
+          "dependent_uniqueness": 0.0004365858982754857,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.8206574283462144,
+          "dependent_uniqueness": -0.0007495301461423444,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.inventory (store_id) -> public.store (address_id)",
+            "confidence": 0.8490582109394511,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.inventory (store_id) -> public.store (manager_staff_id)",
+            "confidence": 0.7425361777699814,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.inventory (store_id) -> public.staff (store_id)",
+            "confidence": 0.3290718890966148,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.inventory (store_id) -> public.staff (staff_id)",
+            "confidence": 0.04602646693809995,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.inventory (store_id) -> public.language (language_id)",
+            "confidence": 0.001853739106687961,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 2.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "6d6677fb-01b1-443c-ae3c-4f693e178460",
+      "dependent_asset": "public.payment",
+      "dependent_columns": [
+        "customer_id"
+      ],
+      "referenced_asset": "public.customer",
+      "referenced_columns": [
+        "customer_id"
+      ],
+      "confidence": 0.9606561947213438,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0010243938772322334,
+          "table_size_ratio": 0.47600705155412176,
+          "dependent_uniqueness": 0.03732319770702224,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0025071568460473467,
+          "table_size_ratio": -0.39063872280306944,
+          "dependent_uniqueness": -0.06407642102583867,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.payment (customer_id) -> public.customer (address_id)",
+            "confidence": 0.8907612657117904,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.payment (customer_id) -> public.address (address_id)",
+            "confidence": 0.0032349455084568655,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.payment (customer_id) -> public.city (city_id)",
+            "confidence": 0.0031688124563642615,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.payment (customer_id) -> public.film (film_id)",
+            "confidence": 0.0029180720193218786,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.payment (customer_id) -> public.film_category (film_id)",
+            "confidence": 0.0029180720193218786,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 599.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "0c12820d-710d-4224-b20b-c5448361b6c0",
+      "dependent_asset": "public.payment",
+      "dependent_columns": [
+        "rental_id"
+      ],
+      "referenced_asset": "public.rental",
+      "referenced_columns": [
+        "rental_id"
+      ],
+      "confidence": 0.8739280050585321,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.000022280000257161432,
+          "table_size_ratio": 0.000045107914022475505,
+          "dependent_uniqueness": 0.9996884541092903,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.00005452927474108224,
+          "table_size_ratio": -0.00003701814471974689,
+          "dependent_uniqueness": -1.716263938127806,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [],
+        "observations": {
+          "dependent_distinct": 16044.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "16e685b9-d757-45e2-ae0d-1d00403b7799",
+      "dependent_asset": "public.payment",
+      "dependent_columns": [
+        "staff_id"
+      ],
+      "referenced_asset": "public.staff",
+      "referenced_columns": [
+        "staff_id"
+      ],
+      "confidence": 0.9443612555944042,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 1.0,
+          "dependent_uniqueness": 0.0001246183562838806,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.8206574283462144,
+          "dependent_uniqueness": -0.00021394464449361826,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.payment (staff_id) -> public.staff (store_id)",
+            "confidence": 0.8450470583260651,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.payment (staff_id) -> public.store (manager_staff_id)",
+            "confidence": 0.11473275895366034,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.payment (staff_id) -> public.store (address_id)",
+            "confidence": 0.04679979801140134,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.payment (staff_id) -> public.store (store_id)",
+            "confidence": 0.046049989161728894,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.payment (staff_id) -> public.language (language_id)",
+            "confidence": 0.0017802207012359826,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 2.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "927bafad-1cd4-4d86-bdc4-0a92c092ca7b",
+      "dependent_asset": "public.rental",
+      "dependent_columns": [
+        "customer_id"
+      ],
+      "referenced_asset": "public.customer",
+      "referenced_columns": [
+        "customer_id"
+      ],
+      "confidence": 0.9606570109746226,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0010225358653282973,
+          "table_size_ratio": 0.47596194364009925,
+          "dependent_uniqueness": 0.037334829219645975,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.002502609447465097,
+          "table_size_ratio": -0.39060170465834965,
+          "dependent_uniqueness": -0.06409638999275025,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.rental (customer_id) -> public.customer (address_id)",
+            "confidence": 0.8907633650766569,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.rental (customer_id) -> public.rental (rental_id)",
+            "confidence": 0.004383314070846757,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.rental (customer_id) -> public.address (address_id)",
+            "confidence": 0.003235015140729294,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.rental (customer_id) -> public.city (city_id)",
+            "confidence": 0.003168880674206569,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.rental (customer_id) -> public.film (film_id)",
+            "confidence": 0.0029181345212223363,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 599.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "3ed5d0ed-7a73-4f55-98f8-f88879c7c3bb",
+      "dependent_asset": "public.rental",
+      "dependent_columns": [
+        "inventory_id"
+      ],
+      "referenced_asset": "public.inventory",
+      "referenced_columns": [
+        "inventory_id"
+      ],
+      "confidence": 0.9530778781039269,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.9997817070508622,
+          "range_fit": 1.0,
+          "length_difference": 0.0009119085411787813,
+          "table_size_ratio": 0.18145078717784183,
+          "dependent_uniqueness": 0.2854649713288457,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035079399513352,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.002231854165472642,
+          "table_size_ratio": -0.14890893637676392,
+          "dependent_uniqueness": -0.4900859201449017,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.rental (inventory_id) -> public.rental (rental_id)",
+            "confidence": 0.005140568038620167,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 4580.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "1332dbe6-f5ca-4b02-b217-5aab981c970d",
+      "dependent_asset": "public.rental",
+      "dependent_columns": [
+        "staff_id"
+      ],
+      "referenced_asset": "public.staff",
+      "referenced_columns": [
+        "staff_id"
+      ],
+      "confidence": 0.944361252091129,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 1.0,
+          "dependent_uniqueness": 0.00012465719272001995,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.8206574283462144,
+          "dependent_uniqueness": -0.00021401131884056843,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -0.0,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.rental (staff_id) -> public.staff (store_id)",
+            "confidence": 0.8450470495955571,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.rental (staff_id) -> public.store (manager_staff_id)",
+            "confidence": 0.11473275218160366,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.rental (staff_id) -> public.store (address_id)",
+            "confidence": 0.04679979503708702,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.rental (staff_id) -> public.store (store_id)",
+            "confidence": 0.04604998623276575,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.rental (staff_id) -> public.language (language_id)",
+            "confidence": 0.0017802205827522355,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 2.0,
+          "missing_distinct": 0.0
+        }
+      }
+    },
+    {
+      "kind": "relationship",
+      "id": "efd30c4b-f2a1-45e6-a214-a7ea2befee02",
+      "dependent_asset": "public.staff",
+      "dependent_columns": [
+        "store_id"
+      ],
+      "referenced_asset": "public.store",
+      "referenced_columns": [
+        "store_id"
+      ],
+      "confidence": 0.6818474854197427,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 0.0,
+          "dependent_uniqueness": 1.0,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 1.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.9908069478647605,
+          "name_similarity": 2.92041152430086,
+          "names_referenced_table": 3.543479152237844,
+          "key_coverage": 0.3035742080604949,
+          "range_fit": 1.6792378952795204,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.0,
+          "dependent_uniqueness": -1.71679879973904,
+          "exact_type_match": 1.2157732579672482,
+          "dependent_is_key": -1.1734264207866745,
+          "self_reference": 0.0,
+          "most_specific": 3.062655594253179
+        },
+        "rivals": [
+          {
+            "subject": "public.staff (store_id) -> public.store (address_id)",
+            "confidence": 0.4154245680631134,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.staff (store_id) -> public.store (manager_staff_id)",
+            "confidence": 0.26705307257717276,
+            "lost_on": "name_similarity"
+          },
+          {
+            "subject": "public.staff (store_id) -> public.staff (staff_id)",
+            "confidence": 0.01751258594724956,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.staff (store_id) -> public.language (language_id)",
+            "confidence": 0.005505987585739635,
+            "lost_on": "names_referenced_table"
+          },
+          {
+            "subject": "public.staff (store_id) -> public.category (category_id)",
+            "confidence": 0.002887619897013702,
+            "lost_on": "names_referenced_table"
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 2.0,
+          "missing_distinct": 0.0
+        }
+      }
+    }
+  ],
+  "verdicts": {}
+}

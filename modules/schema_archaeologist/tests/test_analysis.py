@@ -34,7 +34,7 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
     assert run.config.model == adapters.model
     assert run.config.model_sha256 == adapters.model_sha256
     assert run.config.model.kind == "prior"
-    assert run.algorithm_version == "0.1.0"
+    assert run.algorithm_version == "0.2.0"
     assert [p.name for p in run.metadata.phases] == [
         "read structure",
         "profile",

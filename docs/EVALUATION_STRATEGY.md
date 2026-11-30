@@ -53,9 +53,9 @@ Ground truth is derived from each download's declarations by `declared_structure
 
 `schema_archaeologist/scoring_models/` holds the model `analyze` uses by default and the five fold models, copied from one `eval` run on PostgreSQL (ticket 011). The shipped model is trained on all five databases. To demo a benchmark honestly, pass its fold model: `datafoundry analyze pagila --model .../sa-model-<version>-without-pagila.json`. Every run's report shows its model's `trained_on`.
 
-The hand-set prior that shipped before is kept as `sa-prior-<version>.json`. The tests score with it, so they do not move each time a release retrains the shipped model.
+The hand-set prior that shipped before is kept as `sa-prior-<version>.json`, with a weight for every feature. The tests score with it, so they do not move each time a release retrains the shipped model.
 
-Even though TPC-H is in its training data, the shipped model selects only one Relationship on stripped TPC-H, where the ground truth has 10. It leans on name similarity, and TPC-H's prefixed names give it little.
+On stripped TPC-H the shipped model selects 10 Relationships and 7 Keys, where the ground truth has 10 and 8. TPC-H is in its training data, so this shows only that the model fits. The held-out numbers are the fold model's, below.
 
 ## CI
 
@@ -90,7 +90,7 @@ SQLite runs have no dirty variants.
 
 ## Ablation
 
-Every fold is refit with one feature left out at a time, for each of the 10 Relationship features and 6 Key features. A left-out feature is not fit and its weight is 0. The report gives pooled Relationship F1 and ECE for each, and the change from the full model. Inference is not rerun: only training, scoring and selection.
+Every fold is refit with one feature left out at a time, for each of the 12 Relationship features and 10 Key features. A left-out feature is not fit and its weight is 0. The report gives pooled Relationship F1 and ECE for each, and the change from the full model. Inference is not rerun: only training, scoring and selection.
 
 ## What the report holds
 
@@ -144,52 +144,53 @@ When the bar is missed, the report still publishes the real numbers, but the mod
 
 ## Current numbers
 
-All five databases on PostgreSQL 18, release `0.1.0`, 2026-11-30 ([evaluation.html](https://amarnath-parthiban.github.io/DataFoundry/v0.1.0/evaluation.html)). Each fold model is trained on the other four databases.
+All five databases on PostgreSQL 18, release `0.2.0`, 2026-11-30 ([evaluation.html](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/evaluation.html)). Each fold model is trained on the other four databases. [ADR 0005](adr/0005-inference-beyond-minimal-keys-and-literal-names.md) records what changed since 0.1.0 and why.
 
 | | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | Pooled |
 |---|---|---|---|---|---|---|
-| Key precision / recall | 0.84 / 0.68 | 1.00 / 1.00 | 1.00 / 0.79 | 0.87 / 0.76 | 1.00 / 0.88 | 0.89 / 0.75 |
-| Relationship precision / recall | 0.88 / 0.66 | 1.00 / 0.82 | 1.00 / 0.62 | 1.00 / 0.67 | none selected / 0.00 | 0.92 / 0.62 |
-| Relationship F1 | 0.75 | 0.90 | 0.76 | 0.80 | 0.00 | 0.74 |
+| Key precision / recall | 0.90 / 0.78 | 1.00 / 1.00 | 1.00 / 0.86 | 0.93 / 0.82 | 1.00 / 0.88 | 0.93 / 0.82 |
+| Relationship precision / recall | 0.92 / 0.77 | 1.00 / 0.82 | 1.00 / 0.77 | 1.00 / 0.83 | 1.00 / 1.00 | 0.95 / 0.80 |
+| Relationship F1 | 0.84 | 0.90 | 0.87 | 0.91 | 1.00 | 0.87 |
 | Neutral predictions | 4 | 0 | 0 | 3 | 0 | 7 |
 | Naming-convention baseline F1 | 0.11 | 0.43 | 0.40 | 0.57 | 0.00 | 0.15 |
 | Containment-only baseline F1 | 0.06 | 0.16 | 0.28 | 0.10 | 0.41 | 0.08 |
-| Latency, s | 20.7 | 1.3 | 1.3 | 3.0 | 5.7 | |
+| Latency, s | 38.7 | 1.6 | 1.7 | 3.5 | 7.4 | |
 
-ECE is 0.018 and the Brier score 0.021, over 3,424 candidates. The pass bar is missed on three checks: Relationship recall (0.62), Key recall (0.75) and the lowest per-database F1 (TPC-H, 0.00). Precision, ECE and both baselines pass.
+ECE is 0.008 and the Brier score 0.011, over 3,729 candidates. The pass bar is missed on two checks: Relationship recall (0.80) and Key recall (0.82). Precision, ECE, the lowest per-database F1 (AdventureWorks, 0.84) and both baselines pass. In 0.1.0, recall was 0.62 and 0.75, and TPC-H's F1 was 0.00.
 
-- **TPC-H selects no Relationship.** Its columns carry a per-table prefix (`o_custkey` against `c_custkey`), so name similarity, which the other four databases reward, is low for every true link.
-- **Composite Keys are the largest Key miss:** 26 of the 30 missed Keys, 20 of them in AdventureWorks.
-- **Most missed Relationships are unclassified** (37 of 54): they score below the threshold without matching a named failure rule. Another 15 are naming mismatches.
+- **TPC-H now finds all 10 Relationships.** Names are compared without the prefix that every column of a table shares, so `o_custkey` and `c_custkey` are both `custkey`.
+- **AdventureWorks holds most of what is left:** 21 of the 29 missed Relationships and 15 of the 21 missed Keys. Its subtypes share one name, `businessentityid`, all the way down. Its one-to-one peers (`person`, `password`, `emailaddress`, `personphone`) hold the same values, so the data cannot tell a parent from a peer. And its history tables are keyed by an entity and a date, `(productid, startdate)`, which no other benchmark shows. Leave-one-database-out cannot learn a convention that only the held-out database has.
+- **Missed Keys:** 17 of 21 are composite.
+- **Missed Relationships:** 21 of 29 are unclassified, and 8 are naming mismatches. Three need data that is not there: two in Northwind's empty `customer_customer_demo`, and Pagila's all-null `original_language_id`.
 
 ### Dirty variants
 
 | | Orphaned | Clean Relationship recall | Dirty precision / recall | Orphaned-values Findings precision / recall | Violation reported |
 |---|---|---|---|---|---|
-| AdventureWorks | 11 | 0.66 | 0.89 / 0.62 | 0.75 / 0.27 (3 of 11) | yes |
-| Chinook | 2 | 0.82 | 1.00 / 0.55 | none / 0.00 (0 of 2) | yes |
-| Northwind | 2 | 0.62 | 1.00 / 0.46 | none / 0.00 (0 of 2) | yes |
-| Pagila | 2 | 0.67 | 1.00 / 0.56 | none / 0.00 (0 of 2) | yes |
-| TPC-H | 2 | 0.00 | none / 0.00 | none / 0.00 (0 of 2) | yes |
-| Pooled | 19 | 0.62 | 0.92 / 0.55 | 0.75 / 0.16 (3 of 19) | 5 of 5 |
+| AdventureWorks | 11 | 0.77 | 0.92 / 0.77 | 1.00 / 0.73 (8 of 11) | yes |
+| Chinook | 2 | 0.82 | 1.00 / 0.82 | 1.00 / 1.00 (2 of 2) | yes |
+| Northwind | 2 | 0.77 | 1.00 / 0.69 | 1.00 / 0.50 (1 of 2) | yes |
+| Pagila | 2 | 0.83 | 1.00 / 0.78 | 1.00 / 1.00 (2 of 2) | yes |
+| TPC-H | 2 | 1.00 | 1.00 / 0.90 | 1.00 / 1.00 (2 of 2) | yes |
+| Pooled | 19 | 0.80 | 0.95 / 0.78 | 1.00 / 0.79 (15 of 19) | 5 of 5 |
 
-Every violated declaration is reported. Orphans are mostly missed: a dirty true Relationship usually falls below the 0.5 confidence bar, so it is not selected and no orphaned-values Finding can be raised. In the Chinook fold, `Track (AlbumId) -> Album` drops from 0.78 to 0.39. Integer orphans sit above the referenced maximum, so `range_fit` loses its whole contribution (+1.73 in that fold). The fold models were trained only on clean data, where every true Relationship has a containment of exactly 1.
+Every violated declaration is reported. In 0.1.0, orphaned-values Findings recall was 0.16 (3 of 19). Two changes account for the gain. `range_fit` is now the share of a numeric dependent range that lies inside the referenced range, so a few orphans past the referenced maximum cost a true Relationship little. And containment holds with a single missing value however few values a column has, so one orphan in a column of a few values no longer takes the candidate out before scoring. Four orphans are still missed, three of them in AdventureWorks.
 
 ### Ablation
 
-Pooled Relationship F1 is 0.739 and ECE 0.018 with every feature. Leaving one out changes F1 most for:
+Pooled Relationship F1 is 0.866 and ECE 0.008 with every feature. Leaving one out changes F1 most for:
 
 | Feature | Model | F1 change | ECE change |
 |---|---|---|---|
-| `name_similarity` | Relationship | -0.566 | +0.002 |
-| `first_position` | Key | -0.059 | 0.000 |
-| `dependent_is_key` | Relationship | -0.047 | 0.000 |
-| `length_difference` | Relationship | -0.046 | +0.004 |
-| `key_name` | Key | -0.011 | 0.000 |
+| `names_referenced_table` | Relationship | -0.045 | +0.006 |
+| `name_similarity` | Relationship | -0.034 | 0.000 |
+| `most_specific` | Relationship | -0.014 | +0.002 |
+| `dependent_is_key` | Relationship | -0.010 | +0.001 |
+| `self_reference` | Relationship | +0.013 | 0.000 |
 
-`containment`, `table_size_ratio`, `self_reference`, `integer_type`, `short_values` and `references` change F1 by less than 0.001. `containment` adds nothing on clean data because every candidate kept is at 0.9 or above. The model leans on names, which is why TPC-H's prefixed names defeat it.
+`name_similarity` and `names_referenced_table` now share the naming evidence, so dropping either costs far less than dropping `name_similarity` did in 0.1.0 (-0.566). The ablation measures Relationship F1, so a Key feature moves it only through the Keys that Relationships may reference: each Key feature changes it by 0.007 or less. `containment` and `range_fit` change nothing on clean data, where every true Relationship is fully contained. Their work shows under dirt.
 
-These are the numbers of the current harness. Do not tune to them: the fix is in features and training data.
+These are the numbers of the current harness. Do not tune to them: the fix is in features and training data. Choices between feature variants were made on the mean of per-database log loss, each database weighted the same. Recall at the 0.5 threshold flips on a few borderline links, and the pooled numbers lean on AdventureWorks.
 
 ## Sealed holdout
 
@@ -206,8 +207,35 @@ CTU's Financial database is the sealed holdout (ticket 008). It lives in `evalua
 
 ECE is 0.050 over 66 candidates. The three missed Relationships are unclassified. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
 
-## Not built yet
+**0.2.0, evaluated once on 2026-11-30** ([holdout.json](../reports/v0.2.0/holdout.json)), with the shipped model, trained on all five benchmarks:
 
-These are decided in ticket 008 and come in later slices:
+| | Precision | Recall | F1 |
+|---|---|---|---|
+| Keys | 1.00 | 1.00 (8 of 8) | 1.00 |
+| Relationships | 1.00 | 1.00 (8 of 8) | 1.00 |
+| Naming-convention baseline | | | 0.73 |
+| Containment-only baseline | | | 0.22 |
 
-- The TPC-H SF1 latency run.
+ECE is 0.034 over 73 candidates, and nothing is missed. The model was not changed after this run. It is still one 8-table database: a perfect score here does not mean the pass bar is met, and the leave-one-database-out recall of 0.80 and 0.82 is the better estimate.
+
+## TPC-H SF1 latency
+
+SF1 is for latency only (ticket 008). Accuracy is measured at SF0.01. `scripts/latency.py` analyzes SF1 on SQLite and on PostgreSQL, once each, and writes `reports/v<version>/latency.json`, which holds each phase's time and the row counts. The first run generates SF1, which is never committed: about 1 GB as SQLite in the benchmark cache, and a database on the server. It runs locally, never in CI.
+
+**0.2.0, 2026-11-30** ([latency.json](../reports/v0.2.0/latency.json)): 8,661,245 rows, 6,001,215 of them in `lineitem`. This is one Windows workstation, with PostgreSQL 18 in Docker under WSL2.
+
+| Phase | SQLite, s | PostgreSQL, s |
+|---|---|---|
+| Read structure | 0.0 | 0.6 |
+| Profile | 10.0 | 6.1 |
+| Generate candidates (Key checks) | 54.3 | 88.5 |
+| Prune | 0.0 | 0.0 |
+| Probe containment | 79.4 | 122.0 |
+| Score, select, reconcile, derive Findings | 0.0 | 0.0 |
+| Analysis total | 144.0 | 217.8 |
+
+The process's peak working set was 2.4 GB, measured on an earlier run of the same probe. Almost all the time is in Key checks and containment probes, which are DuckDB queries over in-memory copies of the tables. Scoring and selection take milliseconds.
+
+Before 0.2.0 shipped, the probe cached a distinct table for every column set it probed, and kept it to the end of the run. With the composite search on every table (ADR 0005), that cache passed 16 GB at SF1, and the run was stopped. Now a composite dependent set is dropped once its candidates are probed, and a composite referenced Key is read in place.
+
+Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationships, with no false positives: the same as SF0.01.

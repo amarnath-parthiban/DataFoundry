@@ -27,7 +27,7 @@ def _prior_model() -> Iterator[None]:
     release retrains the shipped model. Tests of the shipped model load its file by path."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(
-            "schema_archaeologist.infrastructure.models.DEFAULT_MODEL", "sa-prior-0.1.0.dev0.json"
+            "schema_archaeologist.infrastructure.models.DEFAULT_MODEL", "sa-prior-0.2.0.dev0.json"
         )
         yield
 

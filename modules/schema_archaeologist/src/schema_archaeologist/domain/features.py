@@ -5,19 +5,20 @@ contribution to the logit can be shown as Evidence.
 """
 
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from schema_archaeologist.domain.candidates import KeyCandidate, Profiles
-from schema_archaeologist.domain.names import NameIndex, tokens
-from schema_archaeologist.domain.profiles import ColumnProfile, Containment
+from schema_archaeologist.domain.names import NameIndex, table_prefix, tokens
+from schema_archaeologist.domain.profiles import ColumnProfile, Containment, InclusionCandidate
 from schema_archaeologist.domain.structure import ColumnStructure, SnapshotStructure
 from schema_archaeologist.domain.types import type_family
 
 RELATIONSHIP_FEATURES = (
     "containment",
     "name_similarity",
+    "names_referenced_table",
     "key_coverage",
     "range_fit",
     "length_difference",
@@ -26,16 +27,28 @@ RELATIONSHIP_FEATURES = (
     "exact_type_match",
     "dependent_is_key",
     "self_reference",
+    "most_specific",
 )
 KEY_FEATURES = (
     "width",
     "key_name",
     "first_position",
+    "leading",
+    "redundant",
     "integer_type",
     "short_values",
     "references",
+    "association",
+    "inside_association",
 )
 _KEY_WORDS = {"id", "key", "code", "no", "num", "pk"}
+# A column whose best contained candidate to another table is named at least this alike
+# looks like a reference.
+_REFERENCE = 0.5
+
+
+def _ordinal(column: ColumnStructure) -> int:
+    return column.ordinal
 
 
 def _bounded(value: float, low: float = 0.0, high: float = 1.0) -> float:
@@ -52,6 +65,11 @@ class FeatureContext:
     keys: frozenset[tuple[str, tuple[str, ...]]]
     names: NameIndex
     columns: Mapping[tuple[str, str], ColumnStructure]
+    prefixes: Mapping[str, str]
+    # The contained candidates, by dependent column set: the Keys each one could reference.
+    rivals: Mapping[tuple[str, tuple[str, ...]], tuple[Containment, ...]]
+    _similarities: dict[InclusionCandidate, float] = field(default_factory=dict, compare=False)
+    _associations: dict[str, frozenset[str]] = field(default_factory=dict, compare=False)
 
     @classmethod
     def build(
@@ -60,52 +78,153 @@ class FeatureContext:
         profiles: Profiles,
         row_counts: Mapping[str, int],
         keys: Iterable[KeyCandidate],
+        containments: Iterable[Containment] = (),
     ) -> "FeatureContext":
-        names = [a.qualified_name.partition(".")[2] for a in structure.assets]
-        names += [c.name for a in structure.assets for c in a.columns]
+        rivals: defaultdict[tuple[str, tuple[str, ...]], list[Containment]]
+        rivals = defaultdict(list)
+        for containment in containments:
+            c = containment.candidate
+            rivals[(c.dependent_asset, c.dependent_columns)].append(containment)
+        prefixes = {
+            a.qualified_name: table_prefix([c.name for c in a.columns]) for a in structure.assets
+        }
+        tables = [a.qualified_name.partition(".")[2] for a in structure.assets]
+        names = list(tables)
+        names += [
+            c.name.removeprefix(prefixes[a.qualified_name])
+            for a in structure.assets
+            for c in a.columns
+        ]
         return cls(
             structure=structure,
             profiles=profiles,
             row_counts=row_counts,
             keys=frozenset((k.asset, k.columns) for k in keys),
-            names=NameIndex(names),
+            names=NameIndex(names, entities=tables),
             columns={(a.qualified_name, c.name): c for a in structure.assets for c in a.columns},
+            prefixes=prefixes,
+            rivals={dependent: tuple(options) for dependent, options in rivals.items()},
         )
 
     def column(self, asset: str, name: str) -> ColumnStructure:
         return self.columns[(asset, name)]
 
+    def spellings(self, asset: str, name: str) -> set[str]:
+        """A column's name as written and without its table's prefix (`table_prefix`)."""
+        return {name, name.removeprefix(self.prefixes.get(asset, ""))}
 
-def _name_similarity(context: FeatureContext, containment: Containment) -> float:
-    """The better of: dependent column against referenced column, and dependent column
-    against the referenced table's name followed by the referenced column."""
-    candidate = containment.candidate
-    table = candidate.referenced_asset.partition(".")[2]
-    scores = []
-    for dependent, referenced in zip(
-        candidate.dependent_columns, candidate.referenced_columns, strict=True
-    ):
-        scores.append(
-            max(
-                context.names.similarity(dependent, referenced),
-                context.names.similarity(dependent, f"{table}_{referenced}"),
-            )
+    def name_similarity(self, candidate: InclusionCandidate) -> float:
+        """The better of: dependent column against referenced column, and dependent column
+        against the referenced table's name followed by the referenced column, each with and
+        without the tables' column prefixes; averaged over the column pairs."""
+        if candidate not in self._similarities:
+            table = candidate.referenced_asset.partition(".")[2]
+            scores = []
+            for dependent, referenced in zip(
+                candidate.dependent_columns, candidate.referenced_columns, strict=True
+            ):
+                targets = self.spellings(candidate.referenced_asset, referenced)
+                scores.append(
+                    max(
+                        self.names.similarity(left, right)
+                        for left in self.spellings(candidate.dependent_asset, dependent)
+                        for right in targets | {f"{table}_{t}" for t in targets}
+                    )
+                )
+            self._similarities[candidate] = sum(scores) / len(scores)
+        return self._similarities[candidate]
+
+    def refers_out(self, asset: str, column: str) -> float:
+        """The name similarity of the best contained candidate from this one column to a Key
+        of another table: how much the column looks like a reference. 0 for a column named
+        after its own table (`InvoiceId` in `Invoice`): that is the table's own identity."""
+        own = self.names.tokens(asset.partition(".")[2])
+        if any(
+            [t for t in self.names.tokens(spelling) if t not in _KEY_WORDS] == own
+            for spelling in self.spellings(asset, column)
+        ):
+            return 0.0
+        return max(
+            (
+                self.name_similarity(other.candidate)
+                for other in self.rivals.get((asset, (column,)), ())
+                if other.candidate.referenced_asset != asset
+            ),
+            default=0.0,
         )
-    return sum(scores) / len(scores)
+
+    def association(self, asset: str) -> frozenset[str]:
+        """The table's leading columns, while each has no nulls and looks like a reference
+        (`refers_out` of at least one half), when there are two or more of them: the Key of an
+        association table such as `film_category (film_id, category_id)`. Empty otherwise."""
+        if asset not in self._associations:
+            run = []
+            ordered = sorted((c for (a, _), c in self.columns.items() if a == asset), key=_ordinal)
+            for column in ordered:
+                profile = self.profiles[(asset, column.name)]
+                if profile.null_count or self.refers_out(asset, column.name) < _REFERENCE:
+                    break
+                run.append(column.name)
+            self._associations[asset] = frozenset(run) if len(run) >= 2 else frozenset()
+        return self._associations[asset]
+
+
+def _most_specific(context: FeatureContext, containment: Containment) -> float:
+    """1 unless another candidate for the same dependent columns references a smaller table
+    that holds at least as many of their values, under a name at least as similar.
+
+    In a subtype hierarchy keyed the same all the way down (`employee` inside `person` inside
+    `businessentity`, each keyed by `businessentityid`), a column references the most specific
+    table that holds its values. When the dependent columns are a Key themselves, a table
+    holding no more values than they have is a one-to-one peer, not a more specific parent."""
+    candidate = containment.candidate
+    dependent = (candidate.dependent_asset, candidate.dependent_columns)
+    rows = context.row_counts.get(candidate.referenced_asset, 0)
+    similarity = context.name_similarity(candidate)
+    floor = containment.dependent_distinct if dependent in context.keys else 0
+    for other in context.rivals.get(dependent, ()):
+        other_rows = context.row_counts.get(other.candidate.referenced_asset, 0)
+        if (
+            floor < other_rows < rows
+            and (other.ratio or 0.0) >= (containment.ratio or 0.0)
+            and context.name_similarity(other.candidate) >= similarity
+        ):
+            return 0.0
+    return 1.0
+
+
+def _names_referenced_table(context: FeatureContext, containment: Containment) -> float:
+    """How much of the referenced table's name the dependent columns spell out, key words
+    aside: `vendorid` names `vendor`, `o_custkey` names `customer`, `employeeid` does not
+    name `person`."""
+    candidate = containment.candidate
+    spellings = [
+        spelling
+        for column in candidate.dependent_columns
+        for spelling in context.spellings(candidate.dependent_asset, column)
+    ]
+    table = candidate.referenced_asset.partition(".")[2]
+    return context.names.coverage(spellings, table, ignore=_KEY_WORDS)
 
 
 def _range_fit(dependent: ColumnProfile, referenced: ColumnProfile) -> float:
-    """1 when the dependent range lies inside the referenced one, 0 when it does not,
-    0.5 when the ranges cannot be compared."""
+    """1 when the dependent range lies inside the referenced one, 0.5 when the ranges cannot
+    be compared. Otherwise, for numbers, the share of the dependent range that lies inside, so
+    that a few stray values past the end (orphans of rows not loaded yet, say) cost little; for
+    text, 0."""
     values = (dependent.min_value, dependent.max_value, referenced.min_value, referenced.max_value)
     if any(v is None or isinstance(v, bool) for v in values):
         return 0.5
-    if not (
-        all(isinstance(v, int | float) for v in values) or all(isinstance(v, str) for v in values)
-    ):
+    numbers = all(isinstance(v, int | float) for v in values)
+    if not (numbers or all(isinstance(v, str) for v in values)):
         return 0.5
     low, high, ref_low, ref_high = values
-    return 1.0 if ref_low <= low and high <= ref_high else 0.0  # type: ignore[operator]
+    if ref_low <= low and high <= ref_high:  # type: ignore[operator]
+        return 1.0
+    if not numbers or high == low:
+        return 0.0
+    inside = min(high, ref_high) - max(low, ref_low)  # type: ignore[type-var, operator]
+    return _bounded(inside / (high - low))  # type: ignore[operator]
 
 
 def _length_difference(dependent: ColumnProfile, referenced: ColumnProfile) -> float:
@@ -126,11 +245,14 @@ def relationship_features(context: FeatureContext, containment: Containment) -> 
         )
         for d, r in zip(candidate.dependent_columns, candidate.referenced_columns, strict=True)
     ]
+    specific = _most_specific(context, containment)
     dependent_rows = max(context.row_counts.get(candidate.dependent_asset, 0), 1)
     referenced_rows = max(context.row_counts.get(candidate.referenced_asset, 0), 1)
     return {
         "containment": containment.ratio or 0.0,
-        "name_similarity": _name_similarity(context, containment),
+        "name_similarity": context.name_similarity(candidate),
+        # A name inherited down a hierarchy names its root: credit it to the most specific table.
+        "names_referenced_table": _names_referenced_table(context, containment) * specific,
         "key_coverage": _bounded(containment.dependent_distinct / referenced_rows),
         "range_fit": min(_range_fit(dep, ref) for dep, ref, _, _ in pairs),
         "length_difference": max(_length_difference(dep, ref) for dep, ref, _, _ in pairs),
@@ -144,6 +266,7 @@ def relationship_features(context: FeatureContext, containment: Containment) -> 
             (candidate.dependent_asset, candidate.dependent_columns) in context.keys
         ),
         "self_reference": float(candidate.dependent_asset == candidate.referenced_asset),
+        "most_specific": specific,
     }
 
 
@@ -162,11 +285,21 @@ def key_features(
             return 1.0
         return 0.5 if words & _KEY_WORDS else 0.0
 
+    subsets = {columns for asset, columns in context.keys if asset == key.asset}
+    association = context.association(key.asset)
     return {
         "width": float(len(key.columns)),
         "key_name": sum(named_like_key(c.name) for c in columns) / len(columns),
         "first_position": float(min(c.ordinal for c in columns) == 0),
-        "integer_type": float(all(type_family(c.data_type) == "integer" for c in columns)),
+        "leading": float({c.ordinal for c in columns} == set(range(len(columns)))),
+        # Wider than the data needs, and not explained as an association table's Key.
+        "redundant": float(
+            any(set(s) < set(key.columns) for s in subsets)
+            and association != frozenset(key.columns)
+        ),
+        "integer_type": sum(type_family(c.data_type) == "integer" for c in columns) / len(columns),
         "short_values": float(all((p.max_length or 0) <= 20 for p in profiles)),
         "references": _bounded(math.log1p(references[(key.asset, key.columns)]) / 3),
+        "association": float(association == frozenset(key.columns)),
+        "inside_association": float(frozenset(key.columns) < association),
     }

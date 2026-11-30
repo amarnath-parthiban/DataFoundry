@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "version": "0.2.0-without-northwind",
+  "kind": "trained",
+  "trained_on": [
+    {
+      "database": "adventureworks",
+      "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+    },
+    {
+      "database": "chinook",
+      "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+    },
+    {
+      "database": "pagila",
+      "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+    },
+    {
+      "database": "tpch",
+      "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+    }
+  ],
+  "notes": "",
+  "keys": {
+    "intercept": -4.226107442518013,
+    "weights": {
+      "width": -0.9264747524123618,
+      "key_name": 1.2471124142794752,
+      "first_position": 1.6867251963972067,
+      "leading": 2.6948396301720376,
+      "redundant": -3.0330481426705784,
+      "integer_type": 0.5666011597547899,
+      "short_values": 1.3525659599703306,
+      "references": 0.7678583407869315,
+      "association": 1.5670968036123958,
+      "inside_association": -3.4123794233464233
+    }
+  },
+  "relationships": {
+    "intercept": -10.544043836928996,
+    "weights": {
+      "containment": 0.53914027513461,
+      "name_similarity": 4.021920395105515,
+      "names_referenced_table": 3.2704495585683353,
+      "key_coverage": -0.16032782047303237,
+      "range_fit": 1.5195022290486926,
+      "length_difference": -1.5176127653395861,
+      "table_size_ratio": -0.9253266278129444,
+      "dependent_uniqueness": -1.1105114324779126,
+      "exact_type_match": 0.7471979268520764,
+      "dependent_is_key": -1.153262594823667,
+      "self_reference": -0.31420563280552966,
+      "most_specific": 3.5140924354734846
+    }
+  }
+}

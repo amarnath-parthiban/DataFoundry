@@ -71,6 +71,15 @@ class Containment(_Frozen):
             return None
         return 1 - self.missing_distinct / self.dependent_distinct
 
+    def holds(self, min_containment: float) -> bool:
+        """Contained enough to be a candidate: a ratio of at least `min_containment`, or a
+        single missing value among at least two. One stray value in a column of a few values
+        (one orphan in `ship_via`) says little, though it takes the ratio well below the bar."""
+        ratio = self.ratio
+        if ratio is None:
+            return False
+        return ratio >= min_containment or (self.missing_distinct <= 1 and ratio >= 0.5)
+
 
 class KeyCheck(_Frozen):
     """Whether a column set identifies the rows of an asset: no nulls and no duplicates."""

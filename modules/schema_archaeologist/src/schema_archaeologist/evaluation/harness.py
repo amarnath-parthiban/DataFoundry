@@ -76,6 +76,7 @@ FailureClass = Literal[
 BASELINES = ("naming convention", "containment only")
 # Below this name similarity, a candidate's names gave it no support.
 _WEAK_NAME = 0.5
+_BASELINE_CONTAINMENT = 0.9
 _TOO_FEW = "Leave-one-database-out needs at least two benchmarks."
 
 
@@ -223,6 +224,16 @@ def naming_baseline(collected: training.Collected) -> set[RelationshipId]:
         if dependent in (referenced, table + referenced):
             predicted.add(relationship_id(*_parts(c)))
     return predicted
+
+
+def containment_baseline(collected: training.Collected) -> list[RelationshipId]:
+    """Every candidate with a containment ratio of at least 0.9, with no scoring (ticket 008).
+    Inference also keeps candidates with a single missing value; the baseline does not."""
+    return [
+        _link_id_of(c)
+        for c in collected.inference.containments
+        if c.ratio is not None and c.ratio >= _BASELINE_CONTAINMENT
+    ]
 
 
 def _parts(c: InclusionCandidate) -> tuple[str, tuple[str, ...], str, tuple[str, ...]]:
@@ -556,9 +567,9 @@ def evaluate_prepared(
         misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
         baselines = {
             "naming convention": score_relationships(naming_baseline(held_out), truth, neutral)[0],
-            "containment only": score_relationships(
-                [_link_id_of(c) for c in held_out.inference.containments], truth, neutral
-            )[0],
+            "containment only": score_relationships(containment_baseline(held_out), truth, neutral)[
+                0
+            ],
         }
         result = DatabaseResult(
             database=benchmark.name,
@@ -698,7 +709,7 @@ def evaluate_holdout(
         baselines={
             "naming convention": score_relationships(naming_baseline(collected), truth, neutral)[0],
             "containment only": score_relationships(
-                [_link_id_of(c) for c in collected.inference.containments], truth, neutral
+                containment_baseline(collected), truth, neutral
             )[0],
         },
         misses=tuple(misses),
