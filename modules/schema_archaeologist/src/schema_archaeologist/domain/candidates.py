@@ -193,7 +193,7 @@ def prune(
     row_counts: Mapping[str, int],
     min_containment: float,
 ) -> list[InclusionCandidate]:
-    """Drop candidates whose containment the profiles prove below `min_containment`:
+    """Drop candidates that the profiles prove cannot hold (`Containment.holds`):
     an all-null dependent column, disjoint value ranges (containment 0), or more distinct
     dependent values than the referenced Key could hold at that ratio."""
     kept = []
@@ -214,7 +214,12 @@ def prune(
         # A Key's distinct value count is its row count; tuples have at least as many
         # distinct values as their most distinct column.
         most_distinct = max(dep.distinct_count for dep, _ in pairs)
-        if most_distinct * min_containment > row_counts.get(candidate.referenced_asset, 0):
+        referenced_rows = row_counts.get(candidate.referenced_asset, 0)
+        # `Containment.holds` also takes a single missing value, whatever the ratio.
+        if (
+            most_distinct * min_containment > referenced_rows
+            and most_distinct - 1 > referenced_rows
+        ):
             continue
         kept.append(candidate)
     return kept

@@ -138,11 +138,7 @@ def infer(
         step.count_out = len(kept)
 
     with phases.phase("probe containment", count_in=len(kept)) as step:
-        containments = [
-            c
-            for c in probe.containment(kept)
-            if c.ratio is not None and c.ratio >= config.min_containment
-        ]
+        containments = [c for c in probe.containment(kept) if c.holds(config.min_containment)]
         step.count_out = len(containments)
     # shortcut: leading Keys are added after containment, so no Relationship candidate
     # references one; generate them with the others if a benchmark needs such a reference.

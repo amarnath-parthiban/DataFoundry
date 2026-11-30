@@ -4,7 +4,12 @@ from hypothesis import strategies as st
 
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
-from schema_archaeologist.domain.profiles import ColumnProfile, InclusionCandidate, Scalar
+from schema_archaeologist.domain.profiles import (
+    ColumnProfile,
+    Containment,
+    InclusionCandidate,
+    Scalar,
+)
 from schema_archaeologist.domain.structure import SnapshotStructure
 from schema_archaeologist.domain.types import type_family
 
@@ -171,7 +176,7 @@ def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -
     }
 
 
-def test_prune_drops_disjoint_ranges_all_null_and_too_many_distinct_values() -> None:
+def test_prune_drops_disjoint_ranges_all_null_and_two_values_too_many() -> None:
     structure, profiles, rows = _shop()
     raw = candidates.relationship_candidates(
         structure,
@@ -183,7 +188,14 @@ def test_prune_drops_disjoint_ranges_all_null_and_too_many_distinct_values() -> 
     kept = candidates.prune(raw, profiles, rows, 0.9)
     assert {(c.dependent_asset, c.dependent_columns, c.referenced_columns) for c in kept} == {
         ("s.orders", ("customer_id",), ("id",)),
+        # Four values against a three-row Key: below 0.9, but one missing value may hold.
+        ("s.orders", ("id",), ("id",)),
         ("s.tag", ("label",), ("email",)),  # ranges overlap; containment decides
+    }
+    tighter = {**rows, "s.customer": 2}
+    assert ("s.orders", ("id",)) not in {
+        (c.dependent_asset, c.dependent_columns)
+        for c in candidates.prune(raw, profiles, tighter, 0.9)
     }
 
 
@@ -191,7 +203,7 @@ small = st.lists(st.one_of(st.none(), st.integers(0, 12)), min_size=1, max_size=
 
 
 @given(small, st.lists(st.integers(0, 12), min_size=2, max_size=12, unique=True), st.floats(0.5, 1))
-def test_prune_never_drops_a_candidate_that_meets_the_threshold(
+def test_prune_never_drops_a_candidate_that_would_hold(
     dependent: list[int | None], referenced: list[int], threshold: float
 ) -> None:
     profiles = {
@@ -205,5 +217,10 @@ def test_prune_never_drops_a_candidate_that_meets_the_threshold(
         referenced_columns=("id",),
     )
     values = {v for v in dependent if v is not None}
-    if values and len(values & set(referenced)) / len(values) >= threshold:
+    containment = Containment(
+        candidate=candidate,
+        dependent_distinct=len(values),
+        missing_distinct=len(values - set(referenced)),
+    )
+    if containment.holds(threshold):
         assert candidates.prune([candidate], profiles, {"a.ref": len(referenced)}, threshold)

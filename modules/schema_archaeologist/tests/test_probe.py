@@ -151,6 +151,29 @@ def test_mismatched_candidate_widths_are_rejected() -> None:
         _candidate("a.b", ("x", "y"), "a.c", ("x",))
 
 
+@pytest.mark.parametrize(
+    ("dependent", "missing", "holds"),
+    [
+        (100, 10, True),  # 0.90
+        (100, 11, False),
+        (4, 1, True),  # one stray value among a few
+        (2, 1, True),
+        (3, 2, False),
+        (1, 1, False),  # nothing left found
+        (0, 0, False),
+    ],
+)
+def test_containment_holds_at_the_bar_or_with_one_missing_value(
+    dependent: int, missing: int, holds: bool
+) -> None:
+    result = Containment(
+        candidate=_candidate("a.b", ("x",), "a.c", ("y",)),
+        dependent_distinct=dependent,
+        missing_distinct=missing,
+    )
+    assert result.holds(0.9) is holds
+
+
 @given(st.integers(0, 1000), st.integers(0, 1000))
 def test_ratio_is_a_share_of_dependent_values(dependent: int, missing: int) -> None:
     missing = min(missing, dependent)
