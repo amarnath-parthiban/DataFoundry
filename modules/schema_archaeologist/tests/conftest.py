@@ -1,6 +1,7 @@
 """Shared fixtures: a small declared database standing in for a benchmark."""
 
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,17 @@ CREATE TABLE enrolment (student_id INTEGER REFERENCES student (student_id),
     course_id INTEGER REFERENCES course (course_id), grade INTEGER,
     PRIMARY KEY (student_id, course_id));
 """
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _prior_model() -> Iterator[None]:
+    """Tests of the pipeline score with the hand-set prior, so they do not move each time a
+    release retrains the shipped model. Tests of the shipped model load its file by path."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "schema_archaeologist.infrastructure.models.DEFAULT_MODEL", "sa-prior-0.1.0.dev0.json"
+        )
+        yield
 
 
 @pytest.fixture

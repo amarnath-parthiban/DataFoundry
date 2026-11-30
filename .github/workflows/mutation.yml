@@ -33,15 +33,26 @@ jobs:
           version: "0.13.10"
           enable-cache: true
       - run: uv sync --locked --group mutation
+      # From the module's directory: mutmut names modules by path, and the layout there is src/.
       - name: mutmut run
-        run: uv run --group mutation mutmut run 2>&1 | tail -n 20 | tee mutmut.txt || true
+        working-directory: modules/schema_archaeologist
+        run: |
+          uv run --no-sync mutmut run > "$GITHUB_WORKSPACE/mutmut.log" 2>&1 || true
+          uv run --no-sync mutmut export-cicd-stats || true
       - name: Score in the job summary
         if: always()
+        working-directory: modules/schema_archaeologist
         run: |
           {
             echo "## Mutation testing (domain layer)"
-            echo '```'
-            cat mutmut.txt 2>/dev/null || echo "mutmut produced no output"
-            echo '```'
-            echo "Survivors: \`uv run --group mutation mutmut results\` locally (WSL2 or Linux)."
+            if [ -f mutants/mutmut-cicd-stats.json ]; then
+              uv run --no-sync python -c "import json; s = json.load(open('mutants/mutmut-cicd-stats.json')); done = s['killed'] + s['survived']; print(f\"Score {s['killed'] / done:.1%}: {s['killed']} killed, {s['survived']} survived of {s['total']} mutants; {s['no_tests']} with no covering test, {s['timeout']} timed out, {s['suspicious']} suspicious.\" if done else 'No mutant was run.')"
+            else
+              echo "mutmut produced no stats. The end of its log:"
+              echo '```'
+              tr '\r' '\n' < "$GITHUB_WORKSPACE/mutmut.log" | grep -av '^$' | tail -n 15
+              echo '```'
+            fi
+            echo
+            echo "Survivors: \`uv sync --group mutation\`, then \`uv run --no-sync mutmut results\` from \`modules/schema_archaeologist\`."
           } >> "$GITHUB_STEP_SUMMARY"
