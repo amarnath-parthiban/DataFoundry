@@ -195,20 +195,24 @@ class DuckDbProbeSession:
         self._log_batch("containment", len(candidates), started)
         return results
 
+    def _values(self, asset: str, columns: tuple[str, ...], *, distinct: bool) -> str:
+        """A query for the non-null value tuples of `columns`, as c0, c1.."""
+        selected = ", ".join(f"{_identifier(c)} AS c{i}" for i, c in enumerate(columns))
+        not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
+        unique = "DISTINCT " if distinct else ""
+        return f"SELECT {unique}{selected} FROM {self._local(asset)} WHERE {not_null}"
+
     def _distinct(
         self, asset: str, columns: tuple[str, ...], *, keep: bool = True
     ) -> tuple[str, int]:
-        """A temp table of the distinct non-null value tuples of `columns`, as c0, c1.., and its
-        row count. Kept ones are cached: candidates share columns, so each set is made once."""
+        """A temp table of the distinct non-null value tuples of `columns`, and its row count.
+        Kept ones are cached: candidates share columns, so each set is made once."""
         cache_key = (asset, columns)
         if cache_key not in self._distincts:
             self._made += 1
             name = _identifier(f"distinct_{self._made}")
-            selected = ", ".join(f"{_identifier(c)} AS c{i}" for i, c in enumerate(columns))
-            not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
             self._connection.execute(
-                f"CREATE TEMP TABLE {name} AS SELECT DISTINCT {selected}"
-                f" FROM {self._local(asset)} WHERE {not_null}"
+                f"CREATE TEMP TABLE {name} AS {self._values(asset, columns, distinct=True)}"
             )
             row = self._connection.execute(f"SELECT count(*) FROM {name}").fetchone()
             assert row is not None
@@ -218,8 +222,9 @@ class DuckDbProbeSession:
         return self._distincts[cache_key]
 
     def _containment(self, candidate: InclusionCandidate) -> Containment:
-        # A composite dependent set is seldom shared and can be as large as its table (millions
-        # of rows in TPC-H SF1's lineitem), so it is made for one candidate and dropped.
+        # A composite column set is seldom shared and can be as large as its table (millions of
+        # rows in TPC-H SF1's lineitem). A composite dependent set is made for one candidate and
+        # dropped. A composite referenced side is read in place: an anti join needs no DISTINCT.
         composite = len(candidate.dependent_columns) > 1
         fresh = composite and (
             (candidate.dependent_asset, candidate.dependent_columns) not in self._distincts
@@ -227,7 +232,13 @@ class DuckDbProbeSession:
         dependent, dependent_distinct = self._distinct(
             candidate.dependent_asset, candidate.dependent_columns, keep=not composite
         )
-        referenced, _ = self._distinct(candidate.referenced_asset, candidate.referenced_columns)
+        if composite:
+            values = self._values(
+                candidate.referenced_asset, candidate.referenced_columns, distinct=False
+            )
+            referenced = f"({values})"
+        else:
+            referenced, _ = self._distinct(candidate.referenced_asset, candidate.referenced_columns)
         matches = " AND ".join(f"d.c{i} = r.c{i}" for i in range(len(candidate.dependent_columns)))
         query = f"SELECT count(*) FROM {dependent} d ANTI JOIN {referenced} r ON {matches}"
         try:
