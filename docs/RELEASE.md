@@ -57,7 +57,7 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
     git push origin sa-v<version>
     ```
 
-    Pushing the tag runs `.github/workflows/pages.yml`, which publishes `reports/` to GitHub Pages.
+    Pushing the tag runs `.github/workflows/pages.yml`, which publishes `reports/` to GitHub Pages. The `github-pages` environment only deploys from branch `main` and tags matching `sa-v*` (a repository setting, added 2026-11-30 after the `sa-v0.2.0` run was rejected). A tag outside that pattern fails at the deploy step.
 
 13. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach the evaluation page and the sample reports, and say whether the pass bar was met.
 
