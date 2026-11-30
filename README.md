@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ![A Schema Archaeologist run report for stripped Pagila: the inferred relationship graph, a confidence threshold, one Relationship's Evidence and the rival it beat, then the evaluation page's pass bar, per-database F1 against baselines, and calibration plot.](reports/v0.1.0/demo.gif)
 
-Release 0.1.0 misses its own pass bar on 3 of 7 checks: pooled Relationship recall 0.62 (bar 0.85), Key recall 0.75 (bar 0.85), and TPC-H, where it selects no Relationship. Precision is 0.92 and ECE 0.018. On the sealed CTU Financial holdout, scored once, it found 8 of 8 Keys and 5 of 8 Relationships, with no false positives. Details in the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
+Release 0.2.0 misses its own pass bar on 2 of 7 checks: pooled Relationship recall 0.80 and Key recall 0.82, against a bar of 0.85 for each. Relationship precision is 0.95, ECE 0.009, and the weakest database's Relationship F1 is 0.84. Release 0.1.0 had recall 0.62 and 0.75, and selected no Relationship on TPC-H; on the sealed CTU Financial holdout, scored once, 0.1.0 found 8 of 8 Keys and 5 of 8 Relationships, with no false positives. Details in the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 
 ## Status
 
@@ -69,7 +69,7 @@ Measure inference on the benchmark databases with leave-one-database-out trainin
 uv run datafoundry eval   # prints the pass-bar checks; writes evaluation.json, evaluation.html and the models
 ```
 
-The 0.1.0 [evaluation page](https://amarnath-parthiban.github.io/DataFoundry/v0.1.0/evaluation.html) and sample reports for [clean](https://amarnath-parthiban.github.io/DataFoundry/v0.1.0/pagila-clean/run.html) and [dirty](https://amarnath-parthiban.github.io/DataFoundry/v0.1.0/pagila-dirty/run.html) Pagila are served by GitHub Pages from [`reports/`](reports/).
+The 0.2.0 [evaluation page](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/evaluation.html) and sample reports for [clean](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/pagila-clean/run.html) and [dirty](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/pagila-dirty/run.html) Pagila are served by GitHub Pages from [`reports/`](reports/).
 
 `eval` downloads each pinned benchmark file on first use and generates TPC-H locally. Northwind, Pagila and AdventureWorks are PostgreSQL dumps: set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` to a server's maintenance database (the test server is fine), and each benchmark gets its own database there. Without it, use `--engine sqlite` with Chinook and TPC-H. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 

@@ -45,5 +45,5 @@ Each of these was measured the same way and left out:
 ## Consequences
 
 - The run-time model must cover the new features. So the prior moves to `sa-prior-0.2.0.dev0.json`, and models trained before 0.2.0 no longer load for scoring.
-- Composite search on every table costs more Key checks. TPC-H SF1 shows what that costs (docs/EVALUATION_STRATEGY.md).
+- Composite search on every table costs more Key checks, and finds more composite candidates to probe. At TPC-H SF1 the probe's cache of distinct value sets grew past 16 GB, so a composite set is no longer cached. A dependent one is made for one candidate and dropped, and a referenced one is read in place. docs/EVALUATION_STRATEGY.md gives the SF1 timings.
 - Some misses need conventions that no other benchmark shows, so leave-one-database-out cannot learn them. Two remain on AdventureWorks: one-to-one peers in the `businessentityid` hierarchy, and `(entity, date)` history Keys. They are left to more benchmarks, not to rules written for one database.

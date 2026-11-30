@@ -6,6 +6,7 @@ Source names are untrusted: they only ever reach SQL as quoted identifiers.
 import logging
 import math
 import time
+from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
@@ -190,10 +191,21 @@ class DuckDbProbeSession:
         return AssetProfile(asset=asset.qualified_name, row_count=row[0], columns=tuple(columns))
 
     def containment(self, candidates: Sequence[InclusionCandidate]) -> list[Containment]:
+        """Probed by dependent column set. A composite set can be as large as its table
+        (millions of rows in TPC-H SF1's lineitem), so it is dropped once its group is done."""
         started = time.perf_counter()
-        results = [self._containment(candidate) for candidate in candidates]
+        groups: defaultdict[tuple[str, tuple[str, ...]], list[int]] = defaultdict(list)
+        for index, candidate in enumerate(candidates):
+            groups[(candidate.dependent_asset, candidate.dependent_columns)].append(index)
+        results: dict[int, Containment] = {}
+        for (asset, columns), indices in groups.items():
+            for index in indices:
+                results[index] = self._containment(candidates[index])
+            if len(columns) > 1 and (asset, columns) in self._distincts:
+                name, _ = self._distincts.pop((asset, columns))
+                self._connection.execute(f"DROP TABLE {name}")
         self._log_batch("containment", len(candidates), started)
-        return results
+        return [results[index] for index in range(len(candidates))]
 
     def _values(self, asset: str, columns: tuple[str, ...], *, distinct: bool) -> str:
         """A query for the non-null value tuples of `columns`, as c0, c1.."""
@@ -202,11 +214,9 @@ class DuckDbProbeSession:
         unique = "DISTINCT " if distinct else ""
         return f"SELECT {unique}{selected} FROM {self._local(asset)} WHERE {not_null}"
 
-    def _distinct(
-        self, asset: str, columns: tuple[str, ...], *, keep: bool = True
-    ) -> tuple[str, int]:
-        """A temp table of the distinct non-null value tuples of `columns`, and its row count.
-        Kept ones are cached: candidates share columns, so each set is made once."""
+    def _distinct(self, asset: str, columns: tuple[str, ...]) -> tuple[str, int]:
+        """A cached temp table of the distinct non-null value tuples of `columns`, and its row
+        count. Candidates share columns, so each set is made once."""
         cache_key = (asset, columns)
         if cache_key not in self._distincts:
             self._made += 1
@@ -216,23 +226,16 @@ class DuckDbProbeSession:
             )
             row = self._connection.execute(f"SELECT count(*) FROM {name}").fetchone()
             assert row is not None
-            if not keep:
-                return name, row[0]
             self._distincts[cache_key] = (name, row[0])
         return self._distincts[cache_key]
 
     def _containment(self, candidate: InclusionCandidate) -> Containment:
-        # A composite column set is seldom shared and can be as large as its table (millions of
-        # rows in TPC-H SF1's lineitem). A composite dependent set is made for one candidate and
-        # dropped. A composite referenced side is read in place: an anti join needs no DISTINCT.
-        composite = len(candidate.dependent_columns) > 1
-        fresh = composite and (
-            (candidate.dependent_asset, candidate.dependent_columns) not in self._distincts
-        )
         dependent, dependent_distinct = self._distinct(
-            candidate.dependent_asset, candidate.dependent_columns, keep=not composite
+            candidate.dependent_asset, candidate.dependent_columns
         )
-        if composite:
+        if len(candidate.referenced_columns) > 1:
+            # Read in place rather than cached: an anti join needs no DISTINCT, and a composite
+            # Key holds a row for each of its table's rows.
             values = self._values(
                 candidate.referenced_asset, candidate.referenced_columns, distinct=False
             )
@@ -251,9 +254,6 @@ class DuckDbProbeSession:
                 missing_distinct=0,
                 error=type(error).__name__,
             )
-        finally:
-            if fresh:
-                self._connection.execute(f"DROP TABLE {dependent}")
         assert row is not None
         return Containment(
             candidate=candidate, dependent_distinct=dependent_distinct, missing_distinct=row[0]
