@@ -56,7 +56,7 @@ jobs:
   # run and the sealed holdout run locally. Missing the pass bar does not fail this job; a
   # crash, a ground-truth mismatch or a broken guard does.
   benchmark:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.head_ref == 'sa-evaluation-page'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     services:
       postgres:
