@@ -124,6 +124,7 @@ class DuckDbProbeSession:
         self._connection = connection
         self._copies: dict[str, str] = {}
         self._distincts: dict[tuple[str, tuple[str, ...]], tuple[str, int]] = {}
+        self._made = 0
 
     def _local(self, qualified_name: str) -> str:
         """A DuckDB copy of the asset, made on first use: one scan of the source, then every
@@ -194,12 +195,15 @@ class DuckDbProbeSession:
         self._log_batch("containment", len(candidates), started)
         return results
 
-    def _distinct(self, asset: str, columns: tuple[str, ...]) -> tuple[str, int]:
-        """A cached temp table of the distinct non-null value tuples of `columns`, as c0, c1..,
-        and its row count. Candidates share columns, so each set is computed once."""
+    def _distinct(
+        self, asset: str, columns: tuple[str, ...], *, keep: bool = True
+    ) -> tuple[str, int]:
+        """A temp table of the distinct non-null value tuples of `columns`, as c0, c1.., and its
+        row count. Kept ones are cached: candidates share columns, so each set is made once."""
         cache_key = (asset, columns)
         if cache_key not in self._distincts:
-            name = _identifier(f"distinct_{len(self._distincts)}")
+            self._made += 1
+            name = _identifier(f"distinct_{self._made}")
             selected = ", ".join(f"{_identifier(c)} AS c{i}" for i, c in enumerate(columns))
             not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
             self._connection.execute(
@@ -208,12 +212,20 @@ class DuckDbProbeSession:
             )
             row = self._connection.execute(f"SELECT count(*) FROM {name}").fetchone()
             assert row is not None
+            if not keep:
+                return name, row[0]
             self._distincts[cache_key] = (name, row[0])
         return self._distincts[cache_key]
 
     def _containment(self, candidate: InclusionCandidate) -> Containment:
+        # A composite dependent set is seldom shared and can be as large as its table (millions
+        # of rows in TPC-H SF1's lineitem), so it is made for one candidate and dropped.
+        composite = len(candidate.dependent_columns) > 1
+        fresh = composite and (
+            (candidate.dependent_asset, candidate.dependent_columns) not in self._distincts
+        )
         dependent, dependent_distinct = self._distinct(
-            candidate.dependent_asset, candidate.dependent_columns
+            candidate.dependent_asset, candidate.dependent_columns, keep=not composite
         )
         referenced, _ = self._distinct(candidate.referenced_asset, candidate.referenced_columns)
         matches = " AND ".join(f"d.c{i} = r.c{i}" for i in range(len(candidate.dependent_columns)))
@@ -228,6 +240,9 @@ class DuckDbProbeSession:
                 missing_distinct=0,
                 error=type(error).__name__,
             )
+        finally:
+            if fresh:
+                self._connection.execute(f"DROP TABLE {dependent}")
         assert row is not None
         return Containment(
             candidate=candidate, dependent_distinct=dependent_distinct, missing_distinct=row[0]

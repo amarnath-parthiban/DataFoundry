@@ -41,7 +41,7 @@ source add ──> snapshot take ──> analyze ──────────�
 ```
 
 - **Reflection** (`SqlAlchemySchemaReader`) reads the structure on a read-only connection. PostgreSQL partitions and never-populated materialized views are not data assets.
-- **Inference** runs blind to declarations. DuckDB profiles each column, attaching the source read-only. Key candidates come from uniqueness, and Relationship candidates come from Keys. Candidates are pruned from the profiles, and containment is probed in DuckDB.
+- **Inference** runs blind to declarations. DuckDB profiles each column, attaching the source read-only. Key candidates come from uniqueness, and from a table's leading columns when those hold a Key (ADR 0005). Relationship candidates come from Keys. Candidates are pruned from the profiles, and containment is probed in DuckDB.
 - **Scoring:** a scoring model (logistic regression coefficients in a JSON file) turns each candidate's features into a confidence. Every score keeps its per-feature contributions as Evidence.
 - **Selection:** joint selection keeps the best-supported Keys and Relationships above the thresholds in `RunConfig`, and records each one's rivals and why they lost.
 - **Reconciliation:** declared Keys and Relationships are checked against the data, and claims are marked as matching a declaration or not.

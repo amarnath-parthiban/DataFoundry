@@ -73,8 +73,8 @@ EXPECTED: dict[str, Any] = {
     "eval_min_pooled_key_recall": {"postgresql": 0.7, "sqlite": 0.9},
     "eval_max_ece": {"postgresql": 0.05, "sqlite": 0.15},
     "eval_pass_bar_checks": 7,
-    # The ablation leaves out each of the 10 Relationship and 6 Key features once.
-    "eval_ablation_rows": 16,
+    # The ablation leaves out each of the 12 Relationship and 10 Key features once.
+    "eval_ablation_rows": 22,
     # `dirty`: `eval` on two PostgreSQL benchmarks with their dirty variants.
     "dirty_databases": ["chinook", "northwind"],
 }

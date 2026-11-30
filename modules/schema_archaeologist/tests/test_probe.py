@@ -110,6 +110,26 @@ def test_composite_containment(session: DuckDbProbeSession) -> None:
     assert (result.dependent_distinct, result.ratio) == (4, 1.0)
 
 
+def test_composite_dependent_sets_are_dropped_after_use(session: DuckDbProbeSession) -> None:
+    def temp_tables() -> int:
+        row = session._connection.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE temporary AND table_name LIKE 'distinct_%'"
+        ).fetchone()
+        assert row is not None
+        return int(row[0])
+
+    (result,) = session.containment(
+        [
+            _candidate(
+                "main.album", ("album_id", "artist_id"), "main.album", ("artist_id", "album_id")
+            )
+        ]
+    )
+    # The dependent pair was made for this one candidate and dropped: only cached sets remain.
+    assert result.dependent_distinct == 4
+    assert temp_tables() == len(session._distincts)
+
+
 def test_key_check(session: DuckDbProbeSession) -> None:
     assert session.key_check("main.artist", ("artist_id",)).is_unique
     album_id = session.key_check("main.album", ("album_id",))
