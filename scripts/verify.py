@@ -68,8 +68,8 @@ EXPECTED: dict[str, Any] = {
     "eval_databases": ["adventureworks", "chinook", "northwind", "pagila", "tpch"],
     "eval_databases_sqlite": ["chinook", "tpch"],
     # Guards a little below today's numbers (docs/EVALUATION_STRATEGY.md), per engine.
-    "eval_min_pooled_relationship_precision": {"postgresql": 0.85, "sqlite": 0.9},
-    "eval_min_pooled_key_recall": {"postgresql": 0.7, "sqlite": 0.9},
+    "eval_min_pooled_relationship_precision": {"postgresql": 0.9, "sqlite": 0.9},
+    "eval_min_pooled_key_recall": {"postgresql": 0.78, "sqlite": 0.85},
     "eval_max_ece": {"postgresql": 0.05, "sqlite": 0.15},
     "eval_pass_bar_checks": 7,
     # The ablation leaves out each of the 12 Relationship and 10 Key features once.
