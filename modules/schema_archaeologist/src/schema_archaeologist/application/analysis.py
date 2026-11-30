@@ -99,6 +99,7 @@ class Inference:
             {(c.asset, c.column): c for a in self.asset_profiles for c in a.columns},
             {a.asset: a.row_count for a in self.asset_profiles},
             self.keys,
+            self.containments,
         )
 
     def key_references(self) -> Counter[tuple[str, tuple[str, ...]]]:
@@ -143,6 +144,9 @@ def infer(
             if c.ratio is not None and c.ratio >= config.min_containment
         ]
         step.count_out = len(containments)
+    # shortcut: leading Keys are added after containment, so no Relationship candidate
+    # references one; generate them with the others if a benchmark needs such a reference.
+    keys += candidates.leading_key_candidates(structure, profiles, keys, config.max_key_width)
     return Inference(asset_profiles=asset_profiles, keys=keys, containments=containments)
 
 

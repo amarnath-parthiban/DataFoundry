@@ -63,16 +63,16 @@ def composite_key_candidates(
     known_keys: Sequence[KeyCandidate],
     width: int,
 ) -> list[KeyCandidate]:
-    """Column sets of `width` worth a uniqueness check: on tables with no single-column Key,
-    non-null keyable columns only, no superset of a known Key, and enough distinct
-    combinations to be unique."""
+    """Column sets of `width` worth a uniqueness check: non-null keyable columns only, no
+    superset of a known Key, and enough distinct combinations to be unique. Tables with a
+    single-column Key are searched too: a unique `rowguid` or serial says nothing about
+    whether another set of columns is a Key."""
     known = {(key.asset, frozenset(key.columns)) for key in known_keys}
-    has_single = {key.asset for key in known_keys if len(key.columns) == 1}
     candidates = []
     for asset in tables(structure):
         name = asset.qualified_name
         rows = row_counts.get(name, 0)
-        if rows < 2 or name in has_single:
+        if rows < 2:
             continue
         usable = [
             column
@@ -98,6 +98,36 @@ def composite_key_candidates(
             found += 1
             if found >= MAX_COMPOSITE_CHECKS_PER_TABLE:
                 break
+    return candidates
+
+
+def leading_key_candidates(
+    structure: SnapshotStructure,
+    profiles: Profiles,
+    known_keys: Sequence[KeyCandidate],
+    max_width: int,
+) -> list[KeyCandidate]:
+    """Each table's first two, three, ... `max_width` columns, when they hold a known Key
+    without being one. A declared composite Key usually leads its table, and is often wider
+    than the data needs: `film_category (film_id, category_id)` stays the Key even when every
+    film has one category. As supersets of a Key they are unique, so they need no check."""
+    known = {(key.asset, frozenset(key.columns)) for key in known_keys}
+    candidates = []
+    for asset in tables(structure):
+        name = asset.qualified_name
+        families = _families(asset)
+        ordered = sorted(asset.columns, key=lambda column: column.ordinal)
+        for width in range(2, max_width + 1):
+            prefix = tuple(column.name for column in ordered[:width])
+            if len(prefix) < width or (name, frozenset(prefix)) in known:
+                break
+            if any(
+                families[column] not in KEYABLE or profiles[(name, column)].null_count
+                for column in prefix
+            ):
+                break
+            if any(asset_ == name and columns < frozenset(prefix) for asset_, columns in known):
+                candidates.append(KeyCandidate(asset=name, columns=prefix))
     return candidates
 
 

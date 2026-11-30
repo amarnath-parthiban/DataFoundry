@@ -74,9 +74,18 @@ def select(
     chosen_keys: list[InferredKey] = []
     selected: set[tuple[str, tuple[str, ...]]] = set()
     for asset, candidates in sorted(by_asset.items()):
-        winners = [k for k in candidates if k.score.confidence >= min_key_confidence]
+        # Nested Keys exclude each other: of a Key and its superset, the more confident wins.
+        winners: list[ScoredKey] = []
         losers = [k for k in candidates if k.score.confidence < min_key_confidence]
-        for winner in sorted(winners, key=lambda k: -k.score.confidence):
+        for option in sorted(candidates, key=lambda k: -k.score.confidence):
+            if option.score.confidence < min_key_confidence:
+                continue
+            columns = set(option.key.columns)
+            if any(columns < set(w.key.columns) or columns > set(w.key.columns) for w in winners):
+                losers.append(option)
+            else:
+                winners.append(option)
+        for winner in winners:
             selected.add((asset, winner.key.columns))
             rivals = [
                 Rival(

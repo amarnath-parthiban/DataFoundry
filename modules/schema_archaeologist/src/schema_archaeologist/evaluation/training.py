@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import log_loss
 
 from schema_archaeologist.application.analysis import Inference, Phases, check_declared, infer
 from schema_archaeologist.domain.features import (
@@ -107,15 +108,46 @@ class TrainingError(Exception):
     """The training data cannot fit a model, for example when it has a single class."""
 
 
+# Regularisation strengths tried; each fit picks one by leave-one-database-out log loss over
+# its own training databases, so no database's score informs the choice for its own fold.
+_STRENGTHS = (0.1, 0.3, 1.0, 3.0, 10.0, 30.0)
+
+
+def _strength(examples: Sequence[Sequence[Example]], used: Sequence[str]) -> float:
+    """The strength with the lowest log loss when each training database is held out in
+    turn, each database weighing the same however many candidates it has; 1.0 when fewer than
+    two databases can be held out with both classes left to train on."""
+    losses = dict.fromkeys(_STRENGTHS, 0.0)
+    folds = 0
+    for held_out, test in enumerate(examples):
+        train = [e for i, database in enumerate(examples) if i != held_out for e in database]
+        if not test or len({e.label for e in train}) < 2:
+            continue
+        folds += 1
+        for strength in _STRENGTHS:
+            regression = LogisticRegression(max_iter=5000, C=strength)
+            regression.fit([[e.features[n] for n in used] for e in train], [e.label for e in train])
+            predicted = regression.predict_proba([[e.features[n] for n in used] for e in test])
+            losses[strength] += log_loss(
+                [e.label for e in test], predicted[:, 1], labels=[False, True]
+            )
+    if folds < 2:
+        return 1.0
+    return min(_STRENGTHS, key=lambda strength: losses[strength])
+
+
 def _fit(
-    examples: Sequence[Example], names: Sequence[str], what: str, drop: str | None = None
+    examples: Sequence[Sequence[Example]], names: Sequence[str], what: str, drop: str | None = None
 ) -> Coefficients:
-    labels = [e.label for e in examples]
+    """`examples` holds one sequence per training database."""
+    flat = [e for database in examples for e in database]
+    labels = [e.label for e in flat]
     if len(set(labels)) < 2:
         raise TrainingError(f"{what} training data needs both true and false candidates.")
     used = [n for n in names if n != drop]
-    regression = LogisticRegression(max_iter=5000, C=1.0)
-    regression.fit([[e.features[n] for n in used] for e in examples], labels)
+    rows = [[e.features[n] for n in used] for e in flat]
+    regression = LogisticRegression(max_iter=5000, C=_strength(examples, used))
+    regression.fit(rows, labels)
     weights = dict(zip(used, (float(w) for w in regression.coef_[0]), strict=True))
     return Coefficients(
         intercept=float(regression.intercept_[0]),
@@ -133,9 +165,9 @@ def fit(collected: Sequence[Collected], version: str, drop: str | None = None) -
         version=version,
         kind="trained",
         trained_on=tuple(TrainedOn(database=c.database, sha256=c.sha256) for c in collected),
-        keys=_fit([e for c in collected for e in c.keys], KEY_FEATURES, "Key", drop),
+        keys=_fit([c.keys for c in collected], KEY_FEATURES, "Key", drop),
         relationships=_fit(
-            [e for c in collected for e in c.relationships],
+            [c.relationships for c in collected],
             RELATIONSHIP_FEATURES,
             "Relationship",
             drop,
