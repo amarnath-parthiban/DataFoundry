@@ -14,7 +14,7 @@ Which freely licensed sample databases have known keys and relationships usable 
 
 ## Resolution
 
-Findings: branch `research/benchmark-databases`, file `research/benchmark-databases.md` (commit `270c6a0`, never merged).
+Findings: branch `research/benchmark-databases`, file [`research/benchmark-databases.md`](https://github.com/amarnath-parthiban/DataFoundry/blob/58c5cb0/research/benchmark-databases.md) (commit `58c5cb0`, never merged; pushed 2026-11-30 so the findings stay reachable).
 
 - **Starter set:** Chinook (MIT), Pagila (PostgreSQL License), Northwind via `pthom/northwind_psql` (Ms-PL), AdventureWorks 2014 (MIT repo; the hard case, with about 70 tables and composite keys), and TPC-H.
 - **TPC-H/TPC-DS:** the TPC EULA bars redistribution. Commit only the generator scripts and the ground-truth JSON, never the data. TPC-H's prefixed column names make it a hard naming case.

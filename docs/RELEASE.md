@@ -10,6 +10,7 @@ Under `reports/v<version>/`, which GitHub Pages serves (ticket 014):
 - `holdout.json`: the one evaluation of the sealed CTU Financial holdout, with the shipped model.
 - `latency.json`: TPC-H SF1 analyzed on SQLite and on PostgreSQL, with each phase's time and the row counts. The TPC-H fold model scores it.
 - `pagila-clean/` and `pagila-dirty/`: `run.json` and `run.html` for stripped Pagila and its dirty variant. Both are scored by the Pagila fold model, so their confidences match the held-out Pagila numbers.
+- `demo.gif`: the README's demo (ticket 009, steps 3 and 6), recorded from the clean Pagila report and the evaluation page.
 
 Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 
@@ -32,6 +33,12 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 
    ```sh
    uv run python scripts/sample_reports.py reports/v<version>
+   ```
+
+   Then record the demo GIF from them. The script drives the installed Microsoft Edge through Playwright and encodes with [gifski](https://github.com/ImageOptim/gifski); neither is a project dependency, so get the gifski binary from its GitHub release and check its sha256 against the release's.
+
+   ```sh
+   uv run --with playwright python scripts/demo_gif.py reports/v<version> <path to gifski>
    ```
 
 7. Time TPC-H SF1 on both engines with the TPC-H fold model. The first run generates SF1, which is never committed: about 1 GB in the benchmark cache, and a database on the server.

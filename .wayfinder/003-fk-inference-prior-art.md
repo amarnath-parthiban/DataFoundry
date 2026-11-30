@@ -14,7 +14,7 @@ What algorithms and tools already infer primary keys, foreign keys and inclusion
 
 ## Resolution
 
-Findings: branch `research/fk-inference-prior-art`, file `research/fk-inference-prior-art.md` (commit `fdaab43`, never merged).
+Findings: branch `research/fk-inference-prior-art`, file [`research/fk-inference-prior-art.md`](https://github.com/amarnath-parthiban/DataFoundry/blob/79b5db9/research/fk-inference-prior-art.md) (commit `79b5db9`, never merged; pushed 2026-11-30 so the findings stay reachable).
 
 - **Three layers in prior art:** exact discovery (UCCs via DUCC/HyUCC for PK candidates; INDs via SPIDER, BINDER, MIND, FAIDA for FK candidates; packaged in Metanome and Desbordante), then ranking to drop spurious candidates (the Rostin et al. classifier, the Zhang et al. EMD randomness score, HoPF's joint PK/FK scoring), then human review. Products mostly stop at naming conventions.
 - **Recurring failures:** coincidental overlap, inconsistent naming, PK-to-PK and transitive FKs, composite PKs swamped by spurious unary UCCs, exact-only matching, and search-space explosion for n-ary INDs.
