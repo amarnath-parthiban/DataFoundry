@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -50,3 +51,40 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run pytest
+
+  # Ticket 008: the benchmark run on every push to main. AdventureWorks, the TPC-H SF1 latency
+  # run and the sealed holdout run locally. Missing the pass bar does not fail this job; a
+  # crash, a ground-truth mismatch or a broken guard does.
+  benchmark:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: datafoundry
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U datafoundry"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATAFOUNDRY_TEST_DATABASE_URL: postgresql+psycopg://datafoundry:ci-only@127.0.0.1:5432/postgres
+      DATAFOUNDRY_BENCHMARK_DATABASE_URL: postgresql+psycopg://datafoundry:ci-only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest -m benchmark -k "not adventureworks"
+      - run: >-
+          uv run datafoundry eval --engine postgresql
+          --benchmark chinook --benchmark northwind --benchmark pagila --benchmark tpch
+          --out evaluation
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evaluation
+          path: evaluation/

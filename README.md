@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ## Status
 
-Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is a hand-set prior until the evaluation harness trains one; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
+Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is trained by the evaluation harness on all five benchmarks, and each benchmark's leave-one-out fold model ships beside it; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
 
 Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
 
@@ -62,7 +62,7 @@ A Verdict records whether a person agrees with a claim. It never changes a score
 Measure inference on the benchmark databases with leave-one-database-out training. It needs no app database:
 
 ```sh
-uv run datafoundry eval   # prints the pass-bar checks, writes evaluation.json and each fold model
+uv run datafoundry eval   # prints the pass-bar checks; writes evaluation.json, evaluation.html and the models
 ```
 
 `eval` downloads each pinned benchmark file on first use and generates TPC-H locally. Northwind, Pagila and AdventureWorks are PostgreSQL dumps: set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` to a server's maintenance database (the test server is fine), and each benchmark gets its own database there. Without it, use `--engine sqlite` with Chinook and TPC-H. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).

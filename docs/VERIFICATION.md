@@ -39,7 +39,8 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 ### `eval`
 
 - One fold per database, every database on the chosen engine, and no fold model is trained on the database it scores.
-- A fold model file is written per database.
+- A fold model file is written per database, and so is the model a release ships, trained on every database.
+- `evaluation.html` passes the same offline checks as `run.html`: a CSP with `default-src 'none'`, nothing loaded from outside the file, and the embedded JSON equal to `evaluation.json`.
 - Pooled Relationship precision, pooled Key recall and ECE are within `EXPECTED`.
 - The pass bar has all 7 checks, and `passed` agrees with them. Its misses are printed, not failed: the pass bar is the evaluation's verdict on the model, not a regression guard.
 - The ablation has one row per feature (16), and each row's deltas are against the full model.
@@ -53,7 +54,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 - `source add`, then a duplicate name is refused.
 - `snapshot take` twice: the second reuses the same snapshot as `unchanged`.
 - `snapshot diff` of a snapshot with itself prints `No changes.`
-- `analyze`: the run completes with the expected Key, Relationship and Finding counts, and records the shipped model's kind.
+- `analyze`: the run completes with the expected Key, Relationship and Finding counts, and records the shipped model's kind (`trained`).
 - `report`: writes `run.json` and `run.html` (checked as in `report-html`), and every claim has Evidence.
 - Logs:
   - Every line has a 32-character `trace_id`.

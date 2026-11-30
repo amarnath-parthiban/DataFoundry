@@ -1,5 +1,6 @@
 """The `eval` harness: leave-one-database-out folds, baselines, calibration and the pass bar."""
 
+import json
 import logging
 from pathlib import Path
 
@@ -47,7 +48,13 @@ def test_each_database_is_scored_by_a_model_not_trained_on_it(
     assert sorted(p.name for p in out.glob("sa-model-*.json")) == [
         f"sa-model-{report.algorithm_version}-without-school.json",
         f"sa-model-{report.algorithm_version}-without-tpch.json",
+        f"sa-model-{report.algorithm_version}.json",
     ]
+    assert [t.database for t in report.model.trained_on] == ["tpch", "school"]
+    page = (out / "evaluation.html").read_text("utf-8")
+    assert "default-src 'none'" in page
+    embedded = page.split('<script id="evaluation-data" type="application/json">')[1]
+    assert json.loads(embedded.split("</script>")[0]) == json.loads(path.read_text("utf-8"))
     with pytest.raises(FileExistsError):
         harness.write_evaluation(report, out)  # evaluation reports are never overwritten
 

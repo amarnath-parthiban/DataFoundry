@@ -1,0 +1,150 @@
+/* Schema Archaeologist evaluation page: the run report's tokens, plus chart roles.
+   Series 1-3 are the validated categorical slots; the dark values are their own steps. */
+:root {
+  color-scheme: light;
+  --page: #f1f3f5;
+  --surface: #fcfcfb;
+  --ink: #1d2733;
+  --ink-2: #4f5b67;
+  --muted: #7d8791;
+  --hair: #dde1e5;
+  --grid: #e1e0d9;
+  --baseline: #c3c2b7;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --pole-cool: #2a78d6;
+  --pole-warm: #e34948;
+  --good: #0ca30c;
+  --good-text: #006300;
+  --critical: #d03b3b;
+  --heat: 42, 120, 214;
+  --focus: #eb6834;
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101214;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --hair: #2c2c2a;
+    --grid: #2c2c2a;
+    --baseline: #383835;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --pole-cool: #3987e5;
+    --pole-warm: #e66767;
+    --good: #0ca30c;
+    --good-text: #0ca30c;
+    --critical: #d03b3b;
+    --heat: 57, 135, 229;
+    --focus: #d95926;
+  }
+}
+
+* { box-sizing: border-box; }
+html { background: var(--page); color: var(--ink); }
+body { margin: 0; font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--code); font-size: 0.92em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 16px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+
+.masthead, main { max-width: 1120px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 48px); }
+.masthead { padding-top: 44px; padding-bottom: 8px; }
+.product { margin: 0 0 6px; color: var(--ink-2); font-size: 14px; }
+.masthead h1 {
+  font: 650 clamp(32px, 4.6vw, 52px)/1.08 var(--display);
+  letter-spacing: -0.025em;
+  margin: 0 0 14px;
+  max-width: 22ch;
+}
+.summary { margin: 0; font-size: 17px; max-width: 70ch; color: var(--ink-2); }
+
+section { margin: 48px 0 0; }
+section:last-of-type { margin-bottom: 72px; }
+h2 { font: 600 23px/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 4px; }
+.lede { margin: 0 0 18px; color: var(--ink-2); max-width: 72ch; }
+
+/* The pass bar: one row per check, a gauge on a shared 0-1 scale. */
+.checks { list-style: none; margin: 0; padding: 20px 24px; background: var(--surface); border-radius: 10px; }
+.check {
+  display: grid;
+  grid-template-columns: 7.5em minmax(10em, 16em) 1fr 9.5em;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 10px 0;
+}
+.check + .check { border-top: 1px solid var(--hair); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.status svg { flex: none; }
+.status.pass { color: var(--good-text); }
+.status.miss { color: var(--critical); }
+.check-name { font-weight: 600; }
+.check-value { text-align: right; font-variant-numeric: tabular-nums; }
+.check-value strong { font-size: 17px; font-weight: 650; }
+.check-value span { display: block; color: var(--muted); font-size: 13px; }
+.gauge { width: 100%; height: 26px; display: block; }
+
+.chart { width: 100%; background: var(--surface); border-radius: 10px; padding: 12px 16px 8px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart.square { max-width: 420px; }
+.pair { display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: 24px; align-items: start; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend i.dot { border-radius: 50%; }
+
+svg text { fill: var(--ink-2); font: 13px var(--ui); }
+svg .axis text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg .grid line { stroke: var(--grid); stroke-width: 1; }
+svg .baseline { stroke: var(--baseline); stroke-width: 1; }
+svg .label-strong { fill: var(--ink); font-weight: 600; }
+svg .value { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg [tabindex] { outline: none; }
+svg [tabindex]:focus-visible .mark, svg [tabindex]:hover .mark { filter: brightness(1.12); }
+svg [tabindex]:focus-visible .hit { stroke: var(--focus); stroke-width: 2; }
+
+.table-wrap { overflow-x: auto; margin-top: 14px; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); border-radius: 10px; font-size: 14px; }
+caption { text-align: left; color: var(--muted); padding: 0 0 6px; font-size: 13px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.pooled td { font-weight: 600; border-top: 1px solid var(--baseline); }
+.heat td.num { min-width: 4.5em; }
+.subject { overflow-wrap: anywhere; }
+.yes { color: var(--good-text); font-weight: 600; }
+.no { color: var(--critical); font-weight: 600; }
+
+.record { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; padding: 18px 24px; background: var(--surface); border-radius: 10px; }
+.record dt { color: var(--ink-2); }
+.record dd { margin: 0; overflow-wrap: anywhere; }
+
+.tooltip {
+  position: fixed; z-index: 20; pointer-events: none;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--hair); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  padding: 8px 12px; font-size: 13px; max-width: 320px;
+}
+.tooltip strong { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+.tooltip .row { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.tooltip .key { width: 14px; height: 2px; border-radius: 1px; flex: none; }
+
+@media (max-width: 760px) {
+  .check { grid-template-columns: auto 1fr auto; }
+  .check .gauge-cell { grid-column: 1 / -1; grid-row: 2; }
+  .pair { grid-template-columns: 1fr; }
+  .record { grid-template-columns: 1fr; }
+}
+@media (forced-colors: active) {
+  .status svg, .legend i { forced-color-adjust: none; }
+}
