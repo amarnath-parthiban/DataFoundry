@@ -68,5 +68,5 @@ Open planning decisions live in the wayfinder map at `.wayfinder/000-map.md`.
 ## Docs and Claude Code setup
 
 - Keep this file concise. Put detailed procedures in `docs/` and `.claude/skills/`.
-- Docs still to write, in `docs/`, as the code lands: `THREAT_MODEL.md` (with `source add`), `ARCHITECTURE.md` (with the first end-to-end `analyze`), `RELEASE.md` (with the first release), `AI_ENGINEERING.md` (when a feature calls an LLM). The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
+- `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md` and `docs/RELEASE.md` exist: keep them current. Still to write: `docs/AI_ENGINEERING.md`, when a feature calls an LLM. The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
 - Planned subagents in `.claude/agents/`: architect (read-only), backend-engineer, data-engineer, ai-engineer, qa-engineer, security-reviewer. Prefer skills, hooks, and subagents over adding MCP integrations.
