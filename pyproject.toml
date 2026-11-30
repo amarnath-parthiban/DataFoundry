@@ -56,6 +56,11 @@ mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src", "scripts"]
 module = ["sklearn.*"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# Playwright is not a dependency: scripts/demo_gif.py runs it with `uv run --with playwright`.
+module = ["playwright.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["apps/cli/tests", "modules/schema_archaeologist/tests"]
 addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]

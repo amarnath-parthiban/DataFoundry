@@ -4,7 +4,7 @@ A local-first data engineering platform. Its flagship module, **Schema Archaeolo
 
 It runs entirely on your machine, at no cost. Inference is statistical and needs no LLM.
 
-![A Schema Archaeologist run report for stripped Pagila: the inferred relationship graph, a confidence threshold, one Relationship's Evidence and the rival it beat, then the evaluation page's pass bar, per-database F1 against baselines, and calibration plot.](reports/v0.1.0/demo.gif)
+![A Schema Archaeologist run report for stripped Pagila: the inferred relationship graph, a confidence threshold, one Relationship's Evidence and the rivals it beat, then the evaluation page's pass bar, per-database F1 against baselines, and calibration plot.](reports/v0.2.0/demo.gif)
 
 Release 0.2.0 misses its own pass bar on 2 of 7 checks: pooled Relationship recall 0.80 and Key recall 0.82, against a bar of 0.85 for each. Relationship precision is 0.95, ECE 0.008, and the weakest database's Relationship F1 is 0.84. On the sealed CTU Financial holdout, scored once, 0.2.0 found 8 of 8 Keys and 8 of 8 Relationships, with no false positives; that is one 8-table database, so the recall above is the better estimate. Release 0.1.0 had recall 0.62 and 0.75, selected no Relationship on TPC-H, and found 5 of 8 holdout Relationships. Details in the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 
