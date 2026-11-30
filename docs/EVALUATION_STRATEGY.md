@@ -144,7 +144,7 @@ When the bar is missed, the report still publishes the real numbers, but the mod
 
 ## Current numbers
 
-All five databases on PostgreSQL 18, `0.1.0.dev0`, 2026-11-30. Each fold model is trained on the other four databases.
+All five databases on PostgreSQL 18, release `0.1.0`, 2026-11-30 ([evaluation.html](releases/0.1.0/evaluation.html)). Each fold model is trained on the other four databases.
 
 | | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | Pooled |
 |---|---|---|---|---|---|---|
@@ -191,9 +191,23 @@ Pooled Relationship F1 is 0.739 and ECE 0.018 with every feature. Leaving one ou
 
 These are the numbers of the current harness. Do not tune to them: the fix is in features and training data.
 
+## Sealed holdout
+
+CTU's Financial database is the sealed holdout (ticket 008). It lives in `evaluation/holdout/`, apart from the benchmarks, so `eval` never lists, trains on or scores it. It is dumped once from CTU's MariaDB server and pinned by the dump's sha256 (`scripts/dump_holdout.py`). At a release it is scored once by the shipped model, on SQLite (`scripts/evaluate_holdout.py`), and reported apart. Its undeclared-but-valid list stays empty, because reviewing it would mean examining it. See [RELEASE.md](RELEASE.md).
+
+**0.1.0, evaluated once on 2026-11-30** ([holdout.json](releases/0.1.0/holdout.json)), with the shipped model, trained on all five benchmarks:
+
+| | Precision | Recall | F1 |
+|---|---|---|---|
+| Keys | 1.00 | 1.00 (8 of 8) | 1.00 |
+| Relationships | 1.00 | 0.625 (5 of 8) | 0.77 |
+| Naming-convention baseline | | | 0.73 |
+| Containment-only baseline | | | 0.22 |
+
+ECE is 0.050 over 66 candidates. The three missed Relationships are unclassified. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
+
 ## Not built yet
 
 These are decided in ticket 008 and come in later slices:
 
-- The sealed CTU Financial holdout.
 - The TPC-H SF1 latency run.

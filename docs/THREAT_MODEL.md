@@ -80,6 +80,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Ownership and privilege statements and psql meta-commands are dropped. The one exception is `\copy`, which may read only a file unpacked from the benchmark's own pinned archive. Archives unpack only plain files, by base name, into a work directory.
 - Each PostgreSQL benchmark gets its own database, `datafoundry_bench_<name>_<hash>`, on the server in `DATAFOUNDRY_BENCHMARK_DATABASE_URL`. Use a disposable server or the test server, not one that holds data you care about: the role needs `CREATEDB`, and an incomplete benchmark database is dropped and rebuilt. Each also gets a dirty variant, `datafoundry_bench_<name>_dirty_<hash>`, copied from it with `CREATE DATABASE ... TEMPLATE` and then changed. No other database is touched.
 - The benchmark password reaches DuckDB through a temporary in-memory secret, and the DataSource URL of a benchmark database carries no password.
+- The sealed holdout is read once from CTU's public MariaDB server by `scripts/dump_holdout.py`, through DuckDB's `mysql` extension (downloaded on first use like the others), read-only. The published guest password comes from `CTU_RELATIONAL_PASSWORD` and reaches DuckDB in a temporary secret; it is never printed or stored. The connection may be unencrypted, so the dump is trusted only through the pin taken on that one run, and the file is treated like any other benchmark download.
 
 ## Not covered
 

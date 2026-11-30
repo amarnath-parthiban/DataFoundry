@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0.dev0-without-tpch",
+  "version": "0.1.0-without-tpch",
   "kind": "trained",
   "trained_on": [
     {

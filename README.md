@@ -4,6 +4,10 @@ A local-first data engineering platform. Its flagship module, **Schema Archaeolo
 
 It runs entirely on your machine, at no cost. Inference is statistical and needs no LLM.
 
+![A Schema Archaeologist run report for stripped Pagila: the inferred relationship graph, a confidence threshold, one Relationship's Evidence and the rival it beat, then the evaluation page's pass bar, per-database F1 against baselines, and calibration plot.](docs/releases/0.1.0/demo.gif)
+
+Release 0.1.0 misses its own pass bar on 3 of 7 checks: pooled Relationship recall 0.62 (bar 0.85), Key recall 0.75 (bar 0.85), and TPC-H, where it selects no Relationship. Precision is 0.92 and ECE 0.018. On the sealed CTU Financial holdout, scored once, it found 8 of 8 Keys and 5 of 8 Relationships, with no false positives. Details in the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
+
 ## Status
 
 Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is trained by the evaluation harness on all five benchmarks, and each benchmark's leave-one-out fold model ships beside it; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/); how the code fits together is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
@@ -64,6 +68,8 @@ Measure inference on the benchmark databases with leave-one-database-out trainin
 ```sh
 uv run datafoundry eval   # prints the pass-bar checks; writes evaluation.json, evaluation.html and the models
 ```
+
+The 0.1.0 [evaluation page](docs/releases/0.1.0/evaluation.html) and sample reports for [clean](docs/releases/0.1.0/pagila-clean/run.html) and [dirty](docs/releases/0.1.0/pagila-dirty/run.html) Pagila are committed (download and open them: GitHub shows HTML as source).
 
 `eval` downloads each pinned benchmark file on first use and generates TPC-H locally. Northwind, Pagila and AdventureWorks are PostgreSQL dumps: set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` to a server's maintenance database (the test server is fine), and each benchmark gets its own database there. Without it, use `--engine sqlite` with Chinook and TPC-H. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 

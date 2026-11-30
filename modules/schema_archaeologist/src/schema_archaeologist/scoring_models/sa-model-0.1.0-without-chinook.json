@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0.dev0-without-chinook",
+  "version": "0.1.0-without-chinook",
   "kind": "trained",
   "trained_on": [
     {
