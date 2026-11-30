@@ -1,7 +1,7 @@
 """Sample run reports for a release (ticket 011): clean and dirty Pagila, each analyzed with the
 Pagila fold model, so their confidences match the held-out Pagila numbers on the evaluation page.
 
-    uv run python scripts/sample_reports.py docs/releases/<version>
+    uv run python scripts/sample_reports.py reports/v<version>
 
 Needs DATAFOUNDRY_BENCHMARK_DATABASE_URL (a PostgreSQL maintenance database URL). Uses in-memory
 app state; writes <out>/pagila-clean/ and <out>/pagila-dirty/, each with run.json and run.html.

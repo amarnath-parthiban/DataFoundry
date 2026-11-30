@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema Archaeologist reports</title>
+<style>
+  body { margin: 0 auto; max-width: 44rem; padding: 48px 24px; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; color: #1d2733; background: #f1f3f5; }
+  h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 8px; }
+  p { color: #4f5b67; }
+  a { color: #2a78d6; }
+  @media (prefers-color-scheme: dark) { body { color: #f0efec; background: #101214; } p { color: #c3c2b7; } a { color: #3987e5; } }
+</style>
+</head>
+<body>
+<h1>Schema Archaeologist reports</h1>
+<p>Each release's evaluation and sample run reports. Every page is self-contained and fetches nothing.</p>
+<h2>0.1.0</h2>
+<p>The pass bar is missed on 3 of 7 checks.</p>
+<ul>
+  <li><a href="v0.1.0/evaluation.html">Evaluation</a>: five benchmarks, leave one database out, with dirty variants and the ablation</li>
+  <li><a href="v0.1.0/pagila-clean/run.html">Pagila run report</a>, scored by the Pagila fold model</li>
+  <li><a href="v0.1.0/pagila-dirty/run.html">Dirty Pagila run report</a></li>
+  <li><a href="v0.1.0/holdout.json">Sealed holdout result</a> (JSON)</li>
+</ul>
+</body>
+</html>

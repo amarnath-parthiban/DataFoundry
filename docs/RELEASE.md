@@ -4,7 +4,7 @@ A release is a tag on `main` plus the artifacts that let anyone check its number
 
 ## What a release commits
 
-Under `docs/releases/<version>/`:
+Under `reports/v<version>/`, which GitHub Pages serves (ticket 014):
 
 - `evaluation.json` and `evaluation.html`: the leave-one-database-out evaluation of all five benchmarks on PostgreSQL, with dirty variants and the ablation.
 - `holdout.json`: the one evaluation of the sealed CTU Financial holdout, with the shipped model.
@@ -23,20 +23,20 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 4. Run the evaluation, into a new directory:
 
    ```sh
-   uv run datafoundry eval --engine postgresql --out docs/releases/<version>
+   uv run datafoundry eval --engine postgresql --out reports/v<version>
    ```
 
 5. Move `sa-model-<version>.json` and the five `-without-` files from that directory into `scoring_models/`, `git rm` the previous release's model files (the prior stays), and point `DEFAULT_MODEL` in `infrastructure/models.py` at the new file.
 6. Write the sample reports with the Pagila fold model:
 
    ```sh
-   uv run python scripts/sample_reports.py docs/releases/<version>
+   uv run python scripts/sample_reports.py reports/v<version>
    ```
 
 7. Evaluate the sealed CTU Financial holdout, once, with the shipped model. Do this only at a release, and never look at the holdout before it. If its number disappoints, it is still the number: publish it, and do not change the model for this release because of it.
 
    ```sh
-   uv run python scripts/evaluate_holdout.py docs/releases/<version>/holdout.json
+   uv run python scripts/evaluate_holdout.py reports/v<version>/holdout.json
    ```
 
    The holdout is dumped once, before the first release that evaluates it. CTU serves Financial only from its public MariaDB server, so the maintainer runs `scripts/dump_holdout.py` with the published guest password in `CTU_RELATIONAL_PASSWORD`. The script writes a SQLite file with the source's declarations to `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/`, and the holdout's pin and derived ground truth to `evaluation/holdout/ctu_financial/`. It prints no table or column name. It refuses to run a second time. The file is never committed: a later release needs the same file, matched by its sha256.
@@ -49,6 +49,8 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
     git tag -a sa-v<version> -m "Schema Archaeologist <version>"
     git push origin sa-v<version>
     ```
+
+    Pushing the tag runs `.github/workflows/pages.yml`, which publishes `reports/` to GitHub Pages.
 
 12. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach the evaluation page and the sample reports, and say whether the pass bar was met.
 

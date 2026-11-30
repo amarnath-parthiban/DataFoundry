@@ -19,7 +19,7 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
 - `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
-- mutmut needs `fork`: run `uv run --group mutation mutmut run` in WSL2 or Linux only.
+- mutmut needs `fork`: run `uv run --group mutation mutmut run` in WSL2 or Linux only; CI runs it weekly (`mutation.yml`). Release reports in `reports/` are published to GitHub Pages on each tag (`pages.yml`).
 
 Work on a branch and open a pull request; `main` takes squash merges only. Every change meets `docs/DEFINITION_OF_DONE.md`.
 
