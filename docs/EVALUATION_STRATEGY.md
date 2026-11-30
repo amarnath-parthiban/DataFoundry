@@ -51,6 +51,33 @@ Ground truth is derived from each download's declarations by `declared_structure
 
 All five databases run on PostgreSQL. SQLite runs Chinook and TPC-H natively, and Northwind as a copy made from the stripped PostgreSQL database. **Engine parity** (ticket 008): Northwind analyzed with the shipped model gives identical Keys and Relationships on both engines, schema names aside. `api.engine_parity` checks it, and so does the `engine-parity` stage of `scripts/verify.py`.
 
+## Dirty variants
+
+On PostgreSQL, each benchmark also gets a dirty variant (ticket 008): a copy of its stripped database, `datafoundry_bench_<name>_dirty_<hash>`, made with `CREATE DATABASE ... TEMPLATE` and built once. `evaluation/dirty.py` builds it.
+
+- **What qualifies:** a true single-column Relationship whose dependent column is an integer or text column, has at least 20 non-null rows, and is in no true Key. Keeping out Key columns keeps the dirt from changing Key metrics.
+- **The draw:** seed 8 with the database's name, recorded in the manifest. One qualifying Relationship is violated, and a third of the rest (at least one) is orphaned. Each gets a rate of 1, 2, 3, 4 or 5%.
+- **The injection:**
+  - That share of the dependent column's non-null rows, at least one and at most 5%, gets values from a pool of new values that the referenced Key does not hold.
+  - The pool has about the rate times the column's distinct values, so containment by distinct values falls by about the rate too.
+  - Integer orphans are just above the larger of the dependent and referenced maximums. Text orphans are `~1`, `~2` and so on.
+  - The rows are chosen by an md5 order of their physical position and the seed.
+- **The violated declaration:** after its orphans, the violated Relationship is declared again, as a foreign key `NOT VALID` with a unique constraint on its referenced column. It is the variant's only declaration, so reconciliation has one declared Relationship that the data breaks. Inference stays blind to it.
+- **The manifest:** what was injected (each Relationship, its rate, its non-null rows, its changed rows and its orphan values) is stored in the variant database's comment and copied into the report.
+
+The variant is scored by the fold model that scored its clean copy, so it too is never scored by a model trained on it. Findings are derived as `analyze` derives them. The report then gives, per database and pooled:
+
+- Relationship precision and recall under dirt, beside clean recall.
+- Orphaned-values Findings precision and recall, against the orphaned set.
+- Whether the violated declaration was reported as a `declared_relationship_violated` Finding.
+- The misses, where a missed injected Relationship is classed as dirty data.
+
+SQLite runs have no dirty variants.
+
+## Ablation
+
+Every fold is refit with one feature left out at a time, for each of the 10 Relationship features and 6 Key features. A left-out feature is not fit and its weight is 0. The report gives pooled Relationship F1 and ECE for each, and the change from the full model. Inference is not rerun: only training, scoring and selection.
+
 ## What the report holds
 
 - **Per database:**
@@ -66,6 +93,7 @@ All five databases run on PostgreSQL. SQLite runs Chinook and TPC-H natively, an
   - ECE and the Brier score.
 - **Pass bar:** each check with its threshold and actual value. `passed` is true only when every check passes.
 - **Run record:** the algorithm version, the config, every fold model's coefficients, and the `trace_id` of the `eval` invocation.
+- **Dirty variants** (PostgreSQL only) and the **ablation** table, as above. The report is `schema_version` 2.
 
 ### Baselines
 
@@ -78,6 +106,7 @@ Assigned by deterministic rules, in this order:
 
 | Error | Class | Rule |
 |---|---|---|
+| False negative | dirty data | in a dirty variant, the Relationship had orphans injected |
 | False negative | composite missed | the Relationship has more than one column |
 | False negative | naming mismatch | it was scored but its name similarity was below 0.5 |
 | False positive | PK-to-PK | its dependent columns are a true Key |
@@ -85,8 +114,6 @@ Assigned by deterministic rules, in this order:
 | False positive | coincidental overlap | values overlap and the names give no support (similarity below 0.5) |
 | Key, composite | composite missed | a missed Key with more than one column |
 | any other | unclassified | |
-
-"Dirty data" is reserved for the dirty variants, which are not built yet.
 
 ## Pass bar (pooled)
 
@@ -121,14 +148,39 @@ ECE is 0.018 and the Brier score 0.021, over 3,424 candidates. The pass bar is m
 - **Composite Keys are the largest Key miss:** 26 of the 30 missed Keys, 20 of them in AdventureWorks.
 - **Most missed Relationships are unclassified** (37 of 54): they score below the threshold without matching a named failure rule. Another 15 are naming mismatches.
 
-These are the numbers of the stage-3 harness. Do not tune to them: the fix is in features and training data, measured by the ablation in a later slice.
+### Dirty variants
+
+| | Orphaned | Clean Relationship recall | Dirty precision / recall | Orphaned-values Findings precision / recall | Violation reported |
+|---|---|---|---|---|---|
+| AdventureWorks | 11 | 0.66 | 0.89 / 0.62 | 0.75 / 0.27 (3 of 11) | yes |
+| Chinook | 2 | 0.82 | 1.00 / 0.55 | none / 0.00 (0 of 2) | yes |
+| Northwind | 2 | 0.62 | 1.00 / 0.46 | none / 0.00 (0 of 2) | yes |
+| Pagila | 2 | 0.67 | 1.00 / 0.56 | none / 0.00 (0 of 2) | yes |
+| TPC-H | 2 | 0.00 | none / 0.00 | none / 0.00 (0 of 2) | yes |
+| Pooled | 19 | 0.62 | 0.92 / 0.55 | 0.75 / 0.16 (3 of 19) | 5 of 5 |
+
+Every violated declaration is reported. Orphans are mostly missed: a dirty true Relationship usually falls below the 0.5 confidence bar, so it is not selected and no orphaned-values Finding can be raised. In the Chinook fold, `Track (AlbumId) -> Album` drops from 0.78 to 0.39. Integer orphans sit above the referenced maximum, so `range_fit` loses its whole contribution (+1.73 in that fold). The fold models were trained only on clean data, where every true Relationship has a containment of exactly 1.
+
+### Ablation
+
+Pooled Relationship F1 is 0.739 and ECE 0.018 with every feature. Leaving one out changes F1 most for:
+
+| Feature | Model | F1 change | ECE change |
+|---|---|---|---|
+| `name_similarity` | Relationship | -0.566 | +0.002 |
+| `first_position` | Key | -0.059 | 0.000 |
+| `dependent_is_key` | Relationship | -0.047 | 0.000 |
+| `length_difference` | Relationship | -0.046 | +0.004 |
+| `key_name` | Key | -0.011 | 0.000 |
+
+`containment`, `table_size_ratio`, `self_reference`, `integer_type`, `short_values` and `references` change F1 by less than 0.001. `containment` adds nothing on clean data because every candidate kept is at 0.9 or above. The model leans on names, which is why TPC-H's prefixed names defeat it.
+
+These are the numbers of the current harness. Do not tune to them: the fix is in features and training data.
 
 ## Not built yet
 
 These are decided in ticket 008 and come in later slices:
 
-- Dirty variants: orphan Findings recall, and violated-declaration Findings.
-- The feature ablation table.
 - The sealed CTU Financial holdout.
 - The HTML evaluation page.
 - The `benchmark` CI job.

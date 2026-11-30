@@ -74,6 +74,10 @@ _Avoid_: Classifier, weights, ML model
 A database with known ground truth that evaluation runs inference on, blind, after stripping its declared keys and foreign keys. Its ground truth is the declared Keys and Relationships; its undeclared-but-valid list holds Relationships it does not declare but that hold, each with a justification, and predicting one is neutral.
 _Avoid_: Test database, dataset, fixture
 
+**Dirty variant**:
+A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, and one declaration it violates. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
+_Avoid_: Corrupted copy, noisy benchmark
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt

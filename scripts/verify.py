@@ -5,14 +5,15 @@ Run from the repo root:
     uv run python scripts/verify.py                 # every stage
     uv run python scripts/verify.py --stage eval    # one stage; repeat --stage for more
 
-Stages: static, tests, benchmark, eval, e2e, report-html, verdict, engine-parity. The
-`tests`, `benchmark`, `eval`, `e2e`, `verdict` and `engine-parity` stages use PostgreSQL at
-DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's maintenance database,
-such as .../postgres. `e2e` and `verdict` each create a scratch database named
-datafoundry_verify_<random>, migrate it, use it and drop it. `benchmark`, `eval` and
-`engine-parity` build (once) and reuse a database per PostgreSQL benchmark, named
-datafoundry_bench_<name>_<hash>. They never touch any other database. Without a URL, `eval`
-runs Chinook and TPC-H on SQLite, and the PostgreSQL-only parts are reported as SKIP.
+Stages: static, tests, benchmark, eval, e2e, report-html, verdict, engine-parity, dirty. The
+`tests`, `benchmark`, `eval`, `e2e`, `verdict`, `engine-parity` and `dirty` stages use
+PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's
+maintenance database, such as .../postgres. `e2e` and `verdict` each create a scratch database
+named datafoundry_verify_<random>, migrate it, use it and drop it. `benchmark`, `eval`,
+`engine-parity` and `dirty` build (once) and reuse a database per PostgreSQL benchmark,
+datafoundry_bench_<name>_<hash>, and a dirty variant of each,
+datafoundry_bench_<name>_dirty_<hash>. They never touch any other database. Without a URL,
+`eval` runs Chinook and TPC-H on SQLite, and the PostgreSQL-only parts are reported as SKIP.
 
 Results print as they run and are written to verification-results/ (git-ignored) as
 <UTC time>.md, <UTC time>.json and <UTC time>.html; the HTML page also charts earlier runs.
@@ -42,7 +43,17 @@ from sqlalchemy.engine import make_url
 from schema_archaeologist import api
 
 ROOT = Path(__file__).resolve().parent.parent
-STAGES = ("static", "tests", "benchmark", "eval", "e2e", "report-html", "verdict", "engine-parity")
+STAGES = (
+    "static",
+    "tests",
+    "benchmark",
+    "eval",
+    "e2e",
+    "report-html",
+    "verdict",
+    "engine-parity",
+    "dirty",
+)
 
 # What a correct build produces today. These are regression guards, not the evaluation pass
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
@@ -61,6 +72,10 @@ EXPECTED: dict[str, Any] = {
     "eval_min_pooled_key_recall": {"postgresql": 0.7, "sqlite": 0.9},
     "eval_max_ece": {"postgresql": 0.05, "sqlite": 0.15},
     "eval_pass_bar_checks": 7,
+    # The ablation leaves out each of the 10 Relationship and 6 Key features once.
+    "eval_ablation_rows": 16,
+    # `dirty`: `eval` on two PostgreSQL benchmarks with their dirty variants.
+    "dirty_databases": ["chinook", "northwind"],
 }
 
 
@@ -212,6 +227,30 @@ def evaluation(v: Verifier, work: Path) -> None:
         and report["passed"] == all(c["passed"] for c in checks),
         "; ".join(f"{c['name']} {'ok' if c['passed'] else 'MISS'}" for c in checks),
     )
+    ablation = report["ablation"]
+    v.record(
+        "eval",
+        "ablation leaves out each feature once, with deltas against the full model",
+        len({(a["model"], a["feature"]) for a in ablation}) == EXPECTED["eval_ablation_rows"]
+        and all(
+            abs(
+                a["relationship_f1"]
+                - a["delta_relationship_f1"]
+                - report["pooled_relationships"]["f1"]
+            )
+            < 1e-9
+            and abs(a["ece"] - a["delta_ece"] - report["calibration"]["ece"]) < 1e-9
+            for a in ablation
+        ),
+        f"{len(ablation)} rows",
+    )
+    variants = [d["database"] for d in report["dirty"]]
+    v.record(
+        "eval",
+        "a dirty variant per database on PostgreSQL, none on SQLite",
+        variants == (expected if chosen[1] == "postgresql" else []),
+        str(variants),
+    )
     (log,) = (work / "eval-logs").glob("*-eval-*.jsonl") or [None]
     lines = [json.loads(line) for line in log.read_text("utf-8").splitlines()] if log else []
     events = {line.get("event") for line in lines}
@@ -254,6 +293,89 @@ def engine_parity(v: Verifier) -> None:
         any(c.startswith("key ") for c in parity.postgresql)
         and any(c.startswith("relationship ") for c in parity.postgresql),
         f"{len(parity.postgresql)} claims",
+    )
+
+
+def dirty(v: Verifier, work: Path) -> None:
+    """Dirty variants through `datafoundry eval`: what was injected, and what the run found."""
+    if not v.postgres_url:
+        v.record("dirty", "dirty variants on PostgreSQL", None, "no URL")
+        return
+    names = EXPECTED["dirty_databases"]
+    out = work / "dirty"
+    path = _datafoundry(
+        v,
+        "dirty",
+        f"datafoundry eval on {' and '.join(names)}",
+        [
+            "eval",
+            "--engine",
+            "postgresql",
+            *(a for n in names for a in ("--benchmark", n)),
+            "--out",
+            str(out),
+        ],
+        _benchmark_env(v),
+    )
+    if not path or not Path(path).is_file():
+        v.record("dirty", "evaluation.json written", False, "no report path printed")
+        return
+    report = json.loads(Path(path).read_text("utf-8"))
+    results = report["dirty"]
+    v.record("dirty", "a dirty variant per database", [d["database"] for d in results] == names)
+    for result in results:
+        manifest = result["manifest"]
+        injections = [*manifest["orphaned"], manifest["violated"]]
+        name = result["database"]
+        v.record(
+            "dirty",
+            f"{name}: orphans in 1-5% of rows of a recorded subset, and one violated declaration",
+            bool(manifest["orphaned"])
+            and manifest["violated"] is not None
+            and all(
+                0.01 <= i["rate"] <= 0.05 and 1 <= i["rows"] <= 0.05 * i["non_null"]
+                for i in injections
+            ),
+            ", ".join(f"{i['rows']}/{i['non_null']} rows" for i in injections),
+        )
+        v.record(
+            "dirty",
+            f"{name}: the violated declaration is reported as a Finding",
+            result["violated_declaration_found"],
+        )
+        injected = {_relationship(i["relationship"]) for i in injections}
+        dirt = [m for m in result["misses"] if m["failure_class"] == "dirty data"]
+        v.record(
+            "dirty",
+            f"{name}: every dirty-data miss is an injected Relationship",
+            all(m["error"] == "false negative" and m["subject"] in injected for m in dirt),
+            f"{len(dirt)} dirty-data misses",
+        )
+        orphans = result["orphan_findings"]
+        v.record(
+            "dirty",
+            f"{name}: orphaned-values Findings scored against the orphaned set",
+            orphans["true_positives"] + orphans["false_negatives"] == len(manifest["orphaned"]),
+            f"precision {orphans['precision']:.2f}, recall {orphans['recall']:.2f}",
+        )
+    clean = {d["database"]: d["relationships"]["recall"] for d in report["databases"]}
+    pooled = report["pooled_dirty_relationships"]
+    v.record(
+        "dirty",
+        "Relationship recall under dirt is reported beside clean recall",
+        pooled is not None,
+        f"dirty {pooled['recall']:.2f}; clean "
+        + ", ".join(f"{k} {r:.2f}" for k, r in clean.items())
+        if pooled
+        else "",
+    )
+
+
+def _relationship(r: dict[str, Any]) -> str:
+    """How a Miss describes a Relationship."""
+    return (
+        f"{r['from_asset']} ({', '.join(r['from_columns'])}) -> "
+        f"{r['to_asset']} ({', '.join(r['to_columns'])})"
     )
 
 
@@ -707,6 +829,7 @@ def main() -> int:
                 "report-html": lambda: report_html(v, work),
                 "verdict": lambda: verdict(v, work),
                 "engine-parity": lambda: engine_parity(v),
+                "dirty": lambda: dirty(v, work),
             }[stage]()
             v.timings[stage] = time.perf_counter() - began
     path = write_results(v, started)

@@ -12,13 +12,14 @@ from dataclasses import dataclass, field
 
 from sklearn.linear_model import LogisticRegression
 
-from schema_archaeologist.application.analysis import Inference, Phases, infer
+from schema_archaeologist.application.analysis import Inference, Phases, check_declared, infer
 from schema_archaeologist.domain.features import (
     KEY_FEATURES,
     RELATIONSHIP_FEATURES,
     key_features,
     relationship_features,
 )
+from schema_archaeologist.domain.profiles import Containment, KeyCheck
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, TrainedOn
 from schema_archaeologist.domain.structure import SnapshotStructure
@@ -38,7 +39,8 @@ class Example:
 
 @dataclass
 class Collected:
-    """One benchmark's labelled candidates, plus what inference saw, for scoring later."""
+    """One benchmark's labelled candidates, plus what inference saw, for scoring later. The
+    declared checks are empty on a stripped benchmark; a dirty variant keeps one declaration."""
 
     database: str
     sha256: str
@@ -46,6 +48,8 @@ class Collected:
     inference: Inference
     keys: list[Example] = field(default_factory=list)
     relationships: list[Example] = field(default_factory=list)
+    declared_key_checks: list[KeyCheck] = field(default_factory=list)
+    declared_containments: list[Containment] = field(default_factory=list)
 
 
 def collect(benchmark: Benchmark, database: PreparedDatabase, config: RunConfig) -> Collected:
@@ -54,6 +58,7 @@ def collect(benchmark: Benchmark, database: PreparedDatabase, config: RunConfig)
     phases = Phases(logging.LoggerAdapter(logger, {"benchmark": benchmark.name}, merge_extra=True))
     with DuckDbDataProbe().open(database.source, database.password) as probe:
         inference = infer(probe, structure, config, phases)
+        key_checks, containments = check_declared(probe, structure)
 
     truth = benchmark.ground_truth
     true_keys = {key_id(k.asset, k.columns) for k in truth.keys}
@@ -68,7 +73,12 @@ def collect(benchmark: Benchmark, database: PreparedDatabase, config: RunConfig)
     context = inference.feature_context(structure)
     references = inference.key_references()
     collected = Collected(
-        database=benchmark.name, sha256=database.sha256, structure=structure, inference=inference
+        database=benchmark.name,
+        sha256=database.sha256,
+        structure=structure,
+        inference=inference,
+        declared_key_checks=key_checks,
+        declared_containments=containments,
     )
     for key in inference.keys:
         collected.keys.append(
@@ -97,26 +107,37 @@ class TrainingError(Exception):
     """The training data cannot fit a model, for example when it has a single class."""
 
 
-def _fit(examples: Sequence[Example], names: Sequence[str], what: str) -> Coefficients:
+def _fit(
+    examples: Sequence[Example], names: Sequence[str], what: str, drop: str | None = None
+) -> Coefficients:
     labels = [e.label for e in examples]
     if len(set(labels)) < 2:
         raise TrainingError(f"{what} training data needs both true and false candidates.")
+    used = [n for n in names if n != drop]
     regression = LogisticRegression(max_iter=5000, C=1.0)
-    regression.fit([[e.features[n] for n in names] for e in examples], labels)
+    regression.fit([[e.features[n] for n in used] for e in examples], labels)
+    weights = dict(zip(used, (float(w) for w in regression.coef_[0]), strict=True))
     return Coefficients(
         intercept=float(regression.intercept_[0]),
-        weights={n: float(w) for n, w in zip(names, regression.coef_[0], strict=True)},
+        weights={n: weights.get(n, 0.0) for n in names},
     )
 
 
-def fit(collected: Sequence[Collected], version: str) -> ScoringModel:
-    """A model fit on every collected benchmark; `trained_on` records which and their hashes."""
+def fit(collected: Sequence[Collected], version: str, drop: str | None = None) -> ScoringModel:
+    """A model fit on every collected benchmark; `trained_on` records which and their hashes.
+
+    `drop` names one feature to leave out (ablation): it is not fit, and its weight is 0."""
+    if drop is not None and drop not in (*KEY_FEATURES, *RELATIONSHIP_FEATURES):
+        raise TrainingError(f"Unknown feature {drop!r}.")
     return ScoringModel(
         version=version,
         kind="trained",
         trained_on=tuple(TrainedOn(database=c.database, sha256=c.sha256) for c in collected),
-        keys=_fit([e for c in collected for e in c.keys], KEY_FEATURES, "Key"),
+        keys=_fit([e for c in collected for e in c.keys], KEY_FEATURES, "Key", drop),
         relationships=_fit(
-            [e for c in collected for e in c.relationships], RELATIONSHIP_FEATURES, "Relationship"
+            [e for c in collected for e in c.relationships],
+            RELATIONSHIP_FEATURES,
+            "Relationship",
+            drop,
         ),
     )
