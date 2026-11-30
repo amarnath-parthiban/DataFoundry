@@ -9,7 +9,7 @@ Release 0.1.0 missed three of the seven pass-bar checks: Relationship recall 0.6
 - **Names compared literally.** TPC-H prefixes each column with its table (`o_custkey`, `c_custkey`). PostgreSQL's AdventureWorks runs words together (`billtoaddressid`). And a column often names the table it references rather than that table's Key column (`vendorid` references `vendor (businessentityid)`).
 - **Subtype hierarchies.** Every subtype in AdventureWorks is keyed by the same `businessentityid`, so a reference to `employee` looked exactly as good as one to `person` or `businessentity`.
 - **Composite Keys.** The composite search skipped every table with a unique column, and AdventureWorks gives almost every table a unique `rowguid`. Declared composite Keys are also often wider than the data needs: `film_category (film_id, category_id)` stays the Key when every film has one category.
-- **Dirt.** `range_fit` was 0 or 1, so a single orphan past the referenced maximum cost a true link its whole contribution.
+- **Dirt.** `range_fit` was 0 or 1, so a single orphan past the referenced maximum cost a true link its whole contribution. And in a column of a few values, one orphan took containment below 0.9, so the candidate never reached scoring.
 
 The rule for this work (docs/EVALUATION_STRATEGY.md) is that a fix needs a reason that generalizes, measured with leave-one-database-out and the ablation, and is never tuned to the five benchmarks' numbers.
 
@@ -20,6 +20,7 @@ Candidates:
 - The composite Key search covers every table and still skips supersets of known Keys.
 - After containment, each table's leading two or three columns become a candidate Key when they hold a known Key without being one. They need no uniqueness check. No Relationship candidate references them.
 - Joint selection treats nested Keys as exclusive: of a Key and its superset, only the more confident is kept.
+- A Relationship candidate's containment holds at 0.9 (`min_containment`) or with a single missing value among at least two values. Profile pruning keeps whatever could hold.
 
 Features:
 

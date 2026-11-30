@@ -26,35 +26,35 @@
   ],
   "notes": "",
   "keys": {
-    "intercept": -4.384361079989804,
+    "intercept": -4.424301715775571,
     "weights": {
-      "width": -0.9594942800292466,
-      "key_name": 1.5525259965171387,
-      "first_position": 1.7890413146813686,
-      "leading": 2.7567018041801874,
-      "redundant": -3.353091722132804,
-      "integer_type": 0.7110609031275721,
-      "short_values": 1.3126133538875313,
-      "references": 0.5190294225330184,
-      "association": 1.5096119011424174,
-      "inside_association": -3.438238214772892
+      "width": -0.9352839516407927,
+      "key_name": 1.5121343821369186,
+      "first_position": 1.7927112802209506,
+      "leading": 2.7315161753468487,
+      "redundant": -3.296864124212546,
+      "integer_type": 0.6766894914765099,
+      "short_values": 1.3118655642311299,
+      "references": 0.6456033813845757,
+      "association": 1.543207938850502,
+      "inside_association": -3.4617995597670137
     }
   },
   "relationships": {
-    "intercept": -7.652360286875199,
+    "intercept": -8.247082956954621,
     "weights": {
-      "containment": 0.13122311555351063,
-      "name_similarity": 3.3320686961261856,
-      "names_referenced_table": 3.1526043249603153,
-      "key_coverage": -0.0977827996320709,
-      "range_fit": 0.5605634784771676,
-      "length_difference": -1.3639778741502953,
-      "table_size_ratio": -0.5446468724412772,
-      "dependent_uniqueness": -0.766179404783283,
-      "exact_type_match": 0.5913451752183272,
-      "dependent_is_key": -1.212434879623142,
-      "self_reference": -0.019653044006301877,
-      "most_specific": 2.490134379987525
+      "containment": 0.4064797129536979,
+      "name_similarity": 3.3955150107211534,
+      "names_referenced_table": 3.184124298214294,
+      "key_coverage": -0.11697898245530955,
+      "range_fit": 0.8491390213129905,
+      "length_difference": -1.4343982427186017,
+      "table_size_ratio": -0.5104776038863047,
+      "dependent_uniqueness": -0.7516722412444244,
+      "exact_type_match": 0.5952735389074378,
+      "dependent_is_key": -1.1853247033703895,
+      "self_reference": -0.013762396278326018,
+      "most_specific": 2.431006800537067
     }
   }
 }

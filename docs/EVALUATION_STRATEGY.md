@@ -149,46 +149,46 @@ All five databases on PostgreSQL 18, release `0.2.0`, 2026-11-30 ([evaluation.ht
 | | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | Pooled |
 |---|---|---|---|---|---|---|
 | Key precision / recall | 0.90 / 0.78 | 1.00 / 1.00 | 1.00 / 0.86 | 0.93 / 0.82 | 1.00 / 0.88 | 0.93 / 0.82 |
-| Relationship precision / recall | 0.92 / 0.78 | 1.00 / 0.82 | 1.00 / 0.77 | 1.00 / 0.83 | 1.00 / 1.00 | 0.95 / 0.80 |
+| Relationship precision / recall | 0.92 / 0.77 | 1.00 / 0.82 | 1.00 / 0.77 | 1.00 / 0.83 | 1.00 / 1.00 | 0.95 / 0.80 |
 | Relationship F1 | 0.84 | 0.90 | 0.87 | 0.91 | 1.00 | 0.87 |
 | Neutral predictions | 4 | 0 | 0 | 3 | 0 | 7 |
 | Naming-convention baseline F1 | 0.11 | 0.43 | 0.40 | 0.57 | 0.00 | 0.15 |
 | Containment-only baseline F1 | 0.06 | 0.16 | 0.28 | 0.10 | 0.41 | 0.08 |
-| Latency, s | 37.5 | 1.7 | 1.7 | 3.6 | 7.4 | |
+| Latency, s | 38.7 | 1.6 | 1.7 | 3.5 | 7.4 | |
 
-ECE is 0.009 and the Brier score 0.011, over 3,429 candidates. The pass bar is missed on two checks: Relationship recall (0.80) and Key recall (0.82). Precision, ECE, the lowest per-database F1 (AdventureWorks, 0.84) and both baselines pass. In 0.1.0, recall was 0.62 and 0.75, and TPC-H's F1 was 0.00.
+ECE is 0.008 and the Brier score 0.011, over 3,729 candidates. The pass bar is missed on two checks: Relationship recall (0.80) and Key recall (0.82). Precision, ECE, the lowest per-database F1 (AdventureWorks, 0.84) and both baselines pass. In 0.1.0, recall was 0.62 and 0.75, and TPC-H's F1 was 0.00.
 
 - **TPC-H now finds all 10 Relationships.** Names are compared without the prefix that every column of a table shares, so `o_custkey` and `c_custkey` are both `custkey`.
-- **AdventureWorks holds most of what is left:** 20 of the 28 missed Relationships and 15 of the 21 missed Keys. Its subtypes share one name, `businessentityid`, all the way down. Its one-to-one peers (`person`, `password`, `emailaddress`, `personphone`) hold the same values, so the data cannot tell a parent from a peer. And its history tables are keyed by an entity and a date, `(productid, startdate)`, which no other benchmark shows. Leave-one-database-out cannot learn a convention that only the held-out database has.
+- **AdventureWorks holds most of what is left:** 21 of the 29 missed Relationships and 15 of the 21 missed Keys. Its subtypes share one name, `businessentityid`, all the way down. Its one-to-one peers (`person`, `password`, `emailaddress`, `personphone`) hold the same values, so the data cannot tell a parent from a peer. And its history tables are keyed by an entity and a date, `(productid, startdate)`, which no other benchmark shows. Leave-one-database-out cannot learn a convention that only the held-out database has.
 - **Missed Keys:** 17 of 21 are composite.
-- **Missed Relationships:** 21 of 28 are unclassified, and 7 are naming mismatches. Three need data that is not there: two in Northwind's empty `customer_customer_demo`, and Pagila's all-null `original_language_id`.
+- **Missed Relationships:** 21 of 29 are unclassified, and 8 are naming mismatches. Three need data that is not there: two in Northwind's empty `customer_customer_demo`, and Pagila's all-null `original_language_id`.
 
 ### Dirty variants
 
 | | Orphaned | Clean Relationship recall | Dirty precision / recall | Orphaned-values Findings precision / recall | Violation reported |
 |---|---|---|---|---|---|
-| AdventureWorks | 11 | 0.78 | 0.92 / 0.76 | 1.00 / 0.64 (7 of 11) | yes |
+| AdventureWorks | 11 | 0.77 | 0.92 / 0.77 | 1.00 / 0.73 (8 of 11) | yes |
 | Chinook | 2 | 0.82 | 1.00 / 0.82 | 1.00 / 1.00 (2 of 2) | yes |
-| Northwind | 2 | 0.77 | 1.00 / 0.62 | none / 0.00 (0 of 2) | yes |
+| Northwind | 2 | 0.77 | 1.00 / 0.69 | 1.00 / 0.50 (1 of 2) | yes |
 | Pagila | 2 | 0.83 | 1.00 / 0.78 | 1.00 / 1.00 (2 of 2) | yes |
 | TPC-H | 2 | 1.00 | 1.00 / 0.90 | 1.00 / 1.00 (2 of 2) | yes |
-| Pooled | 19 | 0.80 | 0.95 / 0.76 | 1.00 / 0.68 (13 of 19) | 5 of 5 |
+| Pooled | 19 | 0.80 | 0.95 / 0.78 | 1.00 / 0.79 (15 of 19) | 5 of 5 |
 
-Every violated declaration is reported. In 0.1.0, orphaned-values Findings recall was 0.16 (3 of 19). `range_fit` is now the share of a numeric dependent range that lies inside the referenced range, so a few orphans past the referenced maximum cost a true Relationship little. Five of the six orphans still missed are in columns with few values, such as Northwind's `orders (ship_via)`. There one orphan takes containment below the 0.9 that a candidate needs, so no candidate is left to raise a Finding on.
+Every violated declaration is reported. In 0.1.0, orphaned-values Findings recall was 0.16 (3 of 19). Two changes account for the gain. `range_fit` is now the share of a numeric dependent range that lies inside the referenced range, so a few orphans past the referenced maximum cost a true Relationship little. And containment holds with a single missing value however few values a column has, so one orphan in a column of a few values no longer takes the candidate out before scoring. Four orphans are still missed, three of them in AdventureWorks.
 
 ### Ablation
 
-Pooled Relationship F1 is 0.870 and ECE 0.009 with every feature. Leaving one out changes F1 most for:
+Pooled Relationship F1 is 0.866 and ECE 0.008 with every feature. Leaving one out changes F1 most for:
 
 | Feature | Model | F1 change | ECE change |
 |---|---|---|---|
-| `names_referenced_table` | Relationship | -0.050 | +0.004 |
-| `name_similarity` | Relationship | -0.035 | +0.001 |
-| `dependent_is_key` | Relationship | -0.018 | +0.002 |
-| `most_specific` | Relationship | -0.014 | +0.001 |
-| `self_reference` | Relationship | +0.009 | 0.000 |
+| `names_referenced_table` | Relationship | -0.045 | +0.006 |
+| `name_similarity` | Relationship | -0.034 | 0.000 |
+| `most_specific` | Relationship | -0.014 | +0.002 |
+| `dependent_is_key` | Relationship | -0.010 | +0.001 |
+| `self_reference` | Relationship | +0.013 | 0.000 |
 
-`name_similarity` and `names_referenced_table` now share the naming evidence, so dropping either costs far less than dropping `name_similarity` did in 0.1.0 (-0.566). The ablation measures Relationship F1, so a Key feature moves it only through the Keys that Relationships may reference: each Key feature changes it by 0.007 or less. `containment` and `range_fit` change nothing on clean data, where every candidate kept is at 0.9 or above. Their work shows under dirt.
+`name_similarity` and `names_referenced_table` now share the naming evidence, so dropping either costs far less than dropping `name_similarity` did in 0.1.0 (-0.566). The ablation measures Relationship F1, so a Key feature moves it only through the Keys that Relationships may reference: each Key feature changes it by 0.007 or less. `containment` and `range_fit` change nothing on clean data, where every true Relationship is fully contained. Their work shows under dirt.
 
 These are the numbers of the current harness. Do not tune to them: the fix is in features and training data. Choices between feature variants were made on the mean of per-database log loss, each database weighted the same. Recall at the 0.5 threshold flips on a few borderline links, and the pooled numbers lean on AdventureWorks.
 
@@ -218,14 +218,14 @@ SF1 is for latency only (ticket 008). Accuracy is measured at SF0.01. `scripts/l
 | Phase | SQLite, s | PostgreSQL, s |
 |---|---|---|
 | Read structure | 0.0 | 0.6 |
-| Profile | 10.1 | 6.5 |
-| Generate candidates (Key checks) | 58.0 | 95.1 |
+| Profile | 10.0 | 6.1 |
+| Generate candidates (Key checks) | 54.3 | 88.5 |
 | Prune | 0.0 | 0.0 |
-| Probe containment | 84.4 | 130.5 |
+| Probe containment | 79.4 | 122.0 |
 | Score, select, reconcile, derive Findings | 0.0 | 0.0 |
-| Analysis total | 152.8 | 233.2 |
+| Analysis total | 144.0 | 217.8 |
 
-The probe's peak working set was 2.4 GB. Almost all the time is in Key checks and containment probes, which are DuckDB queries over in-memory copies of the tables. Scoring and selection take milliseconds.
+The process's peak working set was 2.4 GB, measured on an earlier run of the same probe. Almost all the time is in Key checks and containment probes, which are DuckDB queries over in-memory copies of the tables. Scoring and selection take milliseconds.
 
 Before 0.2.0 shipped, the probe cached a distinct table for every column set it probed, and kept it to the end of the run. With the composite search on every table (ADR 0005), that cache passed 16 GB at SF1, and the run was stopped. Now a composite dependent set is dropped once its candidates are probed, and a composite referenced Key is read in place.
 
