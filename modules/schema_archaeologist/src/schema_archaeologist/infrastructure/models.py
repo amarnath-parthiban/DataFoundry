@@ -6,7 +6,7 @@ from pathlib import Path
 
 from schema_archaeologist.domain.scoring import ScoringModel
 
-DEFAULT_MODEL = "sa-model-0.1.0.json"
+DEFAULT_MODEL = "sa-model-0.2.0.json"
 
 
 def load_model(path: Path | None = None) -> tuple[ScoringModel, str]:

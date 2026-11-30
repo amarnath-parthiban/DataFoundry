@@ -55,7 +55,7 @@ Ground truth is derived from each download's declarations by `declared_structure
 
 The hand-set prior that shipped before is kept as `sa-prior-<version>.json`, with a weight for every feature. The tests score with it, so they do not move each time a release retrains the shipped model.
 
-Even though TPC-H is in its training data, the shipped model selects only one Relationship on stripped TPC-H, where the ground truth has 10. It leans on name similarity, and TPC-H's prefixed names give it little.
+On stripped TPC-H the shipped model selects 10 Relationships and 7 Keys, where the ground truth has 10 and 8. TPC-H is in its training data, so this shows only that the model fits. The held-out numbers are the fold model's, below.
 
 ## CI
 
@@ -154,7 +154,7 @@ All five databases on PostgreSQL 18, release `0.2.0`, 2026-11-30 ([evaluation.ht
 | Neutral predictions | 4 | 0 | 0 | 3 | 0 | 7 |
 | Naming-convention baseline F1 | 0.11 | 0.43 | 0.40 | 0.57 | 0.00 | 0.15 |
 | Containment-only baseline F1 | 0.06 | 0.16 | 0.28 | 0.10 | 0.41 | 0.08 |
-| Latency, s | 38.7 | 1.6 | 1.7 | 3.6 | 7.9 | |
+| Latency, s | 37.5 | 1.7 | 1.7 | 3.6 | 7.4 | |
 
 ECE is 0.009 and the Brier score 0.011, over 3,429 candidates. The pass bar is missed on two checks: Relationship recall (0.80) and Key recall (0.82). Precision, ECE, the lowest per-database F1 (AdventureWorks, 0.84) and both baselines pass. In 0.1.0, recall was 0.62 and 0.75, and TPC-H's F1 was 0.00.
 
@@ -207,8 +207,26 @@ CTU's Financial database is the sealed holdout (ticket 008). It lives in `evalua
 
 ECE is 0.050 over 66 candidates. The three missed Relationships are unclassified. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
 
-## Not built yet
+**0.2.0** has not been scored on the holdout yet. That happens once, at its release (RELEASE.md step 8).
 
-These are decided in ticket 008 and come in later slices:
+## TPC-H SF1 latency
 
-- The TPC-H SF1 latency run.
+SF1 is for latency only (ticket 008). Accuracy is measured at SF0.01. `scripts/latency.py` analyzes SF1 on SQLite and on PostgreSQL, once each, and writes `reports/v<version>/latency.json`, which holds each phase's time and the row counts. The first run generates SF1, which is never committed: about 1 GB as SQLite in the benchmark cache, and a database on the server. It runs locally, never in CI.
+
+**0.2.0, 2026-11-30** ([latency.json](../reports/v0.2.0/latency.json)): 8,661,245 rows, 6,001,215 of them in `lineitem`. This is one Windows workstation, with PostgreSQL 18 in Docker under WSL2.
+
+| Phase | SQLite, s | PostgreSQL, s |
+|---|---|---|
+| Read structure | 0.0 | 0.6 |
+| Profile | 10.1 | 6.5 |
+| Generate candidates (Key checks) | 58.0 | 95.1 |
+| Prune | 0.0 | 0.0 |
+| Probe containment | 84.4 | 130.5 |
+| Score, select, reconcile, derive Findings | 0.0 | 0.0 |
+| Analysis total | 152.8 | 233.2 |
+
+The probe's peak working set was 2.4 GB. Almost all the time is in Key checks and containment probes, which are DuckDB queries over in-memory copies of the tables. Scoring and selection take milliseconds.
+
+Before 0.2.0 shipped, the probe cached a distinct table for every column set it probed, and kept it to the end of the run. With the composite search on every table (ADR 0005), that cache passed 16 GB at SF1, and the run was stopped. Now a composite dependent set is dropped once its candidates are probed, and a composite referenced Key is read in place.
+
+Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationships, with no false positives: the same as SF0.01.

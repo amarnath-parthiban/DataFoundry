@@ -59,9 +59,8 @@ STAGES = (
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
 EXPECTED: dict[str, Any] = {
     # `analyze` on stripped TPC-H SF0.01 with the shipped model, trained on all five benchmarks.
-    # TPC-H's prefixed names defeat it although it was trained on them (EVALUATION_STRATEGY.md).
     "e2e_keys": 7,
-    "e2e_relationships": 1,
+    "e2e_relationships": 10,
     "e2e_findings": 1,
     "e2e_model_kind": "trained",
     # `eval`: one leave-one-database-out fold per database. Every benchmark on PostgreSQL;
