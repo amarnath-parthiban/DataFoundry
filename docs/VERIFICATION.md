@@ -103,4 +103,4 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 
 - PostgreSQL as a *source*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests.
 - How `run.html` looks. The checks prove it is offline and carries the right data; open it in a browser to judge the page.
-- Mutation testing (`mutmut`). It needs WSL2 or Linux, so run it separately: `uv run --group mutation mutmut run`.
+- Mutation testing (`mutmut`). It needs WSL2 or Linux: `.github/workflows/mutation.yml` runs it weekly and on demand, or run `uv run --group mutation mutmut run` yourself.

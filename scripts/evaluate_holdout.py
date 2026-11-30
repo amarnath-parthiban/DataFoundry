@@ -1,6 +1,6 @@
 """Evaluate the sealed holdout once, at a release, with the shipped model (ticket 008).
 
-    uv run python scripts/evaluate_holdout.py docs/releases/<version>/holdout.json
+    uv run python scripts/evaluate_holdout.py reports/v<version>/holdout.json
 
 Refuses to overwrite: the holdout is scored once per release, and its number is published as
 it is. Prints the headline numbers and the report's path.

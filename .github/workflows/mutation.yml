@@ -1,0 +1,47 @@
+name: Mutation
+
+# Ticket 014: weekly and on demand, mutmut on the domain layer. The score goes in the job
+# summary; the job never fails on it. mutmut needs fork, so it runs on Linux only.
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutmut:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: datafoundry
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U datafoundry"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATAFOUNDRY_TEST_DATABASE_URL: postgresql+psycopg://datafoundry:ci-only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv sync --locked --group mutation
+      - name: mutmut run
+        run: uv run --group mutation mutmut run 2>&1 | tail -n 20 | tee mutmut.txt || true
+      - name: Score in the job summary
+        if: always()
+        run: |
+          {
+            echo "## Mutation testing (domain layer)"
+            echo '```'
+            cat mutmut.txt 2>/dev/null || echo "mutmut produced no output"
+            echo '```'
+            echo "Survivors: \`uv run --group mutation mutmut results\` locally (WSL2 or Linux)."
+          } >> "$GITHUB_STEP_SUMMARY"
