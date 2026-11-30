@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Status
 
-Phase 1: Schema Archaeologist's `analyze` infers, scores, selects and reconciles Keys and Relationships and derives Findings (hand-set prior model). `eval` runs leave-one-database-out on Chinook and TPC-H. `report` writes `run.json` and an offline `run.html`; `verdict` records accept or reject (migration `0002`). Next: PostgreSQL benchmarks, dirty variants, ablation. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
+Phase 1: Schema Archaeologist's `analyze` infers, scores, selects and reconciles Keys and Relationships and derives Findings, scored by a model trained on five benchmarks. `eval` runs leave-one-database-out on Chinook, TPC-H, Northwind, Pagila and AdventureWorks (PostgreSQL), with dirty variants and a feature ablation, and writes `evaluation.html`. `report` writes `run.json` and an offline `run.html`; `verdict` records accept or reject (migration `0002`). Next: the sealed CTU Financial holdout and release prep. Decisions live in `.wayfinder/` (the closed planning map; each ticket's Resolution is authoritative) and `docs/adr/`. Read the relevant ticket before designing or building anything. `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.
 
 ## Commands
 

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{ nonce }}'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Schema Archaeologist">
+<title>{{ title }}</title>
+<style>
+{{ style | safe }}
+</style>
+</head>
+<body>
+<a class="skip" href="#databases">Skip to the per-database results</a>
+<header class="masthead">
+  <p class="product">Schema Archaeologist evaluation</p>
+  <h1 id="verdict"></h1>
+  <p id="summary" class="summary"></p>
+</header>
+
+<main>
+  <section aria-labelledby="bar-title">
+    <h2 id="bar-title">Pass bar</h2>
+    <p class="lede">Every check is pooled across the held-out folds, on one scale from 0 to 1. The tick is the bar; the module is called done only when every check passes.</p>
+    <ol id="pass-bar" class="checks"></ol>
+  </section>
+
+  <section id="databases" aria-labelledby="db-title">
+    <h2 id="db-title">Relationship F1 by database</h2>
+    <p class="lede">Each database is scored by a model trained on the others. Both baselines run in the same harness.</p>
+    <div class="legend" id="db-legend"></div>
+    <div class="chart" id="db-chart"></div>
+    <div class="table-wrap"><table id="db-table"></table></div>
+  </section>
+
+  <section aria-labelledby="cal-title">
+    <h2 id="cal-title">Calibration</h2>
+    <p class="lede" id="cal-lede"></p>
+    <div class="pair">
+      <div class="chart square" id="cal-chart"></div>
+      <div class="table-wrap"><table id="cal-table"></table></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="fail-title">
+    <h2 id="fail-title">Where it goes wrong</h2>
+    <p class="lede">Every false positive and false negative on the clean databases, by failure class. Darker cells hold more.</p>
+    <div class="table-wrap"><table id="fail-table" class="heat"></table></div>
+  </section>
+
+  <section id="dirty-section" aria-labelledby="dirty-title">
+    <h2 id="dirty-title">Under dirt</h2>
+    <p class="lede" id="dirty-lede"></p>
+    <div class="legend" id="dirty-legend"></div>
+    <div class="chart" id="dirty-chart"></div>
+    <div class="table-wrap"><table id="dirty-table"></table></div>
+  </section>
+
+  <section id="ablation-section" aria-labelledby="abl-title">
+    <h2 id="abl-title">Ablation</h2>
+    <p class="lede" id="abl-lede"></p>
+    <div class="legend" id="abl-legend"></div>
+    <div class="chart" id="abl-chart"></div>
+    <div class="table-wrap"><table id="abl-table"></table></div>
+  </section>
+
+  <section aria-labelledby="fold-title">
+    <h2 id="fold-title">Models</h2>
+    <p class="lede">No database is scored by a model trained on it. The model fit on every database is the one a release ships; it is never scored here.</p>
+    <div class="table-wrap"><table id="fold-table"></table></div>
+  </section>
+
+  <section aria-labelledby="record-title">
+    <h2 id="record-title">Run record</h2>
+    <dl id="record" class="record"></dl>
+  </section>
+</main>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script id="evaluation-data" type="application/json">{{ data | safe }}</script>
+<script nonce="{{ nonce }}">
+{{ script | safe }}
+</script>
+</body>
+</html>

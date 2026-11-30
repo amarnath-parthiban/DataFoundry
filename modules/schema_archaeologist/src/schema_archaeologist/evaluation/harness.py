@@ -57,6 +57,7 @@ from schema_archaeologist.evaluation.metrics import (
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres, prepare_sqlite_copy
 from schema_archaeologist.infrastructure.models import load_model
+from schema_archaeologist.infrastructure.report import write_evaluation_page
 
 logger = logging.getLogger(__name__)
 # The ablation refits and rescores every fold once per feature: its phases are not logged.
@@ -122,6 +123,7 @@ class Check(_Frozen):
     threshold: float
     actual: float
     passed: bool
+    at_most: bool = False  # the actual must be at most the threshold (ECE), not at least
 
 
 class DirtyResult(_Frozen):
@@ -162,6 +164,8 @@ class EvaluationReport(_Frozen):
     pass_bar: tuple[Check, ...]
     passed: bool
     fold_models: dict[str, ScoringModel]
+    # Fit on every database: what a release ships (ticket 011). Never scored here.
+    model: ScoringModel
     dirty: tuple[DirtyResult, ...] = ()
     pooled_dirty_relationships: Score | None = None
     pooled_orphan_findings: Score | None = None
@@ -280,7 +284,7 @@ def _pass_bar(
 ) -> tuple[Check, ...]:
     def check(name: str, threshold: float, actual: float, at_most: bool = False) -> Check:
         passed = actual <= threshold if at_most else actual >= threshold
-        return Check(name=name, threshold=threshold, actual=actual, passed=passed)
+        return Check(name=name, threshold=threshold, actual=actual, passed=passed, at_most=at_most)
 
     worst = min((d.relationships.f1 for d in databases), default=0.0)
     return (
@@ -607,6 +611,7 @@ def evaluate_prepared(
         pass_bar=checks,
         passed=all(c.passed for c in checks),
         fold_models=folds,
+        model=training.fit(collected, algorithm_version()),
         dirty=tuple(dirty_results),
         pooled_dirty_relationships=_pooled([d.relationships for d in dirty_results]),
         pooled_orphan_findings=_pooled([d.orphan_findings for d in dirty_results]),
@@ -711,11 +716,19 @@ def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> P
 
 
 def write_evaluation(report: EvaluationReport, directory: Path) -> Path:
-    """`evaluation.json` and each fold model file, in a new directory. Returns the JSON path."""
+    """In a new directory: `evaluation.json`, `evaluation.html`, the model fit on every database
+    (`sa-model-<version>.json`) and each fold model. Returns the JSON path."""
     directory.mkdir(parents=True, exist_ok=False)
-    for database, model in report.fold_models.items():
-        name = f"sa-model-{report.algorithm_version}-without-{database}.json"
-        (directory / name).write_text(model.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    models = {f"sa-model-{report.algorithm_version}.json": report.model} | {
+        f"sa-model-{report.algorithm_version}-without-{database}.json": model
+        for database, model in report.fold_models.items()
+    }
+    for name, model in models.items():
+        (directory / name).write_text(
+            model.model_dump_json(indent=2) + "\n", encoding="utf-8", newline=""
+        )
     path = directory / "evaluation.json"
-    path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    document = report.model_dump_json(indent=2)
+    path.write_text(document + "\n", encoding="utf-8", newline="")
+    write_evaluation_page(document, directory, f"Evaluation {report.id}")
     return path

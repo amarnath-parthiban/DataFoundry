@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "version": "0.1.0.dev0",
+  "kind": "prior",
+  "trained_on": [],
+  "notes": "Hand-set prior, trained on nothing: high containment and matching names make a Relationship likely; id-like, leading, integer, referenced columns make a Key likely. Replaced by a model `datafoundry eval` trains once enough benchmarks are available.",
+  "keys": {
+    "intercept": -3.0,
+    "weights": {
+      "width": -1.0,
+      "key_name": 3.0,
+      "first_position": 1.5,
+      "integer_type": 1.0,
+      "short_values": 0.5,
+      "references": 2.0
+    }
+  },
+  "relationships": {
+    "intercept": -6.0,
+    "weights": {
+      "containment": 4.0,
+      "name_similarity": 4.0,
+      "key_coverage": 0.5,
+      "range_fit": 0.5,
+      "length_difference": -1.0,
+      "table_size_ratio": 1.0,
+      "dependent_uniqueness": -1.0,
+      "exact_type_match": 0.5,
+      "dependent_is_key": -1.0,
+      "self_reference": -0.5
+    }
+  }
+}

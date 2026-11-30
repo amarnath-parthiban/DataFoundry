@@ -1,6 +1,7 @@
 """Names, features, hand scoring and training."""
 
 import math
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, score
 from schema_archaeologist.evaluation import benchmarks, training
 from schema_archaeologist.evaluation.benchmarks import PreparedDatabase
-from schema_archaeologist.infrastructure.models import load_model
+from schema_archaeologist.infrastructure.models import DEFAULT_MODEL, load_model
 
 
 @pytest.mark.parametrize(
@@ -71,6 +72,20 @@ def test_shipped_prior_loads_with_its_hash_and_every_feature() -> None:
     assert len(sha256) == 64
     assert set(model.keys.weights) == set(KEY_FEATURES)
     assert set(model.relationships.weights) == set(RELATIONSHIP_FEATURES)
+
+
+def test_the_shipped_model_is_trained_on_every_benchmark_and_each_fold_model_on_the_others() -> (
+    None
+):
+    shipped = Path(str(files("schema_archaeologist") / "scoring_models"))
+    names = benchmarks.benchmark_names()
+    model, _ = load_model(shipped / DEFAULT_MODEL)
+    assert (model.kind, [t.database for t in model.trained_on]) == ("trained", names)
+    for name in names:
+        fold, _ = load_model(shipped / DEFAULT_MODEL.replace(".json", f"-without-{name}.json"))
+        assert [t.database for t in fold.trained_on] == [n for n in names if n != name]
+        assert fold.version == f"{model.version}-without-{name}"
+        assert set(fold.relationships.weights) == set(RELATIONSHIP_FEATURES)
 
 
 def test_a_prior_cannot_claim_training_data() -> None:

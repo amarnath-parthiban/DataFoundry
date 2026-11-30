@@ -58,11 +58,12 @@ STAGES = (
 # What a correct build produces today. These are regression guards, not the evaluation pass
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
 EXPECTED: dict[str, Any] = {
-    # `analyze` on stripped TPC-H SF0.01 with the shipped prior model.
-    "e2e_keys": 6,
-    "e2e_relationships": 10,
-    "e2e_findings": 2,
-    "e2e_model_kind": "prior",
+    # `analyze` on stripped TPC-H SF0.01 with the shipped model, trained on all five benchmarks.
+    # TPC-H's prefixed names defeat it although it was trained on them (EVALUATION_STRATEGY.md).
+    "e2e_keys": 7,
+    "e2e_relationships": 1,
+    "e2e_findings": 1,
+    "e2e_model_kind": "trained",
     # `eval`: one leave-one-database-out fold per database. Every benchmark on PostgreSQL;
     # Chinook and TPC-H on SQLite when no PostgreSQL URL is given.
     "eval_databases": ["adventureworks", "chinook", "northwind", "pagila", "tpch"],
@@ -203,6 +204,20 @@ def evaluation(v: Verifier, work: Path) -> None:
         )
     files = sorted(p.name for p in out.glob("sa-model-*-without-*.json"))
     v.record("eval", "fold model files written", len(files) == len(names), ", ".join(files))
+    shipped = out / f"sa-model-{report['algorithm_version']}.json"
+    trained = (
+        [t["database"] for t in json.loads(shipped.read_text("utf-8"))["trained_on"]]
+        if shipped.is_file()
+        else []
+    )
+    v.record(
+        "eval",
+        "the model a release ships is written, trained on every database",
+        trained == names
+        and report["model"]["trained_on"] == json.loads(shipped.read_text("utf-8"))["trained_on"],
+        f"trained on {trained}",
+    )
+    check_offline(v, "eval", Path(path), Path(path).with_name("evaluation.html"), "evaluation-data")
     precision = report["pooled_relationships"]["precision"]
     v.record(
         "eval",
@@ -544,6 +559,19 @@ class _Page(HTMLParser):
 
 def check_page(v: Verifier, stage: str, json_path: Path, page_path: Path) -> None:
     """run.html works offline and embeds exactly the document in run.json."""
+    text = check_offline(v, stage, json_path, page_path, "run-data")
+    page = _Page()
+    page.feed(text)
+    v.record(
+        stage,
+        "run.html inlines Cytoscape.js and the page script",
+        "cytoscape" in text and sum(t == "script" for t, _ in page.tags) == 3,
+    )
+
+
+def check_offline(v: Verifier, stage: str, json_path: Path, page_path: Path, data_id: str) -> str:
+    """A page works offline and embeds exactly the JSON document beside it. Returns its text."""
+    name = page_path.name
     text = page_path.read_text("utf-8")
     page = _Page()
     page.feed(text)
@@ -554,7 +582,7 @@ def check_page(v: Verifier, stage: str, json_path: Path, page_path: Path) -> Non
     ]
     v.record(
         stage,
-        "run.html forbids network fetches (CSP default-src 'none')",
+        f"{name} forbids network fetches (CSP default-src 'none')",
         len(policies) == 1 and "default-src 'none'" in policies[0],
     )
     external = [
@@ -565,18 +593,14 @@ def check_page(v: Verifier, stage: str, json_path: Path, page_path: Path) -> Non
     ]
     v.record(
         stage,
-        "run.html loads nothing from outside the file",
+        f"{name} loads nothing from outside the file",
         not external and "url(http" not in text and "@import" not in text,
         ", ".join(external)[:160],
     )
-    embedded = page.scripts.get("run-data")
+    embedded = page.scripts.get(data_id)
     same = embedded is not None and json.loads(embedded) == json.loads(json_path.read_text("utf-8"))
-    v.record(stage, "run.html embeds the same document as run.json", same)
-    v.record(
-        stage,
-        "run.html inlines Cytoscape.js and the page script",
-        "cytoscape" in text and sum(t == "script" for t, _ in page.tags) == 3,
-    )
+    v.record(stage, f"{name} embeds the same document as {json_path.name}", same)
+    return text
 
 
 REPORT_SCRIPT = """

@@ -1,4 +1,5 @@
-"""Report writers: the run's JSON export and its offline HTML page (ticket 009).
+"""Report writers: the run's JSON export and its offline HTML page, and the evaluation's page
+(ticket 009).
 
 The HTML page is one self-contained file: the run's JSON, the page's script and style and the
 vendored Cytoscape.js are inlined, and a Content-Security-Policy forbids every network fetch.
@@ -55,6 +56,21 @@ def write_html_report(report: RunReport, directory: Path) -> Path:
         style=_asset("run.css"),
         script=_asset("run.js"),
         cytoscape=_asset(f"vendor/{CYTOSCAPE}"),
+    )
+    path.write_text(html, encoding="utf-8", newline="")
+    return path
+
+
+def write_evaluation_page(document: str, directory: Path, title: str) -> Path:
+    """`evaluation.html`: the evaluation report's JSON (`document`) drawn as one offline page.
+    It takes the JSON, not the report type: the evaluation layer sits above this one."""
+    path = directory / "evaluation.html"
+    html = _environment.get_template("evaluation.html.j2").render(
+        title=title,
+        nonce=secrets.token_urlsafe(16),
+        data=script_safe(document),
+        style=_asset("evaluation.css"),
+        script=_asset("evaluation.js"),
     )
     path.write_text(html, encoding="utf-8", newline="")
     return path

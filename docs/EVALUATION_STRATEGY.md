@@ -14,6 +14,8 @@ uv run datafoundry eval --engine sqlite --benchmark chinook --benchmark tpch   #
 The engine defaults to PostgreSQL when `DATAFOUNDRY_BENCHMARK_DATABASE_URL` is set, and to SQLite otherwise. Northwind, Pagila and AdventureWorks are PostgreSQL dumps, so they need the server. `eval` needs no app database and never writes to one. It prints each pass-bar check on stderr and the report's path on stdout. It writes a new directory, by default `~/.datafoundry/evaluations/<report-id>/`, holding:
 
 - `evaluation.json`: the report.
+- `evaluation.html`: the same report as one offline page. It shows the pass bar, per-database results against both baselines, the reliability plot, the failure classes, the dirty variants and the ablation. Like `run.html`, it fetches nothing, and every chart has a table.
+- `sa-model-<version>.json`: the model fit on every database. It is what a release ships, and it is never scored here.
 - `sa-model-<version>-without-<database>.json`: one fold model per database. Any one of them can be passed to `datafoundry analyze --model`.
 
 An existing directory is refused: reports are never overwritten.
@@ -46,6 +48,18 @@ Ground truth is derived from each download's declarations by `declared_structure
 - **PostgreSQL partitions are not data assets:** their partitioned table is. A foreign key is lifted to the partitioned table only when every leaf partition declares it. Pagila's `payment` declares its three foreign keys on six of its seven partitions, not on `payment_p2022_07`, so they are not lifted and are listed as undeclared but valid.
 - **A materialized view that was never populated is not a data asset:** it has no rows to read. Pagila's `rental_by_category` is one.
 - **Undeclared but valid** entries each have a one-line justification. Pagila's are the three `payment` foreign keys and `store.manager_staff_id`, which the `sales_by_store` view joins to `staff`. AdventureWorks' are the four columns whose own column comment says "Foreign key to …" but that the dump does not declare as a single-column foreign key. They were found by reading the source's comments, not the model's false positives.
+
+## The shipped model
+
+`schema_archaeologist/scoring_models/` holds the model `analyze` uses by default and the five fold models, copied from one `eval` run on PostgreSQL (ticket 011). The shipped model is trained on all five databases. To demo a benchmark honestly, pass its fold model: `datafoundry analyze pagila --model .../sa-model-<version>-without-pagila.json`. Every run's report shows its model's `trained_on`.
+
+The hand-set prior that shipped before is kept as `sa-prior-<version>.json`. The tests score with it, so they do not move each time a release retrains the shipped model.
+
+Even though TPC-H is in its training data, the shipped model selects only one Relationship on stripped TPC-H, where the ground truth has 10. It leans on name similarity, and TPC-H's prefixed names give it little.
+
+## CI
+
+The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash or a ground-truth mismatch does. AdventureWorks, the TPC-H SF1 latency run and the sealed holdout run locally.
 
 ## Engines
 
@@ -182,6 +196,4 @@ These are the numbers of the current harness. Do not tune to them: the fix is in
 These are decided in ticket 008 and come in later slices:
 
 - The sealed CTU Financial holdout.
-- The HTML evaluation page.
-- The `benchmark` CI job.
 - The TPC-H SF1 latency run.
