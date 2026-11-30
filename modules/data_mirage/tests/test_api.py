@@ -1,0 +1,138 @@
+"""`generate` end to end: a SQLite source analyzed by Schema Archaeologist, in memory."""
+
+import hashlib
+import json
+import logging
+import sqlite3
+from pathlib import Path
+from uuid import UUID
+
+import pytest
+
+from data_mirage import api
+from schema_archaeologist import api as sa
+
+SHOP = """
+CREATE TABLE customer (customer_id INTEGER PRIMARY KEY, name TEXT NOT NULL, tier TEXT);
+CREATE TABLE product (product_id INTEGER PRIMARY KEY, title TEXT, price NUMERIC(8, 2));
+CREATE TABLE purchase (purchase_id INTEGER PRIMARY KEY,
+    customer_id INTEGER NOT NULL REFERENCES customer (customer_id),
+    product_id INTEGER NOT NULL REFERENCES product (product_id),
+    bought DATE, quantity INTEGER);
+"""
+
+
+def _shop(path: Path, *, declared: bool) -> Path:
+    with sqlite3.connect(path) as connection:
+        if declared:
+            connection.executescript(SHOP)
+        else:
+            connection.executescript(
+                "CREATE TABLE customer (customer_id INTEGER, name TEXT, tier TEXT);"
+                "CREATE TABLE product (product_id INTEGER, title TEXT, price NUMERIC(8, 2));"
+                "CREATE TABLE purchase (purchase_id INTEGER, customer_id INTEGER,"
+                " product_id INTEGER, bought DATE, quantity INTEGER);"
+            )
+        connection.executemany(
+            "INSERT INTO customer VALUES (?, ?, ?)",
+            [(i, f"customer {i}", ["gold", "silver", "bronze"][i % 3]) for i in range(1, 41)],
+        )
+        connection.executemany(
+            "INSERT INTO product VALUES (?, ?, ?)",
+            [(i, f"product {i}", round(i * 1.5, 2)) for i in range(1, 16)],
+        )
+        connection.executemany(
+            "INSERT INTO purchase VALUES (?, ?, ?, ?, ?)",
+            [
+                (i, (i * 7) % 37 + 1, (i * 3) % 15 + 1, f"2024-0{i % 9 + 1}-1{i % 9}", i % 5 + 1)
+                for i in range(1, 201)
+            ],
+        )
+    connection.close()
+    return path
+
+
+def _analyzed(path: Path) -> tuple[sa.Adapters, UUID]:
+    adapters = sa.in_memory()
+    source = sa.add_source(adapters, name="shop", url=f"sqlite:///{path.as_posix()}")
+    sa.take_snapshot(adapters, source, None)
+    run = sa.analyze(adapters, source, None, trace_id="t" * 32)
+    return adapters, run.id
+
+
+def _no_password(name: str | None) -> str | None:
+    assert name is None
+    return None
+
+
+def test_generates_a_sqlite_copy_with_its_record(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    out = tmp_path / "out" / "shop.sqlite"
+    with caplog.at_level(logging.DEBUG):
+        made = api.generate(adapters, run_id, password_of=_no_password, trace_id="a" * 32, out=out)
+
+    assert made.data_path == out
+    assert made.record_path == out.with_suffix(".json")
+    assert made.dataset.sha256 == hashlib.sha256(out.read_bytes()).hexdigest()
+    record = json.loads(made.record_path.read_text("utf-8"))
+    assert record["id"] == str(made.dataset.id)
+    assert record["analysis_run_id"] == str(run_id)
+    assert all(check["violations"] == 0 for check in record["checks"])
+
+    with sqlite3.connect(out) as copy, sqlite3.connect(tmp_path / "shop.db") as original:
+        for table in ("customer", "product", "purchase"):
+            count = f"SELECT count(*) FROM {table}"  # noqa: S608 - fixed names
+            assert copy.execute(count).fetchone() == original.execute(count).fetchone()
+        assert copy.execute("PRAGMA foreign_key_check").fetchall() == []
+        declared = copy.execute("PRAGMA foreign_key_list(purchase)").fetchall()
+        assert {(row[2], row[3]) for row in declared} == {
+            ("customer", "customer_id"),
+            ("product", "product_id"),
+        }
+        names = {row[0] for row in copy.execute("SELECT name FROM customer")}
+        assert names.isdisjoint(f"customer {i}" for i in range(1, 41))
+    copy.close()
+    original.close()
+
+    events = [getattr(r, "event", None) for r in caplog.records]
+    assert "generation.started" in events
+    assert "generation.completed" in events
+    logged = " ".join(r.getMessage() + str(r.__dict__) for r in caplog.records)
+    assert "customer 1" not in logged
+    assert "gold" not in logged
+
+
+def test_same_seed_gives_the_same_file_and_nothing_is_overwritten(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    first = api.generate(
+        adapters, run_id, password_of=_no_password, trace_id="a" * 32, seed=3, out=tmp_path / "a.db"
+    )
+    second = api.generate(
+        adapters, run_id, password_of=_no_password, trace_id="b" * 32, seed=3, out=tmp_path / "b.db"
+    )
+    assert first.dataset.sha256 == second.dataset.sha256
+    with pytest.raises(api.GenerationError, match="never overwritten"):
+        api.generate(
+            adapters, run_id, password_of=_no_password, trace_id="c" * 32, out=tmp_path / "a.db"
+        )
+
+
+def test_inferred_relationships_drive_generation_unless_rejected(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "bare.db", declared=False))
+    inferred = [
+        c for c in sa.get_claims(adapters, run_id) if isinstance(c, sa.InferredRelationship)
+    ]
+    assert inferred, "Schema Archaeologist found no Relationship to generate from"
+    made = api.generate(
+        adapters, run_id, password_of=_no_password, trace_id="a" * 32, out=tmp_path / "one.db"
+    )
+    assert {r.describe() for r in made.dataset.relationships} == {r.describe() for r in inferred}
+
+    rejected = inferred[0]
+    sa.record_verdict(adapters, rejected.id, "reject", decided_by="test")
+    again = api.generate(
+        adapters, run_id, password_of=_no_password, trace_id="b" * 32, out=tmp_path / "two.db"
+    )
+    assert rejected.describe() not in {r.describe() for r in again.dataset.relationships}

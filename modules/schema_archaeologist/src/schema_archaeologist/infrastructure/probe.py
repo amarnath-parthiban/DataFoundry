@@ -12,11 +12,9 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from datetime import time as clock_time
 from decimal import Decimal
-from pathlib import Path
 from uuid import UUID
 
 import duckdb
-from sqlalchemy.engine import make_url
 
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
@@ -26,13 +24,15 @@ from schema_archaeologist.domain.profiles import (
     KeyCheck,
     Scalar,
 )
-from schema_archaeologist.domain.sources import DataSource, SourceKind
+from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import AssetStructure
 from schema_archaeologist.infrastructure import events
+from source_access import attach_read_only
+from source_access import identifier as _identifier
+from source_access import table as _table
 
 logger = logging.getLogger(__name__)
 
-_ALIAS = "src"
 # DuckDB types whose min and max are taken natively and returned as they are.
 _NATIVE_TYPES = (
     "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT", "UTINYINT", "USMALLINT",
@@ -41,20 +41,6 @@ _NATIVE_TYPES = (
 # Ordered natively, but the min and max come back as text: DuckDB needs pytz to hand a
 # TIMESTAMP WITH TIME ZONE to Python, and ISO 8601 text keeps its order.
 _TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
-
-
-def _identifier(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
-
-
-def _literal(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
-def _table(qualified_name: str) -> str:
-    # shortcut: splits at the first '.', so a schema name containing '.' is misread
-    schema, _, name = qualified_name.partition(".")
-    return f"{_ALIAS}.{_identifier(schema)}.{_identifier(name)}"
 
 
 def _scalar(value: object) -> Scalar:
@@ -82,42 +68,10 @@ class DuckDbDataProbe:
         connection = duckdb.connect(":memory:")
         try:
             connection.execute("SET TimeZone = 'UTC'")
-            _attach(connection, source, password)
+            attach_read_only(connection, source.kind.value, source.url, password)
             yield DuckDbProbeSession(connection)
         finally:
             connection.close()
-
-
-def _attach(
-    connection: duckdb.DuckDBPyConnection, source: DataSource, password: str | None
-) -> None:
-    url = make_url(source.url)
-    if source.kind is SourceKind.SQLITE:
-        _load(connection, "sqlite")
-        path = str(Path(url.database or "").resolve())
-        connection.execute(f"ATTACH {_literal(path)} AS {_ALIAS} (TYPE sqlite, READ_ONLY)")
-        return
-    _load(connection, "postgres")
-    options = {
-        "HOST": url.host or "127.0.0.1",
-        "PORT": str(url.port or 5432),
-        "DATABASE": url.database or "",
-        "USER": url.username or "",
-        "PASSWORD": password or "",
-    }
-    # A temporary secret keeps the password out of the ATTACH string and any error that quotes it.
-    connection.execute(
-        f"CREATE TEMPORARY SECRET {_ALIAS}_secret (TYPE postgres, "
-        + ", ".join(f"{key} {_literal(value)}" for key, value in options.items())
-        + ")"
-    )
-    connection.execute(f"ATTACH '' AS {_ALIAS} (TYPE postgres, SECRET {_ALIAS}_secret, READ_ONLY)")
-
-
-def _load(connection: duckdb.DuckDBPyConnection, extension: str) -> None:
-    """Install (downloaded once from DuckDB's signed repository, then cached) and load."""
-    connection.install_extension(extension)
-    connection.load_extension(extension)
 
 
 class DuckDbProbeSession:

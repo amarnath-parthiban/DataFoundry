@@ -1,0 +1,14 @@
+[project]
+name = "datafoundry-source-access"
+version = "0.1.0"
+description = "Attach a source database to DuckDB read-only. Shared by DataFoundry modules."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = ["duckdb>=1.4,<2", "sqlalchemy>=2.0"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "source_access"

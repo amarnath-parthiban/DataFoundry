@@ -1,0 +1,1 @@
+"""Data Mirage domain layer."""

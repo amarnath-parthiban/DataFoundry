@@ -46,6 +46,19 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
 - When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
 
+### Synthetic data (Data Mirage)
+
+Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs or records holds a value: events carry IDs, counts and timings, and the JSON record holds structure, config and checks ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). Fitted parameters are never stored.
+
+A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It holds:
+
+- category labels seen in at least 5 source rows, with roughly their source frequencies;
+- numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
+- the source's row counts and children-per-parent counts;
+- fresh key values (sequential integers, random UUIDs, random letters) and random text instead of high-cardinality text.
+
+Share it only where you would share those summaries of the source. Privacy-risk measurements (exact copies, distance to closest record, rare labels) are decided in [ticket 104](../.wayfinder/104-dm-privacy-audit.md) but not built yet. They are risk measurements, not a guarantee. Differential privacy is out of scope.
+
 ### Reports
 
 - `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.

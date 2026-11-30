@@ -4,12 +4,17 @@ version = "0.2.0"
 description = "The datafoundry command line."
 requires-python = ">=3.13,<3.14"
 license = "MIT"
-dependencies = ["datafoundry-schema-archaeologist", "typer>=0.20"]
+dependencies = [
+    "datafoundry-data-mirage",
+    "datafoundry-schema-archaeologist",
+    "typer>=0.20",
+]
 
 [project.scripts]
 datafoundry = "datafoundry_cli.main:entrypoint"
 
 [tool.uv.sources]
+datafoundry-data-mirage = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
 
 [build-system]

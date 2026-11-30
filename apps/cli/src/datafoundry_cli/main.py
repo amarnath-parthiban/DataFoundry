@@ -14,6 +14,7 @@ from typing import Annotated
 
 import typer
 
+from data_mirage import api as mirage
 from datafoundry_cli import logs
 from schema_archaeologist import api
 
@@ -40,6 +41,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("eval",): "eval",
     ("verdict", "accept"): "verdict accept",
     ("verdict", "reject"): "verdict reject",
+    ("generate",): "generate",
 }
 
 
@@ -263,15 +265,45 @@ def evaluate(
     typer.echo(api.write_evaluation(report, directory))
 
 
+@app.command("generate")
+def generate(
+    run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
+    seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New SQLite file to write. Default: ~/.datafoundry/datasets/<dataset-id>.sqlite."
+        ),
+    ] = None,
+) -> None:
+    """Generate a synthetic SQLite copy of a run's source. Prints the SyntheticDataset ID.
+
+    Keys and Relationships come from the run: declared ones plus inferred ones not rejected.
+    The JSON record goes beside the SQLite file. Neither is ever overwritten.
+    """
+    generation = mirage.generate(
+        adapters(),
+        _uuid(run_id, "run"),
+        password_of=_env_password,
+        trace_id=logs.trace_id_var.get(),
+        seed=seed,
+        out=out,
+    )
+    typer.echo(generation.dataset.id)
+    typer.echo(f"Wrote {generation.data_path} and {generation.record_path}.", err=True)
+
+
 def _password(source: api.DataSource) -> str | None:
     """Only the CLI reads configuration, including each source's password variable."""
-    if not source.password_env:
+    return _env_password(source.password_env)
+
+
+def _env_password(name: str | None) -> str | None:
+    if not name:
         return None
-    password = os.environ.get(source.password_env)
+    password = os.environ.get(name)
     if password is None:
-        raise api.CatalogError(
-            f"Set the environment variable {source.password_env} to the password."
-        )
+        raise api.CatalogError(f"Set the environment variable {name} to the password.")
     return password
 
 

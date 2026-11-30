@@ -258,3 +258,42 @@ def test_verdicts_are_recorded_logged_and_reported(
     assert main.run(["verdict", "accept", str(uuid.uuid4())]) == 1
     assert "No claim" in capsys.readouterr().err
     assert main.run(["verdict", "accept", "not-a-claim"]) == 2
+
+
+def test_generate_writes_a_dataset_and_logs_its_events(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "shop.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE owner (owner_id INTEGER PRIMARY KEY, name TEXT)")
+        connection.execute(
+            "CREATE TABLE pet (pet_id INTEGER PRIMARY KEY,"
+            " owner_id INTEGER REFERENCES owner (owner_id))"
+        )
+        connection.executemany("INSERT INTO owner VALUES (?, ?)", [(i, f"o{i}") for i in range(9)])
+        connection.executemany("INSERT INTO pet VALUES (?, ?)", [(i, i % 9) for i in range(30)])
+    connection.close()
+    main.run(["source", "add", "shop", f"sqlite:///{path.as_posix()}"])
+    main.run(["snapshot", "take", "shop"])
+    main.run(["analyze", "shop"])
+    run_id = capsys.readouterr().out.split()[-2]
+
+    out = tmp_path / "synthetic.sqlite"
+    assert main.run(["generate", run_id, "--seed", "4", "--out", str(out)]) == 0
+    captured = capsys.readouterr()
+    dataset_id = captured.out.strip()
+    record = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
+    assert record["id"] == dataset_id
+    assert record["config"]["seed"] == 4
+
+    lines = _log_lines(tmp_path, "generate")
+    assert [line["event"] for line in lines] == [
+        "command.started",
+        "generation.started",
+        "generation.completed",
+        "command.completed",
+    ]
+    assert len({line["trace_id"] for line in lines}) == 1
+    assert record["trace_id"] == lines[0]["trace_id"]
+    assert main.run(["generate", run_id, "--out", str(out)]) == 1
+    assert "never overwritten" in capsys.readouterr().err

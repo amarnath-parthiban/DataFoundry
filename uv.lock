@@ -5,7 +5,9 @@ requires-python = "==3.13.*"
 [manifest]
 members = [
     "datafoundry-cli",
+    "datafoundry-data-mirage",
     "datafoundry-schema-archaeologist",
+    "datafoundry-source-access",
     "datafoundry-workspace",
 ]
 
@@ -145,14 +147,37 @@ name = "datafoundry-cli"
 version = "0.2.0"
 source = { editable = "apps/cli" }
 dependencies = [
+    { name = "datafoundry-data-mirage" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "typer" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "typer", specifier = ">=0.20" },
+]
+
+[[package]]
+name = "datafoundry-data-mirage"
+version = "0.1.0.dev0"
+source = { editable = "modules/data_mirage" }
+dependencies = [
+    { name = "datafoundry-schema-archaeologist" },
+    { name = "datafoundry-source-access" },
+    { name = "duckdb" },
+    { name = "numpy" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
+    { name = "datafoundry-source-access", editable = "packages/source_access" },
+    { name = "duckdb", specifier = ">=1.4,<2" },
+    { name = "numpy", specifier = ">=2" },
+    { name = "pydantic", specifier = ">=2.11" },
 ]
 
 [[package]]
@@ -160,6 +185,7 @@ name = "datafoundry-schema-archaeologist"
 version = "0.2.0"
 source = { editable = "modules/schema_archaeologist" }
 dependencies = [
+    { name = "datafoundry-source-access" },
     { name = "duckdb" },
     { name = "jinja2" },
     { name = "psycopg", extra = ["binary"] },
@@ -170,6 +196,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-source-access", editable = "packages/source_access" },
     { name = "duckdb", specifier = ">=1.4,<2" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
@@ -179,12 +206,29 @@ requires-dist = [
 ]
 
 [[package]]
+name = "datafoundry-source-access"
+version = "0.1.0"
+source = { editable = "packages/source_access" }
+dependencies = [
+    { name = "duckdb" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "duckdb", specifier = ">=1.4,<2" },
+    { name = "sqlalchemy", specifier = ">=2.0" },
+]
+
+[[package]]
 name = "datafoundry-workspace"
 version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
     { name = "datafoundry-cli" },
+    { name = "datafoundry-data-mirage" },
     { name = "datafoundry-schema-archaeologist" },
+    { name = "datafoundry-source-access" },
 ]
 
 [package.dev-dependencies]
@@ -204,7 +248,9 @@ mutation = [
 [package.metadata]
 requires-dist = [
     { name = "datafoundry-cli", editable = "apps/cli" },
+    { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
+    { name = "datafoundry-source-access", editable = "packages/source_access" },
 ]
 
 [package.metadata.requires-dev]

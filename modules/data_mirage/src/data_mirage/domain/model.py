@@ -1,0 +1,149 @@
+"""What Data Mirage generates from and what it records (GLOSSARY.md: SyntheticDataset).
+
+The blueprint carries structure only. Source and generated values live in `SourceTable` and
+`GeneratedTable`, which are never logged or stored in a record (ADR 0008).
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+DATASET_SCHEMA_VERSION: Literal[1] = 1
+
+# Schema Archaeologist's type families, by reflected type name.
+Family = Literal[
+    "integer", "decimal", "float", "text", "temporal", "boolean", "uuid", "binary", "other"
+]
+UNSUPPORTED: frozenset[str] = frozenset({"binary", "other"})
+
+# How a column's values were made.
+Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SourceRef(_Frozen):
+    """Where the source lives. The URL never holds a password."""
+
+    name: str
+    kind: Literal["postgresql", "sqlite"]
+    url: str
+    password_env: str | None
+
+
+class Column(_Frozen):
+    name: str
+    data_type: str
+    family: Family
+    nullable: bool
+
+    @property
+    def supported(self) -> bool:
+        return self.family not in UNSUPPORTED
+
+
+class Table(_Frozen):
+    """A base table; `name` is `<schema>.<name>`."""
+
+    name: str
+    columns: tuple[Column, ...]
+
+    def column(self, name: str) -> Column | None:
+        return next((c for c in self.columns if c.name == name), None)
+
+
+class Key(_Frozen):
+    table: str
+    columns: tuple[str, ...]
+    primary: bool = False
+
+    def describe(self) -> str:
+        return f"{self.table} ({', '.join(self.columns)})"
+
+
+class Relationship(_Frozen):
+    child: str
+    child_columns: tuple[str, ...]
+    parent: str
+    parent_columns: tuple[str, ...]
+
+    def describe(self) -> str:
+        return (
+            f"{self.child} ({', '.join(self.child_columns)})"
+            f" -> {self.parent} ({', '.join(self.parent_columns)})"
+        )
+
+
+class Blueprint(_Frozen):
+    """The tables of one AnalysisRun's snapshot with the Keys and Relationships that drive
+    generation: declared ones plus inferred ones without a `reject` Verdict (ticket 102)."""
+
+    tables: tuple[Table, ...]
+    keys: tuple[Key, ...] = ()
+    relationships: tuple[Relationship, ...] = ()
+
+
+class GenerationConfig(_Frozen):
+    schema_version: Literal[1] = DATASET_SCHEMA_VERSION
+    seed: int = Field(default=0, ge=0)
+    generator: Literal["independent_marginals"] = "independent_marginals"
+    # Share of each table's rows held out of fitting, for the privacy audit (ticket 104).
+    holdout_share: float = Field(default=0.2, ge=0, lt=1)
+    # Text with at most this many distinct values is categorical (ticket 101).
+    categorical_max_distinct: int = Field(default=50, ge=1)
+    # Labels seen in fewer source rows than this are never generated (ticket 104).
+    rare_label_min_rows: int = Field(default=5, ge=1)
+
+
+class TableSummary(_Frozen):
+    name: str
+    rows: int
+    columns: dict[str, Method]
+
+
+class IntegrityCheck(_Frozen):
+    kind: Literal["orphaned_values", "key_violations"]
+    subject: str
+    violations: int
+
+
+class SyntheticDataset(_Frozen):
+    """One generated copy of a source, immutable (rule 10). It holds no values."""
+
+    schema_version: Literal[1] = DATASET_SCHEMA_VERSION
+    id: UUID
+    analysis_run_id: UUID
+    data_source: str
+    created_at: datetime
+    trace_id: str
+    data_mirage_version: str
+    config: GenerationConfig
+    sha256: str
+    tables: tuple[TableSummary, ...]
+    keys: tuple[Key, ...]
+    relationships: tuple[Relationship, ...]
+    checks: tuple[IntegrityCheck, ...]
+
+
+@dataclass(frozen=True)
+class SourceTable:
+    """A source table's row count and its supported columns' values, in one stable order."""
+
+    rows: int
+    columns: Mapping[str, Sequence[object]]
+
+
+@dataclass(frozen=True)
+class GeneratedTable:
+    name: str
+    columns: dict[str, list[object]]
+
+    @property
+    def rows(self) -> int:
+        return len(next(iter(self.columns.values()), []))
