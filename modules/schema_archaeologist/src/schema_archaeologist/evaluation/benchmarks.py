@@ -69,7 +69,22 @@ class TpchSource(_Frozen):
     license: str
 
 
-Source = Annotated[DownloadSource | TpchSource | PostgresDumpSource, Field(discriminator="kind")]
+class LocalDumpSource(_Frozen):
+    """A SQLite file with its declarations, dumped once by a script and pinned by sha256. It
+    lives in `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/` and is never downloaded or committed."""
+
+    kind: Literal["local_dump"]
+    filename: str
+    sha256: str
+    size: int
+    origin: str  # where it was dumped from, and when
+    license: str
+
+
+Source = Annotated[
+    DownloadSource | TpchSource | PostgresDumpSource | LocalDumpSource,
+    Field(discriminator="kind"),
+]
 
 
 class TrueKey(_Frozen):
@@ -115,8 +130,12 @@ def benchmark_names() -> list[str]:
     return sorted(entry.name for entry in root.iterdir() if (entry / "source.json").is_file())
 
 
-def load_benchmark(name: str) -> Benchmark:
-    root = files("schema_archaeologist.evaluation") / "benchmarks" / name
+def load_benchmark(name: str, *, holdout: bool = False) -> Benchmark:
+    """A benchmark, or with `holdout` the sealed holdout (ticket 008), which lives apart in
+    `evaluation/holdout/` so that `eval` never lists, trains on or scores it."""
+    root = (
+        files("schema_archaeologist.evaluation") / ("holdout" if holdout else "benchmarks") / name
+    )
 
     def read(filename: str) -> object:
         return json.loads((root / filename).read_text(encoding="utf-8"))
@@ -240,6 +259,8 @@ def prepare(benchmark: Benchmark, cache: Path | None = None) -> Path:
         stamp = f"sf{source.scale_factor}"
     else:
         stamp = (source.sha256 or "unpinned")[:12]
+    if isinstance(source, LocalDumpSource):
+        dumped = local_dump(source, cache)
     target = cache / "stripped" / f"{benchmark.name}-{stamp}.db"
     if target.exists():
         return target
@@ -248,10 +269,22 @@ def prepare(benchmark: Benchmark, cache: Path | None = None) -> Path:
     partial.unlink(missing_ok=True)
     if isinstance(source, DownloadSource):
         strip_sqlite(fetch(source, cache), partial)
+    elif isinstance(source, LocalDumpSource):
+        strip_sqlite(dumped, partial)
     else:
         generate_tpch(source.scale_factor, partial)
     partial.replace(target)
     return target
+
+
+def local_dump(source: LocalDumpSource, cache: Path | None = None) -> Path:
+    """The dumped file, refused unless it matches its pin."""
+    path = (cache or benchmark_dir()) / "holdout" / source.filename
+    if not path.is_file():
+        raise BenchmarkError(f"{path} is missing: dump it with scripts/dump_holdout.py.")
+    if (seen := sha256_of(path)) != source.sha256:
+        raise BenchmarkError(f"{path} has sha256 {seen}, expected {source.sha256}.")
+    return path
 
 
 def derive_ground_truth(database: str, structure: SnapshotStructure) -> GroundTruth:

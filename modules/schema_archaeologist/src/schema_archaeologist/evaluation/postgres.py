@@ -33,11 +33,13 @@ from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
     BenchmarkError,
     DownloadSource,
+    LocalDumpSource,
     PostgresDumpSource,
     PreparedDatabase,
     TpchSource,
     benchmark_dir,
     fetch,
+    local_dump,
 )
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
@@ -67,7 +69,7 @@ def identity(benchmark: Benchmark) -> str:
     source = benchmark.source
     if isinstance(source, TpchSource):
         pins = f"tpch-sf{source.scale_factor}"
-    elif isinstance(source, DownloadSource):
+    elif isinstance(source, DownloadSource | LocalDumpSource):
         pins = source.sha256 or "unpinned"
     else:
         pins = ",".join(f.sha256 or "unpinned" for f in source.files)
@@ -176,7 +178,12 @@ def _build(benchmark: Benchmark, url: URL, cache: Path, *, strip: bool = True) -
                 origin = "memory.main"
             else:
                 _load_extension(connection, "sqlite")
-                sqlite_file = str(fetch(source, cache)).replace("'", "''")
+                dumped = (
+                    fetch(source, cache)
+                    if isinstance(source, DownloadSource)
+                    else local_dump(source, cache)
+                )
+                sqlite_file = str(dumped).replace("'", "''")
                 connection.execute(f"ATTACH '{sqlite_file}' AS origin (TYPE sqlite, READ_ONLY)")
                 origin = "origin.main"
             names = [

@@ -65,6 +65,8 @@ Measure inference on the benchmark databases with leave-one-database-out trainin
 uv run datafoundry eval   # prints the pass-bar checks; writes evaluation.json, evaluation.html and the models
 ```
 
+The 0.1.0 [evaluation page](docs/releases/0.1.0/evaluation.html) and sample reports for [clean](docs/releases/0.1.0/pagila-clean/run.html) and [dirty](docs/releases/0.1.0/pagila-dirty/run.html) Pagila are committed (download and open them: GitHub shows HTML as source).
+
 `eval` downloads each pinned benchmark file on first use and generates TPC-H locally. Northwind, Pagila and AdventureWorks are PostgreSQL dumps: set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` to a server's maintenance database (the test server is fine), and each benchmark gets its own database there. Without it, use `--engine sqlite` with Chinook and TPC-H. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.

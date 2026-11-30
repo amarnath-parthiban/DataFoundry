@@ -172,6 +172,22 @@ class EvaluationReport(_Frozen):
     ablation: tuple[AblationRow, ...] = ()
 
 
+class HoldoutReport(_Frozen):
+    """The sealed holdout, scored once by the shipped model (ticket 008). Reported apart from
+    the leave-one-database-out numbers, and never fed back into the model."""
+
+    schema_version: Literal[1] = 1
+    id: UUID
+    trace_id: str
+    started_at: datetime
+    algorithm_version: str
+    model_version: str
+    model_sha256: str
+    trained_on: tuple[str, ...]
+    result: DatabaseResult
+    calibration: Calibration
+
+
 class EvaluationError(Exception):
     """The benchmarks given cannot be evaluated, for example fewer than two of them."""
 
@@ -632,6 +648,73 @@ def evaluate_prepared(
         },
     )
     return report
+
+
+def evaluate_holdout(
+    benchmark: Benchmark, model: ScoringModel, model_sha256: str, *, trace_id: str
+) -> HoldoutReport:
+    """Score the sealed holdout with `model`, on its stripped SQLite copy."""
+    if benchmark.name in {t.database for t in model.trained_on}:
+        raise EvaluationError(f"The model was trained on {benchmark.name}: not a holdout.")
+    started_at = datetime.now(UTC)
+    config = RunConfig(model=model, model_sha256=model_sha256)
+    phases = Phases(logging.LoggerAdapter(logger, {}, merge_extra=True))
+    started = time.perf_counter()
+    database = PreparedDatabase.sqlite(benchmark.name, prepare(benchmark))
+    collected = training.collect(benchmark, database, config)
+    scored, selection = _score_and_select(collected, model, config, phases)
+    latency = round((time.perf_counter() - started) * 1000)
+    truth, neutral = benchmark.ground_truth, benchmark.undeclared_but_valid
+    keys, key_fp, key_fn = score_keys(
+        [key_id(k.asset, k.columns) for k in selection.keys], truth.keys
+    )
+    links, link_fp, link_fn = score_relationships(_selected_links(selection), truth, neutral)
+    misses = [
+        Miss(
+            claim="key",
+            error="false positive",
+            subject=_describe_key(k),
+            failure_class="unclassified",
+        )
+        for k in sorted(key_fp, key=_describe_key)
+    ] + [
+        Miss(
+            claim="key",
+            error="false negative",
+            subject=_describe_key(k),
+            failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
+        )
+        for k in sorted(key_fn, key=_describe_key)
+    ]
+    misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
+    result = DatabaseResult(
+        database=benchmark.name,
+        engine=database.engine,
+        stripped_sha256=database.sha256,
+        ground_truth_sha256=hashlib.sha256(truth.model_dump_json().encode()).hexdigest(),
+        latency_ms=latency,
+        keys=keys,
+        relationships=links,
+        baselines={
+            "naming convention": score_relationships(naming_baseline(collected), truth, neutral)[0],
+            "containment only": score_relationships(
+                [_link_id_of(c) for c in collected.inference.containments], truth, neutral
+            )[0],
+        },
+        misses=tuple(misses),
+        fold_model_version=model.version,
+    )
+    return HoldoutReport(
+        id=uuid4(),
+        trace_id=trace_id,
+        started_at=started_at,
+        algorithm_version=algorithm_version(),
+        model_version=model.version,
+        model_sha256=model_sha256,
+        trained_on=tuple(t.database for t in model.trained_on),
+        result=result,
+        calibration=_calibration(_pairs(scored, benchmark)),
+    )
 
 
 def _pooled(scores: Sequence[Score]) -> Score | None:

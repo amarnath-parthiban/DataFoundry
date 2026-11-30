@@ -18,7 +18,7 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 ## Steps
 
 1. Branch from `main`.
-2. Set the version in `modules/schema_archaeologist/pyproject.toml`, then run `uv lock`. The algorithm version, and so every model's version, comes from it. Point `DEFAULT_MODEL` in `infrastructure/models.py` at the new file name.
+2. Set the version in the three `pyproject.toml` files (root, `apps/cli`, `modules/schema_archaeologist`), then run `uv lock`. The algorithm version, and so every model's version, comes from it. Leave `DEFAULT_MODEL` pointing at the previous model for now: `eval` loads it.
 3. Start PostgreSQL (`docker compose up -d`) and set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` and `DATAFOUNDRY_TEST_DATABASE_URL` to its maintenance database.
 4. Run the evaluation, into a new directory:
 
@@ -26,7 +26,7 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
    uv run datafoundry eval --engine postgresql --out docs/releases/<version>
    ```
 
-5. Copy `sa-model-<version>.json` and the five `-without-` files from that directory into `scoring_models/`. Remove the model files from `docs/releases/<version>/`, since `scoring_models/` holds them.
+5. Move `sa-model-<version>.json` and the five `-without-` files from that directory into `scoring_models/`, `git rm` the previous release's model files (the prior stays), and point `DEFAULT_MODEL` in `infrastructure/models.py` at the new file.
 6. Write the sample reports with the Pagila fold model:
 
    ```sh
@@ -35,7 +35,11 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 
 7. Evaluate the sealed CTU Financial holdout, once, with the shipped model. Do this only at a release, and never look at the holdout before it. If its number disappoints, it is still the number: publish it, and do not change the model for this release because of it.
 
-   **Not built yet.** The CTU repository serves Financial only from its public MariaDB server, not as an https file. So how to fetch it once and pin it by sha256 is an open decision for the maintainer, and there is no holdout script.
+   ```sh
+   uv run python scripts/evaluate_holdout.py docs/releases/<version>/holdout.json
+   ```
+
+   The holdout is dumped once, before the first release that evaluates it. CTU serves Financial only from its public MariaDB server, so the maintainer runs `scripts/dump_holdout.py` with the published guest password in `CTU_RELATIONAL_PASSWORD`. The script writes a SQLite file with the source's declarations to `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/`, and the holdout's pin and derived ground truth to `evaluation/holdout/ctu_financial/`. It prints no table or column name. It refuses to run a second time. The file is never committed: a later release needs the same file, matched by its sha256.
 8. Update the "Current numbers" in `docs/EVALUATION_STRATEGY.md`, the `EXPECTED` guards in `scripts/verify.py` that moved, and the README's links to the release's pages.
 9. Run `uv run python scripts/verify.py` against PostgreSQL. Every check must pass.
 10. Open a pull request, let CI pass, and squash-merge it.

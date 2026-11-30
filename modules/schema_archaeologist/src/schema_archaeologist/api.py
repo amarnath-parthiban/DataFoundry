@@ -27,9 +27,11 @@ from schema_archaeologist.evaluation.dirty import prepare_dirty
 from schema_archaeologist.evaluation.harness import (
     EvaluationError,
     EvaluationReport,
+    HoldoutReport,
     Parity,
     engine_parity,
     evaluate,
+    evaluate_holdout,
     write_evaluation,
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres
@@ -92,6 +94,7 @@ __all__ = [
     "EvaluationError",
     "EvaluationReport",
     "Finding",
+    "HoldoutReport",
     "InferredKey",
     "InferredRelationship",
     "Parity",
@@ -110,6 +113,7 @@ __all__ = [
     "diff_snapshots",
     "engine_parity",
     "evaluate",
+    "evaluate_holdout",
     "get_claims",
     "get_run",
     "get_snapshot",
