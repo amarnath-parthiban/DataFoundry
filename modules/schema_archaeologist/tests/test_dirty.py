@@ -102,8 +102,8 @@ def test_a_dropped_feature_is_not_fit_and_weighs_nothing() -> None:
         training.Example(features={n: float(i % 2) for n in KEY_FEATURES}, label=bool(i % 2))
         for i in range(10)
     ]
-    full = training._fit(examples, KEY_FEATURES, "Key")
-    without = training._fit(examples, KEY_FEATURES, "Key", drop="width")
+    full = training._fit([examples], KEY_FEATURES, "Key")
+    without = training._fit([examples], KEY_FEATURES, "Key", drop="width")
     assert set(without.weights) == set(full.weights) == set(KEY_FEATURES)
     assert without.weights["width"] == 0.0 != full.weights["width"]
     with pytest.raises(training.TrainingError, match="Unknown feature"):

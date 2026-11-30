@@ -63,26 +63,33 @@ def table_prefix(columns: Sequence[str]) -> str:
 class NameIndex:
     """Token weights for one source: a token that appears in many names says little.
 
-    A run-together token is split where it starts or ends with another of the source's words
-    (`_MIN_WORD` letters or more): with a table `address`, `billtoaddressid` becomes `billto`,
-    `address`, `id`, and with `product`, `productmodelid` becomes `product`, `model`, `id`."""
+    A run-together token is split where it ends with another of the source's words (`_MIN_WORD`
+    letters or more), as a role often leads a reference's name: with a table `address`,
+    `billtoaddressid` becomes `billto`, `address`, `id`. It is split where it starts with an
+    entity, a word of a table's name: with a table `product`, `productphotoid` becomes
+    `product`, `photo`, `id`. Other leading words may be abbreviations (`cust`, `addr`) that
+    would cut a word in two."""
 
-    def __init__(self, names: Iterable[str]) -> None:
+    def __init__(self, names: Iterable[str], entities: Iterable[str] = ()) -> None:
         names = list(names)
         self._words = {t for name in names for t in tokens(name) if len(t) >= _MIN_WORD}
+        self._entities = {t for name in entities for t in tokens(name) if len(t) >= _MIN_WORD}
         self._tokens: dict[str, list[str]] = {}
         documents = [set(self.tokens(name)) for name in names]
         self._count = max(len(documents), 1)
         self._frequency = Counter(token for document in documents for token in document)
 
     def _split(self, token: str) -> list[str]:
+        """Split off the longest known word that ends the token, or the longest entity that
+        starts it."""
         parts = [
-            (
-                len(word),
-                [token[: -len(word)], word] if token.endswith(word) else [word, token[len(word) :]],
-            )
+            (len(word), [token[: -len(word)], word])
             for word in self._words
-            if len(token) - len(word) >= 2 and (token.endswith(word) or token.startswith(word))
+            if len(token) - len(word) >= 2 and token.endswith(word)
+        ] + [
+            (len(word), [word, token[len(word) :]])
+            for word in self._entities
+            if len(token) - len(word) >= 2 and token.startswith(word)
         ]
         if not parts:
             return [token]

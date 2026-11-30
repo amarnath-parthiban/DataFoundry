@@ -117,7 +117,8 @@ def test_training_fits_a_model_that_hand_scoring_reproduces(
     assert [t.database for t in model.trained_on] == ["tpch", "school"]
 
     examples = [e for c in collected for e in c.relationships]
-    regression = LogisticRegression(max_iter=5000, C=1.0)
+    strength = training._strength([c.relationships for c in collected], RELATIONSHIP_FEATURES)
+    regression = LogisticRegression(max_iter=5000, C=strength)
     regression.fit(
         [[e.features[n] for n in RELATIONSHIP_FEATURES] for e in examples],
         [e.label for e in examples],
@@ -133,4 +134,14 @@ def test_training_fits_a_model_that_hand_scoring_reproduces(
 def test_training_refuses_single_class_data() -> None:
     examples = [training.Example(features={n: 0.0 for n in KEY_FEATURES}, label=True)]
     with pytest.raises(training.TrainingError, match="both true and false"):
-        training._fit(examples, KEY_FEATURES, "Key")
+        training._fit([examples], KEY_FEATURES, "Key")
+
+
+def test_regularisation_is_picked_by_leave_one_database_out() -> None:
+    def database(shift: float) -> list[training.Example]:
+        return [training.Example(features={"x": i + shift}, label=i >= 5) for i in range(10)]
+
+    # One database cannot be held out against another: the default strength.
+    assert training._strength([database(0.0)], ["x"]) == 1.0
+    chosen = training._strength([database(0.0), database(0.5), database(1.0)], ["x"])
+    assert chosen in training._STRENGTHS

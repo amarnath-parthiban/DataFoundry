@@ -39,6 +39,7 @@ KEY_FEATURES = (
     "short_values",
     "references",
     "association",
+    "inside_association",
 )
 _KEY_WORDS = {"id", "key", "code", "no", "num", "pk"}
 # A column whose best contained candidate to another table is named at least this alike
@@ -87,7 +88,8 @@ class FeatureContext:
         prefixes = {
             a.qualified_name: table_prefix([c.name for c in a.columns]) for a in structure.assets
         }
-        names = [a.qualified_name.partition(".")[2] for a in structure.assets]
+        tables = [a.qualified_name.partition(".")[2] for a in structure.assets]
+        names = list(tables)
         names += [
             c.name.removeprefix(prefixes[a.qualified_name])
             for a in structure.assets
@@ -98,7 +100,7 @@ class FeatureContext:
             profiles=profiles,
             row_counts=row_counts,
             keys=frozenset((k.asset, k.columns) for k in keys),
-            names=NameIndex(names),
+            names=NameIndex(names, entities=tables),
             columns={(a.qualified_name, c.name): c for a in structure.assets for c in a.columns},
             prefixes=prefixes,
             rivals={dependent: tuple(options) for dependent, options in rivals.items()},
@@ -152,14 +154,15 @@ class FeatureContext:
         )
 
     def association(self, asset: str) -> frozenset[str]:
-        """The table's leading columns, while each looks like a reference (`refers_out` of
-        at least one half), when there are two or more of them: the Key of an association
-        table such as `film_category (film_id, category_id)`. Empty otherwise."""
+        """The table's leading columns, while each has no nulls and looks like a reference
+        (`refers_out` of at least one half), when there are two or more of them: the Key of an
+        association table such as `film_category (film_id, category_id)`. Empty otherwise."""
         if asset not in self._associations:
             run = []
             ordered = sorted((c for (a, _), c in self.columns.items() if a == asset), key=_ordinal)
             for column in ordered:
-                if self.refers_out(asset, column.name) < _REFERENCE:
+                profile = self.profiles[(asset, column.name)]
+                if profile.null_count or self.refers_out(asset, column.name) < _REFERENCE:
                     break
                 run.append(column.name)
             self._associations[asset] = frozenset(run) if len(run) >= 2 else frozenset()
@@ -242,12 +245,14 @@ def relationship_features(context: FeatureContext, containment: Containment) -> 
         )
         for d, r in zip(candidate.dependent_columns, candidate.referenced_columns, strict=True)
     ]
+    specific = _most_specific(context, containment)
     dependent_rows = max(context.row_counts.get(candidate.dependent_asset, 0), 1)
     referenced_rows = max(context.row_counts.get(candidate.referenced_asset, 0), 1)
     return {
         "containment": containment.ratio or 0.0,
         "name_similarity": context.name_similarity(candidate),
-        "names_referenced_table": _names_referenced_table(context, containment),
+        # A name inherited down a hierarchy names its root: credit it to the most specific table.
+        "names_referenced_table": _names_referenced_table(context, containment) * specific,
         "key_coverage": _bounded(containment.dependent_distinct / referenced_rows),
         "range_fit": min(_range_fit(dep, ref) for dep, ref, _, _ in pairs),
         "length_difference": max(_length_difference(dep, ref) for dep, ref, _, _ in pairs),
@@ -261,7 +266,7 @@ def relationship_features(context: FeatureContext, containment: Containment) -> 
             (candidate.dependent_asset, candidate.dependent_columns) in context.keys
         ),
         "self_reference": float(candidate.dependent_asset == candidate.referenced_asset),
-        "most_specific": _most_specific(context, containment),
+        "most_specific": specific,
     }
 
 
@@ -296,4 +301,5 @@ def key_features(
         "short_values": float(all((p.max_length or 0) <= 20 for p in profiles)),
         "references": _bounded(math.log1p(references[(key.asset, key.columns)]) / 3),
         "association": float(association == frozenset(key.columns)),
+        "inside_association": float(frozenset(key.columns) < association),
     }

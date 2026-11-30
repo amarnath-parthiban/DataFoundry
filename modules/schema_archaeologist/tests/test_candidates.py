@@ -59,7 +59,7 @@ def _profile(asset: str, column: str, values: list[Scalar]) -> ColumnProfile:
 
 
 def _shop() -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], dict[str, int]]:
-    data: dict[str, dict[str, tuple[str, list[Scalar]]]] = {
+    data: Data = {
         "s.customer": {
             "id": ("INTEGER", [1, 2, 3]),
             "email": ("TEXT", ["a", "b", "c"]),
@@ -75,6 +75,15 @@ def _shop() -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], di
             "label": ("TEXT", ["a", "b", "a"]),
         },
     }
+    return _build(data)
+
+
+Data = dict[str, dict[str, tuple[str, list[Scalar]]]]
+
+
+def _build(
+    data: Data,
+) -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], dict[str, int]]:
     structure = SnapshotStructure.model_validate(
         {
             "assets": [
@@ -110,13 +119,44 @@ def test_single_column_keys_need_no_nulls_and_full_distinctness() -> None:
     }
 
 
-def test_composite_candidates_only_on_tables_without_a_single_key() -> None:
-    structure, profiles, rows = _shop()
+def _stock() -> tuple[SnapshotStructure, dict[tuple[str, str], ColumnProfile], dict[str, int]]:
+    return _build(
+        {
+            "s.stock": {
+                "rowguid": ("UUID", ["u1", "u2", "u3", "u4"]),
+                "shop_id": ("INTEGER", [1, 1, 2, 2]),
+                "item_id": ("INTEGER", [5, 6, 5, 6]),
+                "price": ("REAL", [1.0, 2.0, 3.0, 4.0]),
+            },
+        }
+    )
+
+
+def test_a_single_column_key_does_not_stop_the_composite_search() -> None:
+    structure, profiles, rows = _stock()
     singles = candidates.single_column_keys(structure, profiles, rows)
+    assert [k.columns for k in singles] == [("rowguid",)]
     pairs = candidates.composite_key_candidates(structure, profiles, rows, singles, 2)
-    assert [(k.asset, k.columns) for k in pairs] == [("s.tag", ("order_id", "label"))]
-    known = [*singles, *pairs]
-    assert candidates.composite_key_candidates(structure, profiles, rows, known, 3) == []
+    assert [k.columns for k in pairs] == [("shop_id", "item_id")]
+
+
+def test_leading_key_candidates_are_leading_supersets_of_a_known_key() -> None:
+    structure, profiles, rows = _stock()
+    singles = candidates.single_column_keys(structure, profiles, rows)
+    leading = candidates.leading_key_candidates(structure, profiles, singles, 3)
+    assert [k.columns for k in leading] == [
+        ("rowguid", "shop_id"),
+        ("rowguid", "shop_id", "item_id"),
+    ]
+    # A leading prefix that is a Key itself ends the run.
+    known = [*singles, KeyCandidate(asset="s.stock", columns=("rowguid", "shop_id"))]
+    assert candidates.leading_key_candidates(structure, profiles, known, 3) == []
+    # A float or a column with nulls ends it too: customer stops at REAL score, orders at
+    # customer_id, and tag has no known Key to hold.
+    shop, shop_profiles, shop_rows = _shop()
+    shop_keys = candidates.single_column_keys(shop, shop_profiles, shop_rows)
+    leading = candidates.leading_key_candidates(shop, shop_profiles, shop_keys, 3)
+    assert [(k.asset, k.columns) for k in leading] == [("s.customer", ("id", "email"))]
 
 
 def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -> None:

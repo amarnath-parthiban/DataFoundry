@@ -80,8 +80,8 @@ def select(
         for option in sorted(candidates, key=lambda k: -k.score.confidence):
             if option.score.confidence < min_key_confidence:
                 continue
-            columns = set(option.key.columns)
-            if any(columns < set(w.key.columns) or columns > set(w.key.columns) for w in winners):
+            mine = set(option.key.columns)
+            if any(mine < set(w.key.columns) or mine > set(w.key.columns) for w in winners):
                 losers.append(option)
             else:
                 winners.append(option)
