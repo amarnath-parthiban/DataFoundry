@@ -10,6 +10,7 @@ dependencies = [
     "duckdb>=1.4,<2",
     "numpy>=2",
     "pydantic>=2.11",
+    "scipy>=1.14",
 ]
 
 [tool.uv.sources]

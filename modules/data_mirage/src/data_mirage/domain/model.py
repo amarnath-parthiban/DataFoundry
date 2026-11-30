@@ -92,7 +92,8 @@ class Blueprint(_Frozen):
 class GenerationConfig(_Frozen):
     schema_version: Literal[1] = DATASET_SCHEMA_VERSION
     seed: int = Field(default=0, ge=0)
-    generator: Literal["independent_marginals"] = "independent_marginals"
+    # The independent-marginals baseline is measured beside every copula run (ticket 103).
+    generator: Literal["gaussian_copula", "independent_marginals"] = "gaussian_copula"
     # Share of each table's rows held out of fitting, for the privacy audit (ticket 104).
     holdout_share: float = Field(default=0.2, ge=0, lt=1)
     # Text with at most this many distinct values is categorical (ticket 101).
@@ -113,6 +114,43 @@ class IntegrityCheck(_Frozen):
     violations: int
 
 
+class ColumnFidelity(_Frozen):
+    """1 - KS statistic for numbers and dates, 1 - total variation distance for categories;
+    `null_score` is 1 - the difference in null rates. 1 is identical (ticket 103)."""
+
+    table: str
+    column: str
+    metric: Literal["ks_complement", "tv_complement"]
+    score: float
+    null_score: float
+
+
+class PairFidelity(_Frozen):
+    """1 - |Δ Spearman correlation| / 2 for two numeric columns, contingency similarity
+    (1 - total variation distance of the joint labels) for two categorical columns."""
+
+    table: str
+    columns: tuple[str, str]
+    metric: Literal["correlation_similarity", "contingency_similarity"]
+    score: float
+
+
+class RelationshipFidelity(_Frozen):
+    """1 - KS statistic between the source's and the copy's children-per-parent counts."""
+
+    relationship: str
+    score: float
+
+
+class Fidelity(_Frozen):
+    """One generator's named metrics. There is deliberately no overall score (ticket 103)."""
+
+    generator: Literal["gaussian_copula", "independent_marginals"]
+    columns: tuple[ColumnFidelity, ...]
+    pairs: tuple[PairFidelity, ...]
+    relationships: tuple[RelationshipFidelity, ...]
+
+
 class SyntheticDataset(_Frozen):
     """One generated copy of a source, immutable (rule 10). It holds no values."""
 
@@ -129,6 +167,10 @@ class SyntheticDataset(_Frozen):
     keys: tuple[Key, ...]
     relationships: tuple[Relationship, ...]
     checks: tuple[IntegrityCheck, ...]
+    fidelity: Fidelity
+    # The independent-marginals baseline, fitted and measured on every run; its rows are
+    # never written (ticket 103).
+    baseline_fidelity: Fidelity
 
 
 @dataclass(frozen=True)
