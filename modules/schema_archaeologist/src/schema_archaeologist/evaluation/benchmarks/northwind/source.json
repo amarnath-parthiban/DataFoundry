@@ -1,0 +1,13 @@
+{
+  "kind": "postgres_dump",
+  "files": [
+    {
+      "url": "https://raw.githubusercontent.com/pthom/northwind_psql/cd0ef28d66369fbe177778e604e4be0f153c9e5c/northwind.sql",
+      "filename": "northwind_psql-cd0ef28.sql",
+      "sha256": "0ee30c01ba282f7194f38bf7f99cd6be0470b7ee5f67d0f7ca41fb058d735e0c",
+      "size": 349810,
+      "role": "script"
+    }
+  ],
+  "license": "Ms-PL"
+}

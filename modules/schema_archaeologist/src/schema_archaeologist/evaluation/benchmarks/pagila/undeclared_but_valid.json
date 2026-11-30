@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "relationships": [
+    {
+      "relationship": {
+        "from_asset": "public.payment",
+        "from_columns": [
+          "customer_id"
+        ],
+        "to_asset": "public.customer",
+        "to_columns": [
+          "customer_id"
+        ]
+      },
+      "justification": "Declared on payment's leaf partitions p2022_01 to p2022_06 but not on p2022_07, so it is not lifted to the partitioned table public.payment."
+    },
+    {
+      "relationship": {
+        "from_asset": "public.payment",
+        "from_columns": [
+          "rental_id"
+        ],
+        "to_asset": "public.rental",
+        "to_columns": [
+          "rental_id"
+        ]
+      },
+      "justification": "Declared on payment's leaf partitions p2022_01 to p2022_06 but not on p2022_07, so it is not lifted to the partitioned table public.payment."
+    },
+    {
+      "relationship": {
+        "from_asset": "public.payment",
+        "from_columns": [
+          "staff_id"
+        ],
+        "to_asset": "public.staff",
+        "to_columns": [
+          "staff_id"
+        ]
+      },
+      "justification": "Declared on payment's leaf partitions p2022_01 to p2022_06 but not on p2022_07, so it is not lifted to the partitioned table public.payment."
+    },
+    {
+      "relationship": {
+        "from_asset": "public.store",
+        "from_columns": [
+          "manager_staff_id"
+        ],
+        "to_asset": "public.staff",
+        "to_columns": [
+          "staff_id"
+        ]
+      },
+      "justification": "Not declared in v3.1.0, but the view sales_by_store joins store.manager_staff_id = staff.staff_id."
+    }
+  ]
+}

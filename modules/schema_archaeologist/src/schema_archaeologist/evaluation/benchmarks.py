@@ -1,10 +1,11 @@
 """Benchmark databases with known ground truth (tickets 004, 008, 014).
 
 Each benchmark is package data under `evaluation/benchmarks/<name>/`: `source.json`,
-`ground_truth.json` and `undeclared_but_valid.json`. Dumps are never committed. A download is
-cached in `DATAFOUNDRY_BENCHMARK_DIR` (default `~/.datafoundry/benchmarks`) and refused on a
-hash mismatch. TPC-H is generated locally by DuckDB. `prepare` returns a SQLite file with every
-declared Key and Relationship stripped.
+`ground_truth.json` and `undeclared_but_valid.json`. Dumps are never committed. Each download is
+cached in its own directory under `DATAFOUNDRY_BENCHMARK_DIR` (default
+`~/.datafoundry/benchmarks`), never executed as a program, and refused on a hash mismatch. TPC-H
+is generated locally by DuckDB. `prepare` returns a SQLite file with every declared Key and
+Relationship stripped; `evaluation.postgres` prepares the PostgreSQL databases.
 """
 
 import hashlib
@@ -14,13 +15,17 @@ import sqlite3
 import tempfile
 import urllib.request
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
 from typing import IO, Annotated, Literal
+from uuid import uuid4
 
 import duckdb
 from pydantic import BaseModel, ConfigDict, Field
 
+from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import DeclaredRelationship, SnapshotStructure
 from schema_archaeologist.evaluation.strip import strip_sqlite
 
@@ -31,13 +36,30 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
-class DownloadSource(_Frozen):
-    kind: Literal["download"]
+class PinnedFile(_Frozen):
     url: str
     filename: str
     # None until first pinned: `fetch` then refuses and reports the hash it saw.
     sha256: str | None
     size: int | None = None
+    # For a PostgreSQL dump: a SQL script to run, or a zip archive `\copy` may read from.
+    role: Literal["script", "archive"] = "script"
+
+
+class DownloadSource(PinnedFile):
+    """A SQLite database file."""
+
+    kind: Literal["download"]
+    license: str
+
+
+class PostgresDumpSource(_Frozen):
+    """SQL scripts run in order into a new PostgreSQL database, with any archives unpacked."""
+
+    kind: Literal["postgres_dump"]
+    files: tuple[PinnedFile, ...]
+    # AdventureWorks: Microsoft's CSVs need converting before PostgreSQL can COPY them.
+    convert_csv: bool = False
     license: str
 
 
@@ -47,7 +69,7 @@ class TpchSource(_Frozen):
     license: str
 
 
-Source = Annotated[DownloadSource | TpchSource, Field(discriminator="kind")]
+Source = Annotated[DownloadSource | TpchSource | PostgresDumpSource, Field(discriminator="kind")]
 
 
 class TrueKey(_Frozen):
@@ -122,6 +144,30 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+@dataclass(frozen=True)
+class PreparedDatabase:
+    """A stripped benchmark ready to analyze, and the hash that identifies it in `trained_on`.
+
+    For a SQLite file the hash is the file's sha256. For a PostgreSQL database it is the sha256
+    of the preparation version and the pinned source hashes it was built from."""
+
+    source: DataSource
+    password: str | None
+    sha256: str
+    engine: str
+
+    @classmethod
+    def sqlite(cls, name: str, path: Path) -> "PreparedDatabase":
+        source = new_data_source(
+            id=uuid4(),
+            name=name,
+            url=f"sqlite:///{path.as_posix()}",
+            password_env=None,
+            added_at=datetime.now(UTC),
+        )
+        return cls(source=source, password=None, sha256=sha256_of(path), engine="sqlite")
+
+
 Opener = Callable[[str], IO[bytes]]
 
 
@@ -131,9 +177,10 @@ def _https_only(url: str) -> IO[bytes]:
     return urllib.request.urlopen(url, timeout=120)  # type: ignore[no-any-return]  # noqa: S310
 
 
-def fetch(source: DownloadSource, cache: Path, open_url: Opener = _https_only) -> Path:
-    """The cached download, fetched first if missing. Refuses an unpinned or wrong hash."""
-    target = cache / "downloads" / source.filename
+def fetch(source: PinnedFile, cache: Path, open_url: Opener = _https_only) -> Path:
+    """The cached download, fetched first if missing, alone in its own directory. Refuses an
+    unpinned or wrong hash."""
+    target = cache / "downloads" / Path(source.filename).stem / source.filename
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
         with (
@@ -185,6 +232,10 @@ def prepare(benchmark: Benchmark, cache: Path | None = None) -> Path:
     """A SQLite file of the benchmark with no declared Keys or Relationships, built once."""
     cache = cache or benchmark_dir()
     source = benchmark.source
+    if isinstance(source, PostgresDumpSource):
+        raise BenchmarkError(
+            f"{benchmark.name} is a PostgreSQL dump: prepare it on a PostgreSQL server."
+        )
     if isinstance(source, TpchSource):
         stamp = f"sf{source.scale_factor}"
     else:

@@ -18,8 +18,9 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 
 - **Your app database:** never touched. `DATAFOUNDRY_DATABASE_URL` from your shell is ignored.
 - **The scratch databases:** the `e2e` and `verdict` stages each create `datafoundry_verify_<random>`, migrate it, use it, and drop it, even when a step fails.
+- **The benchmark databases:** with a URL, `benchmark`, `eval` and `engine-parity` build one database per PostgreSQL benchmark, `datafoundry_bench_<name>_<hash>`, the first time, and reuse it afterwards. The `benchmark` stage also builds a declared copy, `datafoundry_bench_declared_<random>`, per PostgreSQL download and drops it. The same URL is passed as `DATAFOUNDRY_BENCHMARK_DATABASE_URL`.
 - **Logs and reports:** written to a temporary directory and deleted afterwards. `~/.datafoundry/logs` and `~/.datafoundry/reports` are not touched.
-- **Benchmark cache:** shared with normal use (`~/.datafoundry/benchmarks`), so a warm cache means no downloads. A cold cache downloads Chinook (1 MB, pinned by sha256).
+- **Benchmark cache:** shared with normal use (`~/.datafoundry/benchmarks`), so a warm cache means no downloads. A cold cache downloads Chinook (1 MB) and, with a URL, Northwind, Pagila and AdventureWorks (about 15 MB in all), each pinned by sha256.
 
 ## Stages
 
@@ -27,18 +28,19 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 |---|---|---|
 | `static` | `ruff check`, `ruff format --check`, `lint-imports`, `mypy` strict | ~20 s |
 | `tests` | `pytest`; with a URL, also that no PostgreSQL test was skipped | ~30 s |
-| `benchmark` | `pytest -m benchmark`: Chinook's download matches its ground truth, and LODO runs end to end | ~10 s |
-| `eval` | `datafoundry eval` on Chinook and TPC-H (details below) | ~10 s |
+| `benchmark` | `pytest -m benchmark`: each download (Chinook; with a URL, also Northwind, Pagila and AdventureWorks) matches its ground truth, which holds on the stripped data, and LODO runs end to end; with a URL, also that none was skipped | ~30 s warm, minutes cold |
+| `eval` | `datafoundry eval`: every benchmark on PostgreSQL with a URL, else Chinook and TPC-H on SQLite (details below) | ~1 min |
 | `e2e` | the full CLI on stripped TPC-H against a scratch database (details below) | ~30 s |
 | `report-html` | `run.html` for stripped Chinook, written with in-memory app state (details below) | ~10 s |
 | `verdict` | Verdicts through the CLI on stripped Chinook against a scratch database (details below) | ~30 s |
+| `engine-parity` | Northwind analyzed on PostgreSQL and on its SQLite copy with the shipped model (details below) | ~10 s |
 
 ### `eval`
 
-- One fold per database, and no fold model is trained on the database it scores.
+- One fold per database, every database on the chosen engine, and no fold model is trained on the database it scores.
 - A fold model file is written per database.
 - Pooled Relationship precision, pooled Key recall and ECE are within `EXPECTED`.
-- The pass bar has all 7 checks, and `passed` agrees with them. Its misses are printed, not failed: today's two-database bar is expected to miss.
+- The pass bar has all 7 checks, and `passed` agrees with them. Its misses are printed, not failed: the pass bar is the evaluation's verdict on the model, not a regression guard.
 - The log has `eval.fold.completed` and `eval.completed`, all under the report's `trace_id`.
 - Writing to an existing directory is refused.
 
@@ -71,6 +73,11 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 - `run.html` shows the note, and passes the `report-html` checks.
 - `UPDATE verdict` raises: the table is append-only.
 - The log has one `verdict.recorded` event per Verdict, and the note appears in no log line.
+
+### `engine-parity`
+
+- Northwind, stripped on PostgreSQL and copied from there into SQLite, gives identical Keys and Relationships on both engines (ticket 008), schema names aside.
+- It selects at least one Key and one Relationship, so an empty match cannot pass.
 
 ## Adjusting it
 

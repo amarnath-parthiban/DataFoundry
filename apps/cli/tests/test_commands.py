@@ -210,7 +210,10 @@ def test_eval_refuses_unknown_benchmarks_a_single_fold_and_an_existing_directory
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert main.run(["eval", "--benchmark", "nope"]) == 1
-    assert "Unknown benchmark nope. Choose from chinook, tpch." in capsys.readouterr().err
+    assert (
+        "Unknown benchmark nope. Choose from adventureworks, chinook, northwind, pagila, tpch."
+        in capsys.readouterr().err
+    )
     assert main.run(["eval", "--benchmark", "tpch"]) == 1
     assert "at least two benchmarks" in capsys.readouterr().err
     assert main.run(["eval", "--out", str(tmp_path)]) == 1

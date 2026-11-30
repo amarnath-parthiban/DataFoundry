@@ -26,7 +26,12 @@ from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import ScoredRelationship, ScoringModel
 from schema_archaeologist.domain.selection import select
 from schema_archaeologist.evaluation import training
-from schema_archaeologist.evaluation.benchmarks import Benchmark, load_benchmark, prepare, sha256_of
+from schema_archaeologist.evaluation.benchmarks import (
+    Benchmark,
+    PreparedDatabase,
+    load_benchmark,
+    prepare,
+)
 from schema_archaeologist.evaluation.metrics import (
     KeyId,
     RelationshipId,
@@ -36,6 +41,7 @@ from schema_archaeologist.evaluation.metrics import (
     score_keys,
     score_relationships,
 )
+from schema_archaeologist.evaluation.postgres import prepare_postgres, prepare_sqlite_copy
 from schema_archaeologist.infrastructure.models import load_model
 
 logger = logging.getLogger(__name__)
@@ -68,6 +74,7 @@ class Miss(_Frozen):
 
 class DatabaseResult(_Frozen):
     database: str
+    engine: str = "sqlite"
     stripped_sha256: str
     ground_truth_sha256: str
     latency_ms: int
@@ -252,9 +259,9 @@ def _model_sha256(model: ScoringModel) -> str:
 
 
 def evaluate_prepared(
-    prepared: Sequence[tuple[Benchmark, Path]], *, trace_id: str
+    prepared: Sequence[tuple[Benchmark, Path | PreparedDatabase]], *, trace_id: str
 ) -> EvaluationReport:
-    """Leave-one-database-out over already stripped benchmarks."""
+    """Leave-one-database-out over already stripped benchmarks (a Path is a SQLite file)."""
     if len(prepared) < 2:
         raise EvaluationError(_TOO_FEW)
     started_at = datetime.now(UTC)
@@ -262,10 +269,14 @@ def evaluate_prepared(
     config = RunConfig(model=shipped, model_sha256=shipped_sha)
     log = logging.LoggerAdapter(logger, {}, merge_extra=True)
 
+    databases = [
+        d if isinstance(d, PreparedDatabase) else PreparedDatabase.sqlite(b.name, d)
+        for b, d in prepared
+    ]
     collected, inference_ms = [], []
-    for benchmark, path in prepared:
+    for (benchmark, _), database in zip(prepared, databases, strict=True):
         started = time.perf_counter()
-        collected.append(training.collect(benchmark, path, sha256_of(path), config))
+        collected.append(training.collect(benchmark, database, config))
         inference_ms.append((time.perf_counter() - started) * 1000)
 
     results, pairs, folds = [], [], {}
@@ -351,6 +362,7 @@ def evaluate_prepared(
         }
         result = DatabaseResult(
             database=benchmark.name,
+            engine=databases[index].engine,
             stripped_sha256=held_out.sha256,
             ground_truth_sha256=hashlib.sha256(truth.model_dump_json().encode()).hexdigest(),
             latency_ms=round(latency),
@@ -415,12 +427,84 @@ def _link_id_of(containment: Containment) -> RelationshipId:
     return relationship_id(*_parts(containment.candidate))
 
 
-def evaluate(names: Sequence[str], *, trace_id: str, cache: Path | None = None) -> EvaluationReport:
-    """Prepare each named benchmark (downloading pinned files on first use) and evaluate."""
+Engine = Literal["sqlite", "postgresql"]
+
+
+def evaluate(
+    names: Sequence[str],
+    *,
+    trace_id: str,
+    cache: Path | None = None,
+    engine: Engine = "sqlite",
+    server_url: str | None = None,
+) -> EvaluationReport:
+    """Prepare each named benchmark (downloading pinned files on first use) and evaluate.
+
+    With `engine="postgresql"`, each benchmark gets its own database on the server whose
+    maintenance database URL is `server_url`."""
     if len(names) < 2:
         raise EvaluationError(_TOO_FEW)
     benchmarks = [load_benchmark(name) for name in names]
-    return evaluate_prepared([(b, prepare(b, cache)) for b in benchmarks], trace_id=trace_id)
+    if engine == "postgresql":
+        if not server_url:
+            raise EvaluationError("PostgreSQL benchmarks need a server URL.")
+        prepared: list[tuple[Benchmark, Path | PreparedDatabase]] = [
+            (b, prepare_postgres(b, server_url, cache)) for b in benchmarks
+        ]
+    else:
+        prepared = [(b, prepare(b, cache)) for b in benchmarks]
+    return evaluate_prepared(prepared, trace_id=trace_id)
+
+
+class Parity(_Frozen):
+    """The Keys and Relationships one benchmark gets on each engine, schema names dropped."""
+
+    database: str
+    postgresql: tuple[str, ...]
+    sqlite: tuple[str, ...]
+
+    @property
+    def identical(self) -> bool:
+        return self.postgresql == self.sqlite
+
+
+def _unqualified(asset: str) -> str:
+    return asset.partition(".")[2]
+
+
+def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> Parity:
+    """Analyze a benchmark on PostgreSQL and on its SQLite copy with the shipped model (ticket
+    008: the same database must give identical Keys and Relationships on both engines)."""
+    benchmark = load_benchmark(name)
+    shipped, sha256 = load_model()
+    config = RunConfig(model=shipped, model_sha256=sha256)
+    log = logging.LoggerAdapter(logger, {}, merge_extra=True)
+    claims: dict[str, tuple[str, ...]] = {}
+    for engine, database in (
+        ("postgresql", prepare_postgres(benchmark, server_url, cache)),
+        ("sqlite", prepare_sqlite_copy(benchmark, server_url, cache)),
+    ):
+        collected = training.collect(benchmark, database, config)
+        scored = score_inference(collected.inference, collected.structure, shipped, Phases(log))
+        selection = select(
+            scored.keys,
+            scored.relationships,
+            collected.structure,
+            min_key_confidence=config.min_key_confidence,
+            min_relationship_confidence=config.min_relationship_confidence,
+        )
+        claims[engine] = tuple(
+            sorted(
+                [f"key {_unqualified(k.asset)} ({', '.join(k.columns)})" for k in selection.keys]
+                + [
+                    f"relationship {_unqualified(r.dependent_asset)} "
+                    f"({', '.join(r.dependent_columns)}) -> {_unqualified(r.referenced_asset)} "
+                    f"({', '.join(r.referenced_columns)})"
+                    for r in selection.relationships
+                ]
+            )
+        )
+    return Parity(database=name, postgresql=claims["postgresql"], sqlite=claims["sqlite"])
 
 
 def write_evaluation(report: EvaluationReport, directory: Path) -> Path:

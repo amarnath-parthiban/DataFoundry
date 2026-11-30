@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from schema_archaeologist.evaluation import benchmarks, training
+from schema_archaeologist.evaluation import benchmarks
 from schema_archaeologist.evaluation.strip import strip_sqlite
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
@@ -43,7 +43,7 @@ def school(tmp_path: Path) -> tuple[benchmarks.Benchmark, Path]:
     connection.close()
     stripped = tmp_path / "school-stripped.db"
     strip_sqlite(declared, stripped)
-    source = training.sqlite_source("school", declared)
+    source = benchmarks.PreparedDatabase.sqlite("school", declared).source
     truth = benchmarks.derive_ground_truth("school", SqlAlchemySchemaReader().read(source, None))
     tpch = benchmarks.load_benchmark("tpch")
     school = tpch.model_copy(

@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import os
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
@@ -12,9 +13,9 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from schema_archaeologist.domain.profiles import InclusionCandidate
-from schema_archaeologist.domain.sources import new_data_source
+from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import SnapshotStructure
-from schema_archaeologist.evaluation import benchmarks, metrics
+from schema_archaeologist.evaluation import benchmarks, metrics, postgres
 from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
     BenchmarkError,
@@ -128,18 +129,37 @@ def test_downloads_must_use_https() -> None:
 
 
 def test_packaged_benchmarks_load() -> None:
-    assert benchmarks.benchmark_names() == ["chinook", "tpch"]
-    chinook = benchmarks.load_benchmark("chinook")
-    assert (len(chinook.ground_truth.keys), len(chinook.ground_truth.relationships)) == (11, 11)
+    counts = {
+        name: (
+            len(b.ground_truth.keys),
+            len(b.ground_truth.relationships),
+            len(b.undeclared_but_valid.relationships),
+        )
+        for name in benchmarks.benchmark_names()
+        for b in [benchmarks.load_benchmark(name)]
+    }
+    assert counts == {
+        "adventureworks": (69, 90, 4),
+        "chinook": (11, 11, 0),
+        "northwind": (14, 13, 0),
+        "pagila": (17, 18, 4),
+        "tpch": (8, 10, 0),
+    }
 
 
 def _assert_ground_truth_holds(benchmark: Benchmark, path: Path) -> None:
-    """Every true Key is unique and every true Relationship fully contained, in the data."""
-    structure = _read(path)
+    _assert_truth_holds_in(benchmark, _read(path), _source(path), None)  # type: ignore[arg-type]
+
+
+def _assert_truth_holds_in(
+    benchmark: Benchmark, structure: SnapshotStructure, source: DataSource, password: str | None
+) -> None:
+    """Every true Key is unique and every true or undeclared-but-valid Relationship fully
+    contained, in the stripped data."""
     assert structure.keys == ()
     assert structure.relationships == ()
     columns = {(a.qualified_name, c.name) for a in structure.assets for c in a.columns}
-    with DuckDbDataProbe().open(_source(path), None) as probe:  # type: ignore[arg-type]
+    with DuckDbDataProbe().open(source, password) as probe:
         for key in benchmark.ground_truth.keys:
             assert {(key.asset, c) for c in key.columns} <= columns
             assert probe.key_check(key.asset, key.columns).is_unique, key
@@ -151,10 +171,16 @@ def _assert_ground_truth_holds(benchmark: Benchmark, path: Path) -> None:
                     referenced_asset=r.to_asset,
                     referenced_columns=r.to_columns,
                 )
-                for r in benchmark.ground_truth.relationships
+                for r in (
+                    *benchmark.ground_truth.relationships,
+                    *(n.relationship for n in benchmark.undeclared_but_valid.relationships),
+                )
             ]
         )
-    assert all(r.ratio == 1.0 for r in results), [r for r in results if r.ratio != 1.0]
+    # missing_distinct, not ratio: an empty or all-NULL column (Northwind's
+    # customer_customer_demo, Pagila's film.original_language_id) holds vacuously.
+    bad = [r for r in results if r.error or r.missing_distinct]
+    assert not bad, bad
 
 
 def test_tpch_ground_truth_holds_on_generated_data(tmp_path: Path) -> None:
@@ -178,6 +204,25 @@ def test_chinook_download_matches_its_ground_truth() -> None:
     }
     assert set(derived.relationships) == set(chinook.ground_truth.relationships)
     _assert_ground_truth_holds(chinook, benchmarks.prepare(chinook))
+
+
+@pytest.mark.benchmark
+@pytest.mark.parametrize("name", ["northwind", "pagila", "adventureworks"])
+def test_postgres_download_matches_its_ground_truth(name: str) -> None:
+    server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+    if not server_url:
+        pytest.skip("DATAFOUNDRY_BENCHMARK_DATABASE_URL is not set.")
+    benchmark = benchmarks.load_benchmark(name)
+    derived = benchmarks.derive_ground_truth(
+        name, postgres.declared_structure(benchmark, server_url)
+    )
+    assert {(k.asset, frozenset(k.columns)) for k in derived.keys} == {
+        (k.asset, frozenset(k.columns)) for k in benchmark.ground_truth.keys
+    }
+    assert set(derived.relationships) == set(benchmark.ground_truth.relationships)
+    prepared = postgres.prepare_postgres(benchmark, server_url)
+    structure = SqlAlchemySchemaReader().read(prepared.source, prepared.password)
+    _assert_truth_holds_in(benchmark, structure, prepared.source, prepared.password)
 
 
 def test_scores_count_neutral_predictions_separately() -> None:

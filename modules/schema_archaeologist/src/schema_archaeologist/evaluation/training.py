@@ -9,9 +9,6 @@ never scored by a model fit on it.
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from pathlib import Path
-from uuid import uuid4
 
 from sklearn.linear_model import LogisticRegression
 
@@ -24,9 +21,8 @@ from schema_archaeologist.domain.features import (
 )
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, TrainedOn
-from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import SnapshotStructure
-from schema_archaeologist.evaluation.benchmarks import Benchmark
+from schema_archaeologist.evaluation.benchmarks import Benchmark, PreparedDatabase
 from schema_archaeologist.evaluation.metrics import key_id, relationship_id
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
@@ -52,21 +48,11 @@ class Collected:
     relationships: list[Example] = field(default_factory=list)
 
 
-def sqlite_source(name: str, path: Path) -> DataSource:
-    return new_data_source(
-        id=uuid4(),
-        name=name,
-        url=f"sqlite:///{path.as_posix()}",
-        password_env=None,
-        added_at=datetime.now(UTC),
-    )
-
-
-def collect(benchmark: Benchmark, path: Path, sha256: str, config: RunConfig) -> Collected:
-    source = sqlite_source(benchmark.name, path)
-    structure = SqlAlchemySchemaReader().read(source, None)
+def collect(benchmark: Benchmark, database: PreparedDatabase, config: RunConfig) -> Collected:
+    """Run inference blind on a stripped benchmark and label its candidates."""
+    structure = SqlAlchemySchemaReader().read(database.source, database.password)
     phases = Phases(logging.LoggerAdapter(logger, {"benchmark": benchmark.name}, merge_extra=True))
-    with DuckDbDataProbe().open(source, None) as probe:
+    with DuckDbDataProbe().open(database.source, database.password) as probe:
         inference = infer(probe, structure, config, phases)
 
     truth = benchmark.ground_truth
@@ -82,7 +68,7 @@ def collect(benchmark: Benchmark, path: Path, sha256: str, config: RunConfig) ->
     context = inference.feature_context(structure)
     references = inference.key_references()
     collected = Collected(
-        database=benchmark.name, sha256=sha256, structure=structure, inference=inference
+        database=benchmark.name, sha256=database.sha256, structure=structure, inference=inference
     )
     for key in inference.keys:
         collected.keys.append(

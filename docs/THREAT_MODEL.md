@@ -69,7 +69,17 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Downloaded code
 
-- On first use DuckDB downloads its `sqlite` and `postgres` extensions from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
+- On first use DuckDB downloads its `sqlite`, `postgres` and `tpch` extensions from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
+
+### Benchmark downloads
+
+`eval` downloads benchmark files the first time it needs them. They are data, not trusted code.
+
+- Each file is fetched over https only, from the URL in its benchmark's `source.json`, and must match the sha256 pinned there. A file with no pin, or a different hash, is refused. Each file is cached in its own directory under `~/.datafoundry/benchmarks/downloads/` and is never executed.
+- The real control is the pin: it names a file someone read before pinning it. On top of that, PostgreSQL dumps go through a tripwire, not a parser or a sandbox. It refuses SQL that reaches outside the benchmark's own database: `COPY` to or from a program, a server file or `STDOUT`; file and large-object functions; roles, databases and tablespaces; `ALTER SYSTEM`; foreign servers and languages; and extensions other than `uuid-ossp` and `tablefunc`.
+- Ownership and privilege statements and psql meta-commands are dropped. The one exception is `\copy`, which may read only a file unpacked from the benchmark's own pinned archive. Archives unpack only plain files, by base name, into a work directory.
+- Each PostgreSQL benchmark gets its own database, `datafoundry_bench_<name>_<hash>`, on the server in `DATAFOUNDRY_BENCHMARK_DATABASE_URL`. Use a disposable server or the test server, not one that holds data you care about: the role needs `CREATEDB`, and an incomplete benchmark database is dropped and rebuilt. No other database is touched.
+- The benchmark password reaches DuckDB through a temporary in-memory secret, and the DataSource URL of a benchmark database carries no password.
 
 ## Not covered
 

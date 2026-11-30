@@ -70,6 +70,10 @@ _Avoid_: Review status, approval, label
 The trained, versioned weights an analysis run uses to turn a candidate's features into a confidence. It is recorded on every analysis run.
 _Avoid_: Classifier, weights, ML model
 
+**Benchmark**:
+A database with known ground truth that evaluation runs inference on, blind, after stripping its declared keys and foreign keys. Its ground truth is the declared Keys and Relationships; its undeclared-but-valid list holds Relationships it does not declare but that hold, each with a justification, and predicting one is neutral.
+_Avoid_: Test database, dataset, fixture
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt

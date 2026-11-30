@@ -13,6 +13,7 @@ from schema_archaeologist.domain.names import NameIndex, tokens
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, score
 from schema_archaeologist.evaluation import benchmarks, training
+from schema_archaeologist.evaluation.benchmarks import PreparedDatabase
 from schema_archaeologist.infrastructure.models import load_model
 
 
@@ -87,8 +88,10 @@ def test_training_fits_a_model_that_hand_scoring_reproduces(
     config = RunConfig(model=prior, model_sha256=sha256)
     tpch = benchmarks.load_benchmark("tpch")
     collected = [
-        training.collect(tpch, benchmarks.prepare(tpch, tmp_path), "tpch-sf0.01", config),
-        training.collect(*school, "school-test", config),
+        training.collect(
+            tpch, PreparedDatabase.sqlite("tpch", benchmarks.prepare(tpch, tmp_path)), config
+        ),
+        training.collect(school[0], PreparedDatabase.sqlite("school", school[1]), config),
     ]
     for c in collected:
         assert {e.label for e in c.relationships} == {True, False}

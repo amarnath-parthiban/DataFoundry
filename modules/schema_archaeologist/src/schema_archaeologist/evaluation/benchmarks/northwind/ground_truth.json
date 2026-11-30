@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "database": "northwind",
+  "keys": [
+    {
+      "asset": "public.categories",
+      "columns": [
+        "category_id"
+      ]
+    },
+    {
+      "asset": "public.customer_customer_demo",
+      "columns": [
+        "customer_id",
+        "customer_type_id"
+      ]
+    },
+    {
+      "asset": "public.customer_demographics",
+      "columns": [
+        "customer_type_id"
+      ]
+    },
+    {
+      "asset": "public.customers",
+      "columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "asset": "public.employee_territories",
+      "columns": [
+        "employee_id",
+        "territory_id"
+      ]
+    },
+    {
+      "asset": "public.employees",
+      "columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "asset": "public.order_details",
+      "columns": [
+        "order_id",
+        "product_id"
+      ]
+    },
+    {
+      "asset": "public.orders",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "asset": "public.products",
+      "columns": [
+        "product_id"
+      ]
+    },
+    {
+      "asset": "public.region",
+      "columns": [
+        "region_id"
+      ]
+    },
+    {
+      "asset": "public.shippers",
+      "columns": [
+        "shipper_id"
+      ]
+    },
+    {
+      "asset": "public.suppliers",
+      "columns": [
+        "supplier_id"
+      ]
+    },
+    {
+      "asset": "public.territories",
+      "columns": [
+        "territory_id"
+      ]
+    },
+    {
+      "asset": "public.us_states",
+      "columns": [
+        "state_id"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "public.customer_customer_demo",
+      "from_columns": [
+        "customer_id"
+      ],
+      "to_asset": "public.customers",
+      "to_columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "from_asset": "public.customer_customer_demo",
+      "from_columns": [
+        "customer_type_id"
+      ],
+      "to_asset": "public.customer_demographics",
+      "to_columns": [
+        "customer_type_id"
+      ]
+    },
+    {
+      "from_asset": "public.employee_territories",
+      "from_columns": [
+        "employee_id"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "from_asset": "public.employee_territories",
+      "from_columns": [
+        "territory_id"
+      ],
+      "to_asset": "public.territories",
+      "to_columns": [
+        "territory_id"
+      ]
+    },
+    {
+      "from_asset": "public.employees",
+      "from_columns": [
+        "reports_to"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "from_asset": "public.order_details",
+      "from_columns": [
+        "order_id"
+      ],
+      "to_asset": "public.orders",
+      "to_columns": [
+        "order_id"
+      ]
+    },
+    {
+      "from_asset": "public.order_details",
+      "from_columns": [
+        "product_id"
+      ],
+      "to_asset": "public.products",
+      "to_columns": [
+        "product_id"
+      ]
+    },
+    {
+      "from_asset": "public.orders",
+      "from_columns": [
+        "customer_id"
+      ],
+      "to_asset": "public.customers",
+      "to_columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "from_asset": "public.orders",
+      "from_columns": [
+        "employee_id"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "employee_id"
+      ]
+    },
+    {
+      "from_asset": "public.orders",
+      "from_columns": [
+        "ship_via"
+      ],
+      "to_asset": "public.shippers",
+      "to_columns": [
+        "shipper_id"
+      ]
+    },
+    {
+      "from_asset": "public.products",
+      "from_columns": [
+        "category_id"
+      ],
+      "to_asset": "public.categories",
+      "to_columns": [
+        "category_id"
+      ]
+    },
+    {
+      "from_asset": "public.products",
+      "from_columns": [
+        "supplier_id"
+      ],
+      "to_asset": "public.suppliers",
+      "to_columns": [
+        "supplier_id"
+      ]
+    },
+    {
+      "from_asset": "public.territories",
+      "from_columns": [
+        "region_id"
+      ],
+      "to_asset": "public.region",
+      "to_columns": [
+        "region_id"
+      ]
+    }
+  ]
+}
