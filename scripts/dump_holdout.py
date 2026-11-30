@@ -53,25 +53,38 @@ def _literal(text: str) -> str:
     return "'" + text.replace("'", "''") + "'"
 
 
+def _remote(sql: str) -> str:
+    """A query run on the server through `mysql_query`. Everything goes through it: attaching
+    makes every database on CTU's server a schema, and DuckDB's catalog trips over some of them."""
+    return f"SELECT * FROM mysql_query('source', {_literal(sql)})"  # noqa: S608
+
+
+def _table(name: str) -> str:
+    return f"`{DATABASE}`.`" + name.replace("`", "``") + "`"
+
+
 def _definitions(connection: duckdb.DuckDBPyConnection) -> dict[str, list[str]]:
     """Each table's columns (DuckDB's types) and declarations, as SQLite DDL clauses."""
     tables = [
         t
         for (t,) in connection.execute(
-            "SELECT table_name FROM duckdb_tables() WHERE database_name = 'source'"
+            _remote(
+                "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = "
+                "'financial' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME"
+            )
         ).fetchall()
     ]
     clauses = {
         t: [
             f"{_quote(c)} {kind}"
-            for c, kind, *_ in connection.execute(f"DESCRIBE source.{_quote(t)}").fetchall()
+            for c, kind, *_ in connection.execute(
+                f"DESCRIBE ({_remote(f'SELECT * FROM {_table(t)} LIMIT 0')})"  # noqa: S608 - names quoted by _table
+            ).fetchall()
         ]
         for t in tables
     }
     constraints: dict[tuple[str, str, str], list[tuple[str, str | None, str | None]]] = {}
-    rows = connection.execute(
-        f"SELECT * FROM mysql_query('source', {_literal(_CONSTRAINTS)})"  # noqa: S608
-    ).fetchall()
+    rows = connection.execute(_remote(_CONSTRAINTS)).fetchall()
     for table, name, kind, column, _, ref_table, ref_column in rows:
         constraints.setdefault((table, name, kind), []).append((column, ref_table, ref_column))
     for (table, _, kind), columns in constraints.items():
@@ -122,7 +135,8 @@ def main() -> int:
         connection.execute(f"ATTACH {_literal(str(partial))} AS out (TYPE sqlite)")
         for table in clauses:
             connection.execute(
-                f"INSERT INTO out.main.{_quote(table)} SELECT * FROM source.{_quote(table)}"  # noqa: S608
+                f"INSERT INTO out.main.{_quote(table)} "  # noqa: S608
+                + _remote(f"SELECT * FROM {_table(table)}")  # noqa: S608 - names quoted by _table
             )
     finally:
         connection.close()
