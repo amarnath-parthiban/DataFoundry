@@ -207,7 +207,16 @@ CTU's Financial database is the sealed holdout (ticket 008). It lives in `evalua
 
 ECE is 0.050 over 66 candidates. The three missed Relationships are unclassified. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
 
-**0.2.0** has not been scored on the holdout yet. That happens once, at its release (RELEASE.md step 8).
+**0.2.0, evaluated once on 2026-11-30** ([holdout.json](../reports/v0.2.0/holdout.json)), with the shipped model, trained on all five benchmarks:
+
+| | Precision | Recall | F1 |
+|---|---|---|---|
+| Keys | 1.00 | 1.00 (8 of 8) | 1.00 |
+| Relationships | 1.00 | 1.00 (8 of 8) | 1.00 |
+| Naming-convention baseline | | | 0.73 |
+| Containment-only baseline | | | 0.22 |
+
+ECE is 0.034 over 73 candidates, and nothing is missed. The model was not changed after this run. It is still one 8-table database: a perfect score here does not mean the pass bar is met, and the leave-one-database-out recall of 0.80 and 0.82 is the better estimate.
 
 ## TPC-H SF1 latency
 
