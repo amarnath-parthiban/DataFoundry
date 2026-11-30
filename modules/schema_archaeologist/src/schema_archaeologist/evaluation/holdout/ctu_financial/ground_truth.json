@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "database": "ctu_financial",
+  "keys": [
+    {
+      "asset": "main.account",
+      "columns": [
+        "account_id"
+      ]
+    },
+    {
+      "asset": "main.card",
+      "columns": [
+        "card_id"
+      ]
+    },
+    {
+      "asset": "main.client",
+      "columns": [
+        "client_id"
+      ]
+    },
+    {
+      "asset": "main.disp",
+      "columns": [
+        "disp_id"
+      ]
+    },
+    {
+      "asset": "main.district",
+      "columns": [
+        "district_id"
+      ]
+    },
+    {
+      "asset": "main.loan",
+      "columns": [
+        "loan_id"
+      ]
+    },
+    {
+      "asset": "main.order",
+      "columns": [
+        "order_id"
+      ]
+    },
+    {
+      "asset": "main.trans",
+      "columns": [
+        "trans_id"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "main.account",
+      "from_columns": [
+        "district_id"
+      ],
+      "to_asset": "main.district",
+      "to_columns": [
+        "district_id"
+      ]
+    },
+    {
+      "from_asset": "main.card",
+      "from_columns": [
+        "disp_id"
+      ],
+      "to_asset": "main.disp",
+      "to_columns": [
+        "disp_id"
+      ]
+    },
+    {
+      "from_asset": "main.client",
+      "from_columns": [
+        "district_id"
+      ],
+      "to_asset": "main.district",
+      "to_columns": [
+        "district_id"
+      ]
+    },
+    {
+      "from_asset": "main.disp",
+      "from_columns": [
+        "account_id"
+      ],
+      "to_asset": "main.account",
+      "to_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "from_asset": "main.disp",
+      "from_columns": [
+        "client_id"
+      ],
+      "to_asset": "main.client",
+      "to_columns": [
+        "client_id"
+      ]
+    },
+    {
+      "from_asset": "main.loan",
+      "from_columns": [
+        "account_id"
+      ],
+      "to_asset": "main.account",
+      "to_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "from_asset": "main.order",
+      "from_columns": [
+        "account_id"
+      ],
+      "to_asset": "main.account",
+      "to_columns": [
+        "account_id"
+      ]
+    },
+    {
+      "from_asset": "main.trans",
+      "from_columns": [
+        "account_id"
+      ],
+      "to_asset": "main.account",
+      "to_columns": [
+        "account_id"
+      ]
+    }
+  ]
+}

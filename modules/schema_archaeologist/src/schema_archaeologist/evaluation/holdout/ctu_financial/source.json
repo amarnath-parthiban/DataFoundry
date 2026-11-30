@@ -1,0 +1,8 @@
+{
+  "kind": "local_dump",
+  "filename": "ctu_financial-20261130.db",
+  "sha256": "d1b4372398d6b46b3eb0218f77c5345ed20963305d80a070d4533f778485cb55",
+  "size": 53334016,
+  "origin": "mysql://guest@relational.fel.cvut.cz:3306/financial, dumped 2026-11-30",
+  "license": "See https://relational.fel.cvut.cz/dataset/Financial"
+}
