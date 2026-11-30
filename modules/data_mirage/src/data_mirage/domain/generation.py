@@ -1,11 +1,14 @@
-"""Relational generation with independent marginals (tickets 101 and 104, ADR 0007).
+"""Relational generation: a Gaussian copula per table, or independent marginals as the baseline
+(tickets 101 and 104, ADR 0007).
 
 Every table keeps its source row count. Key columns get fresh surrogate values. A foreign key
 copies the referenced values of a generated parent row: the driving Relationship of each table
 hands out the source's children-per-parent counts, shuffled over the generated parents; other
-foreign keys pick parents uniformly. Every other column is drawn from its own distribution,
-fitted on the rows that are not held out. All randomness comes from numpy PCG64 streams seeded
-by (seed, table, purpose), so the output depends only on the inputs.
+foreign keys pick parents uniformly. Every other modelled column has its own empirical
+distribution, fitted on the rows that are not held out, and is read at a uniform position. The
+copula draws those positions jointly, with the correlation of the columns' normal scores; the
+baseline draws them independently. All randomness comes from numpy PCG64 streams seeded by
+(seed, table, purpose), so the output depends only on the inputs.
 """
 
 from collections import Counter
@@ -16,6 +19,8 @@ from decimal import Decimal
 from uuid import UUID
 
 import numpy as np
+from scipy.special import ndtr, ndtri
+from scipy.stats import rankdata
 
 from data_mirage.domain.model import (
     Blueprint,
@@ -31,7 +36,7 @@ from data_mirage.domain.model import (
 )
 
 # Purposes of the random streams, one per (seed, table, purpose, column).
-_SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN = range(5)
+_SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA = range(6)
 _EPOCH = datetime(1970, 1, 1)
 _UNORDERED = (bytes, bytearray, memoryview, list, dict, tuple)
 
@@ -64,6 +69,23 @@ class _Plan:
         return {column for r in used for column in r.child_columns}
 
 
+@dataclass(frozen=True)
+class _Marginal:
+    """A fitted column, read at uniform positions in [0, 1). Nulls take the bottom
+    `null_rate` of the range, so the copula can tie a column's nulls to other columns."""
+
+    method: Method
+    null_rate: float
+    score: Callable[[object], float]  # orders non-null values the way `invert` does
+    invert: Callable[[np.ndarray], list[object]]
+
+    def sample(self, u: np.ndarray) -> list[object]:
+        rest = np.clip((u - self.null_rate) / (1 - self.null_rate), 0, np.nextafter(1, 0))
+        drawn = self.invert(rest)
+        nulls = (u < self.null_rate).tolist()
+        return [None if null else v for null, v in zip(nulls, drawn, strict=True)]
+
+
 def generate(
     blueprint: Blueprint, source: Mapping[str, SourceTable], config: GenerationConfig
 ) -> Generated:
@@ -90,17 +112,26 @@ def generate(
 
     for index, table in enumerate(tables):
         stream = _streams(config.seed, index)
-        fit = _fit_rows(rows[table.name], config.holdout_share, stream(_SPLIT))
+        n = rows[table.name]
+        fit = _fit_rows(n, config.holdout_share, stream(_SPLIT))
+        modelled: dict[str, tuple[_Marginal, list[object], int]] = {}
         for position, column in enumerate(table.columns):
             if column.name in values[table.name]:
                 continue
             seen = source[table.name].columns.get(column.name)
             fitted = [seen[i] for i in fit] if seen is not None else []
-            drawn, method = _marginal(
-                column, fitted, rows[table.name], stream(_COLUMN, position), config
+            marginal = _fit(column, fitted, config)
+            if isinstance(marginal, _Marginal):
+                modelled[column.name] = (marginal, fitted, position)
+                continue
+            values[table.name][column.name] = _unmodelled(
+                marginal, column, fitted, n, stream(_COLUMN, position)
             )
-            values[table.name][column.name] = drawn
-            methods[table.name][column.name] = method
+            methods[table.name][column.name] = marginal
+        uniforms = _uniforms(modelled, n, len(fit), config, stream)
+        for name, (marginal, _, _) in modelled.items():
+            values[table.name][name] = marginal.sample(uniforms[name])
+            methods[table.name][name] = marginal.method
 
     return Generated(
         tables=tuple(
@@ -377,56 +408,153 @@ def _fit_rows(n: int, holdout_share: float, rng: np.random.Generator) -> list[in
     return sorted(rng.permutation(n)[:keep].tolist())
 
 
-def _marginal(
-    column: Column,
-    fitted: Sequence[object],
-    n: int,
-    rng: np.random.Generator,
-    config: GenerationConfig,
-) -> tuple[list[object], Method]:
+def _fit(column: Column, fitted: Sequence[object], config: GenerationConfig) -> _Marginal | Method:
+    """The column's fitted distribution, or how it is made when it is not modelled."""
     present = [v for v in fitted if v is not None]
     if not column.supported or any(isinstance(v, _UNORDERED) for v in present):
-        return [None] * n, "not_generated"
+        return "not_generated"
     if not present:
-        return [None] * n, "marginal"
+        return "marginal"
     null_rate = 1 - len(present) / len(fitted) if column.nullable else 0.0
-    nulls = (rng.random(n) < null_rate).tolist()
-    drawn, method = _draw(present, n, rng, config)
-    return [None if null else v for null, v in zip(nulls, drawn, strict=True)], method
-
-
-def _draw(
-    present: Sequence[object], n: int, rng: np.random.Generator, config: GenerationConfig
-) -> tuple[list[object], Method]:
     kinds = {type(v) for v in present}
     if kinds == {bool}:
         share = sum(bool(v) for v in present) / len(present)
-        return (rng.random(n) < share).tolist(), "marginal"
-    if kinds <= {int}:
-        numbers = [float(v) for v in present]  # type: ignore[arg-type]
-        return [int(v) for v in np.rint(_quantiles(numbers, n, rng))], "marginal"
+        return _Marginal(
+            "marginal", null_rate, lambda v: float(bool(v)), lambda u: (u >= 1 - share).tolist()
+        )
     if kinds <= {int, float, Decimal}:
-        numbers = [float(v) for v in present]  # type: ignore[arg-type]
+        ordered = _ordered([_float(v) for v in present])
+        if kinds <= {int}:
+            return _Marginal(
+                "marginal", null_rate, _float, lambda u: [round(x) for x in _at(ordered, u)]
+            )
         exponents = [v.as_tuple().exponent for v in present if isinstance(v, Decimal)]
-        drawn = _quantiles(numbers, n, rng)
         digits = max((-e for e in exponents if isinstance(e, int)), default=None)
-        return [float(round(v, digits) if digits is not None else v) for v in drawn], "marginal"
+        return _Marginal(
+            "marginal",
+            null_rate,
+            _float,
+            lambda u: [
+                float(round(x, digits) if digits is not None else x) for x in _at(ordered, u)
+            ],
+        )
     codec = _temporal_codec(kinds, present)
     if codec is not None:
         encode, decode = codec
-        return [decode(v) for v in _quantiles([encode(v) for v in present], n, rng)], "marginal"
+        ordered = _ordered([encode(v) for v in present])
+        return _Marginal(
+            "marginal", null_rate, encode, lambda u: [decode(x) for x in _at(ordered, u)]
+        )
     if kinds <= {UUID}:
-        return [UUID(bytes=rng.bytes(16), version=4) for _ in range(n)], "random"
-    return _text([str(v) for v in present], n, rng, config)
+        return "random"
+    return _categorical([str(v) for v in present], null_rate, config) or "random"
 
 
-def _quantiles(numbers: Sequence[float], n: int, rng: np.random.Generator) -> list[float]:
-    """Draws from the empirical distribution, interpolating between neighbouring values."""
-    ordered = np.sort(np.asarray(numbers, dtype=float))
+def _categorical(
+    labels: Sequence[str], null_rate: float, config: GenerationConfig
+) -> _Marginal | None:
+    """Categorical when there are few distinct labels; labels seen in fewer than
+    `rare_label_min_rows` rows are dropped."""
+    counts = Counter(labels)
+    if len(counts) > config.categorical_max_distinct:
+        return None
+    kept = sorted((label, c) for label, c in counts.items() if c >= config.rare_label_min_rows)
+    if not kept:
+        return None
+    names = [label for label, _ in kept]
+    weights = np.asarray([c for _, c in kept], dtype=float)
+    upper = np.cumsum(weights) / weights.sum()
+    rank = {label: float(i) for i, label in enumerate(sorted(counts))}
+    last = len(names) - 1
+
+    def invert(u: np.ndarray) -> list[object]:
+        chosen = np.minimum(np.searchsorted(upper, u, side="right"), last)
+        return [names[i] for i in chosen.tolist()]
+
+    return _Marginal("categorical", null_rate, lambda v: rank[str(v)], invert)
+
+
+def _unmodelled(
+    method: Method, column: Column, fitted: Sequence[object], n: int, rng: np.random.Generator
+) -> list[object]:
+    """Random UUIDs or random letters in the source's length range, so no source text is
+    copied; null for anything else that is not modelled."""
+    present = [v for v in fitted if v is not None]
+    if method != "random":
+        return [None] * n
+    null_rate = 1 - len(present) / len(fitted) if column.nullable else 0.0
+    nulls = (rng.random(n) < null_rate).tolist()
+    if all(isinstance(v, UUID) for v in present):
+        drawn: list[object] = [UUID(bytes=rng.bytes(16), version=4) for _ in range(n)]
+    else:
+        drawn = _random_text([len(str(v)) for v in present], n, rng)
+    return [None if null else v for null, v in zip(nulls, drawn, strict=True)]
+
+
+def _uniforms(
+    modelled: Mapping[str, tuple[_Marginal, list[object], int]],
+    n: int,
+    fitted_rows: int,
+    config: GenerationConfig,
+    stream: Callable[..., np.random.Generator],
+) -> dict[str, np.ndarray]:
+    """Each modelled column's uniform positions: jointly from the Gaussian copula, or
+    independently for the baseline (and wherever a correlation cannot be estimated)."""
+    if config.generator == "independent_marginals" or len(modelled) < 2 or fitted_rows < 2:
+        return {name: stream(_COLUMN, p).random(n) for name, (_, _, p) in modelled.items()}
+    scores = np.column_stack([_normal_scores(m, fitted) for m, fitted, _ in modelled.values()])
+    root = _correlation_root(scores)
+    u = np.asarray(ndtr(stream(_COPULA).standard_normal((n, len(modelled))) @ root.T), dtype=float)
+    return {name: u[:, i] for i, name in enumerate(modelled)}
+
+
+def _normal_scores(marginal: _Marginal, fitted: Sequence[object]) -> np.ndarray:
+    """Normal scores of the column's average ranks, nulls lowest."""
+    order = np.asarray([-np.inf if v is None else marginal.score(v) for v in fitted])
+    ranks = np.asarray(rankdata(order), dtype=float)
+    return np.asarray(ndtri(ranks / (len(order) + 1)), dtype=float)
+
+
+def _correlation_root(scores: np.ndarray) -> np.ndarray:
+    """A matrix R with R @ R.T the scores' correlation, made positive definite. A constant
+    column has no correlation and stays independent."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        correlation = np.nan_to_num(np.atleast_2d(np.corrcoef(scores, rowvar=False)), nan=0.0)
+    np.fill_diagonal(correlation, 1.0)
+    eigenvalues, vectors = np.linalg.eigh(correlation)
+    root = vectors * np.sqrt(np.clip(eigenvalues, 1e-9, None))
+    return root / np.sqrt((root**2).sum(axis=1))[:, None]
+
+
+def as_numbers(values: Sequence[object]) -> np.ndarray | None:
+    """Numbers, dates or times as floats in their order, NaN for null; None for anything
+    else, booleans included."""
+    present = [v for v in values if v is not None]
+    kinds = {type(v) for v in present}
+    if kinds <= {int, float, Decimal}:
+        encode: Callable[[object], float] = _float
+    else:
+        codec = _temporal_codec(kinds, present)
+        if codec is None:
+            return None
+        encode = codec[0]
+    return np.asarray([np.nan if v is None else encode(v) for v in values], dtype=float)
+
+
+def _float(v: object) -> float:
+    assert isinstance(v, int | float | Decimal)
+    return float(v)
+
+
+def _ordered(numbers: Sequence[float]) -> np.ndarray:
+    return np.sort(np.asarray(numbers, dtype=float))
+
+
+def _at(ordered: np.ndarray, u: np.ndarray) -> list[float]:
+    """The empirical distribution at uniform positions, interpolating between neighbours."""
     if len(ordered) == 1:
-        return [float(ordered[0])] * n
-    positions = rng.random(n) * (len(ordered) - 1)
-    return [float(v) for v in np.interp(positions, np.arange(len(ordered)), ordered)]
+        return [float(ordered[0])] * len(u)
+    return [float(v) for v in np.interp(u * (len(ordered) - 1), np.arange(len(ordered)), ordered)]
 
 
 def _temporal_codec(
@@ -463,23 +591,8 @@ def _temporal_codec(
     return None
 
 
-def _text(
-    labels: Sequence[str], n: int, rng: np.random.Generator, config: GenerationConfig
-) -> tuple[list[object], Method]:
-    """Categorical when there are few distinct labels; labels seen in fewer than
-    `rare_label_min_rows` rows are dropped. Otherwise random letters in the source's length
-    range, so no source text is copied."""
-    counts = Counter(labels)
-    if len(counts) <= config.categorical_max_distinct:
-        kept = sorted((label, c) for label, c in counts.items() if c >= config.rare_label_min_rows)
-        if kept:
-            weights = np.asarray([c for _, c in kept], dtype=float)
-            chosen = rng.choice(len(kept), size=n, p=weights / weights.sum())
-            return [kept[i][0] for i in chosen.tolist()], "categorical"
-    lengths = [len(label) for label in labels]
+def _random_text(lengths: Sequence[int], n: int, rng: np.random.Generator) -> list[object]:
     sizes = rng.integers(min(lengths), max(lengths) + 1, n)
     letters = "".join(chr(97 + c) for c in rng.integers(0, 26, int(sizes.sum())).tolist())
     ends = np.cumsum(sizes).tolist()
-    return [
-        letters[end - size : end] for end, size in zip(ends, sizes.tolist(), strict=True)
-    ], "random"
+    return [letters[end - size : end] for end, size in zip(ends, sizes.tolist(), strict=True)]

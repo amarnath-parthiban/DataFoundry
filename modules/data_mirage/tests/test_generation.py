@@ -2,9 +2,11 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import generate
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
@@ -143,8 +145,10 @@ def _run(seed: int = 0) -> dict[str, dict[str, list[object]]]:
     return {t.name: t.columns for t in generated.tables}
 
 
-def test_row_counts_keys_and_relationships_hold() -> None:
-    generated = generate(BLUEPRINT, _source(), GenerationConfig())
+@pytest.mark.parametrize("generator", ["gaussian_copula", "independent_marginals"])
+def test_row_counts_keys_and_relationships_hold(generator: str) -> None:
+    config = GenerationConfig.model_validate({"generator": generator})
+    generated = generate(BLUEPRINT, _source(), config)
     tables = {t.name: t for t in generated.tables}
     assert {t.name: t.rows for t in generated.tables} == {
         name: table.rows for name, table in _source().items()
@@ -231,3 +235,23 @@ def test_any_children_per_parent_keeps_integrity(counts: list[int], nulls: int, 
     )
     given_ = Counter(v for v in tables["s.child"].columns["parent_id"] if v is not None)
     assert sorted(given_.get(p, 0) for p in tables["s.parent"].columns["id"]) == sorted(counts)
+
+
+def test_a_copy_of_the_source_scores_one_everywhere() -> None:
+    generated = generate(BLUEPRINT, _source(), GenerationConfig())
+    as_source = {t.name: SourceTable(t.rows, t.columns) for t in generated.tables}
+    fidelity = measure("gaussian_copula", as_source, generated)
+    scores = [m.score for m in fidelity.columns] + [m.score for m in fidelity.pairs]
+    scores += [m.score for m in fidelity.relationships]
+    assert scores
+    assert all(s == 1 for s in scores)
+    assert all(c.null_score == 1 for c in fidelity.columns)
+
+
+def test_the_driving_relationship_keeps_children_per_parent() -> None:
+    generated = generate(BLUEPRINT, _source(), GenerationConfig())
+    scores = {
+        r.relationship: r.score
+        for r in measure("gaussian_copula", _source(), generated).relationships
+    }
+    assert scores["s.orders (customer_id) -> s.customer (id)"] == 1

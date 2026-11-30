@@ -26,6 +26,7 @@ import json
 import os
 import secrets
 import sqlite3
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -578,6 +579,22 @@ def _e2e_generate(
         f"{sum(written.values())} rows in {len(written)} tables",
     )
     v.record("e2e", "generate: SQLite finds no foreign key violation", not broken)
+    # The product sets no fidelity bar (ticket 103); the evaluation suite does (ticket 106).
+    measured = {f: first[f] for f in ("fidelity", "baseline_fidelity")}
+    scores = {
+        f: [m["score"] for part in ("columns", "pairs", "relationships") for m in fidelity[part]]
+        for f, fidelity in measured.items()
+    }
+    pairs = {
+        f: statistics.median(m["score"] for m in fidelity["pairs"]) if fidelity["pairs"] else None
+        for f, fidelity in measured.items()
+    }
+    v.record(
+        "e2e",
+        "generate: fidelity is measured for the copula and the baseline",
+        all(s and all(0 <= x <= 1 for x in s) for s in scores.values()),
+        f"median pair fidelity: copula {pairs['fidelity']}, baseline {pairs['baseline_fidelity']}",
+    )
     _datafoundry(
         v,
         "e2e",

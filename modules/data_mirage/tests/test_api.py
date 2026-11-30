@@ -80,6 +80,23 @@ def test_generates_a_sqlite_copy_with_its_record(
     assert record["id"] == str(made.dataset.id)
     assert record["analysis_run_id"] == str(run_id)
     assert all(check["violations"] == 0 for check in record["checks"])
+    copula, baseline = record["fidelity"], record["baseline_fidelity"]
+    assert (copula["generator"], baseline["generator"]) == (
+        "gaussian_copula",
+        "independent_marginals",
+    )
+    measured = {(c["column"], c["metric"]) for c in copula["columns"]}
+    assert {("tier", "tv_complement"), ("price", "ks_complement")} <= measured
+    assert copula["relationships"]
+    assert copula["pairs"]
+    scores = [
+        m["score"]
+        for fidelity in (copula, baseline)
+        for k in ("columns", "pairs", "relationships")
+        for m in fidelity[k]
+    ]
+    assert all(0 <= s <= 1 for s in scores)
+    assert "gold" not in made.record_path.read_text("utf-8")  # scores, never values
 
     with sqlite3.connect(out) as copy, sqlite3.connect(tmp_path / "shop.db") as original:
         for table in ("customer", "product", "purchase"):

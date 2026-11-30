@@ -76,6 +76,11 @@ module = ["sklearn.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# scipy ships no type information; Data Mirage's copula and metrics wrap its results in numpy.
+module = ["scipy.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # Playwright is not a dependency: scripts/demo_gif.py runs it with `uv run --with playwright`.
 module = ["playwright.*"]
 ignore_missing_imports = true
@@ -141,7 +146,7 @@ layers = [
 name = "Data Mirage domain and application stay framework-free"
 type = "forbidden"
 source_modules = ["data_mirage.domain", "data_mirage.application"]
-# numpy is allowed: the generators are plain maths (ticket 102).
+# numpy and scipy are allowed: the generators and metrics are plain maths (ticket 102).
 forbidden_modules = [
     "sqlalchemy",
     "duckdb",

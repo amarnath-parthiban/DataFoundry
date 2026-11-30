@@ -14,6 +14,7 @@ from uuid import UUID
 
 from data_mirage.application import events
 from data_mirage.application.ports import Catalog, DatasetWriter, ValueReader
+from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import GenerationError, generate
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
@@ -66,6 +67,10 @@ def generate_dataset(
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}
         generated = generate(blueprint, data, config)
+        baseline = config.model_copy(update={"generator": "independent_marginals"})
+        fidelity = measure(config.generator, data, generated)
+        # The baseline is fitted and measured only; its rows are never written (ticket 103).
+        baseline_fidelity = measure(baseline.generator, data, generate(blueprint, data, baseline))
         checks = check_integrity(
             {t.name: t for t in generated.tables}, generated.keys, generated.relationships
         )
@@ -97,6 +102,8 @@ def generate_dataset(
             keys=generated.keys,
             relationships=generated.relationships,
             checks=checks,
+            fidelity=fidelity,
+            baseline_fidelity=baseline_fidelity,
         )
         writer.write_record(record_path, dataset)
     except Exception as error:
