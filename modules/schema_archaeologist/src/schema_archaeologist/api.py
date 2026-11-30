@@ -22,7 +22,8 @@ from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
 from schema_archaeologist.domain.verdicts import Decision, Verdict
-from schema_archaeologist.evaluation.benchmarks import benchmark_names
+from schema_archaeologist.evaluation.benchmarks import benchmark_names, load_benchmark
+from schema_archaeologist.evaluation.dirty import prepare_dirty
 from schema_archaeologist.evaluation.harness import (
     EvaluationError,
     EvaluationReport,
@@ -31,6 +32,7 @@ from schema_archaeologist.evaluation.harness import (
     evaluate,
     write_evaluation,
 )
+from schema_archaeologist.evaluation.postgres import prepare_postgres
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
@@ -113,8 +115,11 @@ __all__ = [
     "get_snapshot",
     "get_source",
     "in_memory",
+    "load_benchmark",
     "load_model",
     "metadata",
+    "prepare_dirty",
+    "prepare_postgres",
     "record_verdict",
     "take_snapshot",
     "write_evaluation",

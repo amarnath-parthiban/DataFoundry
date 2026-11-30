@@ -6,7 +6,7 @@ It runs entirely on your machine, at no cost. Inference is statistical and needs
 
 ## Status
 
-Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is trained by the evaluation harness on all five benchmarks, and each benchmark's leave-one-out fold model ships beside it; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/).
+Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is trained by the evaluation harness on all five benchmarks, and each benchmark's leave-one-out fold model ships beside it; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/); how the code fits together is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
 
