@@ -19,3 +19,11 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "schema_archaeologist"
+
+# Mutation testing: run from this directory (mutmut names modules by their path relative to it):
+#   cd modules/schema_archaeologist; uv run --no-sync mutmut run
+[tool.mutmut]
+source_paths = ["src/schema_archaeologist/"]
+only_mutate = ["src/schema_archaeologist/domain/*"]
+also_copy = ["tests/"]
+pytest_add_cli_args_test_selection = ["tests", "-m", "not postgres and not benchmark"]

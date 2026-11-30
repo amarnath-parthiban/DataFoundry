@@ -95,6 +95,3 @@ forbidden_modules = [
     "schema_archaeologist.evaluation",
 ]
 allow_indirect_imports = true
-
-[tool.mutmut]
-paths_to_mutate = ["modules/schema_archaeologist/src/schema_archaeologist/domain/"]

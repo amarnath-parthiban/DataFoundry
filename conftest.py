@@ -14,17 +14,6 @@ settings.register_profile("ci", max_examples=500, print_blob=True)
 settings.load_profile("ci" if os.environ.get("CI") else "dev")
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _prior_model() -> Iterator[None]:
-    """Tests of the pipeline score with the hand-set prior, so they do not move each time a
-    release retrains the shipped model. Tests of the shipped model load its file by path."""
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            "schema_archaeologist.infrastructure.models.DEFAULT_MODEL", "sa-prior-0.1.0.dev0.json"
-        )
-        yield
-
-
 @pytest.fixture(scope="session")
 def postgres_url() -> Iterator[str]:
     """URL of a fresh database, created for this session and dropped afterwards."""
