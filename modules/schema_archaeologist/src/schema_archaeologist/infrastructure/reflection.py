@@ -2,6 +2,7 @@
 
 A PostgreSQL partition is not a data asset of its own: its partitioned table is. Partitions are
 left out, and a foreign key that every partition of a table declares is reported on the table.
+A materialized view that was never populated has no data to read, so it is left out too.
 """
 
 import sqlite3
@@ -50,13 +51,16 @@ class SqlAlchemySchemaReader:
             assets: list[AssetStructure] = []
             keys: list[DeclaredKey] = []
             relationships: list[DeclaredRelationship] = []
-            partitions = _partitions(engine) if engine.dialect.name == "postgresql" else {}
+            postgresql = engine.dialect.name == "postgresql"
+            partitions = _partitions(engine) if postgresql else {}
+            unpopulated = _unpopulated(engine) if postgresql else set()
             for schema in inspector.get_schema_names():
                 if schema in _SYSTEM_SCHEMAS or schema.startswith(("pg_toast", "pg_temp")):
                     continue
                 assets += _assets(inspector, schema)
                 keys += _keys(inspector, schema)
                 relationships += _relationships(inspector, schema)
+            assets = [a for a in assets if a.qualified_name not in unpopulated]
             if partitions:
                 assets = [a for a in assets if a.qualified_name not in partitions]
                 keys = [k for k in keys if k.asset not in partitions]
@@ -87,13 +91,25 @@ _PARTITIONS = text("""
 """)
 
 
+_UNPOPULATED = text("""
+    SELECT n.nspname || '.' || c.relname
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind = 'm' AND NOT c.relispopulated
+""")
+
+
+def _unpopulated(engine: Engine) -> set[str]:
+    with engine.connect() as connection:
+        return set(connection.execute(_UNPOPULATED).scalars())
+
+
 def _partitions(engine: Engine) -> dict[str, tuple[str, bool]]:
     """Each partition's qualified name: its top-level partitioned table, and whether it is a
     leaf (holds rows itself) rather than partitioned again."""
     with engine.connect() as connection:
         return {
             partition: (root, kind == "r")
-            for partition, root, kind in connection.execute(_PARTITIONS).tuples()
+            for partition, root, kind in connection.execute(_PARTITIONS)
         }
 
 

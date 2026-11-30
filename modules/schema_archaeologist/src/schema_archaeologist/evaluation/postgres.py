@@ -314,21 +314,21 @@ def adventureworks_csv(raw: bytes) -> bytes:
     return "".join(output).encode("utf-8")
 
 
-_CONSTRAINTS = """
+_CONSTRAINTS = r"""
     SELECT format('%%I.%%I', n.nspname, c.relname), con.conname
     FROM pg_constraint con
     JOIN pg_class c ON c.oid = con.conrelid
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE con.contype = %s AND con.conparentid = 0
-      AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_%'
+      AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%%'
 """
-_UNIQUE_INDEXES = """
+_UNIQUE_INDEXES = r"""
     SELECT format('%I.%I', n.nspname, i.relname)
     FROM pg_index x
     JOIN pg_class i ON i.oid = x.indexrelid
     JOIN pg_namespace n ON n.oid = i.relnamespace
     WHERE x.indisunique
-      AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_%'
+      AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_%'
       AND NOT EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = x.indexrelid)
       AND NOT EXISTS (SELECT 1 FROM pg_inherits h WHERE h.inhrelid = x.indexrelid)
 """
@@ -383,7 +383,8 @@ def postgres_to_sqlite(prepared: PreparedDatabase, target: Path) -> None:
     with _duckdb_postgres(url, read_only=True) as connection:
         _load_extension(connection, "sqlite")
         tables = connection.execute(
-            "SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name = 'pg'"
+            "SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name = 'pg' "
+            "AND schema_name NOT IN ('pg_catalog', 'information_schema')"
         ).fetchall()
         schemas = {schema for schema, _ in tables}
         if len(schemas) != 1:

@@ -5,11 +5,14 @@ Run from the repo root:
     uv run python scripts/verify.py                 # every stage
     uv run python scripts/verify.py --stage eval    # one stage; repeat --stage for more
 
-Stages: static, tests, benchmark, eval, e2e, report-html, verdict. The `tests`, `e2e` and
-`verdict` stages use PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of
-a server's maintenance database, such as .../postgres. `e2e` and `verdict` each create a scratch
-database named datafoundry_verify_<random>, migrate it, use it and drop it. They never touch any
-other database. Without a URL, those parts are reported as SKIP.
+Stages: static, tests, benchmark, eval, e2e, report-html, verdict, engine-parity. The
+`tests`, `benchmark`, `eval`, `e2e`, `verdict` and `engine-parity` stages use PostgreSQL at
+DATAFOUNDRY_TEST_DATABASE_URL (or --postgres-url): the URL of a server's maintenance database,
+such as .../postgres. `e2e` and `verdict` each create a scratch database named
+datafoundry_verify_<random>, migrate it, use it and drop it. `benchmark`, `eval` and
+`engine-parity` build (once) and reuse a database per PostgreSQL benchmark, named
+datafoundry_bench_<name>_<hash>. They never touch any other database. Without a URL, `eval`
+runs Chinook and TPC-H on SQLite, and the PostgreSQL-only parts are reported as SKIP.
 
 Results print as they run and are written to verification-results/ (git-ignored) as
 <UTC time>.md, <UTC time>.json and <UTC time>.html; the HTML page also charts earlier runs.
@@ -36,8 +39,10 @@ import psycopg
 import verify_report
 from sqlalchemy.engine import make_url
 
+from schema_archaeologist import api
+
 ROOT = Path(__file__).resolve().parent.parent
-STAGES = ("static", "tests", "benchmark", "eval", "e2e", "report-html", "verdict")
+STAGES = ("static", "tests", "benchmark", "eval", "e2e", "report-html", "verdict", "engine-parity")
 
 # What a correct build produces today. These are regression guards, not the evaluation pass
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
@@ -47,11 +52,14 @@ EXPECTED: dict[str, Any] = {
     "e2e_relationships": 10,
     "e2e_findings": 2,
     "e2e_model_kind": "prior",
-    # `eval` on Chinook and TPC-H: two leave-one-database-out folds.
-    "eval_databases": ["chinook", "tpch"],
-    "eval_min_pooled_relationship_precision": 0.9,
-    "eval_min_pooled_key_recall": 0.9,
-    "eval_max_ece": 0.15,
+    # `eval`: one leave-one-database-out fold per database. Every benchmark on PostgreSQL;
+    # Chinook and TPC-H on SQLite when no PostgreSQL URL is given.
+    "eval_databases": ["adventureworks", "chinook", "northwind", "pagila", "tpch"],
+    "eval_databases_sqlite": ["chinook", "tpch"],
+    # Guards a little below today's numbers (docs/EVALUATION_STRATEGY.md), per engine.
+    "eval_min_pooled_relationship_precision": {"postgresql": 0.85, "sqlite": 0.9},
+    "eval_min_pooled_key_recall": {"postgresql": 0.7, "sqlite": 0.9},
+    "eval_max_ece": {"postgresql": 0.05, "sqlite": 0.15},
     "eval_pass_bar_checks": 7,
 }
 
@@ -125,11 +133,23 @@ def tests(v: Verifier) -> None:
     )
 
 
+def _benchmark_env(v: Verifier) -> dict[str, str]:
+    return {"DATAFOUNDRY_BENCHMARK_DATABASE_URL": v.postgres_url} if v.postgres_url else {}
+
+
 def benchmark(v: Verifier) -> None:
-    v.command(
+    done = v.command(
         "benchmark",
-        "pytest -m benchmark (Chinook ground truth, LODO on Chinook and TPC-H)",
+        "pytest -m benchmark (ground truth holds on each download, LODO on Chinook and TPC-H)",
         ["pytest", "-m", "benchmark", "-q", "-p", "no:cacheprovider"],
+        _benchmark_env(v),
+    )
+    skipped = "skipped" in done.stdout.splitlines()[-1] if done.stdout else False
+    v.record(
+        "benchmark",
+        "PostgreSQL benchmarks ran, none skipped",
+        None if not v.postgres_url else not skipped,
+        "no PostgreSQL URL given" if not v.postgres_url else "",
     )
 
 
@@ -140,21 +160,24 @@ def _datafoundry(
 
 
 def evaluation(v: Verifier, work: Path) -> None:
-    env = {"DATAFOUNDRY_LOG_DIR": str(work / "eval-logs")}
+    env = {"DATAFOUNDRY_LOG_DIR": str(work / "eval-logs"), **_benchmark_env(v)}
     out = work / "evaluation"
+    if v.postgres_url:
+        expected, chosen = EXPECTED["eval_databases"], ["--engine", "postgresql"]
+    else:
+        expected = EXPECTED["eval_databases_sqlite"]
+        chosen = ["--engine", "sqlite", *(a for n in expected for a in ("--benchmark", n))]
     path = _datafoundry(
-        v,
-        "eval",
-        "datafoundry eval --benchmark chinook --benchmark tpch",
-        ["eval", "--benchmark", "chinook", "--benchmark", "tpch", "--out", str(out)],
-        env,
+        v, "eval", f"datafoundry eval {' '.join(chosen)}", ["eval", *chosen, "--out", str(out)], env
     )
     if not path or not Path(path).is_file():
         v.record("eval", "evaluation.json written", False, "no report path printed")
         return
     report = json.loads(Path(path).read_text("utf-8"))
     names = [d["database"] for d in report["databases"]]
-    v.record("eval", "one fold per database", names == EXPECTED["eval_databases"], str(names))
+    v.record("eval", "one fold per database", names == expected, str(names))
+    engines = {d["engine"] for d in report["databases"]}
+    v.record("eval", "every database on the chosen engine", engines == {chosen[1]}, str(engines))
     for database, model in report["fold_models"].items():
         trained = [t["database"] for t in model["trained_on"]]
         v.record(
@@ -169,18 +192,18 @@ def evaluation(v: Verifier, work: Path) -> None:
     v.record(
         "eval",
         "pooled Relationship precision",
-        precision >= EXPECTED["eval_min_pooled_relationship_precision"],
+        precision >= EXPECTED["eval_min_pooled_relationship_precision"][chosen[1]],
         f"{precision:.3f}",
     )
     recall = report["pooled_keys"]["recall"]
     v.record(
         "eval",
         "pooled Key recall",
-        recall >= EXPECTED["eval_min_pooled_key_recall"],
+        recall >= EXPECTED["eval_min_pooled_key_recall"][chosen[1]],
         f"{recall:.3f}",
     )
     ece = report["calibration"]["ece"]
-    v.record("eval", "ECE", ece <= EXPECTED["eval_max_ece"], f"{ece:.3f}")
+    v.record("eval", "ECE", ece <= EXPECTED["eval_max_ece"][chosen[1]], f"{ece:.3f}")
     checks = report["pass_bar"]
     v.record(
         "eval",
@@ -203,9 +226,34 @@ def evaluation(v: Verifier, work: Path) -> None:
         v,
         "eval",
         "datafoundry eval refuses to overwrite a report directory",
-        ["eval", "--benchmark", "chinook", "--benchmark", "tpch", "--out", str(out)],
+        ["eval", *chosen, "--out", str(out)],
         env,
         1,
+    )
+
+
+def engine_parity(v: Verifier) -> None:
+    """Northwind on PostgreSQL and on its SQLite copy: identical Keys and Relationships."""
+    if not v.postgres_url:
+        v.record("engine-parity", "Northwind on PostgreSQL and SQLite", None, "no URL")
+        return
+    parity = api.engine_parity("northwind", server_url=v.postgres_url)
+    only_pg = sorted(set(parity.postgresql) - set(parity.sqlite))
+    only_sqlite = sorted(set(parity.sqlite) - set(parity.postgresql))
+    v.record(
+        "engine-parity",
+        "Northwind: identical Keys and Relationships on PostgreSQL and SQLite",
+        parity.identical,
+        f"{len(parity.postgresql)} claims"
+        if parity.identical
+        else f"only PostgreSQL {only_pg[:3]}; only SQLite {only_sqlite[:3]}",
+    )
+    v.record(
+        "engine-parity",
+        "Northwind selects at least one Key and one Relationship",
+        any(c.startswith("key ") for c in parity.postgresql)
+        and any(c.startswith("relationship ") for c in parity.postgresql),
+        f"{len(parity.postgresql)} claims",
     )
 
 
@@ -658,6 +706,7 @@ def main() -> int:
                 "e2e": lambda: e2e(v, work),
                 "report-html": lambda: report_html(v, work),
                 "verdict": lambda: verdict(v, work),
+                "engine-parity": lambda: engine_parity(v),
             }[stage]()
             v.timings[stage] = time.perf_counter() - began
     path = write_results(v, started)

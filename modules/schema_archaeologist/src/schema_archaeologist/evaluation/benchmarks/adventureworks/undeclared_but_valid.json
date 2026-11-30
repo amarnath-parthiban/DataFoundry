@@ -1,4 +1,57 @@
 {
   "schema_version": 1,
-  "relationships": []
+  "relationships": [
+    {
+      "relationship": {
+        "from_asset": "production.transactionhistoryarchive",
+        "from_columns": [
+          "productid"
+        ],
+        "to_asset": "production.product",
+        "to_columns": [
+          "productid"
+        ]
+      },
+      "justification": "The source's column comment calls it a foreign key to Product.ProductID; the dump declares no foreign key on it."
+    },
+    {
+      "relationship": {
+        "from_asset": "production.workorderrouting",
+        "from_columns": [
+          "productid"
+        ],
+        "to_asset": "production.product",
+        "to_columns": [
+          "productid"
+        ]
+      },
+      "justification": "The source's column comment calls it a foreign key to Product.ProductID; the dump declares no foreign key on it."
+    },
+    {
+      "relationship": {
+        "from_asset": "sales.salesorderdetail",
+        "from_columns": [
+          "productid"
+        ],
+        "to_asset": "production.product",
+        "to_columns": [
+          "productid"
+        ]
+      },
+      "justification": "The source's column comment calls it a foreign key to Product.ProductID; the dump declares it only inside the composite foreign key to sales.specialofferproduct."
+    },
+    {
+      "relationship": {
+        "from_asset": "sales.salesorderdetail",
+        "from_columns": [
+          "specialofferid"
+        ],
+        "to_asset": "sales.specialoffer",
+        "to_columns": [
+          "specialofferid"
+        ]
+      },
+      "justification": "The source's column comment calls it a foreign key to SpecialOffer.SpecialOfferID; the dump declares it only inside the composite foreign key to sales.specialofferproduct."
+    }
+  ]
 }
