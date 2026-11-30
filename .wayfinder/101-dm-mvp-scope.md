@@ -1,0 +1,35 @@
+---
+id: "101"
+title: Data Mirage MVP scope and generators
+labels: [wayfinder:grilling]
+status: closed
+assignee: Amarnath Parthiban
+parent: "100"
+blocked_by: []
+---
+
+## Question
+
+What does the Data Mirage MVP generate, and how? The brief asks for relational generation across three tables, inferred column distributions and Relationships, and a larger synthetic version of a small dataset. Decide:
+
+- Single-table or relational. If relational: which assets (all tables of a source, or a chosen subset), the generation order, and what happens to cycles and self-references (`employee.reports_to`).
+- The generator per table: independent per-column marginals, a joint model that keeps correlations (for example a Gaussian copula over the marginals), or something else.
+- How many child rows each parent gets (the cardinality of each Relationship).
+- Which column types are supported (numeric, boolean, date and time, low- and high-cardinality text, binary), and what happens to the rest.
+- Scale: the source's row counts, or a scale factor.
+- Determinism: does the same input, seed and version give identical output?
+- New dependencies, if any. Each needs the user's OK before it is installed.
+
+## Resolution
+
+Grilled 2026-11-30.
+
+- **Relational:** every base table of a source (views skipped), parents before children along the Relationships. Foreign-key values come from the generated parents' keys.
+- **Generator:** a Gaussian copula per table over empirical marginals (numpy and scipy, already locked). An independent-marginals generator is built in as the baseline.
+- **Column types:** numeric, boolean and date or time columns are modelled. Text with at most 50 distinct values is categorical, sampled from the source's labels. Other text becomes random strings within the source's length range, never copied. Unsupported types (bytea, arrays, tsvector, JSON) are generated as null, their NOT NULL is dropped, and the report lists them as not generated.
+- **Keys:** fresh surrogate values (sequential integers, random UUIDs, unique random strings of the source's length). Source key values never appear in the output.
+- **Cycles:** every table's surrogate keys are generated first, then all foreign keys are filled in a second pass, so self-references and cycles of any nullability work. Amended 2026-11-30: the first answer (a cycle of NOT NULL foreign keys fails) would have failed on Pagila's `store` and `staff`, and row counts are fixed to the source's, so no cycle needs an error.
+- **Children per parent:** sampled from the source's children-per-parent distribution, including childless parents and the foreign key's null rate. With several parents, the first Relationship in key order sets the row count; the other foreign keys are sampled uniformly from their parent's generated keys. Joint conditioning on several parents is deferred.
+- **Scale:** the source's row counts only. A scale factor is deferred; it needs a rule that tells lookup tables from fact tables.
+- **Determinism:** the same source data, structure, config, seed and Data Mirage version give identical output (numpy PCG64, recorded seed, source rows read in key order).
+- **Dependencies:** none new.

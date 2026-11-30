@@ -21,6 +21,7 @@ from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
+from schema_archaeologist.domain.types import TypeFamily, type_family
 from schema_archaeologist.domain.verdicts import Decision, Verdict
 from schema_archaeologist.evaluation.benchmarks import benchmark_names, load_benchmark
 from schema_archaeologist.evaluation.dirty import prepare_dirty
@@ -104,6 +105,7 @@ __all__ = [
     "SnapshotResult",
     "SnapshotStructure",
     "SourceKind",
+    "TypeFamily",
     "Verdict",
     "add_source",
     "analyze",
@@ -126,6 +128,7 @@ __all__ = [
     "prepare_postgres",
     "record_verdict",
     "take_snapshot",
+    "type_family",
     "write_evaluation",
     "write_html_report",
     "write_json_report",

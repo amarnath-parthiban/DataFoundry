@@ -6,12 +6,16 @@ requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
     "duckdb>=1.4,<2",
+    "datafoundry-source-access",
     "jinja2>=3.1",
     "psycopg[binary]>=3.2",
     "pydantic>=2.11",
     "scikit-learn>=1.7",
     "sqlalchemy>=2.0",
 ]
+
+[tool.uv.sources]
+datafoundry-source-access = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]

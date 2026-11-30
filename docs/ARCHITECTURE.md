@@ -1,6 +1,6 @@
 # Architecture
 
-DataFoundry is one modular monolith. Phase 1 has one module, Schema Archaeologist, and one app, the `datafoundry` CLI. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
+DataFoundry is one modular monolith. It has two modules, Schema Archaeologist and Data Mirage (its first slice), one shared package, and one app, the `datafoundry` CLI. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
 
 ## Layout
 
@@ -14,19 +14,28 @@ modules/schema_archaeologist/
     infrastructure/                SQLAlchemy reflection, DuckDB probe, repositories, report pages
     evaluation/                    benchmarks, PostgreSQL loading, dirty variants, training, harness
     scoring_models/                the shipped model, the fold models and the hand-set prior
+modules/data_mirage/
+  src/data_mirage/
+    api.py                         generate; imports Schema Archaeologist only through its api
+    domain/                        blueprint, relational generation, integrity checks
+    application/                   the generate use case, ports, events
+    infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite writer
+packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001, 0002)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
-`packages/` does not exist yet: code moves there only when a second module needs it.
+Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: both modules attach sources through it.
 
 ## Layers
 
-`pyproject.toml` holds three import-linter contracts, and CI fails when one breaks:
+`pyproject.toml` holds import-linter contracts, and CI fails when one breaks:
 
-1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it.
-2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2.
-3. **The app uses the API:** `datafoundry_cli` imports only `schema_archaeologist.api`.
+1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers, without `evaluation` so far.
+2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy is allowed.
+3. **The app uses the APIs:** `datafoundry_cli` imports only `schema_archaeologist.api` and `data_mirage.api`.
+4. **Modules meet at `api`:** Data Mirage imports only `schema_archaeologist.api`, and Schema Archaeologist never imports Data Mirage.
+5. **Packages stay below modules:** `source_access` imports no module and no app.
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 
@@ -48,16 +57,30 @@ source add ──> snapshot take ──> analyze ──────────�
 - **Findings:** orphaned values, violated declarations and tables with no Key.
 - **Persist:** the run and everything it found are inserted in one transaction at the end. A failed run is recorded with its error and no results.
 
+## Generating a SyntheticDataset
+
+```
+analyze ──> generate <run-id> ──────────────────────────────────────────> <id>.sqlite + <id>.json
+            blueprint (declared + inferred - rejected) -> read source ->
+            keys -> children per parent -> foreign keys -> marginals -> integrity check
+```
+
+- **Blueprint:** the run's tables with declared Keys and Relationships, plus inferred ones whose latest Verdict is not `reject`, read through `schema_archaeologist.api`.
+- **Reading:** DuckDB attaches the source read-only through `source_access` and reads each table's supported columns, sorted, so the output never depends on source row order. Values stay in memory.
+- **Generation** ([ticket 101](../.wayfinder/101-dm-mvp-scope.md), [ADR 0007](adr/0007-own-generators-no-sdv.md)): row counts match the source. Key columns get fresh surrogates. Each table's driving Relationship hands out the source's children-per-parent counts over the generated parents; other foreign keys pick parents uniformly. Every other column is drawn from its own distribution, fitted on 80% of the rows; rare labels and high-cardinality text are never copied. Every random stream is seeded by (seed, table, purpose).
+- **Integrity:** any duplicate Key or orphaned value fails the run before anything is written.
+- **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten.
+
 ## State
 
 - **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has seven tables: `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`. Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
 - **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims and Verdicts. Repositories offer no update or delete.
-- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; and the benchmark cache.
+- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets under `datasets/`. A SyntheticDataset's record is a file for now; the `synthetic_dataset` table comes with migration 0003 ([ticket 108](../.wayfinder/108-dm-persistence.md)).
 - **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite.
 
 ## Events and IDs
 
-Every invocation gets a `trace_id`, stamped on every log line by a filter that `apps/cli` installs. Events are stdlib `logging` records with an `event` field, written as flat JSON lines ([ticket 013](../.wayfinder/013-events-and-execution-ids.md)). Run and phase lines also carry the run ID. The domain layer logs nothing.
+Every invocation gets a `trace_id`, stamped on every log line by a filter that `apps/cli` installs. Events are stdlib `logging` records with an `event` field, written as flat JSON lines ([ticket 013](../.wayfinder/013-events-and-execution-ids.md)). Run and phase lines also carry the run ID; generation lines carry the dataset ID. The domain layer logs nothing, and no line holds a value.
 
 ## Evaluation
 
@@ -78,4 +101,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing in Phase 1 needs Ollama.
+There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's fidelity metrics, privacy audit, HTML report, `synthetic_dataset` table and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.

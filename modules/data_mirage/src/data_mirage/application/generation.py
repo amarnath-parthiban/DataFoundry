@@ -1,0 +1,123 @@
+"""The `generate` use case: read the source, generate, check integrity, write (tickets 101-108).
+
+Events carry IDs, counts and timings only, never values (ADR 0008).
+"""
+
+import logging
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from importlib.metadata import version
+from pathlib import Path
+from uuid import UUID
+
+from data_mirage.application import events
+from data_mirage.application.ports import Catalog, DatasetWriter, ValueReader
+from data_mirage.domain.generation import GenerationError, generate
+from data_mirage.domain.integrity import check_integrity
+from data_mirage.domain.model import GenerationConfig, SyntheticDataset
+
+logger = logging.getLogger(__name__)
+
+
+def data_mirage_version() -> str:
+    return version("datafoundry-data-mirage")
+
+
+@dataclass(frozen=True)
+class Generation:
+    dataset: SyntheticDataset
+    data_path: Path
+    record_path: Path
+
+
+def generate_dataset(
+    *,
+    catalog: Catalog,
+    reader: ValueReader,
+    writer: DatasetWriter,
+    dataset_id: UUID,
+    run_id: UUID,
+    password_of: Callable[[str | None], str | None],
+    config: GenerationConfig,
+    data_path: Path,
+    trace_id: str,
+) -> Generation:
+    """Generate a SyntheticDataset from an AnalysisRun into a new SQLite file and its record."""
+    record_path = data_path.with_suffix(".json")
+    for path in (data_path, record_path):
+        if path.exists():
+            raise GenerationError(f"{path} already exists; datasets are never overwritten.")
+    logger.info(
+        "Generating dataset %s from run %s",
+        dataset_id,
+        run_id,
+        extra={
+            "event": events.GENERATION_STARTED,
+            "dataset_id": str(dataset_id),
+            "run_id": str(run_id),
+            "seed": config.seed,
+        },
+    )
+    started = time.perf_counter()
+    try:
+        source, blueprint = catalog.load(run_id)
+        with reader.open(source, password_of(source.password_env)) as session:
+            data = {table.name: session.read(table) for table in blueprint.tables}
+        generated = generate(blueprint, data, config)
+        checks = check_integrity(
+            {t.name: t for t in generated.tables}, generated.keys, generated.relationships
+        )
+        broken = [c for c in checks if c.violations]
+        if broken:
+            raise GenerationError(
+                "Generated data breaks "
+                + "; ".join(f"{c.subject} ({c.violations} {c.kind})" for c in broken)
+                + ". This is a bug in Data Mirage."
+            )
+        sha256 = writer.write_data(
+            data_path,
+            generated.tables,
+            generated.summaries,
+            blueprint,
+            generated.keys,
+            generated.relationships,
+        )
+        dataset = SyntheticDataset(
+            id=dataset_id,
+            analysis_run_id=run_id,
+            data_source=source.name,
+            created_at=datetime.now(UTC),
+            trace_id=trace_id,
+            data_mirage_version=data_mirage_version(),
+            config=config,
+            sha256=sha256,
+            tables=generated.summaries,
+            keys=generated.keys,
+            relationships=generated.relationships,
+            checks=checks,
+        )
+        writer.write_record(record_path, dataset)
+    except Exception as error:
+        logger.warning(
+            "Generation failed",
+            extra={
+                "event": events.GENERATION_FAILED,
+                "dataset_id": str(dataset_id),
+                "error_class": type(error).__name__,
+            },
+        )
+        raise
+    logger.info(
+        "Generated dataset %s",
+        dataset_id,
+        extra={
+            "event": events.GENERATION_COMPLETED,
+            "dataset_id": str(dataset_id),
+            "table_count": len(generated.tables),
+            "row_count": sum(t.rows for t in generated.summaries),
+            "duration_ms": round((time.perf_counter() - started) * 1000),
+        },
+    )
+    return Generation(dataset=dataset, data_path=data_path, record_path=record_path)

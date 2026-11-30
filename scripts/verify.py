@@ -21,15 +21,17 @@ Edit EXPECTED below when a deliberate change moves a number.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import secrets
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -504,6 +506,7 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
         "every claim carries Evidence",
         all("evidence" in c for c in report["claims"]),
     )
+    _e2e_generate(v, work, env, run_id, report["run"]["metadata"]["row_counts"])
     password = make_url(database_url).password or ""
     lines = [
         (path.name, json.loads(line))
@@ -532,6 +535,56 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
             line.get("event") == "run.completed" and line.get("run_id") == run_id
             for _, line in lines
         ),
+    )
+
+
+def _e2e_generate(
+    v: Verifier, work: Path, env: dict[str, str], run_id: str, source_rows: dict[str, int]
+) -> None:
+    """Data Mirage: two copies with one seed are identical, and keep counts, Keys and
+    Relationships."""
+    copies = [work / "synthetic-a.sqlite", work / "synthetic-b.sqlite"]
+    for copy in copies:
+        args = ["generate", run_id, "--seed", "1", "--out", str(copy)]
+        _datafoundry(v, "e2e", f"generate {copy.name}", args, env)
+    if not all(c.is_file() and c.with_suffix(".json").is_file() for c in copies):
+        v.record("e2e", "generate wrote its SQLite files and records", False)
+        return
+    first, second = (json.loads(c.with_suffix(".json").read_text("utf-8")) for c in copies)
+    v.record(
+        "e2e",
+        "generate: the same seed gives the same file",
+        first["sha256"] == second["sha256"] == hashlib.sha256(copies[0].read_bytes()).hexdigest(),
+    )
+    v.record(
+        "e2e",
+        "generate: no Key or Relationship is broken",
+        bool(first["relationships"]) and all(c["violations"] == 0 for c in first["checks"]),
+        f"{len(first['keys'])} Keys, {len(first['relationships'])} Relationships",
+    )
+    recorded = {t["name"]: t["rows"] for t in first["tables"]}
+    with closing(sqlite3.connect(f"file:{copies[0].as_posix()}?mode=ro", uri=True)) as synthetic:
+        written = {
+            name: synthetic.execute(
+                f'SELECT count(*) FROM "{name.partition(".")[2]}"'  # noqa: S608 - our names
+            ).fetchone()[0]
+            for name in recorded
+        }
+        broken = synthetic.execute("PRAGMA foreign_key_check").fetchall()
+    v.record(
+        "e2e",
+        "generate: row counts match the source",
+        written == recorded == source_rows,
+        f"{sum(written.values())} rows in {len(written)} tables",
+    )
+    v.record("e2e", "generate: SQLite finds no foreign key violation", not broken)
+    _datafoundry(
+        v,
+        "e2e",
+        "generate refuses to overwrite a dataset",
+        ["generate", run_id, "--out", str(copies[0])],
+        env,
+        1,
     )
 
 

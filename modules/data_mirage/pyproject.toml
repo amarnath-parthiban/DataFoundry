@@ -1,0 +1,24 @@
+[project]
+name = "datafoundry-data-mirage"
+version = "0.1.0.dev0"
+description = "Synthetic relational data from Schema Archaeologist's output."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "datafoundry-schema-archaeologist",
+    "datafoundry-source-access",
+    "duckdb>=1.4,<2",
+    "numpy>=2",
+    "pydantic>=2.11",
+]
+
+[tool.uv.sources]
+datafoundry-schema-archaeologist = { workspace = true }
+datafoundry-source-access = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "data_mirage"

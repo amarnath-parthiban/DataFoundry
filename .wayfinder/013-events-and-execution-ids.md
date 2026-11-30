@@ -35,6 +35,7 @@ Grilled 2026-11-28. Inputs: [Persistence of snapshots, runs and results](010-per
   - `snapshot`: `snapshot.created` or `snapshot.unchanged` (snapshot ID, asset and column counts, duration).
   - `analyze`: `run.started` (run ID, snapshot ID, model version); one `phase.completed` per phase (read structure, profile, generate candidates, prune, probe containment, score, select, reconcile, derive Findings, persist) with duration_ms and counts in and out; then `run.completed` (Key, Relationship and Finding counts) or `run.failed`. Phase timings are computed once, stored in the run's metadata for the report, and emitted.
   - DuckDB probe: `probe.batch` at DEBUG (batch size, duration).
+  - `generate` (added 2026-11-30, [Data Mirage map](100-data-mirage-map.md)): `generation.started` (dataset ID, run ID, seed), then `generation.completed` (table and row counts, duration_ms) or `generation.failed` (error class). No values.
   - `verdict.recorded`, `source.added`.
   - `eval`: `eval.fold.completed` per held-out database (metrics), `eval.completed` (pass-bar status, report ID).
 - **Never logged:** raw argv, connection URLs, sample values, row data. Allowed: IDs, counts, durations, names of DataSources, assets and columns, error class and message. Driver messages may echo a value; record that in `THREAT_MODEL.md`.

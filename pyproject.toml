@@ -4,17 +4,29 @@ package = false
 required-version = ">=0.13.10,<0.14"
 
 [tool.uv.workspace]
-members = ["apps/cli", "modules/schema_archaeologist"]
+members = [
+    "apps/cli",
+    "modules/data_mirage",
+    "modules/schema_archaeologist",
+    "packages/source_access",
+]
 
 [tool.uv.sources]
 datafoundry-cli = { workspace = true }
+datafoundry-data-mirage = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
+datafoundry-source-access = { workspace = true }
 
 [project]
 name = "datafoundry-workspace"
 version = "0.2.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["datafoundry-cli", "datafoundry-schema-archaeologist"]
+dependencies = [
+    "datafoundry-cli",
+    "datafoundry-data-mirage",
+    "datafoundry-schema-archaeologist",
+    "datafoundry-source-access",
+]
 
 [dependency-groups]
 dev = [
@@ -40,16 +52,23 @@ ignore = ["S101"]
 [tool.ruff.lint.per-file-ignores]
 # SQL must embed identifiers (DuckDB cannot bind them); every one goes through `_identifier`.
 "modules/schema_archaeologist/src/schema_archaeologist/infrastructure/probe.py" = ["S608"]
+"modules/data_mirage/src/data_mirage/infrastructure/reader.py" = ["S608"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["schema_archaeologist", "datafoundry_cli"]
+known-first-party = ["schema_archaeologist", "data_mirage", "source_access", "datafoundry_cli"]
 
 [tool.mypy]
 strict = true
 python_version = "3.13"
-files = ["apps", "modules", "migrations", "scripts", "conftest.py"]
+files = ["apps", "modules", "packages", "migrations", "scripts", "conftest.py"]
 explicit_package_bases = true
-mypy_path = ["apps/cli/src", "modules/schema_archaeologist/src", "scripts"]
+mypy_path = [
+    "apps/cli/src",
+    "modules/data_mirage/src",
+    "modules/schema_archaeologist/src",
+    "packages/source_access/src",
+    "scripts",
+]
 
 [[tool.mypy.overrides]]
 # scikit-learn ships no type information; it is used only for training.
@@ -62,7 +81,12 @@ module = ["playwright.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["apps/cli/tests", "modules/schema_archaeologist/tests"]
+testpaths = [
+    "apps/cli/tests",
+    "modules/data_mirage/tests",
+    "modules/schema_archaeologist/tests",
+    "packages/source_access/tests",
+]
 addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]
 markers = [
     "postgres: needs a live PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL",
@@ -70,7 +94,7 @@ markers = [
 ]
 
 [tool.importlinter]
-root_packages = ["schema_archaeologist", "datafoundry_cli"]
+root_packages = ["schema_archaeologist", "data_mirage", "source_access", "datafoundry_cli"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -98,5 +122,57 @@ forbidden_modules = [
     "schema_archaeologist.application",
     "schema_archaeologist.infrastructure",
     "schema_archaeologist.evaluation",
+    "data_mirage.domain",
+    "data_mirage.application",
+    "data_mirage.infrastructure",
 ]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Data Mirage layers"
+type = "layers"
+layers = [
+    "data_mirage.infrastructure",
+    "data_mirage.application",
+    "data_mirage.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Data Mirage domain and application stay framework-free"
+type = "forbidden"
+source_modules = ["data_mirage.domain", "data_mirage.application"]
+# numpy is allowed: the generators are plain maths (ticket 102).
+forbidden_modules = [
+    "sqlalchemy",
+    "duckdb",
+    "typer",
+    "fastapi",
+    "sklearn",
+    "jinja2",
+    "schema_archaeologist",
+    "source_access",
+]
+
+[[tool.importlinter.contracts]]
+name = "Modules use each other only through api"
+type = "forbidden"
+source_modules = ["data_mirage"]
+forbidden_modules = [
+    "schema_archaeologist.domain",
+    "schema_archaeologist.application",
+    "schema_archaeologist.infrastructure",
+    "schema_archaeologist.evaluation",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Schema Archaeologist never imports Data Mirage"
+type = "forbidden"
+source_modules = ["schema_archaeologist"]
+forbidden_modules = ["data_mirage"]
+
+[[tool.importlinter.contracts]]
+name = "Packages never import modules or apps"
+type = "forbidden"
+source_modules = ["source_access"]
+forbidden_modules = ["schema_archaeologist", "data_mirage", "datafoundry_cli"]

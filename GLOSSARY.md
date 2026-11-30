@@ -78,6 +78,10 @@ _Avoid_: Test database, dataset, fixture
 A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, and one declaration it violates. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
 _Avoid_: Corrupted copy, noisy benchmark
 
+**SyntheticDataset**:
+One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file identified by its SHA-256; its record holds no values. Immutable: generating again makes a new SyntheticDataset.
+_Avoid_: Dataset version, fake data, mock data
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt
