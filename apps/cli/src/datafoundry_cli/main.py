@@ -250,6 +250,16 @@ def evaluate(
             f"{mark}  {check.name}: {check.actual:.3f} (bar {check.threshold:.3f})", err=True
         )
     typer.echo(f"Pass bar {'met' if report.passed else 'missed'}.", err=True)
+    if report.pooled_dirty_relationships and report.pooled_orphan_findings:
+        found = sum(d.violated_declaration_found for d in report.dirty)
+        typer.echo(
+            f"Dirty variants: Relationship recall {report.pooled_dirty_relationships.recall:.3f} "
+            f"(clean {report.pooled_relationships.recall:.3f}); orphaned-values Findings "
+            f"precision {report.pooled_orphan_findings.precision:.3f}, recall "
+            f"{report.pooled_orphan_findings.recall:.3f}; violated declarations reported "
+            f"{found} of {len(report.dirty)}.",
+            err=True,
+        )
     typer.echo(api.write_evaluation(report, directory))
 
 

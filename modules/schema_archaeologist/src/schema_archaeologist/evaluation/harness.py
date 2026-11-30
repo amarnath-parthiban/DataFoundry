@@ -4,12 +4,17 @@ Inference runs once per stripped benchmark; it does not depend on the scoring mo
 database is then scored by a fold model fit on every other database, so no database is
 scored by a model trained on it. Metrics are exact-match, after joint selection, per database
 and pooled. Calibration is over every scored Relationship candidate in the held-out folds.
+
+On PostgreSQL each database also has a dirty variant (evaluation/dirty.py), scored by the same
+fold model as its clean copy: Relationship recall under dirt, orphaned-values Findings against
+the injected set, and whether the one violated declaration is reported. The ablation refits the
+folds with one feature left out at a time and reports the change in Relationship F1 and ECE.
 """
 
 import hashlib
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -18,13 +23,21 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict
 
 from schema_archaeologist.application import events
-from schema_archaeologist.application.analysis import Phases, algorithm_version, score_inference
+from schema_archaeologist.application.analysis import (
+    Phases,
+    Scored,
+    algorithm_version,
+    score_inference,
+)
 from schema_archaeologist.domain import candidates
+from schema_archaeologist.domain.features import KEY_FEATURES, RELATIONSHIP_FEATURES
+from schema_archaeologist.domain.findings import derive_findings
 from schema_archaeologist.domain.names import tokens
 from schema_archaeologist.domain.profiles import Containment, InclusionCandidate
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import ScoredRelationship, ScoringModel
-from schema_archaeologist.domain.selection import select
+from schema_archaeologist.domain.selection import Selection, select
+from schema_archaeologist.domain.structure import DeclaredRelationship
 from schema_archaeologist.evaluation import training
 from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
@@ -32,6 +45,7 @@ from schema_archaeologist.evaluation.benchmarks import (
     load_benchmark,
     prepare,
 )
+from schema_archaeologist.evaluation.dirty import DirtyDatabase, DirtyManifest, prepare_dirty
 from schema_archaeologist.evaluation.metrics import (
     KeyId,
     RelationshipId,
@@ -45,6 +59,9 @@ from schema_archaeologist.evaluation.postgres import prepare_postgres, prepare_s
 from schema_archaeologist.infrastructure.models import load_model
 
 logger = logging.getLogger(__name__)
+# The ablation refits and rescores every fold once per feature: its phases are not logged.
+_quiet = logging.getLogger(f"{__name__}.ablation")
+_quiet.setLevel(logging.WARNING)
 
 FailureClass = Literal[
     "coincidental overlap",
@@ -107,8 +124,31 @@ class Check(_Frozen):
     passed: bool
 
 
+class DirtyResult(_Frozen):
+    """A database's dirty variant, scored by the fold model that scored its clean copy."""
+
+    database: str
+    dirty_sha256: str
+    manifest: DirtyManifest
+    relationships: Score
+    orphan_findings: Score  # orphaned-values Findings against the orphaned set
+    violated_declaration_found: bool
+    misses: tuple[Miss, ...]
+
+
+class AblationRow(_Frozen):
+    """Pooled Relationship F1 and ECE with one feature left out of every fold model."""
+
+    feature: str
+    model: Literal["key", "relationship"]
+    relationship_f1: float
+    ece: float
+    delta_relationship_f1: float  # against the full model; negative means the feature helps
+    delta_ece: float  # positive means calibration is worse without it
+
+
 class EvaluationReport(_Frozen):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     id: UUID
     trace_id: str
     started_at: datetime
@@ -122,6 +162,10 @@ class EvaluationReport(_Frozen):
     pass_bar: tuple[Check, ...]
     passed: bool
     fold_models: dict[str, ScoringModel]
+    dirty: tuple[DirtyResult, ...] = ()
+    pooled_dirty_relationships: Score | None = None
+    pooled_orphan_findings: Score | None = None
+    ablation: tuple[AblationRow, ...] = ()
 
 
 class EvaluationError(Exception):
@@ -170,9 +214,12 @@ def _classify_link(
     error: Literal["false positive", "false negative"],
     benchmark: Benchmark,
     name_similarity: dict[RelationshipId, float],
+    injected: Collection[RelationshipId] = (),
 ) -> FailureClass:
     truth = benchmark.ground_truth
     if error == "false negative":
+        if link in injected:
+            return "dirty data"
         if len(link[2]) > 1:
             return "composite missed"
         if link in name_similarity and name_similarity[link] < _WEAK_NAME:
@@ -258,41 +305,207 @@ def _model_sha256(model: ScoringModel) -> str:
     return hashlib.sha256(model.model_dump_json().encode()).hexdigest()
 
 
+def _score_and_select(
+    collected: training.Collected, model: ScoringModel, config: RunConfig, phases: Phases
+) -> tuple[Scored, Selection]:
+    scored = score_inference(collected.inference, collected.structure, model, phases)
+    selection = select(
+        scored.keys,
+        scored.relationships,
+        collected.structure,
+        min_key_confidence=config.min_key_confidence,
+        min_relationship_confidence=config.min_relationship_confidence,
+    )
+    return scored, selection
+
+
+def _declared_link(r: DeclaredRelationship) -> RelationshipId:
+    return relationship_id(r.from_asset, r.from_columns, r.to_asset, r.to_columns)
+
+
+def _selected_links(selection: Selection) -> list[RelationshipId]:
+    return [
+        relationship_id(
+            r.dependent_asset, r.dependent_columns, r.referenced_asset, r.referenced_columns
+        )
+        for r in selection.relationships
+    ]
+
+
+def _pairs(scored: Scored, benchmark: Benchmark) -> list[tuple[float, bool]]:
+    """(confidence, is true) for every scored Relationship candidate, neutral ones left out."""
+    true_links = {_declared_link(r) for r in benchmark.ground_truth.relationships}
+    neutral = {
+        _declared_link(n.relationship) for n in benchmark.undeclared_but_valid.relationships
+    } - true_links
+    return [
+        (s.score.confidence, _link_id(s) in true_links)
+        for s in scored.relationships
+        if _link_id(s) not in neutral
+    ]
+
+
+def _similarity(scored: Scored) -> dict[RelationshipId, float]:
+    return {_link_id(s): s.score.features["name_similarity"] for s in scored.relationships}
+
+
+def _link_misses(
+    false_positives: set[RelationshipId],
+    false_negatives: set[RelationshipId],
+    benchmark: Benchmark,
+    similarity: dict[RelationshipId, float],
+    injected: Collection[RelationshipId] = (),
+) -> list[Miss]:
+    errors: tuple[tuple[Literal["false positive", "false negative"], set[RelationshipId]], ...]
+    errors = (("false positive", false_positives), ("false negative", false_negatives))
+    return [
+        Miss(
+            claim="relationship",
+            error=error,
+            subject=_describe_link(link),
+            failure_class=_classify_link(link, error, benchmark, similarity, injected),
+        )
+        for error, links in errors
+        for link in sorted(links, key=_describe_link)
+    ]
+
+
+def _dirty_result(
+    benchmark: Benchmark,
+    variant: DirtyDatabase,
+    collected: training.Collected,
+    model: ScoringModel,
+    config: RunConfig,
+    phases: Phases,
+) -> DirtyResult:
+    scored, selection = _score_and_select(collected, model, config, phases)
+    findings = derive_findings(
+        selection,
+        collected.structure,
+        collected.declared_key_checks,
+        collected.declared_containments,
+        {a.asset: a.row_count for a in collected.inference.asset_profiles},
+    )
+    links, false_positives, false_negatives = score_relationships(
+        _selected_links(selection), benchmark.ground_truth, benchmark.undeclared_but_valid
+    )
+    manifest = variant.manifest
+    orphaned = {_declared_link(i.relationship) for i in manifest.orphaned}
+    violated = _declared_link(manifest.violated.relationship) if manifest.violated else None
+    about = {
+        (
+            f.finding,
+            relationship_id(f.asset, f.columns, f.referenced_asset or "", f.referenced_columns),
+        )
+        for f in findings
+        if f.referenced_asset
+    }
+    reported = {link for kind, link in about if kind == "orphaned_values"}
+    return DirtyResult(
+        database=benchmark.name,
+        dirty_sha256=variant.prepared.sha256,
+        manifest=manifest,
+        relationships=links,
+        orphan_findings=Score(
+            true_positives=len(reported & orphaned),
+            false_positives=len(reported - orphaned),
+            false_negatives=len(orphaned - reported),
+        ),
+        violated_declaration_found=("declared_relationship_violated", violated) in about,
+        misses=tuple(
+            _link_misses(
+                false_positives,
+                false_negatives,
+                benchmark,
+                _similarity(scored),
+                orphaned | ({violated} if violated else set()),
+            )
+        ),
+    )
+
+
+def _ablation(
+    benchmarks: Sequence[Benchmark],
+    collected: Sequence[training.Collected],
+    config: RunConfig,
+    full_f1: float,
+    full_ece: float,
+) -> tuple[AblationRow, ...]:
+    phases = Phases(logging.LoggerAdapter(_quiet, {}, merge_extra=True))
+    rows = []
+    kinds: tuple[tuple[Literal["key", "relationship"], tuple[str, ...]], ...]
+    kinds = (("relationship", RELATIONSHIP_FEATURES), ("key", KEY_FEATURES))
+    for kind, features in kinds:
+        for feature in features:
+            pooled: Score | None = None
+            pairs: list[tuple[float, bool]] = []
+            for benchmark, held_out in zip(benchmarks, collected, strict=True):
+                others = [c for c in collected if c is not held_out]
+                model = training.fit(others, f"ablation-without-{feature}", drop=feature)
+                scored, selection = _score_and_select(held_out, model, config, phases)
+                score = score_relationships(
+                    _selected_links(selection),
+                    benchmark.ground_truth,
+                    benchmark.undeclared_but_valid,
+                )[0]
+                pooled = score if pooled is None else pooled + score
+                pairs += _pairs(scored, benchmark)
+            assert pooled is not None
+            ece = _calibration(pairs).ece
+            rows.append(
+                AblationRow(
+                    feature=feature,
+                    model=kind,
+                    relationship_f1=pooled.f1,
+                    ece=ece,
+                    delta_relationship_f1=pooled.f1 - full_f1,
+                    delta_ece=ece - full_ece,
+                )
+            )
+    return tuple(rows)
+
+
 def evaluate_prepared(
-    prepared: Sequence[tuple[Benchmark, Path | PreparedDatabase]], *, trace_id: str
+    prepared: Sequence[tuple[Benchmark, Path | PreparedDatabase]],
+    *,
+    trace_id: str,
+    dirty: Mapping[str, DirtyDatabase] | None = None,
+    ablation: bool = True,
 ) -> EvaluationReport:
-    """Leave-one-database-out over already stripped benchmarks (a Path is a SQLite file)."""
+    """Leave-one-database-out over already stripped benchmarks (a Path is a SQLite file), with
+    the dirty variants given, by benchmark name, and the feature ablation unless turned off."""
     if len(prepared) < 2:
         raise EvaluationError(_TOO_FEW)
+    dirty = dirty or {}
     started_at = datetime.now(UTC)
     shipped, shipped_sha = load_model()
     config = RunConfig(model=shipped, model_sha256=shipped_sha)
     log = logging.LoggerAdapter(logger, {}, merge_extra=True)
+    phases = Phases(log)
+    benchmarks = [b for b, _ in prepared]
 
     databases = [
         d if isinstance(d, PreparedDatabase) else PreparedDatabase.sqlite(b.name, d)
         for b, d in prepared
     ]
     collected, inference_ms = [], []
-    for (benchmark, _), database in zip(prepared, databases, strict=True):
+    for benchmark, database in zip(benchmarks, databases, strict=True):
         started = time.perf_counter()
         collected.append(training.collect(benchmark, database, config))
         inference_ms.append((time.perf_counter() - started) * 1000)
+    collected_dirty = {
+        b.name: training.collect(b, dirty[b.name].prepared, config)
+        for b in benchmarks
+        if b.name in dirty
+    }
 
-    results, pairs, folds = [], [], {}
-    for index, ((benchmark, _), held_out) in enumerate(zip(prepared, collected, strict=True)):
+    results, dirty_results, pairs, folds = [], [], [], {}
+    for index, (benchmark, held_out) in enumerate(zip(benchmarks, collected, strict=True)):
         version = f"{algorithm_version()}-without-{benchmark.name}"
         model = training.fit([c for c in collected if c is not held_out], version)
         folds[benchmark.name] = model
         started = time.perf_counter()
-        scored = score_inference(held_out.inference, held_out.structure, model, Phases(log))
-        selection = select(
-            scored.keys,
-            scored.relationships,
-            held_out.structure,
-            min_key_confidence=config.min_key_confidence,
-            min_relationship_confidence=config.min_relationship_confidence,
-        )
+        scored, selection = _score_and_select(held_out, model, config, phases)
         latency = inference_ms[index] + (time.perf_counter() - started) * 1000
 
         truth, neutral = benchmark.ground_truth, benchmark.undeclared_but_valid
@@ -300,31 +513,9 @@ def evaluate_prepared(
             [key_id(k.asset, k.columns) for k in selection.keys], truth.keys
         )
         link_score, link_fp, link_fn = score_relationships(
-            [
-                relationship_id(
-                    r.dependent_asset, r.dependent_columns, r.referenced_asset, r.referenced_columns
-                )
-                for r in selection.relationships
-            ],
-            truth,
-            neutral,
+            _selected_links(selection), truth, neutral
         )
-        true_links = {
-            relationship_id(r.from_asset, r.from_columns, r.to_asset, r.to_columns)
-            for r in truth.relationships
-        }
-        neutral_links = {
-            relationship_id(n.from_asset, n.from_columns, n.to_asset, n.to_columns)
-            for n in (entry.relationship for entry in neutral.relationships)
-        } - true_links
-        similarity = {
-            _link_id(s): s.score.features["name_similarity"] for s in scored.relationships
-        }
-        pairs += [
-            (s.score.confidence, _link_id(s) in true_links)
-            for s in scored.relationships
-            if _link_id(s) not in neutral_links
-        ]
+        pairs += _pairs(scored, benchmark)
         misses = [
             Miss(
                 claim="key",
@@ -342,18 +533,7 @@ def evaluate_prepared(
             )
             for k in sorted(key_fn, key=_describe_key)
         ]
-        errors: tuple[tuple[Literal["false positive", "false negative"], set[RelationshipId]], ...]
-        errors = (("false positive", link_fp), ("false negative", link_fn))
-        for error, links in errors:
-            misses += [
-                Miss(
-                    claim="relationship",
-                    error=error,
-                    subject=_describe_link(link),
-                    failure_class=_classify_link(link, error, benchmark, similarity),
-                )
-                for link in sorted(links, key=_describe_link)
-            ]
+        misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
         baselines = {
             "naming convention": score_relationships(naming_baseline(held_out), truth, neutral)[0],
             "containment only": score_relationships(
@@ -373,6 +553,23 @@ def evaluate_prepared(
             fold_model_version=version,
         )
         results.append(result)
+        extra: dict[str, object] = {}
+        if benchmark.name in dirty:
+            dirty_result = _dirty_result(
+                benchmark,
+                dirty[benchmark.name],
+                collected_dirty[benchmark.name],
+                model,
+                config,
+                phases,
+            )
+            dirty_results.append(dirty_result)
+            extra = {
+                "dirty_relationship_recall": dirty_result.relationships.recall,
+                "orphan_findings_recall": dirty_result.orphan_findings.recall,
+                "orphan_findings_precision": dirty_result.orphan_findings.precision,
+                "violated_declaration_found": dirty_result.violated_declaration_found,
+            }
         log.info(
             "Fold %s: Relationship F1 %.2f, Key recall %.2f",
             benchmark.name,
@@ -384,6 +581,7 @@ def evaluate_prepared(
                 "relationship_f1": link_score.f1,
                 "key_recall": key_score.recall,
                 "latency_ms": result.latency_ms,
+                **extra,
             },
         )
 
@@ -409,6 +607,14 @@ def evaluate_prepared(
         pass_bar=checks,
         passed=all(c.passed for c in checks),
         fold_models=folds,
+        dirty=tuple(dirty_results),
+        pooled_dirty_relationships=_pooled([d.relationships for d in dirty_results]),
+        pooled_orphan_findings=_pooled([d.orphan_findings for d in dirty_results]),
+        ablation=(
+            _ablation(benchmarks, collected, config, pooled_links.f1, calibration.ece)
+            if ablation
+            else ()
+        ),
     )
     log.info(
         "Evaluation %s: pass bar %s",
@@ -421,6 +627,10 @@ def evaluate_prepared(
         },
     )
     return report
+
+
+def _pooled(scores: Sequence[Score]) -> Score | None:
+    return sum(scores[1:], scores[0]) if scores else None
 
 
 def _link_id_of(containment: Containment) -> RelationshipId:
@@ -448,11 +658,11 @@ def evaluate(
     if engine == "postgresql":
         if not server_url:
             raise EvaluationError("PostgreSQL benchmarks need a server URL.")
-        prepared: list[tuple[Benchmark, Path | PreparedDatabase]] = [
-            (b, prepare_postgres(b, server_url, cache)) for b in benchmarks
-        ]
-    else:
-        prepared = [(b, prepare(b, cache)) for b in benchmarks]
+        clean = [(b, prepare_postgres(b, server_url, cache)) for b in benchmarks]
+        variants = {b.name: prepare_dirty(b, database, server_url) for b, database in clean}
+        prepared: list[tuple[Benchmark, Path | PreparedDatabase]] = list(clean)
+        return evaluate_prepared(prepared, trace_id=trace_id, dirty=variants)
+    prepared = [(b, prepare(b, cache)) for b in benchmarks]
     return evaluate_prepared(prepared, trace_id=trace_id)
 
 
@@ -485,14 +695,7 @@ def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> P
         ("sqlite", prepare_sqlite_copy(benchmark, server_url, cache)),
     ):
         collected = training.collect(benchmark, database, config)
-        scored = score_inference(collected.inference, collected.structure, shipped, Phases(log))
-        selection = select(
-            scored.keys,
-            scored.relationships,
-            collected.structure,
-            min_key_confidence=config.min_key_confidence,
-            min_relationship_confidence=config.min_relationship_confidence,
-        )
+        _, selection = _score_and_select(collected, shipped, config, Phases(log))
         claims[engine] = tuple(
             sorted(
                 [f"key {_unqualified(k.asset)} ({', '.join(k.columns)})" for k in selection.keys]

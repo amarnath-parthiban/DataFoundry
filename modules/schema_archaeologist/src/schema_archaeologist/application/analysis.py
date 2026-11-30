@@ -32,6 +32,7 @@ from schema_archaeologist.domain.profiles import (
     ColumnProfile,
     Containment,
     InclusionCandidate,
+    KeyCheck,
 )
 from schema_archaeologist.domain.runs import AnalysisRun, PhaseTiming, RunConfig, RunMetadata
 from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, ScoringModel, score
@@ -188,6 +189,26 @@ def _select(
     return selection
 
 
+def check_declared(
+    probe: ProbeSession, structure: SnapshotStructure
+) -> tuple[list[KeyCheck], list[Containment]]:
+    """Each declared Key's uniqueness and each declared Relationship's containment, in the data."""
+    declared_keys = {(k.asset, frozenset(k.columns)): k for k in structure.keys}.values()
+    key_checks = [probe.key_check(k.asset, k.columns) for k in declared_keys]
+    containments = probe.containment(
+        [
+            InclusionCandidate(
+                dependent_asset=r.from_asset,
+                dependent_columns=r.from_columns,
+                referenced_asset=r.to_asset,
+                referenced_columns=r.to_columns,
+            )
+            for r in structure.relationships
+        ]
+    )
+    return key_checks, list(containments)
+
+
 def _reconcile_and_derive(
     probe: ProbeSession,
     selection: Selection,
@@ -196,22 +217,12 @@ def _reconcile_and_derive(
     phases: Phases,
 ) -> list[Finding]:
     """Inference ran blind; now check the declared Keys and Relationships against the data."""
-    declared_keys = {(k.asset, frozenset(k.columns)): k for k in structure.keys}.values()
     with phases.phase(
-        "reconcile", count_in=len(declared_keys) + len(structure.relationships)
+        "reconcile",
+        count_in=len({(k.asset, frozenset(k.columns)) for k in structure.keys})
+        + len(structure.relationships),
     ) as step:
-        key_checks = [probe.key_check(k.asset, k.columns) for k in declared_keys]
-        containments = probe.containment(
-            [
-                InclusionCandidate(
-                    dependent_asset=r.from_asset,
-                    dependent_columns=r.from_columns,
-                    referenced_asset=r.to_asset,
-                    referenced_columns=r.to_columns,
-                )
-                for r in structure.relationships
-            ]
-        )
+        key_checks, containments = check_declared(probe, structure)
         step.count_out = sum(k.matches_declared for k in selection.keys) + sum(
             r.matches_declared for r in selection.relationships
         )
