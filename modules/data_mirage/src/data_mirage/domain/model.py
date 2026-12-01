@@ -151,6 +151,37 @@ class Fidelity(_Frozen):
     relationships: tuple[RelationshipFidelity, ...]
 
 
+class TablePrivacy(_Frozen):
+    """One table's privacy-risk measurements over its modelled columns (ticket 104)."""
+
+    table: str
+    columns: tuple[str, ...]
+    # Share of generated rows equal to some source row on `columns`.
+    exact_copy_rate: float = Field(ge=0, le=1)
+    # Distance to closest record: share of compared rows closer to a fitted row than to a
+    # held-out row, over equal-sized sets; about 0.5 is good. None without held-out rows.
+    dcr_share: float | None = Field(ge=0, le=1)
+    compared_rows: int  # generated rows in the distance comparison
+    reference_rows: int  # fitted rows and held-out rows, each
+    # Per label column: how many labels seen in fewer than `rare_label_min_rows` source rows
+    # appear in the generated rows. A count, never the labels.
+    rare_labels: dict[str, int]
+
+
+class PrivacyWarning(_Frozen):
+    kind: Literal["exact_copy", "dcr_share", "rare_label"]
+    table: str
+    column: str | None = None
+
+
+class PrivacyRisk(_Frozen):
+    """Risk measurements, not a privacy guarantee or proof of anonymity. Reported, never
+    blocking (ticket 104)."""
+
+    tables: tuple[TablePrivacy, ...]
+    warnings: tuple[PrivacyWarning, ...]
+
+
 class SyntheticDataset(_Frozen):
     """One generated copy of a source, immutable (rule 10). It holds no values."""
 
@@ -171,6 +202,7 @@ class SyntheticDataset(_Frozen):
     # The independent-marginals baseline, fitted and measured on every run; its rows are
     # never written (ticket 103).
     baseline_fidelity: Fidelity
+    privacy_risk: PrivacyRisk
 
 
 @dataclass(frozen=True)

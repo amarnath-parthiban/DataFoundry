@@ -57,7 +57,24 @@ A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It 
 - the source's row counts and children-per-parent counts;
 - fresh key values (sequential integers, random UUIDs, random letters) and random text instead of high-cardinality text.
 
-Share it only where you would share those summaries of the source. Privacy-risk measurements (exact copies, distance to closest record, rare labels) are decided in [ticket 104](../.wayfinder/104-dm-privacy-audit.md) but not built yet. They are risk measurements, not a guarantee. Differential privacy is out of scope.
+Share it only where you would share those summaries of the source.
+
+Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)) and records it: counts and shares, never values. Generators are fitted on a seeded 80% of each table's rows; the other 20% serve only this audit. Per table, over the modelled columns (keys, foreign keys and random text are fresh, so they are left out):
+
+- **Exact-copy rate:** the share of generated rows equal to some source row.
+- **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good.
+- **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
+
+A warning shows when the exact-copy rate is above 0, the share is above 0.6, or a rare label carries over. Warnings never block the run; `generate` prints them.
+
+These are risk measurements, not a privacy guarantee or proof of anonymity. Their limits:
+
+- The fitted rows are sampled down to the holdout's size, so with the default 20% holdout a generator that copied every fitted row would score a share of only about 0.625. The exact-copy rate is the sharper test for copying.
+- A table with few modelled columns and few distinct values copies source rows by chance, so its exact-copy warning says little about that table.
+- Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.
+- No attack is run: there is no membership-inference or linkage test.
+
+Differential privacy is out of scope.
 
 ### Reports
 

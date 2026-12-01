@@ -18,6 +18,7 @@ from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import GenerationError, generate
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
+from data_mirage.domain.privacy import audit
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,7 @@ def generate_dataset(
         checks = check_integrity(
             {t.name: t for t in generated.tables}, generated.keys, generated.relationships
         )
+        privacy_risk = audit(data, generated, config)  # reported, never blocking (ticket 104)
         broken = [c for c in checks if c.violations]
         if broken:
             raise GenerationError(
@@ -104,6 +106,7 @@ def generate_dataset(
             checks=checks,
             fidelity=fidelity,
             baseline_fidelity=baseline_fidelity,
+            privacy_risk=privacy_risk,
         )
         writer.write_record(record_path, dataset)
     except Exception as error:
@@ -124,6 +127,7 @@ def generate_dataset(
             "dataset_id": str(dataset_id),
             "table_count": len(generated.tables),
             "row_count": sum(t.rows for t in generated.summaries),
+            "privacy_warning_count": len(dataset.privacy_risk.warnings),
             "duration_ms": round((time.perf_counter() - started) * 1000),
         },
     )

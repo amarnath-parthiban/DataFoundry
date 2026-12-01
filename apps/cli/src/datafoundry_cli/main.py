@@ -291,6 +291,26 @@ def generate(
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.data_path} and {generation.record_path}.", err=True)
+    k = generation.dataset.config.rare_label_min_rows
+    warnings = generation.dataset.privacy_risk.warnings
+    for warning in warnings:
+        where = f"{warning.table}.{warning.column}" if warning.column else warning.table
+        typer.echo(
+            f"Privacy-risk warning: {_PRIVACY_WARNINGS[warning.kind].format(k=k)} in {where}.",
+            err=True,
+        )
+    typer.echo(
+        f"{len(warnings)} privacy-risk warnings. These are risk measurements,"
+        " not a privacy guarantee or proof of anonymity.",
+        err=True,
+    )
+
+
+_PRIVACY_WARNINGS = {
+    "exact_copy": "generated rows copy source rows",
+    "dcr_share": "generated rows sit closer to the fitted rows than to the held-out rows",
+    "rare_label": "labels seen in fewer than {k} source rows carry over",
+}
 
 
 def _password(source: api.DataSource) -> str | None:
