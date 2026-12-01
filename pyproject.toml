@@ -60,7 +60,7 @@ known-first-party = ["schema_archaeologist", "data_mirage", "source_access", "da
 [tool.mypy]
 strict = true
 python_version = "3.13"
-files = ["apps", "modules", "packages", "migrations", "scripts", "conftest.py"]
+files = ["apps", "modules", "packages", "migrations", "scripts", "conftest.py", ".claude/hooks"]
 explicit_package_bases = true
 mypy_path = [
     "apps/cli/src",
@@ -87,6 +87,7 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = [
+    ".claude/hooks",
     "apps/cli/tests",
     "modules/data_mirage/tests",
     "modules/schema_archaeologist/tests",
