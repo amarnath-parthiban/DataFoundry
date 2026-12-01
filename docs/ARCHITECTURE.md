@@ -63,13 +63,14 @@ source add ──> snapshot take ──> analyze ──────────�
 analyze ──> generate <run-id> ──────────────────────────────────────────> <id>.sqlite + <id>.json
             blueprint (declared + inferred - rejected) -> read source ->
             keys -> children per parent -> foreign keys -> copula -> integrity check
-            + baseline (independent marginals) -> fidelity of both
+            + baseline (independent marginals) -> fidelity of both -> privacy risk
 ```
 
 - **Blueprint:** the run's tables with declared Keys and Relationships, plus inferred ones whose latest Verdict is not `reject`, read through `schema_archaeologist.api`.
 - **Reading:** DuckDB attaches the source read-only through `source_access` and reads each table's supported columns, sorted, so the output never depends on source row order. Values stay in memory.
 - **Generation** ([ticket 101](../.wayfinder/101-dm-mvp-scope.md), [ADR 0007](adr/0007-own-generators-no-sdv.md)): row counts match the source. Key columns get fresh surrogates. Each table's driving Relationship hands out the source's children-per-parent counts over the generated parents; other foreign keys pick parents uniformly. Every other modelled column has its own empirical distribution, fitted on 80% of the rows, and a Gaussian copula per table draws the columns together, with the correlation of their normal scores. Rare labels and high-cardinality text are never copied. Every random stream is seeded by (seed, table, purpose).
 - **Fidelity** ([ticket 103](../.wayfinder/103-dm-fidelity-metrics.md)): every run also generates with the independent-marginals baseline, never written, and the record holds both generators' named metrics in [0, 1]: per column (1 - KS or 1 - total variation, and null rates), per pair of columns (Spearman or contingency similarity) and per Relationship (children per parent). There is no overall score and no pass bar.
+- **Privacy risk** ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)): generators are fitted on 80% of each table's rows, and the other 20% serve only this audit. Per table, the record holds the exact-copy rate, the distance-to-closest-record share and how many rare labels carry over, with warnings that never block the run. These are risk measurements, not a privacy guarantee; see [THREAT_MODEL.md](THREAT_MODEL.md).
 - **Integrity:** any duplicate Key or orphaned value fails the run before anything is written.
 - **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten.
 
@@ -103,4 +104,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's privacy audit, HTML report, `synthetic_dataset` table and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.
+There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's HTML report, `synthetic_dataset` table and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.

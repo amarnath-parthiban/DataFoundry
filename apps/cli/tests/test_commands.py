@@ -285,6 +285,7 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     record = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
     assert record["id"] == dataset_id
     assert record["config"]["seed"] == 4
+    assert "not a privacy guarantee" in captured.err
 
     lines = _log_lines(tmp_path, "generate")
     assert [line["event"] for line in lines] == [
@@ -294,6 +295,7 @@ def test_generate_writes_a_dataset_and_logs_its_events(
         "command.completed",
     ]
     assert len({line["trace_id"] for line in lines}) == 1
+    assert lines[2]["privacy_warning_count"] == len(record["privacy_risk"]["warnings"])
     assert record["trace_id"] == lines[0]["trace_id"]
     assert main.run(["generate", run_id, "--out", str(out)]) == 1
     assert "never overwritten" in capsys.readouterr().err

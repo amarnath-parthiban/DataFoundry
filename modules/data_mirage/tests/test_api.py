@@ -89,6 +89,9 @@ def test_generates_a_sqlite_copy_with_its_record(
     assert {("tier", "tv_complement"), ("price", "ks_complement")} <= measured
     assert copula["relationships"]
     assert copula["pairs"]
+    risk = record["privacy_risk"]
+    assert {t["table"] for t in risk["tables"]} >= {"main.customer", "main.product"}
+    assert all(0 <= t["exact_copy_rate"] <= 1 for t in risk["tables"])
     scores = [
         m["score"]
         for fidelity in (copula, baseline)

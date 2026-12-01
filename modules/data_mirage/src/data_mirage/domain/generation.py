@@ -51,6 +51,8 @@ class Generated:
     summaries: tuple[TableSummary, ...]
     keys: tuple[Key, ...]
     relationships: tuple[Relationship, ...]
+    # Per table, the source row positions the generators were fitted on; the rest is held out.
+    fitted: Mapping[str, tuple[int, ...]]
 
 
 @dataclass(frozen=True)
@@ -96,6 +98,7 @@ def generate(
     values: dict[str, dict[str, list[object]]] = {t.name: {} for t in tables}
     methods: dict[str, dict[str, Method]] = {t.name: {} for t in tables}
     links: list[tuple[Relationship, np.ndarray]] = []
+    fit_rows: dict[str, tuple[int, ...]] = {}
 
     for index, table in enumerate(tables):
         plan = _plan(table, keys, relationships)
@@ -114,6 +117,7 @@ def generate(
         stream = _streams(config.seed, index)
         n = rows[table.name]
         fit = _fit_rows(n, config.holdout_share, stream(_SPLIT))
+        fit_rows[table.name] = tuple(fit)
         modelled: dict[str, tuple[_Marginal, list[object], int]] = {}
         for position, column in enumerate(table.columns):
             if column.name in values[table.name]:
@@ -148,6 +152,7 @@ def generate(
         ),
         keys=keys,
         relationships=relationships,
+        fitted=fit_rows,
     )
 
 

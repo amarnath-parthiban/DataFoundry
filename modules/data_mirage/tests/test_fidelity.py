@@ -25,6 +25,7 @@ def _copy(columns: dict[str, list[object]], methods: dict[str, Method]) -> Gener
         summaries=(TableSummary(name="s.t", rows=rows, columns=methods),),
         keys=(),
         relationships=(),
+        fitted={"s.t": tuple(range(rows))},
     )
 
 

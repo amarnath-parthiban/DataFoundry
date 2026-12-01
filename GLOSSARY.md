@@ -79,12 +79,16 @@ A copy of a stripped benchmark with orphaned values injected under a recorded su
 _Avoid_: Corrupted copy, noisy benchmark
 
 **SyntheticDataset**:
-One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file identified by its SHA-256; its record holds no values, only the Fidelity of its generator and of the baseline. Immutable: generating again makes a new SyntheticDataset.
+One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file identified by its SHA-256; its record holds no values, only the Fidelity of its generator and of the baseline, and its Privacy risk. Immutable: generating again makes a new SyntheticDataset.
 _Avoid_: Dataset version, fake data, mock data
 
 **Fidelity**:
 How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns and per Relationship. Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy
+
+**Privacy risk**:
+Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
+_Avoid_: Privacy score, anonymity, privacy guarantee
 
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.

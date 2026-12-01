@@ -158,6 +158,15 @@ def test_row_counts_keys_and_relationships_hold(generator: str) -> None:
     assert all(c.violations == 0 for c in checks), checks
 
 
+def test_a_fifth_of_each_table_is_held_out() -> None:
+    generated = generate(BLUEPRINT, _source(), GenerationConfig())
+    for name, table in _source().items():
+        fitted = generated.fitted[name]
+        assert len(fitted) == table.rows - int(table.rows * 0.2)
+        assert list(fitted) == sorted(set(fitted))
+        assert set(fitted) <= set(range(table.rows))
+
+
 def test_children_per_parent_counts_are_kept() -> None:
     data = _run()
     per_customer = Counter(data["s.orders"]["customer_id"])

@@ -595,6 +595,16 @@ def _e2e_generate(
         all(s and all(0 <= x <= 1 for x in s) for s in scores.values()),
         f"median pair fidelity: copula {pairs['fidelity']}, baseline {pairs['baseline_fidelity']}",
     )
+    # Risk is reported, never blocking (ticket 104), so this checks that it is measured.
+    risk = first["privacy_risk"]
+    shares = [t["dcr_share"] for t in risk["tables"] if t["dcr_share"] is not None]
+    v.record(
+        "e2e",
+        "generate: privacy risk is measured against the holdout",
+        bool(shares) and all(0 <= s <= 1 for s in shares),
+        f"{len(risk['tables'])} tables, median distance-to-closest-record share"
+        f" {statistics.median(shares) if shares else None}, {len(risk['warnings'])} warnings",
+    )
     _datafoundry(
         v,
         "e2e",
