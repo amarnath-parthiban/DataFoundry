@@ -81,7 +81,10 @@ def test_each_seed_is_measured_and_summarised(tmp_path: Path) -> None:
 
 def test_a_missed_bar_is_reported_with_its_failure_class(tmp_path: Path) -> None:
     impossible = api.PassBar(
-        min_median_column_fidelity=1.01, max_dcr_share=-1, latency_targets_s={"shop": 0}
+        min_median_column_fidelity=1.01,
+        max_dcr_share=-1,
+        min_dcr_held_out_rows=1,
+        latency_targets_s={"shop": 0},
     )
     result = _evaluated(tmp_path, impossible)
     assert not result.passed

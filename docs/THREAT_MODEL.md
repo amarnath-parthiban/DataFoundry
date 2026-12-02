@@ -67,16 +67,23 @@ Share it only where you would share those summaries of the source.
 
 Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)) and records it: counts and shares, never values. Generators are fitted on a seeded 80% of each table's rows; the other 20% serve only this audit. Per table, over the modelled columns (keys, foreign keys and random text are fresh, so they are left out):
 
-- **Exact-copy rate:** the share of generated rows equal to some source row.
+- **Exact-copy rate:** the share of generated rows equal to some source row. Reported only. Copies of common value combinations are unavoidable, so it does not warn.
+- **Rare-copy rate:** the share of generated rows equal to a fitted row whose combination of values fewer than 5 source rows hold. The record also holds the natural rate, the same share for the held-out rows. That is what fresh rows from the source's own distribution score.
 - **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good.
 - **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
 
-A warning shows when the exact-copy rate is above 0, the share is above 0.6, or a rare label carries over. Warnings never block the run; `generate` prints them.
+A warning shows in three cases:
+- The rare-copy rate is above the upper end of the 95% Wilson interval of the natural rate.
+- The distance share is above 0.6 on a table with at least 100 held-out rows.
+- A rare label carries over.
+
+On a smaller table the share is shown, marked "too few held-out rows". Warnings never block the run; `generate` prints them. Ticket 104's amendment of 2026-12-01 has the evidence for these rules.
 
 These are risk measurements, not a privacy guarantee or proof of anonymity. Their limits:
 
-- The fitted rows are sampled down to the holdout's size, so with the default 20% holdout a generator that copied every fitted row would score a share of only about 0.625. The exact-copy rate is the sharper test for copying.
-- A table with few modelled columns and few distinct values copies source rows by chance, so its exact-copy warning says little about that table.
+- The fitted rows are sampled down to the holdout's size, so with the default 20% holdout a generator that copied every fitted row would score a share of only about 0.625. The rare-copy rate is the sharper test for copying.
+- Small tables cannot be judged: with few held-out rows, the Wilson bound is wide, and the distance share does not warn at all. Copying in a table under about 100 rows can go unflagged.
+- A copy of a combination that 5 or more source rows share is not counted. A combination that common does not single out one record, but it can still reveal a combination of attributes.
 - Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.
 - No attack is run: there is no membership-inference or linkage test.
 

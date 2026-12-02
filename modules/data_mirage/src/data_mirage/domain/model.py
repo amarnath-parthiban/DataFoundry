@@ -100,6 +100,9 @@ class GenerationConfig(_Frozen):
     categorical_max_distinct: int = Field(default=50, ge=1)
     # Labels seen in fewer source rows than this are never generated (ticket 104).
     rare_label_min_rows: int = Field(default=5, ge=1)
+    # The distance-to-closest-record share warns only with at least this many held-out rows;
+    # below it the share is noise (ticket 104, amended 2026-12-01).
+    dcr_min_held_out_rows: int = Field(default=100, ge=1)
 
 
 class TableSummary(_Frozen):
@@ -166,6 +169,14 @@ class TablePrivacy(_Frozen):
     # Per label column: how many labels seen in fewer than `rare_label_min_rows` source rows
     # appear in the generated rows. A count, never the labels.
     rare_labels: dict[str, int]
+    # Ticket 104, amended 2026-12-01; None in records written before it. Both rates match
+    # against the fitted rows only, and count a row only when its combination of values is held
+    # by fewer than `rare_label_min_rows` source rows.
+    held_out_rows: int | None = Field(default=None, ge=0)
+    rare_copy_rate: float | None = Field(default=None, ge=0, le=1)  # generated rows
+    natural_rare_copy_rate: float | None = Field(default=None, ge=0, le=1)  # held-out rows
+    # Upper end of the 95% Wilson score interval of the natural rate; above it, a warning.
+    rare_copy_bound: float | None = Field(default=None, ge=0, le=1)
 
 
 class PrivacyWarning(_Frozen):

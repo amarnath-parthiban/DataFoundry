@@ -256,8 +256,9 @@
 
   // ---- privacy -----------------------------------------------------------------------
   const k = config.rare_label_min_rows;
+  const minHeld = config.dcr_min_held_out_rows ?? 100;  // absent from older records
   const message = {
-    exact_copy: "generated rows copy source rows",
+    exact_copy: "generated rows copy rare source combinations more often than held-out rows do",
     dcr_share: "generated rows sit closer to the fitted rows than to the held-out rows",
     rare_label: `labels seen in fewer than ${k} source rows carry over`,
   };
@@ -268,10 +269,19 @@
     : [el("li", { class: "none" }, "No privacy-risk warning. That is not a privacy guarantee.")]));
   fill("privacy", data.privacy_risk.tables.map((t) => {
     const rare = Object.values(t.rare_labels).reduce((a, b) => a + b, 0);
+    // Records written before ticket 104's amendment have no rare-copy rates or held-out count.
+    const measured = t.rare_copy_rate != null;
+    const fewHeld = t.held_out_rows != null && t.held_out_rows < minHeld;
     return row([
       td(short(t.table)),
-      td(percent(t.exact_copy_rate), t.exact_copy_rate > 0 ? "num bad" : "num"),
-      td(percent(t.dcr_share), t.dcr_share > 0.6 ? "num bad" : "num"),
+      td(percent(t.exact_copy_rate), measured || t.exact_copy_rate === 0 ? "num" : "num bad"),
+      td(measured ? percent(t.rare_copy_rate) : "—",
+        measured && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
+      td(measured ? `${percent(t.natural_rare_copy_rate)} (bound ${percent(t.rare_copy_bound)})` : "—",
+        "num"),
+      td(fewHeld ? `${percent(t.dcr_share)}, too few held-out rows` : percent(t.dcr_share),
+        !fewHeld && t.dcr_share > 0.6 ? "num bad" : "num"),
+      td(t.held_out_rows != null ? integer(t.held_out_rows) : "—", "num"),
       td(integer(t.compared_rows), "num"),
       td(integer(rare), rare ? "num bad" : "num"),
     ]);

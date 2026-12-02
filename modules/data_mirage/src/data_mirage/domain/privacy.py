@@ -5,9 +5,13 @@ measured on its modelled columns; keys, foreign keys and random text are fresh v
 they are left out, which can only raise the exact-copy rate.
 
 - Exact-copy rate: the share of generated rows equal to some source row on those columns.
+  Reported, but copies of common combinations are unavoidable, so it does not warn.
+- Rare-copy rate: the share of generated rows equal to a fitted row whose combination fewer
+  than `rare_label_min_rows` source rows hold. It warns above the 95% Wilson upper bound of
+  the natural rate, the same share for held-out rows (ticket 104, amended 2026-12-01).
 - Distance to closest record: the share of generated rows closer to a fitted row than to a
   held-out row, with both sets the same size. About 0.5 means the generator does not sit
-  nearer the rows it was fitted on.
+  nearer the rows it was fitted on. It warns only with `dcr_min_held_out_rows` held-out rows.
 - Rare labels: labels seen in fewer than `rare_label_min_rows` source rows that still appear.
 
 Risk is reported and never blocks a run. Nothing here returns a value (ADR 0008).
@@ -66,6 +70,8 @@ def audit(
             share = round(float(closer) / len(compared), _DIGITS)
 
         copies = round(_copy_rate(a, b), _DIGITS)
+        rare_copy, natural = _rare_copy_rates(a, b, fitted, held, config.rare_label_min_rows)
+        bound = _wilson_upper(natural, len(held))
         rare = {
             n: _rare(real.columns[n], fake.columns[n], config.rare_label_min_rows)
             for n, is_number in zip(names, numeric, strict=True)
@@ -80,11 +86,19 @@ def audit(
                 compared_rows=len(compared),
                 reference_rows=size,
                 rare_labels=rare,
+                held_out_rows=len(held),
+                rare_copy_rate=round(rare_copy, _DIGITS),
+                natural_rare_copy_rate=round(natural, _DIGITS),
+                rare_copy_bound=round(bound, _DIGITS),
             )
         )
-        if copies > 0:
+        if rare_copy > bound:
             warnings.append(PrivacyWarning(kind="exact_copy", table=summary.name))
-        if share is not None and share > DCR_SHARE_WARNING:
+        if (
+            share is not None
+            and share > DCR_SHARE_WARNING
+            and len(held) >= config.dcr_min_held_out_rows
+        ):
             warnings.append(PrivacyWarning(kind="dcr_share", table=summary.name))
         warnings += [
             PrivacyWarning(kind="rare_label", table=summary.name, column=n)
@@ -113,12 +127,38 @@ def _encode(real: Sequence[object], fake: Sequence[object]) -> tuple[np.ndarray,
     return code(real), code(fake), False
 
 
-def _copy_rate(real: np.ndarray, fake: np.ndarray) -> float:
-    def rows(m: np.ndarray) -> list[bytes]:
-        return [r.tobytes() for r in np.where(np.isnan(m), np.inf, m)]
+def _rows(m: np.ndarray) -> list[bytes]:
+    return [r.tobytes() for r in np.where(np.isnan(m), np.inf, m)]
 
-    seen = set(rows(real))
-    return sum(r in seen for r in rows(fake)) / len(fake)
+
+def _copy_rate(real: np.ndarray, fake: np.ndarray) -> float:
+    seen = set(_rows(real))
+    return sum(r in seen for r in _rows(fake)) / len(fake)
+
+
+def _rare_copy_rates(
+    real: np.ndarray, fake: np.ndarray, fitted: np.ndarray, held: np.ndarray, k: int
+) -> tuple[float, float]:
+    """The share of generated rows, then of held-out rows, equal to a fitted row whose
+    combination of values fewer than k source rows hold. The second is what fresh rows from
+    the source's own distribution score."""
+    keys = _rows(real)
+    counts = Counter(keys)
+    rare_fitted = {keys[i] for i in fitted if counts[keys[i]] < k}
+    made = _rows(fake)
+    rare_copy = sum(r in rare_fitted for r in made) / len(made)
+    natural = sum(keys[i] in rare_fitted for i in held) / len(held) if len(held) else 0.0
+    return rare_copy, natural
+
+
+def _wilson_upper(p: float, n: int, z: float = 1.96) -> float:
+    """Upper end of the 95% Wilson score interval for a share p over n rows; 1 when n is 0.
+    Unlike p plus two standard errors, it stays above 0 when p is 0."""
+    if n == 0:
+        return 1.0
+    centre = p + z * z / (2 * n)
+    spread = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return min(1.0, float((centre + spread) / (1 + z * z / n)))
 
 
 def _nearest(rows: np.ndarray, reference: np.ndarray, numeric: Sequence[bool]) -> np.ndarray:

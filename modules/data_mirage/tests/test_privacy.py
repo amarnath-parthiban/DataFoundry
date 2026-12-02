@@ -59,9 +59,39 @@ def test_exact_copies_and_rare_labels() -> None:
     assert table.exact_copy_rate == pytest.approx(0.5)  # (0, a, False) and (1, a, False)
     assert table.rare_labels == {"c": 1, "flag": 0}  # "z" is in 2 source rows; True is unused
     assert table.reference_rows == 2
+    # Both copies are of unique fitted rows, and neither held-out row equals a fitted one. With
+    # two held-out rows the Wilson bound on that natural rate of 0 is 3.84 / 5.84.
+    assert (table.held_out_rows, table.rare_copy_rate, table.natural_rare_copy_rate) == (2, 0.5, 0)
+    assert table.rare_copy_bound == pytest.approx(1.96**2 / (2 + 1.96**2), abs=1e-6)
     kinds = {(w.kind, w.column) for w in risk.warnings}
-    assert {("exact_copy", None), ("rare_label", "c")} <= kinds
+    assert ("rare_label", "c") in kinds
+    assert ("exact_copy", None) not in kinds  # too few held-out rows to tell copying apart
     assert ("rare_label", "flag") not in kinds
+
+
+def test_copies_of_common_combinations_do_not_warn() -> None:
+    labels: list[object] = [f"l{i % 5}" for i in range(100)]  # five labels, 20 rows each
+    source = {"s.t": SourceTable(100, {"c": labels})}
+    risk = audit(source, _generated({"c": labels[::-1]}, {"c": "categorical"}, range(80)), _CONFIG)
+    (table,) = risk.tables
+    assert (table.exact_copy_rate, table.rare_copy_rate, table.natural_rare_copy_rate) == (1, 0, 0)
+    assert risk.warnings == ()
+
+
+def test_the_distance_share_needs_enough_held_out_rows() -> None:
+    real = _normal(50, 0)
+    memorized = _generated({n: v[:40] for n, v in real.items()}, _NUMBERS, range(40))
+    risk = audit({"s.t": SourceTable(50, real)}, memorized, _CONFIG)
+    (table,) = risk.tables
+    assert table.held_out_rows == 10
+    assert table.dcr_share is not None
+    assert table.dcr_share > 0.6  # 10 of the 40 fitted rows are sampled, so not 1
+    assert "dcr_share" not in {w.kind for w in risk.warnings}  # 10 < 100 held-out rows
+    assert "exact_copy" in {w.kind for w in risk.warnings}  # every unique fitted row copied
+    strict = GenerationConfig(dcr_min_held_out_rows=10)
+    assert "dcr_share" in {
+        w.kind for w in audit({"s.t": SourceTable(50, real)}, memorized, strict).warnings
+    }
 
 
 def _normal(rows: int, seed: int) -> dict[str, list[object]]:
