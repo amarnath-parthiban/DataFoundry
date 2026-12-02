@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 from data_mirage.application.generation import Generation, generate_dataset
 from data_mirage.application.ports import DatasetRepository
 from data_mirage.domain.generation import GenerationError
+from data_mirage.domain.generation import generate as generate_tables
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
 from data_mirage.evaluation.harness import (
     MirageEvaluation,
@@ -54,6 +55,7 @@ def generate(
     return generate_dataset(
         catalog=SchemaArchaeologistCatalog(adapters),
         reader=DuckDbValueReader(),
+        generator=generate_tables,
         writer=SqliteDatasetWriter(),
         datasets=datasets,
         dataset_id=dataset_id,

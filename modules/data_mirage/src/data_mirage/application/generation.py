@@ -13,7 +13,13 @@ from pathlib import Path
 from uuid import UUID
 
 from data_mirage.application import events
-from data_mirage.application.ports import Catalog, DatasetRepository, DatasetWriter, ValueReader
+from data_mirage.application.ports import (
+    Catalog,
+    DatasetRepository,
+    DatasetWriter,
+    Generator,
+    ValueReader,
+)
 from data_mirage.domain.charts import chart
 from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import GenerationError, IntegrityError, generate
@@ -39,6 +45,7 @@ def generate_dataset(
     *,
     catalog: Catalog,
     reader: ValueReader,
+    generator: Generator,
     writer: DatasetWriter,
     datasets: DatasetRepository,
     dataset_id: UUID,
@@ -70,10 +77,11 @@ def generate_dataset(
         source, blueprint = catalog.load(run_id)
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}
-        generated = generate(blueprint, data, config)
+        generated = generator(blueprint, data, config)
         baseline = config.model_copy(update={"generator": "independent_marginals"})
         fidelity = measure(config.generator, data, generated)
-        # The baseline is fitted and measured only; its rows are never written (ticket 103).
+        # The baseline is always the built-in one (ticket 105), fitted and measured only; its
+        # rows are never written (ticket 103).
         baseline_fidelity = measure(baseline.generator, data, generate(blueprint, data, baseline))
         checks = check_integrity(
             {t.name: t for t in generated.tables}, generated.keys, generated.relationships
