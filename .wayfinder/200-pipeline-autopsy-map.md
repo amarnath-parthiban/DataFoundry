@@ -29,6 +29,8 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Event ingestion and the deferred entities](204-pa-event-ingestion.md): OpenLineage JSON only, own Pydantic parser behind an `EventSource` port, no client dependency; one JSONL file per WorkflowRun via `ingest`; invalid file rejected whole, duplicates dropped, `eventTime` order, unfinished job runs kept; raw events append-only; Workflow, WorkflowRun, Job, ExecutionEvent, LineageEdge and Lineage dataset in the glossary.
+
 - [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): only a shipped simulated pipeline (5–8 Jobs, a fan-in, OpenLineage JSONL); six failure classes; a root cause is one lineage node with a class; top 3 of a ranking with Evidence, not calibrated; at least 5 healthy runs of history; one investigation per failed WorkflowRun; no recovery.
 
 - [OpenLineage and Dagster event formats](201-pa-event-formats.md): OpenLineage RunEvents carry optional failure facets and need our own parser (the client only emits); Marquez not needed; Dagster's event log is richer but heavy and a second format.
@@ -38,7 +40,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 - OpenTelemetry: ticket 013 deferred it until a second process exists; revisit if the MVP runs pipelines in their own process.
 - An Ollama model bake-off task, if the LLM's role keeps an LLM.
-- Approvals for new dependencies (OpenLineage client, NetworkX), once ingestion and ranking are decided.
+- Approval for NetworkX or any other new dependency, once ranking is decided.
 - ADRs the answers force.
 
 ## Out of scope

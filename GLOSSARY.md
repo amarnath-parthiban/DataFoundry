@@ -90,6 +90,30 @@ _Avoid_: Quality score, similarity score, accuracy
 Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
 
+**Workflow**:
+A named pipeline whose executions Pipeline Autopsy investigates.
+_Avoid_: Pipeline (as the entity), DAG
+
+**WorkflowRun**:
+One execution of a workflow. It is the subject of an investigation, which compares it with earlier healthy runs of the same workflow.
+_Avoid_: Pipeline run, execution
+
+**Job**:
+One step of a workflow. Each execution of it is a job run inside a workflow run.
+_Avoid_: Task, step, operation
+
+**ExecutionEvent**:
+One event reported by a running workflow, stored exactly as received and never changed. Not one of DataFoundry's own log records.
+_Avoid_: Log line, message
+
+**Lineage dataset**:
+A dataset a job reads or writes, as named in execution events. It is not a data asset: it belongs to a workflow's lineage, not to a data source's snapshot.
+_Avoid_: Data asset, table
+
+**LineageEdge**:
+A link from a lineage dataset to a job that reads it, or from a job to a lineage dataset it writes.
+_Avoid_: Dependency, edge (alone)
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt
