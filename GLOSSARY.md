@@ -59,7 +59,7 @@ An inferred key, inferred relationship or finding produced by an analysis run: t
 _Avoid_: Result, prediction, inference
 
 **Evidence**:
-An observable fact that supports or weakens an inferred claim: an inferred relationship, an inferred key, or a finding. It includes the rival candidates the claim beat, with why they lost.
+An observable fact that supports or weakens an inferred claim (an inferred relationship, an inferred key, or a finding) or a suspect. For a claim, it includes the rival candidates the claim beat, with why they lost.
 _Avoid_: Reason, justification
 
 **Verdict**:
@@ -89,6 +89,46 @@ _Avoid_: Quality score, similarity score, accuracy
 **Privacy risk**:
 Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
+
+**Workflow**:
+A named pipeline whose executions Pipeline Autopsy investigates.
+_Avoid_: Pipeline (as the entity), DAG
+
+**WorkflowRun**:
+One execution of a workflow. It is the subject of an investigation, which compares it with earlier healthy runs of the same workflow.
+_Avoid_: Pipeline run, execution
+
+**Job**:
+One step of a workflow. Each execution of it is a job run inside a workflow run.
+_Avoid_: Task, step, operation
+
+**ExecutionEvent**:
+One event reported by a running workflow, stored exactly as received and never changed. Not one of DataFoundry's own log records.
+_Avoid_: Log line, message
+
+**Lineage dataset**:
+A dataset a job reads or writes, as named in execution events. It is not a data asset: it belongs to a workflow's lineage, not to a data source's snapshot.
+_Avoid_: Data asset, table
+
+**LineageEdge**:
+A link from a lineage dataset to a job that reads it, or from a job to a lineage dataset it writes.
+_Avoid_: Dependency, edge (alone)
+
+**Investigation**:
+One traceable ranking of one failed workflow run against its earlier healthy runs, under a recorded algorithm version and configuration. Immutable: investigating again makes a new investigation.
+_Avoid_: Analysis, diagnosis, autopsy (as the record)
+
+**Suspect**:
+A job run or lineage dataset that an investigation ranks as a possible root cause, with a failure class, a score and evidence that cites the execution events it came from. Every suspect is kept with its rank; the lower-ranked ones are the losers. A suspect is not a claim or a finding.
+_Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
+
+**Failure scenario**:
+One failure of a known class injected at a known node of the simulated workflow, at a recorded magnitude. Its injected node and class are the ground truth an investigation's ranking is scored against. Not a benchmark: a benchmark is a database.
+_Avoid_: Test case, fault, incident
+
+**Narration**:
+An optional plain-language explanation of an investigation's top suspects, written by an LLM over their stored evidence. Every statement cites suspects and execution events; a narration that fails validation is kept as failed and never shown. It never changes the investigation or its ranking.
+_Avoid_: Summary, explanation (as the record), AI answer
 
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
