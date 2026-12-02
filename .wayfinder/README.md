@@ -1,6 +1,6 @@
 # Wayfinder tracker (local markdown)
 
-Each file is one issue. Each map owns a block of a hundred ids, and every other file is a child ticket of the map its `parent` names: `000-map.md` is the foundation and Schema Archaeologist map, `100-data-mirage-map.md` the Data Mirage map.
+Each file is one issue. Each map owns a block of a hundred ids, and every other file is a child ticket of the map its `parent` names: `000-map.md` is the foundation and Schema Archaeologist map, `100-data-mirage-map.md` the Data Mirage map, `200-pipeline-autopsy-map.md` the Pipeline Autopsy map (open).
 
 Ticket frontmatter:
 
