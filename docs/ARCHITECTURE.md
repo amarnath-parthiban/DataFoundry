@@ -64,7 +64,7 @@ analyze ──> generate <run-id> ───────────────�
             blueprint (declared + inferred - rejected) -> read source ->     synthetic_dataset row
             keys -> children per parent -> foreign keys -> copula -> integrity check
             + baseline (independent marginals) -> fidelity of both -> privacy risk
-                                                         dataset report <id> ──> dataset.json
+                                          dataset report <id> ──> dataset.json + dataset.html
 ```
 
 - **Blueprint:** the run's tables with declared Keys and Relationships, plus inferred ones whose latest Verdict is not `reject`, read through `schema_archaeologist.api`.
@@ -73,7 +73,7 @@ analyze ──> generate <run-id> ───────────────�
 - **Fidelity** ([ticket 103](../.wayfinder/103-dm-fidelity-metrics.md)): every run also generates with the independent-marginals baseline, never written, and the record holds both generators' named metrics in [0, 1]: per column (1 - KS or 1 - total variation, and null rates), per pair of columns (Spearman or contingency similarity) and per Relationship (children per parent). There is no overall score and no pass bar.
 - **Privacy risk** ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)): generators are fitted on 80% of each table's rows, and the other 20% serve only this audit. Per table, the record holds the exact-copy rate, the distance-to-closest-record share and how many rare labels carry over, with warnings that never block the run. These are risk measurements, not a privacy guarantee; see [THREAT_MODEL.md](THREAT_MODEL.md).
 - **Integrity:** any duplicate Key or orphaned value fails the run before anything is written.
-- **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten. The record is then stored in `synthetic_dataset` ([ticket 108](../.wayfinder/108-dm-persistence.md)), last, so a stored record always has its file. `dataset report <id>` rebuilds `dataset.json` from the stored record. Fitted parameters are never stored: they hold source values.
+- **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten. The record is then stored in `synthetic_dataset` ([ticket 108](../.wayfinder/108-dm-persistence.md)), last, so a stored record always has its file. `dataset report <id>` rebuilds `dataset.json` and the offline `dataset.html` from the stored record: the page follows the run report's rules (CSP, no fetches, names inserted as text) and shows scores and counts, never values. Fitted parameters are never stored: they hold source values.
 
 ## State
 
@@ -105,4 +105,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's HTML report and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.
+There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's aggregate charts (histograms, category bars, correlation matrices) and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.

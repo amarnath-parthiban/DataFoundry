@@ -305,7 +305,10 @@ def test_generate_writes_a_dataset_and_logs_its_events(
 
     reports = tmp_path / "reports"
     assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0
-    assert capsys.readouterr().out.strip() == str(reports / "dataset.json")
+    assert capsys.readouterr().out.split() == [
+        str(reports / "dataset.json"),
+        str(reports / "dataset.html"),
+    ]
     assert json.loads((reports / "dataset.json").read_text(encoding="utf-8")) == record
     assert main.run(["dataset", "report", str(uuid.uuid4())]) == 1
     assert "No SyntheticDataset" in capsys.readouterr().err

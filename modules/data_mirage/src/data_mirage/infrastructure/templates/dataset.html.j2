@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{ nonce }}'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Data Mirage">
+<title>{{ title }}</title>
+<style>
+{{ style | safe }}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <p class="product">Data Mirage dataset report</p>
+  <h1 id="source-name"></h1>
+  <p id="summary" class="summary"></p>
+  <p class="notice" role="note">Privacy figures below are risk measurements, not a privacy guarantee or proof of anonymity. Fidelity is not evidence of privacy.</p>
+  <dl id="facts" class="facts"></dl>
+</header>
+
+<main>
+  <section aria-labelledby="order-title">
+    <h2 id="order-title">Tables and Relationships</h2>
+    <p class="lede">The Relationships that drove generation. Layer 1 holds tables with no parent; each later layer references earlier ones. Arrows point from a child to the parent it references.</p>
+    <figure class="card">
+      <div id="graph" role="img" aria-label="Tables in layers and the Relationships between them. The table below lists the same tables."></div>
+    </figure>
+    <div class="table-wrap"><table id="tables">
+      <thead><tr><th scope="col" class="num">Layer</th><th scope="col">Table</th><th scope="col" class="num">Rows</th><th scope="col">How its columns were made</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="checks-title">
+    <h2 id="checks-title">Integrity</h2>
+    <p class="lede">Every Key must stay unique and every Relationship must find its parent. Any violation fails the run before anything is written.</p>
+    <p id="checks-summary"></p>
+    <div class="table-wrap"><table id="checks">
+      <thead><tr><th scope="col">Subject</th><th scope="col">Check</th><th scope="col" class="num">Violations</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="fidelity-title">
+    <h2 id="fidelity-title">Fidelity</h2>
+    <p class="lede">How close the copy is to its source, in [0, 1] where 1 is identical, for the Gaussian copula and the independent-marginals baseline it is measured against. There is no overall score.</p>
+    <h3>Columns</h3>
+    <div class="table-wrap"><table id="columns">
+      <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Metric</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Null rates</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Pairs of columns</h3>
+    <p class="lede">Correlation similarity for numbers, contingency similarity for categories. Darker is closer to the source.</p>
+    <div id="pairs" class="heatmaps"></div>
+    <h3>Relationships</h3>
+    <div class="table-wrap"><table id="relationships">
+      <thead><tr><th scope="col">Relationship</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Privacy risk</h2>
+    <p class="lede">Generators are fitted on part of each table's rows; the rest are held out for these measurements. They are risk measurements, not a privacy guarantee or proof of anonymity.</p>
+    <ul id="warnings" class="warnings"></ul>
+    <div class="table-wrap"><table id="privacy">
+      <thead><tr><th scope="col">Table</th><th scope="col" class="num">Exact-copy rate</th><th scope="col" class="num">Closer to fitted rows</th><th scope="col" class="num">Rows compared</th><th scope="col" class="num">Rare labels carried over</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script type="application/json" id="dataset-data">{{ data | safe }}</script>
+<script nonce="{{ nonce }}">{{ script | safe }}</script>
+</body>
+</html>

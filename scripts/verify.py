@@ -624,6 +624,10 @@ def _e2e_generate(
         "dataset report: the stored record matches the one beside the file",
         stored.is_file() and json.loads(stored.read_text("utf-8")) == first,
     )
+    if (reports / "dataset.html").is_file():
+        check_offline(v, "e2e", stored, reports / "dataset.html", "dataset-data")
+    else:
+        v.record("e2e", "dataset report wrote dataset.html", False)
 
 
 class _Page(HTMLParser):

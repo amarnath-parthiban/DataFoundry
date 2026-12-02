@@ -12,7 +12,7 @@ from data_mirage.domain.generation import GenerationError
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
 from data_mirage.infrastructure.catalog import SchemaArchaeologistCatalog
 from data_mirage.infrastructure.reader import DuckDbValueReader
-from data_mirage.infrastructure.report import write_json_report
+from data_mirage.infrastructure.report import write_html_report, write_json_report
 from data_mirage.infrastructure.repositories import (
     InMemoryDatasetRepository,
     PostgresDatasetRepository,
@@ -77,5 +77,6 @@ __all__ = [
     "get_dataset",
     "in_memory",
     "metadata",
+    "write_html_report",
     "write_json_report",
 ]
