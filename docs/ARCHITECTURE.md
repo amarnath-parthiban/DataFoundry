@@ -16,12 +16,12 @@ modules/schema_archaeologist/
     scoring_models/                the shipped model, the fold models and the hand-set prior
 modules/data_mirage/
   src/data_mirage/
-    api.py                         generate; imports Schema Archaeologist only through its api
+    api.py                         generate, get_dataset; imports Schema Archaeologist only through its api
     domain/                        blueprint, relational generation, integrity checks
     application/                   the generate use case, ports, events
-    infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite writer
+    infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite writer, repositories, report
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
-migrations/                        Alembic revisions for the app database (0001, 0002)
+migrations/                        Alembic revisions for the app database (0001-0003)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
@@ -61,9 +61,10 @@ source add ──> snapshot take ──> analyze ──────────�
 
 ```
 analyze ──> generate <run-id> ──────────────────────────────────────────> <id>.sqlite + <id>.json
-            blueprint (declared + inferred - rejected) -> read source ->
+            blueprint (declared + inferred - rejected) -> read source ->     synthetic_dataset row
             keys -> children per parent -> foreign keys -> copula -> integrity check
             + baseline (independent marginals) -> fidelity of both -> privacy risk
+                                                         dataset report <id> ──> dataset.json
 ```
 
 - **Blueprint:** the run's tables with declared Keys and Relationships, plus inferred ones whose latest Verdict is not `reject`, read through `schema_archaeologist.api`.
@@ -72,13 +73,13 @@ analyze ──> generate <run-id> ───────────────�
 - **Fidelity** ([ticket 103](../.wayfinder/103-dm-fidelity-metrics.md)): every run also generates with the independent-marginals baseline, never written, and the record holds both generators' named metrics in [0, 1]: per column (1 - KS or 1 - total variation, and null rates), per pair of columns (Spearman or contingency similarity) and per Relationship (children per parent). There is no overall score and no pass bar.
 - **Privacy risk** ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)): generators are fitted on 80% of each table's rows, and the other 20% serve only this audit. Per table, the record holds the exact-copy rate, the distance-to-closest-record share and how many rare labels carry over, with warnings that never block the run. These are risk measurements, not a privacy guarantee; see [THREAT_MODEL.md](THREAT_MODEL.md).
 - **Integrity:** any duplicate Key or orphaned value fails the run before anything is written.
-- **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten.
+- **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten. The record is then stored in `synthetic_dataset` ([ticket 108](../.wayfinder/108-dm-persistence.md)), last, so a stored record always has its file. `dataset report <id>` rebuilds `dataset.json` from the stored record. Fitted parameters are never stored: they hold source values.
 
 ## State
 
-- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has seven tables: `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`. Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
-- **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims and Verdicts. Repositories offer no update or delete.
-- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets under `datasets/`. A SyntheticDataset's record is a file for now; the `synthetic_dataset` table comes with migration 0003 ([ticket 108](../.wayfinder/108-dm-persistence.md)).
+- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has eight tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`, and Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
+- **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims, Verdicts and SyntheticDatasets. Repositories offer no update or delete.
+- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets' SQLite files and JSON records under `datasets/`.
 - **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite.
 
 ## Events and IDs
@@ -104,4 +105,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's HTML report, `synthetic_dataset` table and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.
+There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's HTML report and evaluation suite are decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.

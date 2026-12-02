@@ -52,3 +52,11 @@ class DatasetWriter(Protocol):
     def write_record(self, path: Path, dataset: SyntheticDataset) -> None:
         """Write the dataset's JSON record. Never overwrites."""
         ...
+
+
+class DatasetRepository(Protocol):
+    """SyntheticDataset records. No update or delete (rule 10)."""
+
+    def add(self, dataset: SyntheticDataset) -> None: ...
+
+    def get(self, dataset_id: UUID) -> SyntheticDataset | None: ...

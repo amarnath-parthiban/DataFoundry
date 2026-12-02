@@ -13,7 +13,7 @@ from pathlib import Path
 from uuid import UUID
 
 from data_mirage.application import events
-from data_mirage.application.ports import Catalog, DatasetWriter, ValueReader
+from data_mirage.application.ports import Catalog, DatasetRepository, DatasetWriter, ValueReader
 from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import GenerationError, generate
 from data_mirage.domain.integrity import check_integrity
@@ -39,6 +39,7 @@ def generate_dataset(
     catalog: Catalog,
     reader: ValueReader,
     writer: DatasetWriter,
+    datasets: DatasetRepository,
     dataset_id: UUID,
     run_id: UUID,
     password_of: Callable[[str | None], str | None],
@@ -46,7 +47,8 @@ def generate_dataset(
     data_path: Path,
     trace_id: str,
 ) -> Generation:
-    """Generate a SyntheticDataset from an AnalysisRun into a new SQLite file and its record."""
+    """Generate a SyntheticDataset from an AnalysisRun into a new SQLite file, its JSON record
+    beside it, and its stored record."""
     record_path = data_path.with_suffix(".json")
     for path in (data_path, record_path):
         if path.exists():
@@ -109,6 +111,7 @@ def generate_dataset(
             privacy_risk=privacy_risk,
         )
         writer.write_record(record_path, dataset)
+        datasets.add(dataset)  # last, so a stored record always has its file (ticket 108)
     except Exception as error:
         logger.warning(
             "Generation failed",

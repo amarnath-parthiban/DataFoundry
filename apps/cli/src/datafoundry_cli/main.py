@@ -30,6 +30,8 @@ verdict_app = typer.Typer(
     no_args_is_help=True, help="Accept or reject a claim. Verdicts never change scores."
 )
 app.add_typer(verdict_app, name="verdict")
+dataset_app = typer.Typer(no_args_is_help=True, help="Inspect SyntheticDatasets.")
+app.add_typer(dataset_app, name="dataset")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
@@ -42,6 +44,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("verdict", "accept"): "verdict accept",
     ("verdict", "reject"): "verdict reject",
     ("generate",): "generate",
+    ("dataset", "report"): "dataset report",
 }
 
 
@@ -72,6 +75,14 @@ def adapters() -> api.Adapters:
     if not url:
         raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
     return api.connect(url)
+
+
+def datasets() -> mirage.DatasetRepository:
+    """Data Mirage's SyntheticDataset records. Tests replace this function."""
+    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
+    if not url:
+        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
+    return mirage.connect(url)
 
 
 @source_app.command("add")
@@ -284,6 +295,7 @@ def generate(
     generation = mirage.generate(
         adapters(),
         _uuid(run_id, "run"),
+        datasets=datasets(),
         password_of=_env_password,
         trace_id=logs.trace_id_var.get(),
         seed=seed,
@@ -304,6 +316,20 @@ def generate(
         " not a privacy guarantee or proof of anonymity.",
         err=True,
     )
+
+
+@dataset_app.command("report")
+def dataset_report(
+    dataset_id: Annotated[str, typer.Argument(help="The SyntheticDataset's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<dataset-id>/."),
+    ] = None,
+) -> None:
+    """Write a SyntheticDataset's report, dataset.json, from its stored record. Prints its path."""
+    dataset = mirage.get_dataset(datasets(), _uuid(dataset_id, "dataset"))
+    directory = out or Path.home() / ".datafoundry" / "reports" / str(dataset.id)
+    typer.echo(mirage.write_json_report(dataset, directory))
 
 
 _PRIVACY_WARNINGS = {
