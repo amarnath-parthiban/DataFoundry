@@ -1,4 +1,5 @@
-"""`generate` end to end: a SQLite source analyzed by Schema Archaeologist, in memory."""
+"""`generate` end to end: a SQLite source analyzed by Schema Archaeologist, in memory, and the
+stored record on a real PostgreSQL."""
 
 import hashlib
 import json
@@ -8,6 +9,10 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import DBAPIError
 
 from data_mirage import api
 from schema_archaeologist import api as sa
@@ -70,9 +75,20 @@ def test_generates_a_sqlite_copy_with_its_record(
 ) -> None:
     adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
     out = tmp_path / "out" / "shop.sqlite"
+    datasets = api.in_memory()
     with caplog.at_level(logging.DEBUG):
-        made = api.generate(adapters, run_id, password_of=_no_password, trace_id="a" * 32, out=out)
+        made = api.generate(
+            adapters,
+            run_id,
+            datasets=datasets,
+            password_of=_no_password,
+            trace_id="a" * 32,
+            out=out,
+        )
 
+    assert api.get_dataset(datasets, made.dataset.id) == made.dataset
+    report = api.write_json_report(made.dataset, tmp_path / "report")
+    assert report.read_text("utf-8") == made.record_path.read_text("utf-8")
     assert made.data_path == out
     assert made.record_path == out.with_suffix(".json")
     assert made.dataset.sha256 == hashlib.sha256(out.read_bytes()).hexdigest()
@@ -124,18 +140,40 @@ def test_generates_a_sqlite_copy_with_its_record(
     assert "gold" not in logged
 
 
+def test_an_unknown_dataset_is_reported() -> None:
+    with pytest.raises(LookupError, match="No SyntheticDataset"):
+        api.get_dataset(api.in_memory(), UUID(int=0))
+
+
 def test_same_seed_gives_the_same_file_and_nothing_is_overwritten(tmp_path: Path) -> None:
     adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
     first = api.generate(
-        adapters, run_id, password_of=_no_password, trace_id="a" * 32, seed=3, out=tmp_path / "a.db"
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="a" * 32,
+        seed=3,
+        out=tmp_path / "a.db",
     )
     second = api.generate(
-        adapters, run_id, password_of=_no_password, trace_id="b" * 32, seed=3, out=tmp_path / "b.db"
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="b" * 32,
+        seed=3,
+        out=tmp_path / "b.db",
     )
     assert first.dataset.sha256 == second.dataset.sha256
     with pytest.raises(api.GenerationError, match="never overwritten"):
         api.generate(
-            adapters, run_id, password_of=_no_password, trace_id="c" * 32, out=tmp_path / "a.db"
+            adapters,
+            run_id,
+            datasets=api.in_memory(),
+            password_of=_no_password,
+            trace_id="c" * 32,
+            out=tmp_path / "a.db",
         )
 
 
@@ -146,13 +184,53 @@ def test_inferred_relationships_drive_generation_unless_rejected(tmp_path: Path)
     ]
     assert inferred, "Schema Archaeologist found no Relationship to generate from"
     made = api.generate(
-        adapters, run_id, password_of=_no_password, trace_id="a" * 32, out=tmp_path / "one.db"
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="a" * 32,
+        out=tmp_path / "one.db",
     )
     assert {r.describe() for r in made.dataset.relationships} == {r.describe() for r in inferred}
 
     rejected = inferred[0]
     sa.record_verdict(adapters, rejected.id, "reject", decided_by="test")
     again = api.generate(
-        adapters, run_id, password_of=_no_password, trace_id="b" * 32, out=tmp_path / "two.db"
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="b" * 32,
+        out=tmp_path / "two.db",
     )
     assert rejected.describe() not in {r.describe() for r in again.dataset.relationships}
+
+
+@pytest.mark.postgres
+def test_postgres_stores_a_dataset_it_cannot_change(postgres_url: str, tmp_path: Path) -> None:
+    config = Config(Path(__file__).parents[3] / "alembic.ini")
+    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
+    command.upgrade(config, "head")
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    datasets = api.connect(postgres_url)
+    made = api.generate(
+        adapters,
+        run_id,
+        datasets=datasets,
+        password_of=_no_password,
+        trace_id="a" * 32,
+        out=tmp_path / "copy.sqlite",
+    )
+    assert api.get_dataset(datasets, made.dataset.id) == made.dataset
+
+    engine = create_engine(postgres_url)
+    try:
+        for statement in (
+            "UPDATE synthetic_dataset SET sha256 = sha256",
+            "DELETE FROM synthetic_dataset",
+            "TRUNCATE synthetic_dataset",
+        ):
+            with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
+                connection.execute(text(statement))
+    finally:
+        engine.dispose()

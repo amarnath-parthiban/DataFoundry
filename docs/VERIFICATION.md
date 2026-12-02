@@ -56,7 +56,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 - `snapshot diff` of a snapshot with itself prints `No changes.`
 - `analyze`: the run completes with the expected Key, Relationship and Finding counts, and records the shipped model's kind (`trained`).
 - `report`: writes `run.json` and `run.html` (checked as in `report-html`), and every claim has Evidence.
-- `generate` (Data Mirage), twice with one seed: the two SQLite files have the same SHA-256, which the record states; every Key and Relationship check is zero; row counts match the source; SQLite's `foreign_key_check` is empty; a third `generate` onto the same file is refused.
+- `generate` (Data Mirage), twice with one seed: the two SQLite files have the same SHA-256, which the record states; every Key and Relationship check is zero; row counts match the source; SQLite's `foreign_key_check` is empty; a third `generate` onto the same file is refused; `dataset report` rebuilds from the stored record a `dataset.json` equal to the record beside the file.
 - Logs:
   - Every line has a 32-character `trace_id`.
   - The `run.completed` line has the run ID.

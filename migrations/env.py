@@ -9,9 +9,10 @@ import os
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+from data_mirage import api as data_mirage
 from schema_archaeologist import api as schema_archaeologist
 
-target_metadata = [schema_archaeologist.metadata]
+target_metadata = [schema_archaeologist.metadata, data_mirage.metadata]
 
 url = context.config.get_main_option("sqlalchemy.url") or os.environ.get("DATAFOUNDRY_DATABASE_URL")
 if not url:

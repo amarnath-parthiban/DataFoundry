@@ -613,6 +613,17 @@ def _e2e_generate(
         env,
         1,
     )
+    # The record is stored in synthetic_dataset (ticket 108); the report is built from it.
+    reports = work / "dataset-report"
+    _datafoundry(
+        v, "e2e", "dataset report", ["dataset", "report", first["id"], "--out", str(reports)], env
+    )
+    stored = reports / "dataset.json"
+    v.record(
+        "e2e",
+        "dataset report: the stored record matches the one beside the file",
+        stored.is_file() and json.loads(stored.read_text("utf-8")) == first,
+    )
 
 
 class _Page(HTMLParser):

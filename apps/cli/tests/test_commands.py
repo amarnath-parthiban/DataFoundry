@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from data_mirage import api as mirage
 from datafoundry_cli import logs, main
 from schema_archaeologist import api
 
@@ -17,6 +18,8 @@ from schema_archaeologist import api
 def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
     adapters = api.in_memory()
     monkeypatch.setattr(main, "adapters", lambda: adapters)
+    datasets = mirage.in_memory()
+    monkeypatch.setattr(main, "datasets", lambda: datasets)
     monkeypatch.setenv("DATAFOUNDRY_LOG_DIR", str(tmp_path / "logs"))
     return adapters
 
@@ -299,3 +302,10 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert record["trace_id"] == lines[0]["trace_id"]
     assert main.run(["generate", run_id, "--out", str(out)]) == 1
     assert "never overwritten" in capsys.readouterr().err
+
+    reports = tmp_path / "reports"
+    assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0
+    assert capsys.readouterr().out.strip() == str(reports / "dataset.json")
+    assert json.loads((reports / "dataset.json").read_text(encoding="utf-8")) == record
+    assert main.run(["dataset", "report", str(uuid.uuid4())]) == 1
+    assert "No SyntheticDataset" in capsys.readouterr().err
