@@ -29,6 +29,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Anomaly detection and root-cause ranking](210-pa-ranking-method.md): one detector per failure class with robust z on 5+ healthy runs; upstream-and-earlier anomalies explain a node (×0.2); score `min(|z|/10, 1)`, threshold 0.3; hand-set and recorded; Evidence names the detector and "explained by"; stdlib `graphlib`, no NetworkX.
 - [Reusing Schema Archaeologist and Data Mirage](207-pa-reuse-modules.md): Chinook through `schema_archaeologist.api` as the pipeline's input, batched with sampled noise; the simulator emits its own quality facets; no SA step and no Data Mirage; imports only SA's `api`; nothing moves to `packages/`.
 - [Pipeline Autopsy evaluation suite](206-pa-evaluation.md): 18 failure scenarios × 2 magnitudes × 3 seeds with healthy noise; AC@k, false positives, evidence coverage and latency; three baselines; pass bar AC@1 ≥ 0.70, AC@3 ≥ 0.90, beats baselines, FP ≤ 0.10, under 5 s; miss classes; sealed holdout of unseen seeds and magnitudes; in CI.
 - [Evidence and Findings across modules](205-pa-evidence-findings.md): own Evidence and Suspect classes, no shared code; Suspects ranked by an immutable Investigation, all kept with their rank; Evidence is observations that must cite ExecutionEvent ids; no Findings and no Verdicts in the MVP.
@@ -41,7 +42,6 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 - OpenTelemetry: ticket 013 deferred it until a second process exists; revisit if the MVP runs pipelines in their own process.
 - An Ollama model bake-off task, if the LLM's role keeps an LLM.
-- Approval for NetworkX or any other new dependency, once ranking is decided.
 - ADRs the answers force.
 
 ## Out of scope
