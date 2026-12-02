@@ -2,7 +2,7 @@
 id: "200"
 title: Pipeline Autopsy spec
 labels: [wayfinder:map]
-status: open
+status: closed
 ---
 
 ## Destination
@@ -29,6 +29,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Pipeline Autopsy interface and persistence](209-pa-interface-persistence.md): `datafoundry autopsy` with `simulate`, `ingest`, `investigate`, `narrate`, `report` and `eval`; migration `0004` with five trigger-immutable tables; no row values, `errorMessage` never logged; six new log events; the brief's worked example as the demo; OpenTelemetry deferred; ADR 0009.
 - [The LLM's role](208-pa-llm-role.md): optional Ollama Narration of the top 3 Suspects, never re-ranking; validated JSON whose citations and numbers must match the Investigation; a separate command, so ranking works without it; immutable Narration plus ModelInvocation records; local evaluation with validity and agreement ≥ 0.95; model chosen by a 2-model run; `AI_ENGINEERING.md` when it lands.
 - [Anomaly detection and root-cause ranking](210-pa-ranking-method.md): one detector per failure class with robust z on 5+ healthy runs; upstream-and-earlier anomalies explain a node (×0.2); score `min(|z|/10, 1)`, threshold 0.3; hand-set and recorded; Evidence names the detector and "explained by"; stdlib `graphlib`, no NetworkX.
 - [Reusing Schema Archaeologist and Data Mirage](207-pa-reuse-modules.md): Chinook through `schema_archaeologist.api` as the pipeline's input, batched with sampled noise; the simulator emits its own quality facets; no SA step and no Data Mirage; imports only SA's `api`; nothing moves to `packages/`.
@@ -41,8 +42,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Not yet specified
 
-- OpenTelemetry: ticket 013 deferred it until a second process exists; revisit if the MVP runs pipelines in their own process.
-- ADRs the answers force.
+- Nothing left. Every ticket is closed; Pipeline Autopsy coding can start.
 
 ## Out of scope
 
@@ -56,3 +56,4 @@ Each ruled-out feature is kept as a GitHub issue in the "Planned for later" mile
 - From [Evidence and Findings across modules](205-pa-evidence-findings.md): Verdicts on Suspects (#82).
 - From [Reusing Schema Archaeologist and Data Mirage](207-pa-reuse-modules.md): a Schema Archaeologist analysis as a pipeline check step (#83); investigating failures on Data Mirage copies (#84).
 - From [The LLM's role](208-pa-llm-role.md): LLM re-ranking of Suspects (#85).
+- From [Pipeline Autopsy interface and persistence](209-pa-interface-persistence.md): OpenTelemetry tracing (#86).
