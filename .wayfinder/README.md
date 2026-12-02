@@ -20,4 +20,4 @@ Ticket frontmatter:
 
 ## Beyond the maps
 
-Maps `000` and `100` are closed. Work after them is tracked as GitHub issues (#36 onward). An issue labelled `needs-decision` is settled here first, as a ticket under its module's map or a new map, and its Resolution links the issue.
+Maps `000` and `100` are closed. Work after them is tracked as GitHub issues (#36 onward). An issue labelled `needs-decision` is settled here first, as a ticket under its module's map or a new map, and its Resolution links the issue. A feature a map rules out of scope becomes an issue in the "Planned for later" milestone, linked from the map's Out of scope line.

@@ -29,21 +29,24 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): only a shipped simulated pipeline (5–8 Jobs, a fan-in, OpenLineage JSONL); six failure classes; a root cause is one lineage node with a class; top 3 of a ranking with Evidence, not calibrated; at least 5 healthy runs of history; one investigation per failed WorkflowRun; no recovery.
+
 - [OpenLineage and Dagster event formats](201-pa-event-formats.md): OpenLineage RunEvents carry optional failure facets and need our own parser (the client only emits); Marquez not needed; Dagster's event log is richer but heavy and a second format.
 - [Prior art for root-cause ranking](202-pa-rca-prior-art.md): no public pipeline-failure benchmark, so we build one; AC@k metrics; simple n-sigma plus a known lineage graph is competitive; LLMs only explain or re-rank, checked structurally.
 
 ## Not yet specified
 
 - OpenTelemetry: ticket 013 deferred it until a second process exists; revisit if the MVP runs pipelines in their own process.
-- How anomalies are detected (statistical tests, Isolation Forest or other), once the failure classes are known.
-- Recovery planning and verification, if the MVP scope keeps recovery in.
 - An Ollama model bake-off task, if the LLM's role keeps an LLM.
-- Approvals for new dependencies (OpenLineage client, NetworkX, Dagster), once ingestion is decided.
+- Approvals for new dependencies (OpenLineage client, NetworkX), once ingestion and ranking are decided.
 - ADRs the answers force.
 
 ## Out of scope
 
-- Specs for ContractBreaker and Intent Compiler. Each gets its own map.
+Each ruled-out feature is kept as a GitHub issue in the "Planned for later" milestone. Out of this map does not mean dropped.
+
+- Specs for ContractBreaker (#79) and Intent Compiler (#80). Each gets its own map.
 - Changes to Schema Archaeologist's inference or Data Mirage's generation. Pipeline Autopsy only reads their `api`.
-- Replacing Datadog, Monte Carlo or a production orchestrator.
-- Multi-tenant hardening, and a web UI (issue #70).
+- Replacing Datadog, Monte Carlo or a production orchestrator. This is a permanent boundary, not a feature.
+- Multi-tenant hardening (#81), and a web UI (#70).
+- From [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): recovery planning and verification (#75); grouping failures across runs into Incidents (#76); ingest from external pipelines such as Dagster or Airflow (#77); calibrated confidence for root-cause candidates (#78).

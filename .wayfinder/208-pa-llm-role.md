@@ -5,7 +5,7 @@ labels: [wayfinder:grilling]
 status: open
 assignee:
 parent: "200"
-blocked_by: ["203", "206"]
+blocked_by: ["203", "206", "210"]
 ---
 
 ## Question
