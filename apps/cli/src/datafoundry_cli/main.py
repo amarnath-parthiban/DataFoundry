@@ -316,6 +316,7 @@ def generate(
         " not a privacy guarantee or proof of anonymity.",
         err=True,
     )
+    typer.echo(f"Inspect it with `datafoundry dataset report {generation.dataset.id}`.", err=True)
 
 
 @dataset_app.command("report")
@@ -326,10 +327,12 @@ def dataset_report(
         typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<dataset-id>/."),
     ] = None,
 ) -> None:
-    """Write a SyntheticDataset's report, dataset.json, from its stored record. Prints its path."""
+    """Write a SyntheticDataset's report from its stored record: dataset.json and the offline
+    page dataset.html. Prints both paths."""
     dataset = mirage.get_dataset(datasets(), _uuid(dataset_id, "dataset"))
     directory = out or Path.home() / ".datafoundry" / "reports" / str(dataset.id)
     typer.echo(mirage.write_json_report(dataset, directory))
+    typer.echo(mirage.write_html_report(dataset, directory))
 
 
 _PRIVACY_WARNINGS = {

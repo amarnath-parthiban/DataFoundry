@@ -1,0 +1,103 @@
+"""The dataset report: dataset.json and the offline dataset.html that embeds the same record."""
+
+import json
+import sqlite3
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+from data_mirage import api
+from schema_archaeologist import api as sa
+
+# A table name that would end the page's <script> element if it were not escaped.
+HOSTILE = "</script><img src=x onerror=alert(1)>"
+
+
+class _Page(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.tags: list[tuple[str, dict[str, str | None]]] = []
+        self.data: dict[str, str] = {}
+        self._in: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.tags.append((tag, dict(attrs)))
+        self._in = dict(attrs).get("id") if tag == "script" else None
+
+    def handle_data(self, data: str) -> None:
+        if self._in:
+            self.data[self._in] = self.data.get(self._in, "") + data
+
+    def handle_endtag(self, tag: str) -> None:
+        self._in = None
+
+
+@pytest.fixture
+def dataset(tmp_path: Path) -> api.SyntheticDataset:
+    path = tmp_path / "shop.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript(f"""
+            CREATE TABLE customer (customer_id INTEGER PRIMARY KEY, tier TEXT, age INTEGER);
+            CREATE TABLE "{HOSTILE}" (order_id INTEGER PRIMARY KEY,
+                customer_id INTEGER REFERENCES customer (customer_id), total REAL);
+        """)
+        connection.executemany(
+            "INSERT INTO customer VALUES (?, ?, ?)",
+            [(i, ["gold", "silver"][i % 2], 20 + i % 30) for i in range(40)],
+        )
+        connection.executemany(
+            f'INSERT INTO "{HOSTILE}" VALUES (?, ?, ?)',  # noqa: S608 - a fixed test name
+            [(i, i % 40, i * 1.5) for i in range(120)],
+        )
+    connection.close()
+    adapters = sa.in_memory()
+    source = sa.add_source(adapters, name="shop", url=f"sqlite:///{path.as_posix()}")
+    sa.take_snapshot(adapters, source, None)
+    run = sa.analyze(adapters, source, None, trace_id="a" * 32)
+    return api.generate(
+        adapters,
+        run.id,
+        datasets=api.in_memory(),
+        password_of=lambda _: None,
+        trace_id="a" * 32,
+        out=tmp_path / "copy.sqlite",
+    ).dataset
+
+
+def test_html_embeds_the_same_record_as_dataset_json(
+    dataset: api.SyntheticDataset, tmp_path: Path
+) -> None:
+    json_path = api.write_json_report(dataset, tmp_path)
+    page = _Page()
+    page.feed(api.write_html_report(dataset, tmp_path).read_text(encoding="utf-8"))
+
+    embedded = json.loads(page.data["dataset-data"])
+    assert embedded == json.loads(json_path.read_text(encoding="utf-8"))
+    assert f"main.{HOSTILE}" in {t["name"] for t in embedded["tables"]}
+    assert dataset.relationships
+
+
+def test_html_is_offline_and_untrusted_names_cannot_escape_the_data(
+    dataset: api.SyntheticDataset, tmp_path: Path
+) -> None:
+    text = api.write_html_report(dataset, tmp_path).read_text(encoding="utf-8")
+    page = _Page()
+    page.feed(text)
+
+    assert HOSTILE not in text
+    assert "not a privacy guarantee" in text
+    (policy,) = [
+        a["content"] or ""
+        for t, a in page.tags
+        if t == "meta" and a.get("http-equiv") == "Content-Security-Policy"
+    ]
+    assert "default-src 'none'" in policy
+    nonce = policy.split("'nonce-")[1].split("'")[0]
+    scripts = [a for t, a in page.tags if t == "script"]
+    assert all(a.get("nonce") == nonce for a in scripts if a.get("type") != "application/json")
+    assert not [a for t, a in page.tags if t == "img"]
+    for _, attrs in page.tags:
+        for name in ("src", "href"):
+            assert not attrs.get(name), f"{name}={attrs.get(name)}"
+    assert "gold" not in text  # scores and counts, never values

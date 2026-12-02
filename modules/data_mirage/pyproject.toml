@@ -8,6 +8,7 @@ dependencies = [
     "datafoundry-schema-archaeologist",
     "datafoundry-source-access",
     "duckdb>=1.4,<2",
+    "jinja2>=3.1",
     "numpy>=2",
     "pydantic>=2.11",
     "scipy>=1.14",

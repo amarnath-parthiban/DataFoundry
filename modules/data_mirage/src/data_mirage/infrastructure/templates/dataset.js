@@ -1,0 +1,213 @@
+// Data Mirage dataset report. Every name in the data comes from the source database,
+// so text goes into the page with textContent only, never as HTML.
+"use strict";
+(function () {
+  const data = JSON.parse(document.getElementById("dataset-data").textContent);
+  const SVG = "http://www.w3.org/2000/svg";
+
+  // One schema prefix shared by every table (SQLite's "main.") is noise; drop it for display.
+  const prefixes = new Set(data.tables.map((t) => t.name.slice(0, t.name.lastIndexOf(".") + 1)));
+  const prefix = prefixes.size === 1 ? [...prefixes][0] : "";
+  const short = (name) => (prefix && name.startsWith(prefix) ? name.slice(prefix.length) : name);
+  const shortText = (text) => (prefix ? text.split(prefix).join("") : text);
+
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (v === undefined || v === null || v === false) return;
+      if (k === "class") node.className = v;
+      else node.setAttribute(k, v === true ? "" : v);
+    });
+    children.flat().forEach((child) => {
+      if (child === null || child === undefined || child === false) return;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    });
+    return node;
+  }
+  function svg(tag, attrs, ...children) {
+    const node = document.createElementNS(SVG, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    children.forEach((child) => node.append(document.createTextNode(String(child))));
+    return node;
+  }
+  const integer = (n) => Math.round(n).toLocaleString("en-US");
+  const two = (n) => (n === null || n === undefined ? "—" : n.toFixed(2));
+  const percent = (n) => (n === null || n === undefined ? "—" : (n * 100).toFixed(1) + "%");
+  const plural = (n, one, many) => `${integer(n)} ${n === 1 ? one : many || one + "s"}`;
+  const row = (cells) => el("tr", {}, cells);
+  const td = (content, cls) => el("td", { class: cls }, content);
+  function fill(id, rows) {
+    document.querySelector(`#${id} tbody`).replaceChildren(...rows);
+  }
+  function score(value) {
+    if (value === null || value === undefined) return td("—", "num muted");
+    const bar = el("span", { class: "bar", "aria-hidden": "true" }, el("span"));
+    bar.firstChild.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
+    return td(el("span", { class: "score" }, bar, two(value)), "num");
+  }
+
+  // ---- header ------------------------------------------------------------------------
+  const rows = data.tables.reduce((sum, t) => sum + t.rows, 0);
+  document.getElementById("source-name").textContent = data.data_source;
+  document.getElementById("summary").textContent =
+    `${plural(data.tables.length, "table")}, ${plural(rows, "row")}, ` +
+    `${plural(data.relationships.length, "Relationship")}. Generated ${new Date(data.created_at).toLocaleString()}.`;
+  const config = data.config;
+  const facts = [
+    ["SyntheticDataset", data.id],
+    ["AnalysisRun", data.analysis_run_id],
+    ["Seed", config.seed],
+    ["Data Mirage", data.data_mirage_version],
+    ["SQLite SHA-256", data.sha256],
+    ["Held out for the audit", percent(config.holdout_share)],
+    ["Rare labels", `seen in fewer than ${config.rare_label_min_rows} source rows are never generated`],
+    ["Trace ID", data.trace_id],
+  ];
+  document.getElementById("facts").replaceChildren(
+    ...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", { class: "mono" }, v)]));
+
+  // ---- layers ------------------------------------------------------------------------
+  // A table's layer is one more than its deepest parent's. Capped, so a cycle still ends.
+  const depth = Object.fromEntries(data.tables.map((t) => [t.name, 0]));
+  const links = data.relationships.filter((r) => r.child !== r.parent && r.child in depth && r.parent in depth);
+  for (let pass = 0; pass < data.tables.length; pass++) {
+    links.forEach((r) => {
+      depth[r.child] = Math.min(data.tables.length - 1, Math.max(depth[r.child], depth[r.parent] + 1));
+    });
+  }
+  const layered = [...data.tables].sort((a, b) => depth[a.name] - depth[b.name]);
+  const W = 180, H = 44, GX = 70, GY = 16;
+  const slots = {};
+  const place = {};
+  layered.forEach((t) => {
+    const d = depth[t.name];
+    const y = (slots[d] = (slots[d] ?? -1) + 1);
+    place[t.name] = { x: d * (W + GX) + 8, y: y * (H + GY) + 8 };
+  });
+  const width = Math.max(...Object.values(place).map((p) => p.x)) + W + 16;
+  const height = Math.max(...Object.values(place).map((p) => p.y)) + H + 16;
+  const graph = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}` });
+  const marker = svg("marker", {
+    id: "arrow", viewBox: "0 0 10 10", refX: 10, refY: 5, markerWidth: 7, markerHeight: 7,
+    orient: "auto-start-reverse",
+  });
+  marker.append(svg("path", { d: "M0 0L10 5L0 10z", class: "arrow" }));
+  const defs = svg("defs");
+  defs.append(marker);
+  graph.append(defs);
+  links.forEach((r) => {
+    const c = place[r.child], p = place[r.parent];
+    const x1 = c.x, y1 = c.y + H / 2, x2 = p.x + W, y2 = p.y + H / 2;
+    const bend = Math.max(30, Math.abs(x1 - x2) / 2);
+    const path = svg("path", {
+      class: "link", "marker-end": "url(#arrow)",
+      d: `M${x1} ${y1}C${x1 - bend} ${y1} ${x2 + bend} ${y2} ${x2} ${y2}`,
+    });
+    path.append(svg("title", {}, shortText(`${r.child} → ${r.parent}`)));
+    graph.append(path);
+  });
+  data.tables.forEach((t) => {
+    const p = place[t.name];
+    const node = svg("g", { class: "node", transform: `translate(${p.x} ${p.y})` });
+    node.append(svg("rect", { width: W, height: H, rx: 5 }));
+    const label = short(t.name);
+    node.append(svg("text", { x: 10, y: 19 }, label.length > 24 ? label.slice(0, 23) + "…" : label));
+    node.append(svg("text", { x: 10, y: 35, class: "rows" }, plural(t.rows, "row")));
+    node.append(svg("title", {}, label));
+    graph.append(node);
+  });
+  document.getElementById("graph").replaceChildren(graph);
+
+  fill("tables", layered.map((t) => {
+    const counts = {};
+    Object.values(t.columns).forEach((m) => (counts[m] = (counts[m] || 0) + 1));
+    const how = Object.entries(counts).map(([m, n]) => `${n} ${m.replace("_", " ")}`).join(", ");
+    return row([td(depth[t.name] + 1, "num"), td(short(t.name)), td(integer(t.rows), "num"), td(how)]);
+  }));
+
+  // ---- integrity ---------------------------------------------------------------------
+  const broken = data.checks.filter((c) => c.violations);
+  const checksSummary = document.getElementById("checks-summary");
+  checksSummary.textContent = broken.length
+    ? `${plural(broken.length, "check")} failed.`
+    : `All ${plural(data.checks.length, "check")} passed: no duplicate Key and no orphaned value.`;
+  checksSummary.className = broken.length ? "bad" : "ok";
+  fill("checks", data.checks.map((c) => row([
+    td(shortText(c.subject)),
+    td(c.kind === "orphaned_values" ? "Orphaned values" : "Key violations"),
+    td(integer(c.violations), c.violations ? "num bad" : "num"),
+  ])));
+
+  // ---- fidelity ----------------------------------------------------------------------
+  const copula = data.fidelity, baseline = data.baseline_fidelity;
+  const keyOf = (...parts) => JSON.stringify(parts);
+  const baseColumns = new Map(baseline.columns.map((c) => [keyOf(c.table, c.column), c]));
+  const metricName = {
+    ks_complement: "1 − KS",
+    tv_complement: "1 − total variation",
+    correlation_similarity: "correlation",
+    contingency_similarity: "contingency",
+  };
+  fill("columns", copula.columns.map((c) => {
+    const b = baseColumns.get(keyOf(c.table, c.column));
+    return row([td(short(c.table)), td(c.column), td(metricName[c.metric]),
+      score(c.score), score(b && b.score), score(c.null_score)]);
+  }));
+
+  const basePairs = new Map(baseline.pairs.map((p) => [keyOf(p.table, ...p.columns), p.score]));
+  const pairTables = [...new Set(copula.pairs.map((p) => p.table))];
+  const heatmaps = document.getElementById("pairs");
+  if (!pairTables.length) heatmaps.append(el("p", { class: "muted" }, "No table has two modelled columns to compare."));
+  pairTables.forEach((table) => {
+    const pairs = copula.pairs.filter((p) => p.table === table);
+    const columns = [...new Set(pairs.flatMap((p) => p.columns))];
+    [["Copula", (p) => p.score], ["Baseline", (p) => basePairs.get(keyOf(p.table, ...p.columns))]]
+      .forEach(([name, value]) => {
+        const scores = new Map();
+        pairs.forEach((p) => {
+          scores.set(keyOf(...p.columns), value(p));
+          scores.set(keyOf(p.columns[1], p.columns[0]), value(p));
+        });
+        const head = el("tr", {}, el("td"), columns.map((c) => el("th", { scope: "col" }, c)));
+        const body = columns.map((a) => el("tr", {}, el("th", { scope: "row" }, a), columns.map((b) => {
+          const s = scores.get(keyOf(a, b));
+          const cell = el("td", { title: `${a} × ${b}` }, a === b || s === undefined ? "" : two(s));
+          if (a !== b && s !== undefined) {
+            cell.style.background = `color-mix(in oklab, var(--edge) ${Math.round(s * 100)}%, var(--survey))`;
+            if (s > 0.55) cell.style.color = "#fff";
+          }
+          return cell;
+        })));
+        heatmaps.append(el("figure", {},
+          el("figcaption", {}, `${short(table)}: ${name}`),
+          el("table", { class: "heatmap" }, el("thead", {}, head), el("tbody", {}, body))));
+      });
+  });
+
+  const baseLinks = new Map(baseline.relationships.map((r) => [r.relationship, r.score]));
+  fill("relationships", copula.relationships.map((r) =>
+    row([td(shortText(r.relationship)), score(r.score), score(baseLinks.get(r.relationship))])));
+
+  // ---- privacy -----------------------------------------------------------------------
+  const k = config.rare_label_min_rows;
+  const message = {
+    exact_copy: "generated rows copy source rows",
+    dcr_share: "generated rows sit closer to the fitted rows than to the held-out rows",
+    rare_label: `labels seen in fewer than ${k} source rows carry over`,
+  };
+  const warnings = data.privacy_risk.warnings;
+  document.getElementById("warnings").replaceChildren(...(warnings.length
+    ? warnings.map((w) => el("li", {},
+        `${message[w.kind] || w.kind} in ${short(w.table)}${w.column ? "." + w.column : ""}.`))
+    : [el("li", { class: "none" }, "No privacy-risk warning. That is not a privacy guarantee.")]));
+  fill("privacy", data.privacy_risk.tables.map((t) => {
+    const rare = Object.values(t.rare_labels).reduce((a, b) => a + b, 0);
+    return row([
+      td(short(t.table)),
+      td(percent(t.exact_copy_rate), t.exact_copy_rate > 0 ? "num bad" : "num"),
+      td(percent(t.dcr_share), t.dcr_share > 0.6 ? "num bad" : "num"),
+      td(integer(t.compared_rows), "num"),
+      td(integer(rare), rare ? "num bad" : "num"),
+    ]);
+  }));
+})();
