@@ -249,21 +249,24 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 - Zero orphans and zero Key violations.
 - Median column fidelity at least 0.85, and median pair fidelity at least 0.90.
 - The copula beats the independent-marginals baseline on median pair fidelity.
-- Exact-copy rate 0 in every table, and distance-to-closest-record share at most 0.6.
+- Version "2" (ticket 106, amended 2026-12-01): no table's rare-copy rate is above the 95% Wilson upper bound of its natural rare-copy rate. Version "1" required an exact-copy rate of 0.
+- Distance-to-closest-record share at most 0.6, on tables with at least 100 held-out rows.
 - Pagila under 60 s with one seed.
 
 `pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`.
 
 ### Current numbers
 
-Seed 0. Chinook and TPC-H were measured on Windows on 2026-12-01. Northwind comes from CI's benchmark job on PostgreSQL on 2026-12-02, where Chinook matched its Windows numbers.
+Pass bar version "2", seeds 0, 1 and 2, measured on Windows on 2026-12-01. Northwind is generated from the cached SQLite copy of its dump. CI's PostgreSQL run of seed 0 matched it exactly under version "1". Each cell is the mean across seeds. "Rare-copy excess" is the largest rare-copy rate minus its bound; above 0 misses. "Assessed DCR" is the largest share over tables with at least 100 held-out rows.
 
-| Database | Column fidelity | Pair fidelity | Baseline pair | Max exact-copy | Max DCR share | Seconds | Result |
-|---|---|---|---|---|---|---|---|
-| Chinook | 0.971 | 0.913 | 0.685 | 1.0 | 0.516 | 0.5 | misses exact-copy |
-| TPC-H SF0.01 | 0.993 | 0.996 | 0.995 | 0 | 0.517 | 7.8 | pass |
-| Northwind | 0.883 | 0.938 | 0.872 | 1.0 | 1.0 | 0.2 | misses exact-copy and DCR share |
+| Database | Column fidelity | Pair fidelity | Baseline pair | Max exact-copy | Rare-copy excess | Max DCR share | Assessed DCR | Seconds | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| Chinook | 0.968 | 0.923 | 0.754 | 1.0 | -0.007 | 0.805 | 0.524 | 0.6 | pass |
+| TPC-H SF0.01 | 0.992 | 0.997 | 0.996 | 0 | -0.000 | 0.577 | 0.528 | 8.1 | pass |
+| Northwind | 0.913 | 0.937 | 0.882 | 1.0 | -0.008 | 0.889 | 0.540 | 0.3 | misses rare-copy in seed 1 |
 
-Chinook's exact-copy miss is not a leak of whole records. The copy rate compares only the measured non-key columns. `Customer` has one measured column, `Country`, and `InvoiceLine` has two, `UnitPrice` and `Quantity`. On so few low-cardinality columns, every plausible synthetic row equals some source row. The bar stays as decided, so Chinook reports the miss.
+Under version "1", Chinook and Northwind missed exact-copy in every seed, and Northwind also missed the distance share. Ticket 104's amendment explains why those misses measured table shape, not copying.
+- **Exact-copy misses:** a column-by-column shuffle, which cannot copy a row, scored the same exact-copy rates.
+- **Distance-share misses:** all of them came from tables with 18 or fewer held-out rows. There, over ten seeds, the share ranged from 0 to 1.
 
-Northwind passes the fidelity bars and misses both privacy bars. Two of its columns have unsupported types and are not generated. Which tables cause the misses is not yet investigated.
+Northwind's remaining miss is `customers` (`contact_title`, `region`, `country`; 18 held-out rows). There the copula reproduces rare fitted combinations more often than held-out rows match them: 0.548 against 0.394 on average over ten seeds, over the bound in 4 of 10. Two of Northwind's columns have unsupported types and are not generated.

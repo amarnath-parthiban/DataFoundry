@@ -50,12 +50,15 @@ class _Frozen(BaseModel):
 class PassBar(_Frozen):
     """Ticket 106's thresholds. Change `version` with any threshold."""
 
-    version: Literal["1"] = "1"
+    # "2" (ticket 106, amended 2026-12-01): exact copies count only past the natural rare-copy
+    # bound, and the distance share only for tables with enough held-out rows.
+    version: Literal["2"] = "2"
     min_median_column_fidelity: float = 0.85
     min_median_pair_fidelity: float = 0.90
     copula_beats_baseline: bool = True  # on median pair fidelity
-    max_exact_copy_rate: float = 0.0
+    rare_copy_within_bound: bool = True  # no table's rare-copy rate above its Wilson bound
     max_dcr_share: float = 0.6
+    min_dcr_held_out_rows: int = 100
     latency_targets_s: dict[str, float] = Field(default_factory=lambda: {"pagila": 60.0})
 
 
@@ -67,8 +70,12 @@ class SeedResult(_Frozen):
     median_column_fidelity: float | None = None
     median_pair_fidelity: float | None = None
     baseline_median_pair_fidelity: float | None = None
-    max_exact_copy_rate: float | None = None
-    max_dcr_share: float | None = None
+    max_exact_copy_rate: float | None = None  # reported; no longer a bar
+    # The largest rare-copy rate minus its bound; above 0 misses the bar.
+    max_rare_copy_excess: float | None = None
+    max_dcr_share: float | None = None  # every table's, reported
+    # Over tables with at least `min_dcr_held_out_rows` held-out rows: the one the bar reads.
+    max_assessed_dcr_share: float | None = None
     privacy_warnings: int | None = None
     unsupported_columns: int | None = None
     error_class: str | None = None
@@ -235,7 +242,9 @@ def evaluate_source(
         "median_pair_fidelity",
         "baseline_median_pair_fidelity",
         "max_exact_copy_rate",
+        "max_rare_copy_excess",
         "max_dcr_share",
+        "max_assessed_dcr_share",
     )
     summary = {
         field: Spread(mean=statistics.fmean(values), low=min(values), high=max(values))
@@ -310,7 +319,25 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
     baseline_pair = _median([p.score for p in baseline.pairs])
     risk = dataset.privacy_risk.tables
     exact = max((t.exact_copy_rate for t in risk), default=None)
+    excess = max(
+        (
+            round(t.rare_copy_rate - t.rare_copy_bound, 6)
+            for t in risk
+            if t.rare_copy_rate is not None and t.rare_copy_bound is not None
+        ),
+        default=None,
+    )
     dcr = max((t.dcr_share for t in risk if t.dcr_share is not None), default=None)
+    assessed = max(
+        (
+            t.dcr_share
+            for t in risk
+            if t.dcr_share is not None
+            and t.held_out_rows is not None
+            and t.held_out_rows >= bar.min_dcr_held_out_rows
+        ),
+        default=None,
+    )
     violations = sum(c.violations for c in dataset.checks)
     unsupported = sum(
         method == "not_generated" for t in dataset.tables for method in t.columns.values()
@@ -336,8 +363,8 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
     if any(miss for _, miss in fidelity):
         failures.append("fidelity_below_bar")
     privacy = [
-        ("exact_copy_rate", exact is not None and exact > bar.max_exact_copy_rate),
-        ("dcr_share", dcr is not None and dcr > bar.max_dcr_share),
+        ("rare_copy_rate", bar.rare_copy_within_bound and excess is not None and excess > 0),
+        ("dcr_share", assessed is not None and assessed > bar.max_dcr_share),
     ]
     missed += [label for label, miss in privacy if miss]
     if any(miss for _, miss in privacy):
@@ -356,7 +383,9 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
         median_pair_fidelity=pair,
         baseline_median_pair_fidelity=baseline_pair,
         max_exact_copy_rate=exact,
+        max_rare_copy_excess=excess,
         max_dcr_share=dcr,
+        max_assessed_dcr_share=assessed,
         privacy_warnings=len(dataset.privacy_risk.warnings),
         unsupported_columns=unsupported,
         failures=tuple(failures),
