@@ -95,6 +95,8 @@ uv run python scripts/demo_mirage.py ~/mirage-demo/pagila           # or: ~/mira
 
 On seed 0, every inferred Relationship comes back from the synthetic copy for Chinook (9), TPC-H (10) and Pagila (18). Pagila's copy also gains one that the source run did not select: `store(manager_staff_id) -> staff(staff_id)`. The two stores' manager IDs are unique in the source, but no Key covers that column. Generation drew both as 1, and the column, no longer unique, then scored as a foreign key. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 
+Data Mirage 0.1.0 misses its pass bar on 2 of 5 databases, both on the rare-copy rate: AdventureWorks in every seed, and Northwind in one of three. Its [evaluation](https://amarnath-parthiban.github.io/DataFoundry/mirage/v0.1.0/mirage_evaluation.json), [synthetic Pagila page](https://amarnath-parthiban.github.io/DataFoundry/mirage/v0.1.0/pagila/dataset/dataset.html) and [round trip](https://amarnath-parthiban.github.io/DataFoundry/mirage/v0.1.0/pagila/round_trip.txt) are served from [`reports/mirage/`](reports/mirage/).
+
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 
 Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never rotated or deleted, and they contain asset and column names. Delete the directory to remove them. See the [threat model](docs/THREAT_MODEL.md).

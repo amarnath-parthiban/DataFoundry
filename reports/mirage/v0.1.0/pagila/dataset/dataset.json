@@ -1,0 +1,2544 @@
+{
+  "schema_version": 1,
+  "id": "86de79c6-dac6-4a58-9bc9-f71289bc986d",
+  "analysis_run_id": "2dfa0c6c-61c4-4aa3-acc7-db4ca8d0ad8f",
+  "data_source": "pagila",
+  "created_at": "2026-12-02T04:46:43.076445Z",
+  "trace_id": "7fe7bdd24e5a4f0380b0c440892362f8",
+  "data_mirage_version": "0.1.0",
+  "config": {
+    "schema_version": 1,
+    "seed": 0,
+    "generator": "gaussian_copula",
+    "holdout_share": 0.2,
+    "categorical_max_distinct": 50,
+    "rare_label_min_rows": 5,
+    "dcr_min_held_out_rows": 100
+  },
+  "sha256": "e3166458dab00ad89bf8cb93e8ac9870945d3fd1f34721beda82b5f354faf3d6",
+  "tables": [
+    {
+      "name": "public.actor",
+      "rows": 200,
+      "columns": {
+        "actor_id": "key",
+        "first_name": "random",
+        "last_name": "random",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.address",
+      "rows": 603,
+      "columns": {
+        "address_id": "key",
+        "address": "random",
+        "address2": "categorical",
+        "district": "random",
+        "city_id": "foreign_key",
+        "postal_code": "random",
+        "phone": "random",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.category",
+      "rows": 16,
+      "columns": {
+        "category_id": "key",
+        "name": "random",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.city",
+      "rows": 600,
+      "columns": {
+        "city_id": "key",
+        "city": "random",
+        "country_id": "foreign_key",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.country",
+      "rows": 109,
+      "columns": {
+        "country_id": "key",
+        "country": "random",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.customer",
+      "rows": 599,
+      "columns": {
+        "customer_id": "key",
+        "store_id": "foreign_key",
+        "first_name": "random",
+        "last_name": "random",
+        "email": "random",
+        "address_id": "foreign_key",
+        "activebool": "marginal",
+        "create_date": "marginal",
+        "last_update": "marginal",
+        "active": "marginal"
+      }
+    },
+    {
+      "name": "public.film",
+      "rows": 1000,
+      "columns": {
+        "film_id": "key",
+        "title": "random",
+        "description": "random",
+        "release_year": "not_generated",
+        "language_id": "foreign_key",
+        "original_language_id": "marginal",
+        "rental_duration": "marginal",
+        "rental_rate": "marginal",
+        "length": "marginal",
+        "replacement_cost": "marginal",
+        "rating": "categorical",
+        "last_update": "marginal",
+        "special_features": "not_generated",
+        "fulltext": "not_generated"
+      }
+    },
+    {
+      "name": "public.film_actor",
+      "rows": 5462,
+      "columns": {
+        "actor_id": "foreign_key",
+        "film_id": "foreign_key",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.film_category",
+      "rows": 1000,
+      "columns": {
+        "film_id": "foreign_key",
+        "category_id": "foreign_key",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.inventory",
+      "rows": 4581,
+      "columns": {
+        "inventory_id": "key",
+        "film_id": "foreign_key",
+        "store_id": "foreign_key",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.language",
+      "rows": 6,
+      "columns": {
+        "language_id": "key",
+        "name": "random",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.payment",
+      "rows": 16049,
+      "columns": {
+        "payment_id": "key",
+        "customer_id": "foreign_key",
+        "staff_id": "foreign_key",
+        "rental_id": "foreign_key",
+        "amount": "marginal",
+        "payment_date": "marginal"
+      }
+    },
+    {
+      "name": "public.rental",
+      "rows": 16044,
+      "columns": {
+        "rental_id": "key",
+        "rental_date": "marginal",
+        "inventory_id": "foreign_key",
+        "customer_id": "foreign_key",
+        "return_date": "marginal",
+        "staff_id": "foreign_key",
+        "last_update": "marginal"
+      }
+    },
+    {
+      "name": "public.staff",
+      "rows": 2,
+      "columns": {
+        "staff_id": "key",
+        "first_name": "random",
+        "last_name": "random",
+        "address_id": "marginal",
+        "email": "random",
+        "store_id": "foreign_key",
+        "active": "marginal",
+        "username": "random",
+        "password": "random",
+        "last_update": "marginal",
+        "picture": "not_generated"
+      }
+    },
+    {
+      "name": "public.store",
+      "rows": 2,
+      "columns": {
+        "store_id": "key",
+        "manager_staff_id": "marginal",
+        "address_id": "marginal",
+        "last_update": "marginal"
+      }
+    }
+  ],
+  "keys": [
+    {
+      "table": "public.actor",
+      "columns": [
+        "actor_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.address",
+      "columns": [
+        "address_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.category",
+      "columns": [
+        "category_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.city",
+      "columns": [
+        "city_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.country",
+      "columns": [
+        "country_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.customer",
+      "columns": [
+        "customer_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.film",
+      "columns": [
+        "film_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.film_actor",
+      "columns": [
+        "actor_id",
+        "film_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.film_category",
+      "columns": [
+        "film_id",
+        "category_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.inventory",
+      "columns": [
+        "inventory_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.language",
+      "columns": [
+        "language_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.payment",
+      "columns": [
+        "payment_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.rental",
+      "columns": [
+        "rental_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.staff",
+      "columns": [
+        "staff_id"
+      ],
+      "primary": false
+    },
+    {
+      "table": "public.store",
+      "columns": [
+        "store_id"
+      ],
+      "primary": false
+    }
+  ],
+  "relationships": [
+    {
+      "child": "public.address",
+      "child_columns": [
+        "city_id"
+      ],
+      "parent": "public.city",
+      "parent_columns": [
+        "city_id"
+      ]
+    },
+    {
+      "child": "public.city",
+      "child_columns": [
+        "country_id"
+      ],
+      "parent": "public.country",
+      "parent_columns": [
+        "country_id"
+      ]
+    },
+    {
+      "child": "public.customer",
+      "child_columns": [
+        "address_id"
+      ],
+      "parent": "public.address",
+      "parent_columns": [
+        "address_id"
+      ]
+    },
+    {
+      "child": "public.customer",
+      "child_columns": [
+        "store_id"
+      ],
+      "parent": "public.store",
+      "parent_columns": [
+        "store_id"
+      ]
+    },
+    {
+      "child": "public.film",
+      "child_columns": [
+        "language_id"
+      ],
+      "parent": "public.language",
+      "parent_columns": [
+        "language_id"
+      ]
+    },
+    {
+      "child": "public.film_actor",
+      "child_columns": [
+        "actor_id"
+      ],
+      "parent": "public.actor",
+      "parent_columns": [
+        "actor_id"
+      ]
+    },
+    {
+      "child": "public.film_actor",
+      "child_columns": [
+        "film_id"
+      ],
+      "parent": "public.film",
+      "parent_columns": [
+        "film_id"
+      ]
+    },
+    {
+      "child": "public.film_category",
+      "child_columns": [
+        "category_id"
+      ],
+      "parent": "public.category",
+      "parent_columns": [
+        "category_id"
+      ]
+    },
+    {
+      "child": "public.film_category",
+      "child_columns": [
+        "film_id"
+      ],
+      "parent": "public.film",
+      "parent_columns": [
+        "film_id"
+      ]
+    },
+    {
+      "child": "public.inventory",
+      "child_columns": [
+        "film_id"
+      ],
+      "parent": "public.film",
+      "parent_columns": [
+        "film_id"
+      ]
+    },
+    {
+      "child": "public.inventory",
+      "child_columns": [
+        "store_id"
+      ],
+      "parent": "public.store",
+      "parent_columns": [
+        "store_id"
+      ]
+    },
+    {
+      "child": "public.payment",
+      "child_columns": [
+        "customer_id"
+      ],
+      "parent": "public.customer",
+      "parent_columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "child": "public.payment",
+      "child_columns": [
+        "rental_id"
+      ],
+      "parent": "public.rental",
+      "parent_columns": [
+        "rental_id"
+      ]
+    },
+    {
+      "child": "public.payment",
+      "child_columns": [
+        "staff_id"
+      ],
+      "parent": "public.staff",
+      "parent_columns": [
+        "staff_id"
+      ]
+    },
+    {
+      "child": "public.rental",
+      "child_columns": [
+        "customer_id"
+      ],
+      "parent": "public.customer",
+      "parent_columns": [
+        "customer_id"
+      ]
+    },
+    {
+      "child": "public.rental",
+      "child_columns": [
+        "inventory_id"
+      ],
+      "parent": "public.inventory",
+      "parent_columns": [
+        "inventory_id"
+      ]
+    },
+    {
+      "child": "public.rental",
+      "child_columns": [
+        "staff_id"
+      ],
+      "parent": "public.staff",
+      "parent_columns": [
+        "staff_id"
+      ]
+    },
+    {
+      "child": "public.staff",
+      "child_columns": [
+        "store_id"
+      ],
+      "parent": "public.store",
+      "parent_columns": [
+        "store_id"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "key_violations",
+      "subject": "public.actor (actor_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.address (address_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.category (category_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.city (city_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.country (country_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.customer (customer_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.film (film_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.film_actor (actor_id, film_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.film_category (film_id, category_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.inventory (inventory_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.language (language_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.payment (payment_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.rental (rental_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.staff (staff_id)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "public.store (store_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.address (city_id) -> public.city (city_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.city (country_id) -> public.country (country_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.customer (address_id) -> public.address (address_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.customer (store_id) -> public.store (store_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.film (language_id) -> public.language (language_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.film_actor (actor_id) -> public.actor (actor_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.film_actor (film_id) -> public.film (film_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.film_category (category_id) -> public.category (category_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.film_category (film_id) -> public.film (film_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.inventory (film_id) -> public.film (film_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.inventory (store_id) -> public.store (store_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.payment (customer_id) -> public.customer (customer_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.payment (rental_id) -> public.rental (rental_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.payment (staff_id) -> public.staff (staff_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.rental (customer_id) -> public.customer (customer_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.rental (inventory_id) -> public.inventory (inventory_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.rental (staff_id) -> public.staff (staff_id)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "public.staff (store_id) -> public.store (store_id)",
+      "violations": 0
+    }
+  ],
+  "fidelity": {
+    "generator": "gaussian_copula",
+    "columns": [
+      {
+        "table": "public.actor",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.address",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.address",
+        "column": "address2",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 0.996683
+      },
+      {
+        "table": "public.category",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.city",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.country",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "create_date",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "active",
+        "metric": "ks_complement",
+        "score": 0.991653,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "activebool",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "rental_duration",
+        "metric": "ks_complement",
+        "score": 0.982,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "rental_rate",
+        "metric": "ks_complement",
+        "score": 0.984,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "length",
+        "metric": "ks_complement",
+        "score": 0.958,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "replacement_cost",
+        "metric": "ks_complement",
+        "score": 0.971,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "rating",
+        "metric": "tv_complement",
+        "score": 0.966,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film_actor",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film_category",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.inventory",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.language",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.payment",
+        "column": "amount",
+        "metric": "ks_complement",
+        "score": 0.994766,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.payment",
+        "column": "payment_date",
+        "metric": "ks_complement",
+        "score": 0.99514,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.rental",
+        "column": "rental_date",
+        "metric": "ks_complement",
+        "score": 0.992209,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.rental",
+        "column": "return_date",
+        "metric": "ks_complement",
+        "score": 0.992302,
+        "null_score": 0.999938
+      },
+      {
+        "table": "public.rental",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 0.999938,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.staff",
+        "column": "address_id",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.staff",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.staff",
+        "column": "active",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.store",
+        "column": "manager_staff_id",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.store",
+        "column": "address_id",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.store",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      }
+    ],
+    "pairs": [
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_duration",
+          "rental_rate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.968088
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_duration",
+          "length"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.991153
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_duration",
+          "replacement_cost"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.972793
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_rate",
+          "length"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.982025
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_rate",
+          "replacement_cost"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.995576
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "length",
+          "replacement_cost"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.991165
+      },
+      {
+        "table": "public.payment",
+        "columns": [
+          "amount",
+          "payment_date"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.999955
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "rental_date",
+          "return_date"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.98756
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "rental_date",
+          "last_update"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.988195
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "return_date",
+          "last_update"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.990489
+      }
+    ],
+    "relationships": [
+      {
+        "relationship": "public.address (city_id) -> public.city (city_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.city (country_id) -> public.country (country_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.customer (address_id) -> public.address (address_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.customer (store_id) -> public.store (store_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.film (language_id) -> public.language (language_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.film_actor (actor_id) -> public.actor (actor_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.film_actor (film_id) -> public.film (film_id)",
+        "score": 0.987
+      },
+      {
+        "relationship": "public.film_category (category_id) -> public.category (category_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.film_category (film_id) -> public.film (film_id)",
+        "score": 0.655
+      },
+      {
+        "relationship": "public.inventory (film_id) -> public.film (film_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.inventory (store_id) -> public.store (store_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.payment (customer_id) -> public.customer (customer_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.payment (rental_id) -> public.rental (rental_id)",
+        "score": 0.631825
+      },
+      {
+        "relationship": "public.payment (staff_id) -> public.staff (staff_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.rental (customer_id) -> public.customer (customer_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.rental (inventory_id) -> public.inventory (inventory_id)",
+        "score": 0.853525
+      },
+      {
+        "relationship": "public.rental (staff_id) -> public.staff (staff_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.staff (store_id) -> public.store (store_id)",
+        "score": 1.0
+      }
+    ]
+  },
+  "baseline_fidelity": {
+    "generator": "independent_marginals",
+    "columns": [
+      {
+        "table": "public.actor",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.address",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.address",
+        "column": "address2",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 0.993367
+      },
+      {
+        "table": "public.category",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.city",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.country",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "create_date",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "active",
+        "metric": "ks_complement",
+        "score": 0.993322,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.customer",
+        "column": "activebool",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "rental_duration",
+        "metric": "ks_complement",
+        "score": 0.984,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "rental_rate",
+        "metric": "ks_complement",
+        "score": 0.984,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "length",
+        "metric": "ks_complement",
+        "score": 0.972,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "replacement_cost",
+        "metric": "ks_complement",
+        "score": 0.983,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film",
+        "column": "rating",
+        "metric": "tv_complement",
+        "score": 0.964,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film_actor",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.film_category",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.inventory",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.language",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.payment",
+        "column": "amount",
+        "metric": "ks_complement",
+        "score": 0.993644,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.payment",
+        "column": "payment_date",
+        "metric": "ks_complement",
+        "score": 0.990155,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.rental",
+        "column": "rental_date",
+        "metric": "ks_complement",
+        "score": 0.990775,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.rental",
+        "column": "return_date",
+        "metric": "ks_complement",
+        "score": 0.991601,
+        "null_score": 0.999938
+      },
+      {
+        "table": "public.rental",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 0.999813,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.staff",
+        "column": "address_id",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.staff",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.staff",
+        "column": "active",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.store",
+        "column": "manager_staff_id",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.store",
+        "column": "address_id",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "public.store",
+        "column": "last_update",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      }
+    ],
+    "pairs": [
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_duration",
+          "rental_rate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.965709
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_duration",
+          "length"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.966461
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_duration",
+          "replacement_cost"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.999308
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_rate",
+          "length"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.979857
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "rental_rate",
+          "replacement_cost"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.998263
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "length",
+          "replacement_cost"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.996428
+      },
+      {
+        "table": "public.payment",
+        "columns": [
+          "amount",
+          "payment_date"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.992076
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "rental_date",
+          "return_date"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.511765
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "rental_date",
+          "last_update"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.990375
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "return_date",
+          "last_update"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.998295
+      }
+    ],
+    "relationships": [
+      {
+        "relationship": "public.address (city_id) -> public.city (city_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.city (country_id) -> public.country (country_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.customer (address_id) -> public.address (address_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.customer (store_id) -> public.store (store_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.film (language_id) -> public.language (language_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.film_actor (actor_id) -> public.actor (actor_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.film_actor (film_id) -> public.film (film_id)",
+        "score": 0.987
+      },
+      {
+        "relationship": "public.film_category (category_id) -> public.category (category_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.film_category (film_id) -> public.film (film_id)",
+        "score": 0.655
+      },
+      {
+        "relationship": "public.inventory (film_id) -> public.film (film_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.inventory (store_id) -> public.store (store_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.payment (customer_id) -> public.customer (customer_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.payment (rental_id) -> public.rental (rental_id)",
+        "score": 0.631825
+      },
+      {
+        "relationship": "public.payment (staff_id) -> public.staff (staff_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.rental (customer_id) -> public.customer (customer_id)",
+        "score": 1.0
+      },
+      {
+        "relationship": "public.rental (inventory_id) -> public.inventory (inventory_id)",
+        "score": 0.853525
+      },
+      {
+        "relationship": "public.rental (staff_id) -> public.staff (staff_id)",
+        "score": 0.5
+      },
+      {
+        "relationship": "public.staff (store_id) -> public.store (store_id)",
+        "score": 1.0
+      }
+    ]
+  },
+  "privacy_risk": {
+    "tables": [
+      {
+        "table": "public.actor",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 200,
+        "reference_rows": 40,
+        "rare_labels": {},
+        "held_out_rows": 40,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.087625
+      },
+      {
+        "table": "public.address",
+        "columns": [
+          "address2",
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 603,
+        "reference_rows": 120,
+        "rare_labels": {
+          "address2": 0
+        },
+        "held_out_rows": 120,
+        "rare_copy_rate": 0.00995,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.03102
+      },
+      {
+        "table": "public.category",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 16,
+        "reference_rows": 3,
+        "rare_labels": {},
+        "held_out_rows": 3,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.561506
+      },
+      {
+        "table": "public.city",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 600,
+        "reference_rows": 120,
+        "rare_labels": {},
+        "held_out_rows": 120,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.03102
+      },
+      {
+        "table": "public.country",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 109,
+        "reference_rows": 21,
+        "rare_labels": {},
+        "held_out_rows": 21,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.154644
+      },
+      {
+        "table": "public.customer",
+        "columns": [
+          "activebool",
+          "create_date",
+          "last_update",
+          "active"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 599,
+        "reference_rows": 119,
+        "rare_labels": {
+          "activebool": 0
+        },
+        "held_out_rows": 119,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.031273
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "original_language_id",
+          "rental_duration",
+          "rental_rate",
+          "length",
+          "replacement_cost",
+          "rating",
+          "last_update"
+        ],
+        "exact_copy_rate": 0.01,
+        "dcr_share": 0.495,
+        "compared_rows": 1000,
+        "reference_rows": 200,
+        "rare_labels": {
+          "rating": 0
+        },
+        "held_out_rows": 200,
+        "rare_copy_rate": 0.008,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.018846
+      },
+      {
+        "table": "public.film_actor",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 2000,
+        "reference_rows": 1092,
+        "rare_labels": {},
+        "held_out_rows": 1092,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.003506
+      },
+      {
+        "table": "public.film_category",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 1000,
+        "reference_rows": 200,
+        "rare_labels": {},
+        "held_out_rows": 200,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.018846
+      },
+      {
+        "table": "public.inventory",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 2000,
+        "reference_rows": 916,
+        "rare_labels": {},
+        "held_out_rows": 916,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.004176
+      },
+      {
+        "table": "public.language",
+        "columns": [
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "compared_rows": 6,
+        "reference_rows": 1,
+        "rare_labels": {},
+        "held_out_rows": 1,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.793457
+      },
+      {
+        "table": "public.payment",
+        "columns": [
+          "amount",
+          "payment_date"
+        ],
+        "exact_copy_rate": 0.0,
+        "dcr_share": 0.5055,
+        "compared_rows": 2000,
+        "reference_rows": 2000,
+        "rare_labels": {},
+        "held_out_rows": 3209,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.001196
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "rental_date",
+          "return_date",
+          "last_update"
+        ],
+        "exact_copy_rate": 0.006856,
+        "dcr_share": 0.51175,
+        "compared_rows": 2000,
+        "reference_rows": 2000,
+        "rare_labels": {},
+        "held_out_rows": 3208,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.001196
+      },
+      {
+        "table": "public.staff",
+        "columns": [
+          "address_id",
+          "active",
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": null,
+        "compared_rows": 2,
+        "reference_rows": 0,
+        "rare_labels": {
+          "active": 1
+        },
+        "held_out_rows": 0,
+        "rare_copy_rate": 1.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 1.0
+      },
+      {
+        "table": "public.store",
+        "columns": [
+          "manager_staff_id",
+          "address_id",
+          "last_update"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": null,
+        "compared_rows": 2,
+        "reference_rows": 0,
+        "rare_labels": {},
+        "held_out_rows": 0,
+        "rare_copy_rate": 1.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 1.0
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "rare_label",
+        "table": "public.staff",
+        "column": "active"
+      }
+    ]
+  },
+  "charts": {
+    "histograms": [
+      {
+        "table": "public.customer",
+        "column": "active",
+        "edges": [
+          "0",
+          "1",
+          "2"
+        ],
+        "source": [
+          0.025042,
+          0.974958
+        ],
+        "synthetic": [
+          0.016694,
+          0.983306
+        ]
+      },
+      {
+        "table": "public.film",
+        "column": "rental_duration",
+        "edges": [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8"
+        ],
+        "source": [
+          0.203,
+          0.203,
+          0.191,
+          0.212,
+          0.191
+        ],
+        "synthetic": [
+          0.215,
+          0.209,
+          0.181,
+          0.212,
+          0.183
+        ]
+      },
+      {
+        "table": "public.film",
+        "column": "rental_rate",
+        "edges": [
+          "0.8",
+          "1.0",
+          "1.2",
+          "1.4",
+          "1.6",
+          "1.8",
+          "2.0",
+          "2.2",
+          "2.4",
+          "2.6",
+          "2.8",
+          "3.0",
+          "3.2",
+          "3.4",
+          "3.6",
+          "3.8",
+          "4.0",
+          "4.2",
+          "4.4",
+          "4.6",
+          "4.8",
+          "5.0"
+        ],
+        "source": [
+          0.341,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.323,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.336
+        ],
+        "synthetic": [
+          0.332,
+          0.001,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.315,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.001,
+          0.002,
+          0.349
+        ]
+      },
+      {
+        "table": "public.film",
+        "column": "length",
+        "edges": [
+          "40",
+          "50",
+          "60",
+          "70",
+          "80",
+          "90",
+          "100",
+          "110",
+          "120",
+          "130",
+          "140",
+          "150",
+          "160",
+          "170",
+          "180",
+          "190"
+        ],
+        "source": [
+          0.028,
+          0.068,
+          0.07,
+          0.077,
+          0.077,
+          0.058,
+          0.079,
+          0.077,
+          0.074,
+          0.074,
+          0.068,
+          0.068,
+          0.058,
+          0.078,
+          0.046
+        ],
+        "synthetic": [
+          0.029,
+          0.082,
+          0.063,
+          0.086,
+          0.089,
+          0.05,
+          0.083,
+          0.089,
+          0.073,
+          0.072,
+          0.044,
+          0.058,
+          0.067,
+          0.067,
+          0.048
+        ]
+      },
+      {
+        "table": "public.film",
+        "column": "replacement_cost",
+        "edges": [
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30"
+        ],
+        "source": [
+          0.041,
+          0.049,
+          0.049,
+          0.055,
+          0.055,
+          0.051,
+          0.037,
+          0.038,
+          0.047,
+          0.042,
+          0.05,
+          0.057,
+          0.055,
+          0.055,
+          0.045,
+          0.038,
+          0.043,
+          0.046,
+          0.053,
+          0.041,
+          0.053
+        ],
+        "synthetic": [
+          0.048,
+          0.051,
+          0.063,
+          0.057,
+          0.056,
+          0.053,
+          0.037,
+          0.032,
+          0.044,
+          0.05,
+          0.046,
+          0.056,
+          0.045,
+          0.046,
+          0.048,
+          0.045,
+          0.029,
+          0.05,
+          0.051,
+          0.038,
+          0.055
+        ]
+      },
+      {
+        "table": "public.payment",
+        "column": "amount",
+        "edges": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12"
+        ],
+        "source": [
+          0.187114,
+          0.03994,
+          0.220699,
+          0.069599,
+          0.236089,
+          0.081376,
+          0.069724,
+          0.042059,
+          0.030282,
+          0.016013,
+          0.00648,
+          0.000623
+        ],
+        "synthetic": [
+          0.183189,
+          0.043429,
+          0.219266,
+          0.070222,
+          0.232912,
+          0.083806,
+          0.066484,
+          0.04399,
+          0.031591,
+          0.01782,
+          0.006293,
+          0.000997
+        ]
+      },
+      {
+        "table": "public.payment",
+        "column": "payment_date",
+        "edges": [
+          "2022-01-12 15:06:40",
+          "2022-01-24 04:53:20",
+          "2022-02-04 18:40:00",
+          "2022-02-16 08:26:40",
+          "2022-02-27 22:13:20",
+          "2022-03-11 12:00:00",
+          "2022-03-23 01:46:40",
+          "2022-04-03 15:33:20",
+          "2022-04-15 05:20:00",
+          "2022-04-26 19:06:40",
+          "2022-05-08 08:53:20",
+          "2022-05-19 22:40:00",
+          "2022-05-31 12:26:40",
+          "2022-06-12 02:13:20",
+          "2022-06-23 16:00:00",
+          "2022-07-05 05:46:40",
+          "2022-07-16 19:33:20",
+          "2022-07-28 09:20:00"
+        ],
+        "source": [
+          0.003489,
+          0.060689,
+          0.060066,
+          0.064552,
+          0.062496,
+          0.061063,
+          0.066235,
+          0.062371,
+          0.059318,
+          0.060814,
+          0.062745,
+          0.06287,
+          0.062683,
+          0.06611,
+          0.062621,
+          0.064241,
+          0.057636
+        ],
+        "synthetic": [
+          0.003053,
+          0.062434,
+          0.059692,
+          0.064802,
+          0.061686,
+          0.061624,
+          0.064739,
+          0.059131,
+          0.06044,
+          0.062371,
+          0.062185,
+          0.064552,
+          0.060751,
+          0.065051,
+          0.06449,
+          0.062434,
+          0.060565
+        ]
+      },
+      {
+        "table": "public.rental",
+        "column": "rental_date",
+        "edges": [
+          "2022-02-04 18:40:00",
+          "2022-02-16 08:26:40",
+          "2022-02-27 22:13:20",
+          "2022-03-11 12:00:00",
+          "2022-03-23 01:46:40",
+          "2022-04-03 15:33:20",
+          "2022-04-15 05:20:00",
+          "2022-04-26 19:06:40",
+          "2022-05-08 08:53:20",
+          "2022-05-19 22:40:00",
+          "2022-05-31 12:26:40",
+          "2022-06-12 02:13:20",
+          "2022-06-23 16:00:00",
+          "2022-07-05 05:46:40",
+          "2022-07-16 19:33:20",
+          "2022-07-28 09:20:00",
+          "2022-08-08 23:06:40",
+          "2022-08-20 12:53:20",
+          "2022-09-01 02:40:00"
+        ],
+        "source": [
+          0.011344,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.068187,
+          0.003864,
+          0.144041,
+          0.0,
+          0.215221,
+          0.059212,
+          0.22563,
+          0.139367,
+          0.133134
+        ],
+        "synthetic": [
+          0.010658,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.070431,
+          0.003989,
+          0.147407,
+          0.000062,
+          0.210608,
+          0.062204,
+          0.226003,
+          0.138681,
+          0.129955
+        ]
+      },
+      {
+        "table": "public.rental",
+        "column": "return_date",
+        "edges": [
+          "2022-05-25 17:33:20",
+          "2022-05-31 12:26:40",
+          "2022-06-06 07:20:00",
+          "2022-06-12 02:13:20",
+          "2022-06-17 21:06:40",
+          "2022-06-23 16:00:00",
+          "2022-06-29 10:53:20",
+          "2022-07-05 05:46:40",
+          "2022-07-11 00:40:00",
+          "2022-07-16 19:33:20",
+          "2022-07-22 14:26:40",
+          "2022-07-28 09:20:00",
+          "2022-08-03 04:13:20",
+          "2022-08-08 23:06:40",
+          "2022-08-14 18:00:00",
+          "2022-08-20 12:53:20",
+          "2022-08-26 07:46:40",
+          "2022-09-01 02:40:00",
+          "2022-09-06 21:33:20"
+        ],
+        "source": [
+          0.022004,
+          0.041675,
+          0.009205,
+          0.006935,
+          0.070424,
+          0.064183,
+          0.004161,
+          0.03745,
+          0.126032,
+          0.054221,
+          0.002396,
+          0.09558,
+          0.161907,
+          0.028245,
+          0.020175,
+          0.141983,
+          0.110586,
+          0.002837
+        ],
+        "synthetic": [
+          0.024083,
+          0.039591,
+          0.010717,
+          0.008133,
+          0.0725,
+          0.062224,
+          0.00498,
+          0.035305,
+          0.124574,
+          0.056802,
+          0.003278,
+          0.094881,
+          0.161833,
+          0.026668,
+          0.020615,
+          0.147144,
+          0.104463,
+          0.002207
+        ]
+      }
+    ],
+    "categories": [
+      {
+        "table": "public.address",
+        "column": "address2",
+        "labels": [
+          ""
+        ],
+        "source": [
+          1.0
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "public.customer",
+        "column": "activebool",
+        "labels": [
+          "True"
+        ],
+        "source": [
+          1.0
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "public.film",
+        "column": "rating",
+        "labels": [
+          "PG-13",
+          "NC-17",
+          "R",
+          "PG",
+          "G"
+        ],
+        "source": [
+          0.223,
+          0.21,
+          0.195,
+          0.194,
+          0.178
+        ],
+        "synthetic": [
+          0.243,
+          0.208,
+          0.181,
+          0.176,
+          0.192
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "public.staff",
+        "column": "active",
+        "labels": [],
+        "source": [],
+        "synthetic": [],
+        "other_source": 1.0,
+        "other_synthetic": 1.0
+      }
+    ],
+    "correlations": [
+      {
+        "table": "public.customer",
+        "columns": [
+          "create_date",
+          "last_update",
+          "active"
+        ],
+        "source": [
+          [
+            1.0,
+            null,
+            null
+          ],
+          [
+            null,
+            1.0,
+            null
+          ],
+          [
+            null,
+            null,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            null,
+            null
+          ],
+          [
+            null,
+            1.0,
+            null
+          ],
+          [
+            null,
+            null,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "public.film",
+        "columns": [
+          "original_language_id",
+          "rental_duration",
+          "rental_rate",
+          "length",
+          "replacement_cost",
+          "last_update"
+        ],
+        "source": [
+          [
+            1.0,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            1.0,
+            0.025791,
+            0.061339,
+            -0.000642,
+            null
+          ],
+          [
+            null,
+            0.025791,
+            1.0,
+            0.030608,
+            -0.045229,
+            null
+          ],
+          [
+            null,
+            0.061339,
+            0.030608,
+            1.0,
+            0.005242,
+            null
+          ],
+          [
+            null,
+            -0.000642,
+            -0.045229,
+            0.005242,
+            1.0,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            null,
+            1.0,
+            -0.038033,
+            0.043645,
+            0.053772,
+            null
+          ],
+          [
+            null,
+            -0.038033,
+            1.0,
+            -0.005342,
+            -0.054078,
+            null
+          ],
+          [
+            null,
+            0.043645,
+            -0.005342,
+            1.0,
+            -0.012428,
+            null
+          ],
+          [
+            null,
+            0.053772,
+            -0.054078,
+            -0.012428,
+            1.0,
+            null
+          ],
+          [
+            null,
+            null,
+            null,
+            null,
+            null,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "public.payment",
+        "columns": [
+          "amount",
+          "payment_date"
+        ],
+        "source": [
+          [
+            1.0,
+            -0.013812
+          ],
+          [
+            -0.013812,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            -0.013902
+          ],
+          [
+            -0.013902,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "public.rental",
+        "columns": [
+          "rental_date",
+          "return_date",
+          "last_update"
+        ],
+        "source": [
+          [
+            1.0,
+            0.976185,
+            0.016859
+          ],
+          [
+            0.976185,
+            1.0,
+            0.013728
+          ],
+          [
+            0.016859,
+            0.013728,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            0.951306,
+            -0.006751
+          ],
+          [
+            0.951306,
+            1.0,
+            -0.005295
+          ],
+          [
+            -0.006751,
+            -0.005295,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "public.staff",
+        "columns": [
+          "address_id",
+          "last_update"
+        ],
+        "source": [
+          [
+            1.0,
+            null
+          ],
+          [
+            null,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            null
+          ],
+          [
+            null,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "public.store",
+        "columns": [
+          "manager_staff_id",
+          "address_id",
+          "last_update"
+        ],
+        "source": [
+          [
+            1.0,
+            1.0,
+            null
+          ],
+          [
+            1.0,
+            1.0,
+            null
+          ],
+          [
+            null,
+            null,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            null,
+            null
+          ],
+          [
+            null,
+            1.0,
+            null
+          ],
+          [
+            null,
+            null,
+            1.0
+          ]
+        ]
+      }
+    ]
+  }
+}

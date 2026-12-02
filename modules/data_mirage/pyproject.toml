@@ -1,6 +1,6 @@
 [project]
 name = "datafoundry-data-mirage"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Synthetic relational data from Schema Archaeologist's output."
 requires-python = ">=3.13,<3.14"
 license = "MIT"
