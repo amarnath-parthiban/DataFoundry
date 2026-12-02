@@ -256,11 +256,14 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 
 ### Current numbers
 
-Seed 0, measured on Windows on 2026-12-01:
+Seed 0. Chinook and TPC-H were measured on Windows on 2026-12-01. Northwind comes from CI's benchmark job on PostgreSQL on 2026-12-02, where Chinook matched its Windows numbers.
 
 | Database | Column fidelity | Pair fidelity | Baseline pair | Max exact-copy | Max DCR share | Seconds | Result |
 |---|---|---|---|---|---|---|---|
 | Chinook | 0.971 | 0.913 | 0.685 | 1.0 | 0.516 | 0.5 | misses exact-copy |
 | TPC-H SF0.01 | 0.993 | 0.996 | 0.995 | 0 | 0.517 | 7.8 | pass |
+| Northwind | 0.883 | 0.938 | 0.872 | 1.0 | 1.0 | 0.2 | misses exact-copy and DCR share |
 
 Chinook's exact-copy miss is not a leak of whole records. The copy rate compares only the measured non-key columns. `Customer` has one measured column, `Country`, and `InvoiceLine` has two, `UnitPrice` and `Quantity`. On so few low-cardinality columns, every plausible synthetic row equals some source row. The bar stays as decided, so Chinook reports the miss.
+
+Northwind passes the fidelity bars and misses both privacy bars. Two of its columns have unsupported types and are not generated. Which tables cause the misses is not yet investigated.
