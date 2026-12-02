@@ -126,6 +126,10 @@ _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 One failure of a known class injected at a known node of the simulated workflow, at a recorded magnitude. Its injected node and class are the ground truth an investigation's ranking is scored against. Not a benchmark: a benchmark is a database.
 _Avoid_: Test case, fault, incident
 
+**Narration**:
+An optional plain-language explanation of an investigation's top suspects, written by an LLM over their stored evidence. Every statement cites suspects and execution events; a narration that fails validation is kept as failed and never shown. It never changes the investigation or its ranking.
+_Avoid_: Summary, explanation (as the record), AI answer
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt
