@@ -9,6 +9,8 @@
   --hair: #dde1e5;
   --survey: #e8ebee;
   --edge: #2a78d6;
+  --source: #9aa3ad;
+  --negative: #e34948;
   --serious: #b8461b;
   --good: #006300;
   --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -26,6 +28,8 @@
     --hair: #2c2c2a;
     --survey: #222321;
     --edge: #3987e5;
+    --source: #6b737c;
+    --negative: #e66767;
     --serious: #ec835a;
     --good: #0ca30c;
   }
@@ -81,6 +85,21 @@ tbody tr:last-child td { border-bottom: 0; }
 .heatmap th, .heatmap td { border: 0; padding: 2px 6px; font-size: 12px; }
 .heatmap td { min-width: 44px; text-align: center; border-radius: 3px; font-variant-numeric: tabular-nums; }
 .heatmap th[scope="row"] { text-align: right; }
+
+.legend { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-left: 8px; }
+.swatch.source, .bin.source, .cat.source { background: var(--source); fill: var(--source); }
+.swatch.copy, .bin.copy, .cat.copy { background: var(--edge); fill: var(--edge); }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.charts figure { margin: 0; padding: 12px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; }
+.charts figcaption { font-weight: 600; margin-bottom: 6px; overflow-wrap: anywhere; }
+.charts svg { display: block; width: 100%; height: auto; }
+.axis { fill: var(--muted); font: 11px var(--ui); }
+.cats { width: 100%; border-collapse: collapse; }
+.cats td, .cats th { border: 0; padding: 2px 4px; font-size: 12px; }
+.cats th { font-weight: 400; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cats .pair { width: 55%; }
+.cat { display: block; height: 5px; margin: 1px 0; border-radius: 2px; }
 
 .warnings { padding: 0; margin: 0 0 16px; list-style: none; }
 .warnings li { padding: 8px 12px; margin-bottom: 6px; background: var(--surface); border-left: 3px solid var(--serious); }

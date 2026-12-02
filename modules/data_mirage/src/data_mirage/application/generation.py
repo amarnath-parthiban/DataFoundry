@@ -14,6 +14,7 @@ from uuid import UUID
 
 from data_mirage.application import events
 from data_mirage.application.ports import Catalog, DatasetRepository, DatasetWriter, ValueReader
+from data_mirage.domain.charts import chart
 from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import GenerationError, generate
 from data_mirage.domain.integrity import check_integrity
@@ -78,6 +79,7 @@ def generate_dataset(
             {t.name: t for t in generated.tables}, generated.keys, generated.relationships
         )
         privacy_risk = audit(data, generated, config)  # reported, never blocking (ticket 104)
+        charts = chart(data, generated, config)
         broken = [c for c in checks if c.violations]
         if broken:
             raise GenerationError(
@@ -109,6 +111,7 @@ def generate_dataset(
             fidelity=fidelity,
             baseline_fidelity=baseline_fidelity,
             privacy_risk=privacy_risk,
+            charts=charts,
         )
         writer.write_record(record_path, dataset)
         datasets.add(dataset)  # last, so a stored record always has its file (ticket 108)

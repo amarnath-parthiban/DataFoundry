@@ -154,6 +154,25 @@
       score(c.score), score(b && b.score), score(c.null_score)]);
   }));
 
+  // A columns × columns grid. `value(a, b)` is a number or undefined; strength in [0, 1]
+  // and sign pick the color.
+  function heatmap(caption, columns, value) {
+    const head = el("tr", {}, el("td"), columns.map((c) => el("th", { scope: "col" }, c)));
+    const body = columns.map((a) => el("tr", {}, el("th", { scope: "row" }, a), columns.map((b) => {
+      const v = a === b ? undefined : value(a, b);
+      const cell = el("td", { title: `${a} × ${b}` }, v === undefined || v === null ? "" : two(v));
+      if (v !== undefined && v !== null) {
+        const strength = Math.min(1, Math.abs(v));
+        const hue = v < 0 ? "var(--negative)" : "var(--edge)";
+        cell.style.background = `color-mix(in oklab, ${hue} ${Math.round(strength * 100)}%, var(--survey))`;
+        if (strength > 0.55) cell.style.color = "#fff";
+      }
+      return cell;
+    })));
+    return el("figure", {}, el("figcaption", {}, caption),
+      el("table", { class: "heatmap" }, el("thead", {}, head), el("tbody", {}, body)));
+  }
+
   const basePairs = new Map(baseline.pairs.map((p) => [keyOf(p.table, ...p.columns), p.score]));
   const pairTables = [...new Set(copula.pairs.map((p) => p.table))];
   const heatmaps = document.getElementById("pairs");
@@ -162,26 +181,73 @@
     const pairs = copula.pairs.filter((p) => p.table === table);
     const columns = [...new Set(pairs.flatMap((p) => p.columns))];
     [["Copula", (p) => p.score], ["Baseline", (p) => basePairs.get(keyOf(p.table, ...p.columns))]]
-      .forEach(([name, value]) => {
+      .forEach(([name, valueOf]) => {
         const scores = new Map();
         pairs.forEach((p) => {
-          scores.set(keyOf(...p.columns), value(p));
-          scores.set(keyOf(p.columns[1], p.columns[0]), value(p));
+          scores.set(keyOf(...p.columns), valueOf(p));
+          scores.set(keyOf(p.columns[1], p.columns[0]), valueOf(p));
         });
-        const head = el("tr", {}, el("td"), columns.map((c) => el("th", { scope: "col" }, c)));
-        const body = columns.map((a) => el("tr", {}, el("th", { scope: "row" }, a), columns.map((b) => {
-          const s = scores.get(keyOf(a, b));
-          const cell = el("td", { title: `${a} × ${b}` }, a === b || s === undefined ? "" : two(s));
-          if (a !== b && s !== undefined) {
-            cell.style.background = `color-mix(in oklab, var(--edge) ${Math.round(s * 100)}%, var(--survey))`;
-            if (s > 0.55) cell.style.color = "#fff";
-          }
-          return cell;
-        })));
-        heatmaps.append(el("figure", {},
-          el("figcaption", {}, `${short(table)}: ${name}`),
-          el("table", { class: "heatmap" }, el("thead", {}, head), el("tbody", {}, body))));
+        heatmaps.append(heatmap(`${short(table)}: ${name}`, columns, (a, b) => scores.get(keyOf(a, b))));
       });
+  });
+
+  // ---- distributions -----------------------------------------------------------------
+  const charts = data.charts;
+  document.getElementById("k-rows").textContent = config.rare_label_min_rows;
+  const pct = (n) => (n * 100).toFixed(1) + "%";
+  function histogram(h) {
+    const Wd = 300, Ht = 130, pad = 18, n = h.source.length;
+    const top = Math.max(...h.source, ...h.synthetic) || 1;
+    const band = Wd / n;
+    const chart = svg("svg", { viewBox: `0 0 ${Wd} ${Ht + pad}`, role: "img",
+      "aria-label": `Histogram of ${h.column}: source and copy shares in ${n} bins` });
+    h.source.forEach((s, i) => {
+      [[s, "source", 0], [h.synthetic[i], "copy", 1]].forEach(([share, cls, slot]) => {
+        const height = (share / top) * (Ht - 4);
+        const bar = svg("rect", { class: `bin ${cls}`, x: i * band + slot * band / 2 + 0.5,
+          y: Ht - height, width: Math.max(1, band / 2 - 1), height });
+        bar.append(svg("title", {}, `${h.edges[i]} to ${h.edges[i + 1]}: source ${pct(s)}, copy ${pct(h.synthetic[i])}`));
+        chart.append(bar);
+      });
+    });
+    const middle = Math.floor(n / 2);
+    [[0, "start"], [middle, "middle"], [n, "end"]].forEach(([i, anchor]) =>
+      chart.append(svg("text", { class: "axis", x: i * band, y: Ht + 13, "text-anchor": anchor }, h.edges[i])));
+    return el("figure", {}, el("figcaption", {}, `${short(h.table)}.${h.column}`), chart);
+  }
+  function categories(c) {
+    const rows = c.labels.map((label, i) => [label, c.source[i], c.synthetic[i], false]);
+    if (c.other_source || c.other_synthetic) rows.push(["other labels", c.other_source, c.other_synthetic, true]);
+    const top = Math.max(...rows.flatMap((r) => [r[1], r[2]])) || 1;
+    const bar = (share, cls) => {
+      const node = el("span", { class: `cat ${cls}` });
+      node.style.width = `${(share / top) * 100}%`;
+      return node;
+    };
+    const body = rows.map(([label, s, y, other]) => el("tr", { title: `${label}: source ${pct(s)}, copy ${pct(y)}` },
+      el("th", { scope: "row", class: other ? "muted" : undefined }, label),
+      el("td", { class: "pair" }, bar(s, "source"), bar(y, "copy")),
+      el("td", { class: "num" }, pct(s)), el("td", { class: "num" }, pct(y))));
+    return el("figure", {}, el("figcaption", {}, `${short(c.table)}.${c.column}`),
+      el("table", { class: "cats" }, el("tbody", {}, body)));
+  }
+  const distributions = document.getElementById("distributions");
+  const figures = [...charts.histograms.map(histogram), ...charts.categories.map(categories)];
+  distributions.replaceChildren(...(figures.length ? figures
+    : [el("p", { class: "muted" }, "No modelled column has enough source rows to chart.")]));
+
+  const correlations = document.getElementById("correlations");
+  if (!charts.correlations.length) correlations.append(el("p", { class: "muted" }, "No table has two numeric or date columns."));
+  charts.correlations.forEach((m) => {
+    const at = (matrix) => (a, b) => matrix[m.columns.indexOf(a)][m.columns.indexOf(b)];
+    const difference = (a, b) => {
+      const s = at(m.source)(a, b), y = at(m.synthetic)(a, b);
+      return s === null || y === null ? null : y - s;
+    };
+    correlations.append(
+      heatmap(`${short(m.table)}: source`, m.columns, at(m.source)),
+      heatmap(`${short(m.table)}: copy`, m.columns, at(m.synthetic)),
+      heatmap(`${short(m.table)}: copy − source`, m.columns, difference));
   });
 
   const baseLinks = new Map(baseline.relationships.map((r) => [r.relationship, r.score]));

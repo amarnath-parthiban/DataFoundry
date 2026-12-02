@@ -115,7 +115,15 @@ def test_generates_a_sqlite_copy_with_its_record(
         for m in fidelity[k]
     ]
     assert all(0 <= s <= 1 for s in scores)
-    assert "gold" not in made.record_path.read_text("utf-8")  # scores, never values
+    # Aggregates, never rows: labels in at least k source rows may show, names may not.
+    assert "customer 1" not in made.record_path.read_text("utf-8")
+    assert {"gold", "silver", "bronze"} == {
+        label
+        for c in record["charts"]["categories"]
+        if c["column"] == "tier"
+        for label in c["labels"]
+    }
+    assert {h["column"] for h in record["charts"]["histograms"]} >= {"price"}
 
     with sqlite3.connect(out) as copy, sqlite3.connect(tmp_path / "shop.db") as original:
         for table in ("customer", "product", "purchase"):

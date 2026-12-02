@@ -546,6 +546,13 @@ def as_numbers(values: Sequence[object]) -> np.ndarray | None:
     return np.asarray([np.nan if v is None else encode(v) for v in values], dtype=float)
 
 
+def number_decoder(values: Sequence[object]) -> Callable[[float], object]:
+    """The inverse of `as_numbers` for these values: a float back to a number, date or time."""
+    present = [v for v in values if v is not None]
+    codec = _temporal_codec({type(v) for v in present}, present)
+    return codec[1] if codec else float
+
+
 def _float(v: object) -> float:
     assert isinstance(v, int | float | Decimal)
     return float(v)
