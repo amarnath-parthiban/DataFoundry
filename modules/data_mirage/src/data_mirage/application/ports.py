@@ -1,13 +1,16 @@
 """The ports the use cases orchestrate through."""
 
+from collections.abc import Mapping
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Protocol
 from uuid import UUID
 
+from data_mirage.domain.generation import Generated
 from data_mirage.domain.model import (
     Blueprint,
     GeneratedTable,
+    GenerationConfig,
     Key,
     Relationship,
     SourceRef,
@@ -16,6 +19,21 @@ from data_mirage.domain.model import (
     Table,
     TableSummary,
 )
+
+
+class Generator(Protocol):
+    """Makes the synthetic rows from the blueprint and the source's values (ticket 105).
+
+    The built-in one is `data_mirage.domain.generation.generate`, which `config.generator`
+    switches between the Gaussian copula and the independent-marginals baseline. A later
+    adapter, such as SDV, implements this call without touching the domain. Whatever it
+    returns is checked for integrity, measured and audited like the built-in output. The
+    baseline it is compared with is always the built-in independent-marginals generator.
+    """
+
+    def __call__(
+        self, blueprint: Blueprint, source: Mapping[str, SourceTable], config: GenerationConfig
+    ) -> Generated: ...
 
 
 class Catalog(Protocol):

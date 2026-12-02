@@ -20,7 +20,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from data_mirage.application.generation import data_mirage_version, generate_dataset
-from data_mirage.domain.generation import GenerationError, IntegrityError
+from data_mirage.domain.generation import GenerationError, IntegrityError, generate
 from data_mirage.domain.model import (
     Blueprint,
     GenerationConfig,
@@ -278,6 +278,7 @@ def _run(
         made = generate_dataset(
             catalog=catalog,
             reader=DuckDbValueReader(),
+            generator=generate,
             writer=SqliteDatasetWriter(),
             datasets=InMemoryDatasetRepository(),
             dataset_id=uuid4(),
