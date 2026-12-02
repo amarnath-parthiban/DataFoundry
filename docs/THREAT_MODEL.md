@@ -48,7 +48,13 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Synthetic data (Data Mirage)
 
-Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs or records holds a value: events carry IDs, counts and timings, and the JSON record holds structure, config and checks ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). Fitted parameters are never stored.
+Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the SQLite file, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores and the report's aggregates, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
+
+- per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
+- per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
+- per table, the Spearman correlations between its numeric and date columns.
+
+So the record holds common category labels and rounded ranges of the source: handle it like the source's own summary statistics. Fitted parameters are never stored.
 
 A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It holds:
 

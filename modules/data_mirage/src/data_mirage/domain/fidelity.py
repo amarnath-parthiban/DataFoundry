@@ -145,13 +145,13 @@ def _correlation_similarity(
     real_a: np.ndarray, fake_a: np.ndarray, real_b: np.ndarray, fake_b: np.ndarray
 ) -> float | None:
     """1 - |Δ Spearman correlation| / 2, over rows where both columns have a value."""
-    real, fake = _spearman(real_a, real_b), _spearman(fake_a, fake_b)
+    real, fake = spearman(real_a, real_b), spearman(fake_a, fake_b)
     if real is None or fake is None:
         return None
     return 1 - abs(real - fake) / 2
 
 
-def _spearman(a: np.ndarray, b: np.ndarray) -> float | None:
+def spearman(a: np.ndarray, b: np.ndarray) -> float | None:
     both = ~np.isnan(a) & ~np.isnan(b)
     if both.sum() < 2:
         return None

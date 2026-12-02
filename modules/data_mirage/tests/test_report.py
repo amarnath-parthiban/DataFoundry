@@ -44,7 +44,7 @@ def dataset(tmp_path: Path) -> api.SyntheticDataset:
         """)
         connection.executemany(
             "INSERT INTO customer VALUES (?, ?, ?)",
-            [(i, ["gold", "silver"][i % 2], 20 + i % 30) for i in range(40)],
+            [(i, "vip" if i == 0 else ["gold", "silver"][i % 2], 20 + i % 30) for i in range(40)],
         )
         connection.executemany(
             f'INSERT INTO "{HOSTILE}" VALUES (?, ?, ?)',  # noqa: S608 - a fixed test name
@@ -100,4 +100,5 @@ def test_html_is_offline_and_untrusted_names_cannot_escape_the_data(
     for _, attrs in page.tags:
         for name in ("src", "href"):
             assert not attrs.get(name), f"{name}={attrs.get(name)}"
-    assert "gold" not in text  # scores and counts, never values
+    assert "gold" in text  # a label in at least k source rows may show in a chart
+    assert "vip" not in text  # a label in one source row may not

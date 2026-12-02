@@ -182,8 +182,54 @@ class PrivacyRisk(_Frozen):
     warnings: tuple[PrivacyWarning, ...]
 
 
+class Histogram(_Frozen):
+    """Shares of a numeric or temporal column's non-null values per bin, source beside copy.
+    Edges are multiples of a rounded step around the k-th smallest and k-th largest source
+    values, so they reveal no extreme value; values beyond them count in the end bins
+    (ticket 104)."""
+
+    table: str
+    column: str
+    edges: tuple[str, ...]  # len(source) + 1 labels
+    source: tuple[float, ...]
+    synthetic: tuple[float, ...]
+
+
+class CategoryShares(_Frozen):
+    """Shares of a label column's non-null values for the most frequent labels seen in at
+    least k source rows; every other label counts as other (ticket 104)."""
+
+    table: str
+    column: str
+    labels: tuple[str, ...]
+    source: tuple[float, ...]
+    synthetic: tuple[float, ...]
+    other_source: float
+    other_synthetic: float
+
+
+class Correlations(_Frozen):
+    """Spearman correlations between one table's numeric and temporal modelled columns, for
+    the source and the copy. None where a column is constant or too sparse."""
+
+    table: str
+    columns: tuple[str, ...]
+    source: tuple[tuple[float | None, ...], ...]
+    synthetic: tuple[tuple[float | None, ...], ...]
+
+
+class Charts(_Frozen):
+    """Aggregates of the source and the copula's copy for the report. They hold labels seen
+    in at least k source rows and rounded bin edges, never a row."""
+
+    histograms: tuple[Histogram, ...]
+    categories: tuple[CategoryShares, ...]
+    correlations: tuple[Correlations, ...]
+
+
 class SyntheticDataset(_Frozen):
-    """One generated copy of a source, immutable (rule 10). It holds no values."""
+    """One generated copy of a source, immutable (rule 10). It holds no rows: only scores,
+    counts and the report's aggregate `charts`."""
 
     schema_version: Literal[1] = DATASET_SCHEMA_VERSION
     id: UUID
@@ -203,6 +249,7 @@ class SyntheticDataset(_Frozen):
     # never written (ticket 103).
     baseline_fidelity: Fidelity
     privacy_risk: PrivacyRisk
+    charts: Charts
 
 
 @dataclass(frozen=True)
