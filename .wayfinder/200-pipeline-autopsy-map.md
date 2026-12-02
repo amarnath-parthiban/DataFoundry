@@ -29,6 +29,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Pipeline Autopsy evaluation suite](206-pa-evaluation.md): 18 failure scenarios × 2 magnitudes × 3 seeds with healthy noise; AC@k, false positives, evidence coverage and latency; three baselines; pass bar AC@1 ≥ 0.70, AC@3 ≥ 0.90, beats baselines, FP ≤ 0.10, under 5 s; miss classes; sealed holdout of unseen seeds and magnitudes; in CI.
 - [Evidence and Findings across modules](205-pa-evidence-findings.md): own Evidence and Suspect classes, no shared code; Suspects ranked by an immutable Investigation, all kept with their rank; Evidence is observations that must cite ExecutionEvent ids; no Findings and no Verdicts in the MVP.
 - [Event ingestion and the deferred entities](204-pa-event-ingestion.md): OpenLineage JSON only, own Pydantic parser behind an `EventSource` port, no client dependency; one JSONL file per WorkflowRun via `ingest`; invalid file rejected whole, duplicates dropped, `eventTime` order, unfinished job runs kept; raw events append-only; Workflow, WorkflowRun, Job, ExecutionEvent, LineageEdge and Lineage dataset in the glossary.
 - [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): only a shipped simulated pipeline (5–8 Jobs, a fan-in, OpenLineage JSONL); six failure classes; a root cause is one lineage node with a class; top 3 of a ranking with Evidence, not calibrated; at least 5 healthy runs of history; one investigation per failed WorkflowRun; no recovery.

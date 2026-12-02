@@ -122,6 +122,10 @@ _Avoid_: Analysis, diagnosis, autopsy (as the record)
 A job run or lineage dataset that an investigation ranks as a possible root cause, with a failure class, a score and evidence that cites the execution events it came from. Every suspect is kept with its rank; the lower-ranked ones are the losers. A suspect is not a claim or a finding.
 _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
+**Failure scenario**:
+One failure of a known class injected at a known node of the simulated workflow, at a recorded magnitude. Its injected node and class are the ground truth an investigation's ranking is scored against. Not a benchmark: a benchmark is a database.
+_Avoid_: Test case, fault, incident
+
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt
