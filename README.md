@@ -12,7 +12,9 @@ Release 0.2.0 misses its own pass bar on 2 of 7 checks: pooled Relationship reca
 
 Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their structure, and runs an analysis that infers Keys and Relationships blind to the declared constraints, then reconciles with them and raises Findings. Each claim carries a confidence and its Evidence. The shipped scoring model is trained by the evaluation harness on all five benchmarks, and each benchmark's leave-one-out fold model ships beside it; `datafoundry report` writes an offline HTML page per run, and `datafoundry verdict` records a person's accept or reject on a claim. The planning decisions behind the design are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/); how the code fits together is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-Planned modules, in order: Schema Archaeologist, then Data Mirage (synthetic relational data with fidelity and privacy auditing), then Pipeline Autopsy (root-cause ranking for pipeline failures) as a stretch goal.
+The second module, **Data Mirage**, generates a synthetic relational copy of a source from one of its AnalysisRuns. It fits a Gaussian copula per table, keeps every Key and Relationship intact, and measures fidelity against an independent-marginals baseline and privacy risk against a 20% holdout. It shows its results as aggregates only, never rows. Its evaluation runs the five benchmarks through generation with three seeds each.
+
+Next is Pipeline Autopsy (root-cause ranking for pipeline failures), a stretch goal.
 
 ## Quick start
 
@@ -72,6 +74,26 @@ uv run datafoundry eval   # prints the pass-bar checks; writes evaluation.json, 
 The 0.2.0 [evaluation page](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/evaluation.html) and sample reports for [clean](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/pagila-clean/run.html) and [dirty](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/pagila-dirty/run.html) Pagila are served by GitHub Pages from [`reports/`](reports/).
 
 `eval` downloads each pinned benchmark file on first use and generates TPC-H locally. Northwind, Pagila and AdventureWorks are PostgreSQL dumps: set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` to a server's maintenance database (the test server is fine), and each benchmark gets its own database there. Without it, use `--engine sqlite` with Chinook and TPC-H. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
+
+### Data Mirage
+
+Generate a synthetic SQLite copy from an AnalysisRun. The generator uses the run's declared and inferred Relationships, minus any you rejected. Records are stored in the `synthetic_dataset` table from migration `0003`.
+
+```sh
+uv run datafoundry generate <run-id> --seed 1   # prints the dataset ID; writes the SQLite copy and its JSON record
+uv run datafoundry dataset report <dataset-id>  # writes dataset.json and dataset.html from the stored record
+uv run datafoundry dataset eval                 # five benchmarks, three seeds; writes mirage_evaluation.json
+```
+
+The same seed gives the same file. The page shows per-column and pairwise fidelity beside the baseline, relational checks, and the privacy-risk measurements. Those measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
+
+The round-trip demo infers Pagila's Relationships with its stripped keys and generates a copy from that run. It strips the copy's keys and infers them again, then lists any Relationship lost or gained. Pagila needs `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; Chinook and TPC-H need no server:
+
+```sh
+uv run python scripts/demo_mirage.py ~/mirage-demo/pagila           # or: ~/mirage-demo/chinook chinook
+```
+
+On seed 0, every inferred Relationship comes back from the synthetic copy for Chinook (9), TPC-H (10) and Pagila (18). Pagila's copy also gains one that the source run did not select: `store(manager_staff_id) -> staff(staff_id)`. The two stores' manager IDs are unique in the source, but no Key covers that column. Generation drew both as 1, and the column, no longer unique, then scored as a foreign key. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 

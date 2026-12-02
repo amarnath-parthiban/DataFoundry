@@ -244,6 +244,23 @@ Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationship
 
 `datafoundry dataset eval` measures synthetic data generation, not inference ([ticket 106](../.wayfinder/106-dm-evaluation.md)). Each benchmark's stripped copy is the source, and its declared Keys and Relationships are the blueprint, so a generation miss is never an inference miss. SQLite benchmarks generate from SQLite copies. PostgreSQL dumps generate from the server, because AdventureWorks has several schemas. Each seed generates into a temporary directory. `mirage_evaluation.json` holds each seed's measurements, the mean and spread across seeds, and the bars missed with their failure classes.
 
+`scripts/demo_mirage.py` is ticket 107's round-trip demo. It is not a pass bar. The script analyzes a stripped benchmark with its fold model and generates from that run. It then strips the copy's declared keys, analyzes the copy the same way, and compares the Relationships the two runs select. On seed 0, measured on Windows on 2026-12-02:
+
+| Benchmark | Inferred from the source | Inferred again from the copy | Lost | Gained |
+|---|---|---|---|---|
+| Chinook | 9 | 9 | 0 | 0 |
+| TPC-H SF0.01 | 10 | 10 | 0 | 0 |
+| Pagila (PostgreSQL) | 18 | 18 | 0 | 1 |
+
+Pagila's gain is `store(manager_staff_id) -> staff(staff_id)`, at confidence 0.774. The pinned dump does not declare it, so the benchmark's ground truth scores it as a false positive, although the name reads as a real link. The gain comes from a loss of fidelity, not from inference:
+
+- **In the source**, both stores have different managers, so `store.manager_staff_id` is unique: {1, 2} over two rows. The fold model penalizes a unique dependent column (`dependent_uniqueness` weighs -1.72 and `dependent_is_key` -1.17), so the source run selects no Relationship from it.
+- **In generation**, nothing marks the column as unique. It is neither a Key nor a foreign key in the run, so it is drawn from its marginal as a plain number. Over two rows the draw gave (1, 1).
+- **On the copy**, the column is no longer unique, so the same candidate scores 0.774 and is selected.
+- **Control:** on a copy of the stripped synthetic file with `manager_staff_id` set back to (1, 2), nothing from the column is selected.
+
+So Data Mirage keeps a column unique only when the AnalysisRun has a Key on it, as ticket 101 decided. The demo exits 1 on Pagila because of this gain.
+
 The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A database passes only when every seed passes. A missed bar is reported, not tuned away.
 
 - Zero orphans and zero Key violations.
