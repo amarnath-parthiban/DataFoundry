@@ -84,6 +84,11 @@ jobs:
           uv run datafoundry eval --engine postgresql
           --benchmark chinook --benchmark northwind --benchmark pagila --benchmark tpch
           --out evaluation
+      # Ticket 106: Data Mirage's evaluation, one seed, written beside Schema Archaeologist's.
+      - run: >-
+          uv run datafoundry dataset eval
+          --benchmark chinook --benchmark northwind --seeds 1
+          --out evaluation/mirage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evaluation

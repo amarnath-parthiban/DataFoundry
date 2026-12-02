@@ -24,6 +24,7 @@ from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStruct
 from schema_archaeologist.domain.types import TypeFamily, type_family
 from schema_archaeologist.domain.verdicts import Decision, Verdict
 from schema_archaeologist.evaluation.benchmarks import benchmark_names, load_benchmark
+from schema_archaeologist.evaluation.benchmarks import prepare as prepare_benchmark
 from schema_archaeologist.evaluation.dirty import prepare_dirty
 from schema_archaeologist.evaluation.harness import (
     EvaluationError,
@@ -124,6 +125,7 @@ __all__ = [
     "load_benchmark",
     "load_model",
     "metadata",
+    "prepare_benchmark",
     "prepare_dirty",
     "prepare_postgres",
     "record_verdict",

@@ -239,3 +239,28 @@ The process's peak working set was 2.4 GB, measured on an earlier run of the sam
 Before 0.2.0 shipped, the probe cached a distinct table for every column set it probed, and kept it to the end of the run. With the composite search on every table (ADR 0005), that cache passed 16 GB at SF1, and the run was stopped. Now a composite dependent set is dropped once its candidates are probed, and a composite referenced Key is read in place.
 
 Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationships, with no false positives: the same as SF0.01.
+
+## Data Mirage
+
+`datafoundry dataset eval` measures synthetic data generation, not inference ([ticket 106](../.wayfinder/106-dm-evaluation.md)). Each benchmark's stripped copy is the source, and its declared Keys and Relationships are the blueprint, so a generation miss is never an inference miss. SQLite benchmarks generate from SQLite copies. PostgreSQL dumps generate from the server, because AdventureWorks has several schemas. Each seed generates into a temporary directory. `mirage_evaluation.json` holds each seed's measurements, the mean and spread across seeds, and the bars missed with their failure classes.
+
+The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A database passes only when every seed passes. A missed bar is reported, not tuned away.
+
+- Zero orphans and zero Key violations.
+- Median column fidelity at least 0.85, and median pair fidelity at least 0.90.
+- The copula beats the independent-marginals baseline on median pair fidelity.
+- Exact-copy rate 0 in every table, and distance-to-closest-record share at most 0.6.
+- Pagila under 60 s with one seed.
+
+`pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`.
+
+### Current numbers
+
+Seed 0, measured on Windows on 2026-12-01:
+
+| Database | Column fidelity | Pair fidelity | Baseline pair | Max exact-copy | Max DCR share | Seconds | Result |
+|---|---|---|---|---|---|---|---|
+| Chinook | 0.971 | 0.913 | 0.685 | 1.0 | 0.516 | 0.5 | misses exact-copy |
+| TPC-H SF0.01 | 0.993 | 0.996 | 0.995 | 0 | 0.517 | 7.8 | pass |
+
+Chinook's exact-copy miss is not a leak of whole records. The copy rate compares only the measured non-key columns. `Customer` has one measured column, `Country`, and `InvoiceLine` has two, `UnitPrice` and `Quantity`. On so few low-cardinality columns, every plausible synthetic row equals some source row. The bar stays as decided, so Chinook reports the miss.

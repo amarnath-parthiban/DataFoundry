@@ -10,6 +10,12 @@ from data_mirage.application.generation import Generation, generate_dataset
 from data_mirage.application.ports import DatasetRepository
 from data_mirage.domain.generation import GenerationError
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
+from data_mirage.evaluation.harness import (
+    MirageEvaluation,
+    PassBar,
+    write_mirage_evaluation,
+)
+from data_mirage.evaluation.harness import evaluate as evaluate_benchmarks
 from data_mirage.infrastructure.catalog import SchemaArchaeologistCatalog
 from data_mirage.infrastructure.reader import DuckDbValueReader
 from data_mirage.infrastructure.report import write_html_report, write_json_report
@@ -71,12 +77,16 @@ __all__ = [
     "Generation",
     "GenerationConfig",
     "GenerationError",
+    "MirageEvaluation",
+    "PassBar",
     "SyntheticDataset",
     "connect",
+    "evaluate_benchmarks",
     "generate",
     "get_dataset",
     "in_memory",
     "metadata",
     "write_html_report",
     "write_json_report",
+    "write_mirage_evaluation",
 ]

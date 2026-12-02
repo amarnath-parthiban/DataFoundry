@@ -131,6 +131,7 @@ forbidden_modules = [
     "data_mirage.domain",
     "data_mirage.application",
     "data_mirage.infrastructure",
+    "data_mirage.evaluation",
 ]
 allow_indirect_imports = true
 
@@ -138,6 +139,7 @@ allow_indirect_imports = true
 name = "Data Mirage layers"
 type = "layers"
 layers = [
+    "data_mirage.evaluation",
     "data_mirage.infrastructure",
     "data_mirage.application",
     "data_mirage.domain",

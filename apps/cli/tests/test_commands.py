@@ -223,6 +223,15 @@ def test_eval_refuses_unknown_benchmarks_a_single_fold_and_an_existing_directory
     assert "already exists" in capsys.readouterr().err
 
 
+def test_dataset_eval_refuses_unknown_benchmarks_and_an_existing_directory(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main.run(["dataset", "eval", "--benchmark", "nope"]) == 2  # a usage error
+    assert "Unknown benchmark nope." in capsys.readouterr().err
+    assert main.run(["dataset", "eval", "--out", str(tmp_path)]) == 1
+    assert "already exists" in capsys.readouterr().err
+
+
 def test_verdicts_are_recorded_logged_and_reported(
     music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

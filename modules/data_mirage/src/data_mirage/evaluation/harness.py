@@ -1,0 +1,372 @@
+"""Data Mirage's evaluation suite (ticket 106, CLAUDE.md rule 6).
+
+Each benchmark is generated from its stripped copy with its ground truth (the declared Keys and
+Relationships) as the blueprint, once per seed, and every run is held to a versioned pass bar.
+A missed bar is reported as missed, never tuned away. There is no sealed holdout: the bar is
+not fitted to these databases.
+"""
+
+import hashlib
+import logging
+import statistics
+import tempfile
+import time
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from data_mirage.application.generation import data_mirage_version, generate_dataset
+from data_mirage.domain.generation import GenerationError, IntegrityError
+from data_mirage.domain.model import (
+    Blueprint,
+    GenerationConfig,
+    Key,
+    Relationship,
+    SourceRef,
+    SyntheticDataset,
+)
+from data_mirage.infrastructure.catalog import blueprint_tables, source_ref
+from data_mirage.infrastructure.reader import DuckDbValueReader
+from data_mirage.infrastructure.repositories import InMemoryDatasetRepository
+from data_mirage.infrastructure.writer import SqliteDatasetWriter
+from schema_archaeologist import api as sa
+
+logger = logging.getLogger(__name__)
+
+
+FailureClass = Literal[
+    "unsupported_type", "integrity_violation", "fidelity_below_bar", "privacy_warning", "error"
+]
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class PassBar(_Frozen):
+    """Ticket 106's thresholds. Change `version` with any threshold."""
+
+    version: Literal["1"] = "1"
+    min_median_column_fidelity: float = 0.85
+    min_median_pair_fidelity: float = 0.90
+    copula_beats_baseline: bool = True  # on median pair fidelity
+    max_exact_copy_rate: float = 0.0
+    max_dcr_share: float = 0.6
+    latency_targets_s: dict[str, float] = Field(default_factory=lambda: {"pagila": 60.0})
+
+
+class SeedResult(_Frozen):
+    seed: int
+    seconds: float
+    # Measurements; None when the run failed before them or nothing was measurable.
+    integrity_violations: int | None = None
+    median_column_fidelity: float | None = None
+    median_pair_fidelity: float | None = None
+    baseline_median_pair_fidelity: float | None = None
+    max_exact_copy_rate: float | None = None
+    max_dcr_share: float | None = None
+    privacy_warnings: int | None = None
+    unsupported_columns: int | None = None
+    error_class: str | None = None
+    failures: tuple[FailureClass, ...] = ()
+    missed: tuple[str, ...] = ()  # the bars this run missed
+
+    @property
+    def passed(self) -> bool:
+        return not self.missed
+
+
+class Spread(_Frozen):
+    mean: float
+    low: float
+    high: float
+
+
+class DatabaseResult(_Frozen):
+    database: str
+    engine: Literal["sqlite", "postgresql"]
+    source_sha256: str  # identifies the benchmark copy: the versioned dataset
+    tables: int
+    keys: int
+    relationships: int
+    seeds: tuple[SeedResult, ...]
+    summary: dict[str, Spread]  # per measurement, over the seeds that measured it
+    passed: bool  # every seed met every bar
+
+
+class MirageEvaluation(_Frozen):
+    schema_version: Literal[1] = 1
+    data_mirage_version: str
+    config: GenerationConfig  # the seed field is replaced by each run's seed
+    pass_bar: PassBar
+    trace_id: str
+    started_at: datetime
+    databases: tuple[DatabaseResult, ...]
+
+
+class _FixedCatalog:
+    """A blueprint fixed in advance: the benchmark's ground truth, not an AnalysisRun's."""
+
+    def __init__(self, source: SourceRef, blueprint: Blueprint) -> None:
+        self._loaded = (source, blueprint)
+
+    def load(self, run_id: UUID) -> tuple[SourceRef, Blueprint]:
+        return self._loaded
+
+
+def evaluate(
+    names: Sequence[str],
+    *,
+    seeds: Sequence[int],
+    trace_id: str,
+    server_url: str | None = None,
+    cache: Path | None = None,
+    bar: PassBar | None = None,
+) -> MirageEvaluation:
+    """Prepare each named benchmark (downloading pinned files on first use) and evaluate it.
+    PostgreSQL dumps need `server_url`, a maintenance database URL; each gets its own database
+    there. The others are SQLite files."""
+    bar = bar or PassBar()
+    started_at = datetime.now(UTC)
+    results = []
+    for name in names:
+        benchmark = sa.load_benchmark(name)
+        truth = benchmark.ground_truth
+        keys, relationships = _ground_truth(
+            [(k.asset, k.columns) for k in truth.keys],
+            [(r.from_asset, r.from_columns, r.to_asset, r.to_columns) for r in truth.relationships],
+        )
+        if benchmark.source.kind == "postgres_dump":
+            if not server_url:
+                raise GenerationError(f"{name} is a PostgreSQL dump: it needs a server URL.")
+            prepared = sa.prepare_postgres(benchmark, server_url, cache)
+            source, password = prepared.source, prepared.password
+            digest = prepared.sha256
+            engine: Literal["sqlite", "postgresql"] = "postgresql"
+        else:
+            path = sa.prepare_benchmark(benchmark, cache)
+            adapters = sa.in_memory()
+            source = sa.add_source(adapters, name=name, url=f"sqlite:///{path.as_posix()}")
+            password = None
+            engine = "sqlite"
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        results.append(
+            evaluate_source(
+                name,
+                source,
+                password,
+                keys,
+                relationships,
+                seeds=seeds,
+                trace_id=trace_id,
+                bar=bar,
+                source_sha256=digest,
+                engine=engine,
+            )
+        )
+    return MirageEvaluation(
+        data_mirage_version=data_mirage_version(),
+        config=GenerationConfig(),
+        pass_bar=bar,
+        trace_id=trace_id,
+        started_at=started_at,
+        databases=tuple(results),
+    )
+
+
+def _ground_truth(
+    keys: Sequence[tuple[str, tuple[str, ...]]],
+    relationships: Sequence[tuple[str, tuple[str, ...], str, tuple[str, ...]]],
+) -> tuple[tuple[Key, ...], tuple[Relationship, ...]]:
+    # Ground truth lists each table's primary key first, as reflection reads it.
+    seen: set[str] = set()
+    made_keys = []
+    for table, columns in keys:
+        made_keys.append(Key(table=table, columns=columns, primary=table not in seen))
+        seen.add(table)
+    made_links = tuple(
+        Relationship(child=c, child_columns=cc, parent=p, parent_columns=pc)
+        for c, cc, p, pc in relationships
+    )
+    return tuple(made_keys), made_links
+
+
+def evaluate_source(
+    name: str,
+    source: sa.DataSource,
+    password: str | None,
+    keys: Sequence[Key],
+    relationships: Sequence[Relationship],
+    *,
+    seeds: Sequence[int],
+    trace_id: str,
+    bar: PassBar,
+    source_sha256: str,
+    engine: Literal["sqlite", "postgresql"],
+) -> DatabaseResult:
+    """Generate `source` once per seed with the given Keys and Relationships, and assess each
+    run against the bar."""
+    structure = sa.take_snapshot(sa.in_memory(), source, password).snapshot.structure
+    blueprint = Blueprint(
+        tables=blueprint_tables(structure), keys=tuple(keys), relationships=tuple(relationships)
+    )
+    catalog = _FixedCatalog(source_ref(source), blueprint)
+    runs = []
+    with tempfile.TemporaryDirectory(prefix="datafoundry-mirage-eval-") as work:
+        for seed in seeds:
+            runs.append(
+                _run(
+                    name,
+                    catalog,
+                    lambda _: password,
+                    seed,
+                    Path(work) / f"{name}-{seed}.sqlite",
+                    trace_id,
+                    bar,
+                )
+            )
+    measured = (
+        "seconds",
+        "median_column_fidelity",
+        "median_pair_fidelity",
+        "baseline_median_pair_fidelity",
+        "max_exact_copy_rate",
+        "max_dcr_share",
+    )
+    summary = {
+        field: Spread(mean=statistics.fmean(values), low=min(values), high=max(values))
+        for field in measured
+        if (values := [v for r in runs if (v := getattr(r, field)) is not None])
+    }
+    return DatabaseResult(
+        database=name,
+        engine=engine,
+        source_sha256=source_sha256,
+        tables=len(blueprint.tables),
+        keys=len(blueprint.keys),
+        relationships=len(blueprint.relationships),
+        seeds=tuple(runs),
+        summary=summary,
+        passed=all(r.passed for r in runs),
+    )
+
+
+def _run(
+    name: str,
+    catalog: _FixedCatalog,
+    password_of: Callable[[str | None], str | None],
+    seed: int,
+    data_path: Path,
+    trace_id: str,
+    bar: PassBar,
+) -> SeedResult:
+    started = time.perf_counter()
+    try:
+        made = generate_dataset(
+            catalog=catalog,
+            reader=DuckDbValueReader(),
+            writer=SqliteDatasetWriter(),
+            datasets=InMemoryDatasetRepository(),
+            dataset_id=uuid4(),
+            run_id=uuid4(),  # no AnalysisRun: the blueprint is the ground truth
+            password_of=password_of,
+            config=GenerationConfig(seed=seed),
+            data_path=data_path,
+            trace_id=trace_id,
+        )
+    except IntegrityError as error:
+        return SeedResult(
+            seed=seed,
+            seconds=time.perf_counter() - started,
+            error_class=type(error).__name__,
+            failures=("integrity_violation",),
+            missed=("integrity",),
+        )
+    except Exception as error:  # reported per run, so one database cannot hide the others
+        logger.warning("Evaluation run failed", extra={"error_class": type(error).__name__})
+        return SeedResult(
+            seed=seed,
+            seconds=time.perf_counter() - started,
+            error_class=type(error).__name__,
+            failures=("error",),
+            missed=("generation",),
+        )
+    return assess(made.dataset, time.perf_counter() - started, bar, name)
+
+
+def _median(values: Sequence[float]) -> float | None:
+    return statistics.median(values) if values else None
+
+
+def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: str) -> SeedResult:
+    """One run's measurements, the bars it missed, and why."""
+    copula, baseline = dataset.fidelity, dataset.baseline_fidelity
+    column = _median([c.score for c in copula.columns])
+    pair = _median([p.score for p in copula.pairs])
+    baseline_pair = _median([p.score for p in baseline.pairs])
+    risk = dataset.privacy_risk.tables
+    exact = max((t.exact_copy_rate for t in risk), default=None)
+    dcr = max((t.dcr_share for t in risk if t.dcr_share is not None), default=None)
+    violations = sum(c.violations for c in dataset.checks)
+    unsupported = sum(
+        method == "not_generated" for t in dataset.tables for method in t.columns.values()
+    )
+
+    missed: list[str] = []
+    failures: list[FailureClass] = []
+    if violations:
+        missed.append("integrity")
+        failures.append("integrity_violation")
+    fidelity = [
+        ("median_column_fidelity", column is not None and column < bar.min_median_column_fidelity),
+        ("median_pair_fidelity", pair is not None and pair < bar.min_median_pair_fidelity),
+        (
+            "copula_beats_baseline",
+            bar.copula_beats_baseline
+            and pair is not None
+            and baseline_pair is not None
+            and pair <= baseline_pair,
+        ),
+    ]
+    missed += [label for label, miss in fidelity if miss]
+    if any(miss for _, miss in fidelity):
+        failures.append("fidelity_below_bar")
+    privacy = [
+        ("exact_copy_rate", exact is not None and exact > bar.max_exact_copy_rate),
+        ("dcr_share", dcr is not None and dcr > bar.max_dcr_share),
+    ]
+    missed += [label for label, miss in privacy if miss]
+    if any(miss for _, miss in privacy):
+        failures.append("privacy_warning")
+    target = bar.latency_targets_s.get(database)
+    if target is not None and seconds > target:
+        missed.append("latency")
+    if unsupported:
+        failures.append("unsupported_type")  # a class, not a bar: those columns stay null
+
+    return SeedResult(
+        seed=dataset.config.seed,
+        seconds=round(seconds, 3),
+        integrity_violations=violations,
+        median_column_fidelity=column,
+        median_pair_fidelity=pair,
+        baseline_median_pair_fidelity=baseline_pair,
+        max_exact_copy_rate=exact,
+        max_dcr_share=dcr,
+        privacy_warnings=len(dataset.privacy_risk.warnings),
+        unsupported_columns=unsupported,
+        failures=tuple(failures),
+        missed=tuple(missed),
+    )
+
+
+def write_mirage_evaluation(report: MirageEvaluation, directory: Path) -> Path:
+    """`mirage_evaluation.json`, the whole report. It holds scores and counts only."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "mirage_evaluation.json"
+    path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+    return path

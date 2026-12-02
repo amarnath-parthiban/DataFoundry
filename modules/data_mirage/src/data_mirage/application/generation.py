@@ -16,7 +16,7 @@ from data_mirage.application import events
 from data_mirage.application.ports import Catalog, DatasetRepository, DatasetWriter, ValueReader
 from data_mirage.domain.charts import chart
 from data_mirage.domain.fidelity import measure
-from data_mirage.domain.generation import GenerationError, generate
+from data_mirage.domain.generation import GenerationError, IntegrityError, generate
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
 from data_mirage.domain.privacy import audit
@@ -82,7 +82,7 @@ def generate_dataset(
         charts = chart(data, generated, config)
         broken = [c for c in checks if c.violations]
         if broken:
-            raise GenerationError(
+            raise IntegrityError(
                 "Generated data breaks "
                 + "; ".join(f"{c.subject} ({c.violations} {c.kind})" for c in broken)
                 + ". This is a bug in Data Mirage."

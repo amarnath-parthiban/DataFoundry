@@ -16,10 +16,11 @@ modules/schema_archaeologist/
     scoring_models/                the shipped model, the fold models and the hand-set prior
 modules/data_mirage/
   src/data_mirage/
-    api.py                         generate, get_dataset; imports Schema Archaeologist only through its api
+    api.py                         generate, get_dataset, evaluate_benchmarks; imports Schema Archaeologist only through its api
     domain/                        blueprint, relational generation, integrity checks
     application/                   the generate use case, ports, events
     infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite writer, repositories, report
+    evaluation/                    the benchmark harness and its pass bar (ticket 106)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001-0003)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
@@ -31,7 +32,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 `pyproject.toml` holds import-linter contracts, and CI fails when one breaks:
 
-1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers, without `evaluation` so far.
+1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers.
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
 3. **The app uses the APIs:** `datafoundry_cli` imports only `schema_archaeologist.api` and `data_mirage.api`.
 4. **Modules meet at `api`:** Data Mirage imports only `schema_archaeologist.api`, and Schema Archaeologist never imports Data Mirage.
@@ -99,10 +100,12 @@ Every invocation gets a `trace_id`, stamped on every log line by a filter that `
 
 The shipped model in `scoring_models/` is copied from such a run, which is a deliberate commit.
 
+`datafoundry dataset eval` is Data Mirage's evaluation ([ticket 106](../.wayfinder/106-dm-evaluation.md)). It also uses in-memory repositories. For each benchmark it takes the stripped copy and the declared Keys and Relationships as the blueprint. It then generates once per seed into a temporary directory and writes `mirage_evaluation.json`, which holds each seed's measurements, the mean and spread, and the bars missed.
+
 ## Pages
 
 `run.html` and `evaluation.html` are rendered by Jinja2 in the infrastructure layer. Each inlines its script, its style and its data, and Cytoscape.js is vendored for `run.html`. A Content-Security-Policy forbids every fetch, and scripts run by nonce. Every name from a source is inserted with `textContent` ([THREAT_MODEL.md](THREAT_MODEL.md)).
 
 ## Not here yet
 
-There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama. Data Mirage's evaluation suite is decided ([map 100](../.wayfinder/100-data-mirage-map.md)) but not built yet.
+There is no FastAPI, no web app, no worker and no LLM call. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). Rule 11 holds trivially: nothing needs Ollama.
