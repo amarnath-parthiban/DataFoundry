@@ -265,6 +265,15 @@ Pass bar version "2", seeds 0, 1 and 2, measured on Windows on 2026-12-01. North
 | TPC-H SF0.01 | 0.992 | 0.997 | 0.996 | 0 | -0.000 | 0.577 | 0.528 | 8.1 | pass |
 | Northwind | 0.913 | 0.937 | 0.882 | 1.0 | -0.008 | 0.889 | 0.540 | 0.3 | misses rare-copy in seed 1 |
 
+CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on PostgreSQL. Both databases pass. The Northwind figures are identical to the SQLite copy's seed 0, so the engine does not change the result.
+
+| Database | Engine | Column fidelity | Pair fidelity | Baseline pair | Max exact-copy | Rare-copy excess | Max DCR share | Assessed DCR | Seconds | Result |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Chinook | SQLite | 0.971 | 0.913 | 0.685 | 1.0 | -0.008 | 0.516 | 0.516 | 0.4 | pass |
+| Northwind | PostgreSQL | 0.883 | 0.938 | 0.872 | 1.0 | -0.017 | 1.0 | 0.538 | 0.3 | pass |
+
+CI runs only seed 0, so Northwind's seed 1 miss does not show there. CI's `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. Pagila's measurements are not uploaded, so its 60 s target is still unmeasured.
+
 Under version "1", Chinook and Northwind missed exact-copy in every seed, and Northwind also missed the distance share. Ticket 104's amendment explains why those misses measured table shape, not copying.
 - **Exact-copy misses:** a column-by-column shuffle, which cannot copy a row, scored the same exact-copy rates.
 - **Distance-share misses:** all of them came from tables with 18 or fewer held-out rows. There, over ten seeds, the share ranged from 0 to 1.
