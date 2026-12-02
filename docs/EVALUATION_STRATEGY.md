@@ -274,13 +274,22 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 
 ### Current numbers
 
-Pass bar version "2", seeds 0, 1 and 2, measured on Windows on 2026-12-01. Northwind is generated from the cached SQLite copy of its dump. CI's PostgreSQL run of seed 0 matched it exactly under version "1". Each cell is the mean across seeds. "Rare-copy excess" is the largest rare-copy rate minus its bound; above 0 misses. "Assessed DCR" is the largest share over tables with at least 100 held-out rows.
+Data Mirage 0.1.0's release run ([`reports/mirage/v0.1.0/mirage_evaluation.json`](../reports/mirage/v0.1.0/mirage_evaluation.json)): pass bar version "2", seeds 0, 1 and 2, all five benchmarks, Northwind, Pagila and AdventureWorks on PostgreSQL, measured on Windows on 2026-12-02. **The pass bar is missed on 2 of 5 databases, both on the rare-copy rate:** AdventureWorks in every seed, and Northwind in seed 1. Every other bar passes on every database, with zero integrity violations. Each cell is the mean across seeds. "Rare-copy excess" is the largest rare-copy rate minus its bound; above 0 misses. "Assessed DCR" is the largest share over tables with at least 100 held-out rows.
 
 | Database | Column fidelity | Pair fidelity | Baseline pair | Max exact-copy | Rare-copy excess | Max DCR share | Assessed DCR | Seconds | Result |
 |---|---|---|---|---|---|---|---|---|---|
+| AdventureWorks | 0.988 | 0.986 | 0.838 | 1.0 | 0.023 | 0.951 | 0.576 | 53.5 | misses rare-copy in every seed |
 | Chinook | 0.968 | 0.923 | 0.754 | 1.0 | -0.007 | 0.805 | 0.524 | 0.6 | pass |
-| TPC-H SF0.01 | 0.992 | 0.997 | 0.996 | 0 | -0.000 | 0.577 | 0.528 | 8.1 | pass |
-| Northwind | 0.913 | 0.937 | 0.882 | 1.0 | -0.008 | 0.889 | 0.540 | 0.3 | misses rare-copy in seed 1 |
+| Northwind | 0.913 | 0.937 | 0.882 | 1.0 | -0.008 | 0.889 | 0.540 | 0.5 | misses rare-copy in seed 1 |
+| Pagila | 1.000 | 0.994 | 0.991 | 1.0 | 0.000 | 0.565 | 0.565 | 2.2 | pass |
+| TPC-H SF0.01 | 0.992 | 0.997 | 0.996 | 0 | -0.000 | 0.577 | 0.528 | 7.9 | pass |
+
+Pagila takes 2.2 s a seed, well under its 60 s target. 54 of AdventureWorks' columns, 4 of Pagila's and 2 of Northwind's have unsupported types (AdventureWorks' include its `xml` columns) and are not generated. Chinook, Northwind and TPC-H match the SQLite run of 2026-12-01 on every fidelity and privacy figure, so the engine does not change the result.
+
+AdventureWorks misses in two tables. A per-seed trace on 2026-12-02 found them:
+
+- **`sales.currencyrate`, every seed.** The table has 13,532 rows. 0.37% to 0.41% of its synthetic rows equal a fitted row whose combination of `currencyratedate`, `averagerate`, `endofdayrate` and `modifieddate` fewer than 5 source rows hold. No held-out row does, so the bound is 0.14%. The excess is small, 0.002 to 0.003, but steady across seeds, and 2,706 held-out rows make the comparison sound. All four columns are drawn from their empirical marginals. Each pair is almost perfectly rank-correlated: the two rates, and the two dates. So the copula lands near real pairs, and some rows land on whole real rows. That reading comes from the code and is not tested. This is the copying the bar exists to catch. It is reported, not tuned away.
+- **`production.productmodelillustration`, seed 1 only.** It has 7 rows, 1 held out, and one compared column, `modifieddate`. With one held-out row the Wilson bound is 0.79; 6 of 7 synthetic rows copy a rare date, a rate of 0.86. This is the small-table effect that the distance share already excludes below 100 held-out rows. The rare-copy bar has no such minimum. Adding one is left to a later pass-bar version, not this release. Seed 1's excess in the table, 0.064, comes from this table.
 
 CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on PostgreSQL. Both databases pass. The Northwind figures are identical to the SQLite copy's seed 0, so the engine does not change the result.
 
@@ -289,7 +298,7 @@ CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on Postg
 | Chinook | SQLite | 0.971 | 0.913 | 0.685 | 1.0 | -0.008 | 0.516 | 0.516 | 0.4 | pass |
 | Northwind | PostgreSQL | 0.883 | 0.938 | 0.872 | 1.0 | -0.017 | 1.0 | 0.538 | 0.3 | pass |
 
-CI runs only seed 0, so Northwind's seed 1 miss does not show there. CI's `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. Pagila's measurements are not uploaded, so its 60 s target is still unmeasured.
+CI runs only seed 0, so Northwind's seed 1 miss does not show there. CI's `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. Pagila's measurements are not uploaded; the release run above measures them.
 
 Under version "1", Chinook and Northwind missed exact-copy in every seed, and Northwind also missed the distance share. Ticket 104's amendment explains why those misses measured table shape, not copying.
 - **Exact-copy misses:** a column-by-column shuffle, which cannot copy a row, scored the same exact-copy rates.

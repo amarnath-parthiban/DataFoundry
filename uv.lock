@@ -161,7 +161,7 @@ requires-dist = [
 
 [[package]]
 name = "datafoundry-data-mirage"
-version = "0.1.0.dev0"
+version = "0.1.0"
 source = { editable = "modules/data_mirage" }
 dependencies = [
     { name = "datafoundry-schema-archaeologist" },

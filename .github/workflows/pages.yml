@@ -1,10 +1,10 @@
 name: Pages
 
-# Ticket 014: on each release tag, publish only reports/ (evaluation pages and sample run
-# reports per version) to GitHub Pages, so the README links live pages.
+# Ticket 014: on each release tag (sa-v* or dm-v*), publish only reports/ (evaluation pages and
+# sample reports per version) to GitHub Pages, so the README links live pages.
 on:
   push:
-    tags: ["sa-v*"]
+    tags: ["sa-v*", "dm-v*"]
   workflow_dispatch:
 
 permissions:

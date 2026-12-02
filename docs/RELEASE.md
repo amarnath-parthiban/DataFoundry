@@ -68,6 +68,45 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 
 13. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach the evaluation page and the sample reports, and say whether the pass bar was met.
 
+## Data Mirage
+
+Data Mirage releases on its own version and tags, `dm-v<version>`. It fits nothing that ships, so there is no model to move and no holdout to open: a release is its evaluation and one round trip, on the Schema Archaeologist model already in `scoring_models/`.
+
+### What a release commits
+
+Under `reports/mirage/v<version>/`:
+
+- `mirage_evaluation.json`: all five benchmarks through generation on PostgreSQL, seeds 0, 1 and 2, against the ticket 106 pass bar, with each run's time.
+- `pagila/round_trip.txt`: ticket 107's comparison of the Relationships inferred from stripped Pagila and from its stripped synthetic copy.
+- `pagila/dataset/`, `pagila/source/` and `pagila/synthetic/`: the synthetic copy's `dataset.json` and `dataset.html`, and `run.json` and `run.html` for both analyses, scored by the Pagila fold model.
+
+The synthetic SQLite files are never committed.
+
+### Steps
+
+1. Branch from `main`.
+2. Set the version in `modules/data_mirage/pyproject.toml`, then run `uv lock`.
+3. Start PostgreSQL (`docker compose up -d`) and set `DATAFOUNDRY_BENCHMARK_DATABASE_URL` and `DATAFOUNDRY_TEST_DATABASE_URL` to its maintenance database.
+4. Write the reports, into a new directory:
+
+   ```sh
+   uv run python scripts/mirage_reports.py reports/mirage/v<version>
+   ```
+
+5. Update the Data Mirage numbers in `docs/EVALUATION_STRATEGY.md`, the README's links, and `reports/index.html`, whose entry says whether the pass bar was met.
+6. Run `uv run python scripts/verify.py` against PostgreSQL. Every check must pass.
+7. Open a pull request, let CI pass, and squash-merge it.
+8. **With the maintainer's OK only:** tag the merge commit and push the tag:
+
+   ```sh
+   git tag -a dm-v<version> -m "Data Mirage <version>"
+   git push origin dm-v<version>
+   ```
+
+   Pushing the tag runs `pages.yml`. Before the first `dm-v*` tag, the maintainer adds `dm-v*` to the `github-pages` environment's deployment tags, or the deploy step fails as `sa-v0.2.0`'s first run did.
+
+9. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach the dataset page and the round trip, and say whether the pass bar was met.
+
 ## Rules
 
 - A release never retrains to improve a number it reports. A model is fit once, in step 4.

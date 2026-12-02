@@ -1,0 +1,4 @@
+pagila, seed 0:
+  18 Relationships inferred from the source
+  18 inferred again from the stripped synthetic copy
+  gained: store(manager_staff_id) -> staff(staff_id)
