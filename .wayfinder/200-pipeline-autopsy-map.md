@@ -29,10 +29,9 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Evidence and Findings across modules](205-pa-evidence-findings.md): own Evidence and Suspect classes, no shared code; Suspects ranked by an immutable Investigation, all kept with their rank; Evidence is observations that must cite ExecutionEvent ids; no Findings and no Verdicts in the MVP.
 - [Event ingestion and the deferred entities](204-pa-event-ingestion.md): OpenLineage JSON only, own Pydantic parser behind an `EventSource` port, no client dependency; one JSONL file per WorkflowRun via `ingest`; invalid file rejected whole, duplicates dropped, `eventTime` order, unfinished job runs kept; raw events append-only; Workflow, WorkflowRun, Job, ExecutionEvent, LineageEdge and Lineage dataset in the glossary.
-
 - [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): only a shipped simulated pipeline (5–8 Jobs, a fan-in, OpenLineage JSONL); six failure classes; a root cause is one lineage node with a class; top 3 of a ranking with Evidence, not calibrated; at least 5 healthy runs of history; one investigation per failed WorkflowRun; no recovery.
-
 - [OpenLineage and Dagster event formats](201-pa-event-formats.md): OpenLineage RunEvents carry optional failure facets and need our own parser (the client only emits); Marquez not needed; Dagster's event log is richer but heavy and a second format.
 - [Prior art for root-cause ranking](202-pa-rca-prior-art.md): no public pipeline-failure benchmark, so we build one; AC@k metrics; simple n-sigma plus a known lineage graph is competitive; LLMs only explain or re-rank, checked structurally.
 
@@ -52,3 +51,4 @@ Each ruled-out feature is kept as a GitHub issue in the "Planned for later" mile
 - Replacing Datadog, Monte Carlo or a production orchestrator. This is a permanent boundary, not a feature.
 - Multi-tenant hardening (#81), and a web UI (#70).
 - From [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): recovery planning and verification (#75); grouping failures across runs into Incidents (#76); ingest from external pipelines such as Dagster or Airflow (#77); calibrated confidence for root-cause candidates (#78).
+- From [Evidence and Findings across modules](205-pa-evidence-findings.md): Verdicts on Suspects (#82).

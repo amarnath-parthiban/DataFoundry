@@ -59,7 +59,7 @@ An inferred key, inferred relationship or finding produced by an analysis run: t
 _Avoid_: Result, prediction, inference
 
 **Evidence**:
-An observable fact that supports or weakens an inferred claim: an inferred relationship, an inferred key, or a finding. It includes the rival candidates the claim beat, with why they lost.
+An observable fact that supports or weakens an inferred claim (an inferred relationship, an inferred key, or a finding) or a suspect. For a claim, it includes the rival candidates the claim beat, with why they lost.
 _Avoid_: Reason, justification
 
 **Verdict**:
@@ -113,6 +113,14 @@ _Avoid_: Data asset, table
 **LineageEdge**:
 A link from a lineage dataset to a job that reads it, or from a job to a lineage dataset it writes.
 _Avoid_: Dependency, edge (alone)
+
+**Investigation**:
+One traceable ranking of one failed workflow run against its earlier healthy runs, under a recorded algorithm version and configuration. Immutable: investigating again makes a new investigation.
+_Avoid_: Analysis, diagnosis, autopsy (as the record)
+
+**Suspect**:
+A job run or lineage dataset that an investigation ranks as a possible root cause, with a failure class, a score and evidence that cites the execution events it came from. Every suspect is kept with its rank; the lower-ranked ones are the losers. A suspect is not a claim or a finding.
+_Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
