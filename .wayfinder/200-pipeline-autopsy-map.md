@@ -29,6 +29,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Reusing Schema Archaeologist and Data Mirage](207-pa-reuse-modules.md): Chinook through `schema_archaeologist.api` as the pipeline's input, batched with sampled noise; the simulator emits its own quality facets; no SA step and no Data Mirage; imports only SA's `api`; nothing moves to `packages/`.
 - [Pipeline Autopsy evaluation suite](206-pa-evaluation.md): 18 failure scenarios × 2 magnitudes × 3 seeds with healthy noise; AC@k, false positives, evidence coverage and latency; three baselines; pass bar AC@1 ≥ 0.70, AC@3 ≥ 0.90, beats baselines, FP ≤ 0.10, under 5 s; miss classes; sealed holdout of unseen seeds and magnitudes; in CI.
 - [Evidence and Findings across modules](205-pa-evidence-findings.md): own Evidence and Suspect classes, no shared code; Suspects ranked by an immutable Investigation, all kept with their rank; Evidence is observations that must cite ExecutionEvent ids; no Findings and no Verdicts in the MVP.
 - [Event ingestion and the deferred entities](204-pa-event-ingestion.md): OpenLineage JSON only, own Pydantic parser behind an `EventSource` port, no client dependency; one JSONL file per WorkflowRun via `ingest`; invalid file rejected whole, duplicates dropped, `eventTime` order, unfinished job runs kept; raw events append-only; Workflow, WorkflowRun, Job, ExecutionEvent, LineageEdge and Lineage dataset in the glossary.
@@ -53,3 +54,4 @@ Each ruled-out feature is kept as a GitHub issue in the "Planned for later" mile
 - Multi-tenant hardening (#81), and a web UI (#70).
 - From [Pipeline Autopsy MVP scope](203-pa-mvp-scope.md): recovery planning and verification (#75); grouping failures across runs into Incidents (#76); ingest from external pipelines such as Dagster or Airflow (#77); calibrated confidence for root-cause candidates (#78).
 - From [Evidence and Findings across modules](205-pa-evidence-findings.md): Verdicts on Suspects (#82).
+- From [Reusing Schema Archaeologist and Data Mirage](207-pa-reuse-modules.md): a Schema Archaeologist analysis as a pipeline check step (#83); investigating failures on Data Mirage copies (#84).
