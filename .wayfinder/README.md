@@ -17,3 +17,7 @@ Ticket frontmatter:
 **Claiming** a ticket = setting `assignee` before starting work.
 
 **Resolving** a ticket = appending a `## Resolution` section, setting `status: closed`, and adding a line to the map's "Decisions so far".
+
+## Beyond the maps
+
+Maps `000` and `100` are closed. Work after them is tracked as GitHub issues (#36 onward). An issue labelled `needs-decision` is settled here first, as a ticket under its module's map or a new map, and its Resolution links the issue.
