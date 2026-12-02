@@ -24,22 +24,7 @@ class SchemaArchaeologistCatalog:
             for claim_id, verdict in report.verdicts.items()
             if verdict.decision == "reject"
         }
-        tables = tuple(
-            Table(
-                name=asset.qualified_name,
-                columns=tuple(
-                    Column(
-                        name=c.name,
-                        data_type=c.data_type,
-                        family=sa.type_family(c.data_type),
-                        nullable=c.nullable,
-                    )
-                    for c in asset.columns
-                ),
-            )
-            for asset in structure.assets
-            if asset.kind == "table"
-        )
+        tables = blueprint_tables(structure)
         keys = [
             Key(table=k.asset, columns=k.columns, primary=k.kind == "primary")
             for k in structure.keys
@@ -68,11 +53,32 @@ class SchemaArchaeologistCatalog:
                     )
                 )
         return (
-            SourceRef(
-                name=source.name,
-                kind=source.kind.value,
-                url=source.url,
-                password_env=source.password_env,
-            ),
+            source_ref(source),
             Blueprint(tables=tables, keys=tuple(keys), relationships=tuple(relationships)),
         )
+
+
+def source_ref(source: sa.DataSource) -> SourceRef:
+    return SourceRef(
+        name=source.name, kind=source.kind.value, url=source.url, password_env=source.password_env
+    )
+
+
+def blueprint_tables(structure: sa.SnapshotStructure) -> tuple[Table, ...]:
+    """The snapshot's tables, views left out, with each column's type family."""
+    return tuple(
+        Table(
+            name=asset.qualified_name,
+            columns=tuple(
+                Column(
+                    name=c.name,
+                    data_type=c.data_type,
+                    family=sa.type_family(c.data_type),
+                    nullable=c.nullable,
+                )
+                for c in asset.columns
+            ),
+        )
+        for asset in structure.assets
+        if asset.kind == "table"
+    )

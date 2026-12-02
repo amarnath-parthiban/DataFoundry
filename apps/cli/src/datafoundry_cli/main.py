@@ -45,6 +45,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("verdict", "reject"): "verdict reject",
     ("generate",): "generate",
     ("dataset", "report"): "dataset report",
+    ("dataset", "eval"): "dataset eval",
 }
 
 
@@ -333,6 +334,54 @@ def dataset_report(
     directory = out or Path.home() / ".datafoundry" / "reports" / str(dataset.id)
     typer.echo(mirage.write_json_report(dataset, directory))
     typer.echo(mirage.write_html_report(dataset, directory))
+
+
+@dataset_app.command("eval")
+def dataset_eval(
+    benchmark: Annotated[
+        list[str] | None,
+        typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
+    ] = None,
+    seeds: Annotated[int, typer.Option(min=1, help="Seeds per benchmark: 0, 1, ...")] = 3,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New directory to write to. Default: ~/.datafoundry/evaluations/mirage-<trace>/."
+        ),
+    ] = None,
+) -> None:
+    """Evaluate Data Mirage on the benchmarks against ticket 106's pass bar. Prints the path.
+
+    Needs no app database. Downloads pinned benchmark files on first use. PostgreSQL dumps
+    (Northwind, Pagila, AdventureWorks) need DATAFOUNDRY_BENCHMARK_DATABASE_URL.
+    """
+    known = api.benchmark_names()
+    names = benchmark or known
+    unknown = sorted(set(names) - set(known))
+    if unknown:
+        raise typer.BadParameter(
+            f"Unknown benchmark {', '.join(unknown)}. Choose from {', '.join(known)}."
+        )
+    trace_id = logs.trace_id_var.get()
+    directory = out or Path.home() / ".datafoundry" / "evaluations" / f"mirage-{trace_id}"
+    if directory.exists():
+        raise mirage.GenerationError(f"{directory} already exists; reports are never overwritten.")
+    report = mirage.evaluate_benchmarks(
+        names,
+        seeds=range(seeds),
+        trace_id=trace_id,
+        server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
+    )
+    for database in report.databases:
+        missed = sorted({m for run in database.seeds for m in run.missed})
+        seconds = database.summary.get("seconds")
+        typer.echo(
+            f"{'pass' if database.passed else 'MISS'}  {database.database}"
+            f" ({len(database.seeds)} seeds, mean {seconds.mean if seconds else 0:.1f} s)"
+            + (f": missed {', '.join(missed)}" if missed else ""),
+            err=True,
+        )
+    typer.echo(mirage.write_mirage_evaluation(report, directory))
 
 
 _PRIVACY_WARNINGS = {

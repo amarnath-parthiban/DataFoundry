@@ -45,6 +45,10 @@ class GenerationError(Exception):
     """Generation cannot go on. Messages name structure, never values."""
 
 
+class IntegrityError(GenerationError):
+    """Generated data broke a Key or a Relationship: a bug in Data Mirage (ticket 103)."""
+
+
 @dataclass(frozen=True)
 class Generated:
     tables: tuple[GeneratedTable, ...]
