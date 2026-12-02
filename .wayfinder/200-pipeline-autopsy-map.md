@@ -29,6 +29,9 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [OpenLineage and Dagster event formats](201-pa-event-formats.md): OpenLineage RunEvents carry optional failure facets and need our own parser (the client only emits); Marquez not needed; Dagster's event log is richer but heavy and a second format.
+- [Prior art for root-cause ranking](202-pa-rca-prior-art.md): no public pipeline-failure benchmark, so we build one; AC@k metrics; simple n-sigma plus a known lineage graph is competitive; LLMs only explain or re-rank, checked structurally.
+
 ## Not yet specified
 
 - OpenTelemetry: ticket 013 deferred it until a second process exists; revisit if the MVP runs pipelines in their own process.
