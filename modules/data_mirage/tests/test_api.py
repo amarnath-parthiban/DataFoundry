@@ -261,7 +261,7 @@ def test_a_schema_name_holding_a_dot_is_analyzed_and_generated(
             connection.exec_driver_sql("""
                 CREATE SCHEMA "a.b";
                 CREATE TABLE "a.b".t (id integer PRIMARY KEY, tier text);
-                INSERT INTO "a.b".t SELECT i, (ARRAY['gold', 'silver'])[i % 2 + 1]
+                INSERT INTO "a.b".t SELECT i, (ARRAY['gold', 'silver'])[mod(i, 2) + 1]
                     FROM generate_series(1, 40) i;
             """)
         adapters = sa.in_memory()
