@@ -289,27 +289,36 @@ def evaluation(v: Verifier, work: Path) -> None:
 
 
 def engine_parity(v: Verifier) -> None:
-    """Northwind on PostgreSQL and on its SQLite copy: identical Keys and Relationships."""
+    """Chinook on SQLite, DuckDB and Parquet, and Northwind on PostgreSQL and on its SQLite copy:
+    identical Keys and Relationships."""
+    chinook = api.load_benchmark("chinook")
+    _parity(v, "Chinook", api.file_parity(chinook, api.prepare_benchmark(chinook)))
     if not v.postgres_url:
         v.record("engine-parity", "Northwind on PostgreSQL and SQLite", None, "no URL")
         return
-    parity = api.engine_parity("northwind", server_url=v.postgres_url)
-    only_pg = sorted(set(parity.postgresql) - set(parity.sqlite))
-    only_sqlite = sorted(set(parity.sqlite) - set(parity.postgresql))
-    v.record(
-        "engine-parity",
-        "Northwind: identical Keys and Relationships on PostgreSQL and SQLite",
-        parity.identical,
-        f"{len(parity.postgresql)} claims"
-        if parity.identical
-        else f"only PostgreSQL {only_pg[:3]}; only SQLite {only_sqlite[:3]}",
+    _parity(v, "Northwind", api.engine_parity("northwind", server_url=v.postgres_url))
+
+
+def _parity(v: Verifier, name: str, parity: api.Parity) -> None:
+    first, *others = parity.claims
+    baseline = set(parity.claims[first])
+    differences = "; ".join(
+        f"only {first} {sorted(baseline - set(parity.claims[e]))[:3]}, "
+        f"only {e} {sorted(set(parity.claims[e]) - baseline)[:3]}"
+        for e in others
     )
     v.record(
         "engine-parity",
-        "Northwind selects at least one Key and one Relationship",
-        any(c.startswith("key ") for c in parity.postgresql)
-        and any(c.startswith("relationship ") for c in parity.postgresql),
-        f"{len(parity.postgresql)} claims",
+        f"{name}: identical Keys and Relationships on {', '.join(parity.claims)}",
+        parity.identical,
+        f"{len(baseline)} claims" if parity.identical else differences,
+    )
+    v.record(
+        "engine-parity",
+        f"{name} selects at least one Key and one Relationship",
+        any(c.startswith("key ") for c in baseline)
+        and any(c.startswith("relationship ") for c in baseline),
+        f"{len(baseline)} claims",
     )
 
 

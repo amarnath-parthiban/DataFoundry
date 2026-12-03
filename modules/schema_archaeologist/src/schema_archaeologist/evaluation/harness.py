@@ -43,6 +43,7 @@ from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
     PreparedDatabase,
     load_benchmark,
+    local_copies,
     prepare,
 )
 from schema_archaeologist.evaluation.dirty import DirtyDatabase, DirtyManifest, prepare_dirty
@@ -769,12 +770,11 @@ class Parity(_Frozen):
     """The Keys and Relationships one benchmark gets on each engine, schema names dropped."""
 
     database: str
-    postgresql: tuple[str, ...]
-    sqlite: tuple[str, ...]
+    claims: dict[str, tuple[str, ...]]
 
     @property
     def identical(self) -> bool:
-        return self.postgresql == self.sqlite
+        return len(set(self.claims.values())) == 1
 
 
 def _unqualified(asset: str) -> str:
@@ -785,14 +785,27 @@ def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> P
     """Analyze a benchmark on PostgreSQL and on its SQLite copy with the shipped model (ticket
     008: the same database must give identical Keys and Relationships on both engines)."""
     benchmark = load_benchmark(name)
+    return _parity(
+        benchmark,
+        {
+            "postgresql": prepare_postgres(benchmark, server_url, cache),
+            "sqlite": prepare_sqlite_copy(benchmark, server_url, cache),
+        },
+    )
+
+
+def file_parity(benchmark: Benchmark, stripped: Path) -> Parity:
+    """Analyze a stripped SQLite benchmark, its DuckDB copy and its Parquet folder copy with the
+    shipped model: identical Keys and Relationships on each."""
+    return _parity(benchmark, local_copies(benchmark.name, stripped))
+
+
+def _parity(benchmark: Benchmark, databases: Mapping[str, PreparedDatabase]) -> Parity:
     shipped, sha256 = load_model()
     config = RunConfig(model=shipped, model_sha256=sha256)
     log = logging.LoggerAdapter(logger, {}, merge_extra=True)
     claims: dict[str, tuple[str, ...]] = {}
-    for engine, database in (
-        ("postgresql", prepare_postgres(benchmark, server_url, cache)),
-        ("sqlite", prepare_sqlite_copy(benchmark, server_url, cache)),
-    ):
+    for engine, database in databases.items():
         collected = training.collect(benchmark, database, config)
         _, selection = _score_and_select(collected, shipped, config, Phases(log))
         claims[engine] = tuple(
@@ -806,7 +819,7 @@ def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> P
                 ]
             )
         )
-    return Parity(database=name, postgresql=claims["postgresql"], sqlite=claims["sqlite"])
+    return Parity(database=benchmark.name, claims=claims)
 
 
 def write_evaluation(report: EvaluationReport, directory: Path) -> Path:

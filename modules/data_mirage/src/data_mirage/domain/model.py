@@ -32,7 +32,7 @@ class SourceRef(_Frozen):
     """Where the source lives. The URL never holds a password."""
 
     name: str
-    kind: Literal["postgresql", "sqlite"]
+    kind: Literal["postgresql", "sqlite", "mysql", "duckdb", "files"]
     url: str
     password_env: str | None
 
