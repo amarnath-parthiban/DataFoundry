@@ -209,6 +209,8 @@ def test_unsupported_columns_are_null_and_reported() -> None:
     assert customer.columns["id"] == "key"
     assert customer.columns["segment"] == "categorical"
     assert customer.columns["name"] == "random"
+    assert customer.text_classes["name"].kind == "free_text"
+    assert set(customer.text_classes) == {"name"}
     assert set(next(t for t in generated.tables if t.name == "s.customer").columns["photo"]) == {
         None
     }

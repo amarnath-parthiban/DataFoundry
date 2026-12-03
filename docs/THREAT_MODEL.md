@@ -61,7 +61,7 @@ A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It 
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
 - the source's row counts and children-per-parent counts;
-- fresh key values (sequential integers, random UUIDs, random letters) and random text instead of high-cardinality text.
+- fresh key values (sequential integers, random UUIDs, random letters) and built-in text instead of high-cardinality text: fake emails and URLs on example.com, names from built-in lists, placeholder Latin, and phones and postal codes in a shape (digits and letters masked) that at least 5 source rows share, with fresh characters.
 
 Share it only where you would share those summaries of the source.
 

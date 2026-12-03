@@ -22,6 +22,8 @@ UNSUPPORTED: frozenset[str] = frozenset({"binary", "other"})
 
 # How a column's values were made.
 Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
+# The shape of a random text column's values, which picks its built-in generator (issue #61).
+TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_text"]
 
 
 class _Frozen(BaseModel):
@@ -105,10 +107,20 @@ class GenerationConfig(_Frozen):
     dcr_min_held_out_rows: int = Field(default=100, ge=1)
 
 
+class TextClass(_Frozen):
+    """A random text column's Text class. `shares` is its Evidence: the share of fitted values
+    each class's pattern matches, zero shares left out."""
+
+    kind: TextKind
+    shares: dict[TextKind, float]
+
+
 class TableSummary(_Frozen):
     name: str
     rows: int
     columns: dict[str, Method]
+    # Per random text column (not UUIDs), its Text class.
+    text_classes: dict[str, TextClass] = Field(default_factory=dict)
 
 
 class IntegrityCheck(_Frozen):
