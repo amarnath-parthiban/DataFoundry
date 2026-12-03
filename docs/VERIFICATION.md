@@ -104,4 +104,19 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 
 - PostgreSQL as a *source*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests.
 - How `run.html` looks. The checks prove it is offline and carries the right data; open it in a browser to judge the page.
-- Mutation testing (`mutmut`). It needs WSL2 or Linux: `.github/workflows/mutation.yml` runs it weekly and on demand, or run `uv sync --group mutation`, then `uv run --no-sync mutmut run` from `modules/schema_archaeologist` yourself.
+- Mutation testing (`mutmut`). See below.
+
+## Mutation testing
+
+mutmut needs WSL2 or Linux. `.github/workflows/mutation.yml` runs it weekly and on demand, one job per module, on the domain layer only (ticket 006). To run it yourself: `uv sync --group mutation`, then `uv run --no-sync mutmut run` from `modules/schema_archaeologist` or `modules/data_mirage`; `uv run --no-sync mutmut results` lists the survivors.
+
+The score is killed / (killed + survived): mutants with no covering test, timeouts and suspicious ones are left out. Each job writes it to the job summary and the log. A module with a minimum (`matrix.minimum` in the workflow) fails its job when the score is under it, or when mutmut produces no stats.
+
+| Module | Baseline | Minimum |
+|---|---|---|
+| Schema Archaeologist | 76.1%: 1086 killed, 342 survived of 1429 mutants | 73% |
+| Data Mirage | 78.6%: 1760 killed, 480 survived of 2265 mutants | none yet |
+
+Both baselines are from run 47108961934 (2026-12-03). The minimum sits three points under the baseline: Hypothesis draws new examples each run, so the score moves a little. Data Mirage gets its minimum the same way once a few weekly runs on `main` confirm its baseline.
+
+When tests that kill more mutants land, raise the minimum in the same pull request. Do not lower it to make a run pass: fix the tests, or say in the pull request why the score dropped.

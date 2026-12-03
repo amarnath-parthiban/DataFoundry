@@ -20,7 +20,7 @@ jobs:
         include:
           # minimum: killed / (killed + survived), a few points under the baseline; empty for none.
           - module: schema_archaeologist
-            minimum: ""
+            minimum: "0.73"
           - module: data_mirage
             minimum: ""
     services:
