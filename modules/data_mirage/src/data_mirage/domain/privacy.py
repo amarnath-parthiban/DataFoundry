@@ -10,8 +10,9 @@ they are left out, which can only raise the exact-copy rate.
   than `rare_label_min_rows` source rows hold. It warns above the 95% Wilson upper bound of
   the natural rate, the same share for held-out rows (ticket 104, amended 2026-12-01).
 - Distance to closest record: the share of generated rows closer to a fitted row than to a
-  held-out row, with both sets the same size. About 0.5 means the generator does not sit
-  nearer the rows it was fitted on. It warns only with `dcr_min_held_out_rows` held-out rows.
+  held-out row, with both sets the same size, and its 95% Wilson interval over the compared
+  rows. About 0.5 means the generator does not sit nearer the rows it was fitted on. It warns
+  only with `dcr_min_held_out_rows` held-out rows.
 - Rare labels: labels seen in fewer than `rare_label_min_rows` source rows that still appear.
 
 Risk is reported and never blocks a run. Nothing here returns a value (ADR 0008).
@@ -35,7 +36,7 @@ DCR_SHARE_WARNING = 0.6
 _MEASURED = {"marginal", "categorical"}
 _AUDIT = 6  # random stream purpose, after generation's
 # shortcut: the distance comparison samples at most this many rows per set, so the share is
-# within about 0.02; raise it if a finer share is ever needed.
+# within about 0.02, and the record gives its interval; raise it if a finer share is needed.
 _SAMPLE = 2000
 _CHUNK = 256
 _DIGITS = 6
@@ -62,16 +63,19 @@ def audit(
         held = np.setdiff1d(np.arange(real.rows), fitted)
         size = min(len(held), _SAMPLE)
         compared = b[rng.choice(fake.rows, min(fake.rows, _SAMPLE), replace=False)]
-        share = None
+        share = low = high = None
         if size:
             to_fitted = _nearest(compared, a[rng.choice(fitted, size, replace=False)], numeric)
             to_held = _nearest(compared, a[rng.choice(held, size, replace=False)], numeric)
             closer = np.sum(to_fitted < to_held) + 0.5 * np.sum(to_fitted == to_held)
             share = round(float(closer) / len(compared), _DIGITS)
+            # Binomial over the compared rows: it leaves out the spread from sampling the
+            # reference rows, so it understates the share's sampling error.
+            low, high = (round(v, _DIGITS) for v in _wilson(share, len(compared)))
 
         copies = round(_copy_rate(a, b), _DIGITS)
         rare_copy, natural = _rare_copy_rates(a, b, fitted, held, config.rare_label_min_rows)
-        bound = _wilson_upper(natural, len(held))
+        bound = _wilson(natural, len(held))[1]
         rare = {
             n: _rare(real.columns[n], fake.columns[n], config.rare_label_min_rows)
             for n, is_number in zip(names, numeric, strict=True)
@@ -83,6 +87,8 @@ def audit(
                 columns=names,
                 exact_copy_rate=copies,
                 dcr_share=share,
+                dcr_share_low=low,
+                dcr_share_high=high,
                 compared_rows=len(compared),
                 reference_rows=size,
                 rare_labels=rare,
@@ -151,14 +157,15 @@ def _rare_copy_rates(
     return rare_copy, natural
 
 
-def _wilson_upper(p: float, n: int, z: float = 1.96) -> float:
-    """Upper end of the 95% Wilson score interval for a share p over n rows; 1 when n is 0.
-    Unlike p plus two standard errors, it stays above 0 when p is 0."""
+def _wilson(p: float, n: int, z: float = 1.96) -> tuple[float, float]:
+    """The 95% Wilson score interval for a share p over n rows; 0 to 1 when n is 0.
+    Unlike p plus or minus two standard errors, it stays inside 0 to 1 and is not empty at 0."""
     if n == 0:
-        return 1.0
+        return 0.0, 1.0
     centre = p + z * z / (2 * n)
     spread = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    return min(1.0, float((centre + spread) / (1 + z * z / n)))
+    scale = 1 + z * z / n
+    return max(0.0, float((centre - spread) / scale)), min(1.0, float((centre + spread) / scale))
 
 
 def _nearest(rows: np.ndarray, reference: np.ndarray, numeric: Sequence[bool]) -> np.ndarray:

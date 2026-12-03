@@ -69,7 +69,7 @@ Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privac
 
 - **Exact-copy rate:** the share of generated rows equal to some source row. Reported only. Copies of common value combinations are unavoidable, so it does not warn.
 - **Rare-copy rate:** the share of generated rows equal to a fitted row whose combination of values fewer than 5 source rows hold. The record also holds the natural rate, the same share for the held-out rows. That is what fresh rows from the source's own distribution score.
-- **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good.
+- **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good. The record gives the share's 95% Wilson interval over the compared rows, about ±0.02 at 2,000 rows. It leaves out the spread from sampling the reference rows, so it understates the sampling error.
 - **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
 
 A warning shows in three cases:
