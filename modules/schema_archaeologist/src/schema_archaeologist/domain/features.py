@@ -28,8 +28,6 @@ RELATIONSHIP_FEATURES = (
     "dependent_is_key",
     "self_reference",
     "most_specific",
-    "subtype_chain",
-    "peer_parent",
 )
 KEY_FEATURES = (
     "width",
@@ -42,7 +40,6 @@ KEY_FEATURES = (
     "references",
     "association",
     "inside_association",
-    "temporal",
 )
 _KEY_WORDS = {"id", "key", "code", "no", "num", "pk"}
 # A column whose best contained candidate to another table is named at least this alike
@@ -73,7 +70,6 @@ class FeatureContext:
     rivals: Mapping[tuple[str, tuple[str, ...]], tuple[Containment, ...]]
     _similarities: dict[InclusionCandidate, float] = field(default_factory=dict, compare=False)
     _associations: dict[str, frozenset[str]] = field(default_factory=dict, compare=False)
-    _named: dict[tuple[str, tuple[str, ...]], set[str]] = field(default_factory=dict, compare=False)
 
     @classmethod
     def build(
@@ -197,47 +193,6 @@ def _most_specific(context: FeatureContext, containment: Containment) -> float:
     return 1.0
 
 
-def _subtype_chain(context: FeatureContext, containment: Containment) -> float:
-    """1 when the referenced columns are themselves a contained reference, under the same
-    names, to a Key of a third table: the referenced table is a subtype (`employee` keyed by
-    the `businessentityid` it inherits from `person`)."""
-    c = containment.candidate
-    return float(
-        any(
-            o.candidate.referenced_asset not in (c.referenced_asset, c.dependent_asset)
-            and o.candidate.referenced_columns == c.referenced_columns
-            for o in context.rivals.get((c.referenced_asset, c.referenced_columns), ())
-        )
-    )
-
-
-def _peer_parent(context: FeatureContext, containment: Containment) -> float:
-    """1 when the referenced table holds exactly the dependent Key's values (a one-to-one
-    peer) and a column of some third table that spells the referenced table's name is a
-    contained reference to the same Key: of peers, the one others name is the parent
-    (`personid` names `person`, nothing names `password`)."""
-    c = containment.candidate
-    dependent = (c.dependent_asset, c.dependent_columns)
-    rows = context.row_counts.get(c.referenced_asset, 0)
-    if dependent not in context.keys or rows != containment.dependent_distinct:
-        return 0.0
-    if not context._named:
-        for options in context.rivals.values():
-            for o in options:
-                x = o.candidate
-                spellings = [
-                    s
-                    for column in x.dependent_columns
-                    for s in context.spellings(x.dependent_asset, column)
-                ]
-                table = x.referenced_asset.partition(".")[2]
-                if context.names.coverage(spellings, table, ignore=_KEY_WORDS) >= 1.0:
-                    named = (x.referenced_asset, x.referenced_columns)
-                    context._named.setdefault(named, set()).add(x.dependent_asset)
-    namers = context._named.get((c.referenced_asset, c.referenced_columns), set())
-    return float(bool(namers - {c.dependent_asset, c.referenced_asset}))
-
-
 def _names_referenced_table(context: FeatureContext, containment: Containment) -> float:
     """How much of the referenced table's name the dependent columns spell out, key words
     aside: `vendorid` names `vendor`, `o_custkey` names `customer`, `employeeid` does not
@@ -312,8 +267,6 @@ def relationship_features(context: FeatureContext, containment: Containment) -> 
         ),
         "self_reference": float(candidate.dependent_asset == candidate.referenced_asset),
         "most_specific": specific,
-        "subtype_chain": _subtype_chain(context, containment),
-        "peer_parent": _peer_parent(context, containment),
     }
 
 
@@ -334,7 +287,6 @@ def key_features(
 
     subsets = {columns for asset, columns in context.keys if asset == key.asset}
     association = context.association(key.asset)
-    families = {type_family(c.data_type) for c in columns}
     return {
         "width": float(len(key.columns)),
         "key_name": sum(named_like_key(c.name) for c in columns) / len(columns),
@@ -350,6 +302,4 @@ def key_features(
         "references": _bounded(math.log1p(references[(key.asset, key.columns)]) / 3),
         "association": float(association == frozenset(key.columns)),
         "inside_association": float(frozenset(key.columns) < association),
-        # An entity and a date: the Key of a history table such as `(productid, startdate)`.
-        "temporal": float("temporal" in families and len(families) > 1),
     }
