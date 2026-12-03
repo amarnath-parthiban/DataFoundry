@@ -254,6 +254,13 @@
   fill("relationships", copula.relationships.map((r) =>
     row([td(shortText(r.relationship)), score(r.score), score(baseLinks.get(r.relationship))])));
 
+  // Records written before issue 55 have no cross pairs.
+  const baseCross = new Map((baseline.cross_pairs || []).map((p) =>
+    [keyOf(p.relationship, ...p.columns), p.score]));
+  fill("cross-pairs", (copula.cross_pairs || []).map((p) => row([
+    td(shortText(p.relationship)), td(p.columns[0]), td(p.columns[1]), td(metricName[p.metric]),
+    score(p.score), score(baseCross.get(keyOf(p.relationship, ...p.columns)))])));
+
   // ---- privacy -----------------------------------------------------------------------
   const k = config.rare_label_min_rows;
   const minHeld = config.dcr_min_held_out_rows ?? 100;  // absent from older records

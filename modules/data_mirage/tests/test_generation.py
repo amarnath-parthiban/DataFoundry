@@ -2,6 +2,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 
+import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -252,7 +253,9 @@ def test_a_copy_of_the_source_scores_one_everywhere() -> None:
     fidelity = measure("gaussian_copula", as_source, generated)
     scores = [m.score for m in fidelity.columns] + [m.score for m in fidelity.pairs]
     scores += [m.score for m in fidelity.relationships]
+    scores += [m.score for m in fidelity.cross_pairs]
     assert scores
+    assert fidelity.cross_pairs
     assert all(s == 1 for s in scores)
     assert all(c.null_score == 1 for c in fidelity.columns)
 
@@ -264,3 +267,62 @@ def test_the_driving_relationship_keeps_children_per_parent() -> None:
         for r in measure("gaussian_copula", _source(), generated).relationships
     }
     assert scores["s.orders (customer_id) -> s.customer (id)"] == 1
+
+
+def test_children_follow_every_parent_they_have() -> None:
+    """A line's price follows its order's (the driving parent) and its product's, whose
+    foreign key is null in half the lines; the baseline loses both (issue 55)."""
+    rng = np.random.default_rng(0)
+    orders, products, lines = 300, 100, 900
+    order_size = rng.normal(size=orders)
+    list_price = rng.normal(size=products)
+    order_id = np.repeat(np.arange(orders), 3)
+    product_id = rng.integers(0, products, lines)
+    sold = rng.random(lines) < 0.5
+    blueprint = Blueprint(
+        tables=(
+            _table("s.orders", ("id", "integer", False), ("size", "float", False)),
+            _table("s.product", ("id", "integer", False), ("price", "float", False)),
+            _table(
+                "s.line",
+                ("id", "integer", False),
+                ("order_id", "integer", False),
+                ("product_id", "integer", True),
+                ("amount", "float", False),
+                ("price", "float", False),
+            ),
+        ),
+        keys=tuple(Key(table=f"s.{t}", columns=("id",)) for t in ("orders", "product", "line")),
+        relationships=(
+            _fk("s.line", ("order_id",), "s.orders", ("id",)),
+            _fk("s.line", ("product_id",), "s.product", ("id",)),
+        ),
+    )
+    source = {
+        "s.orders": SourceTable(orders, {"id": list(range(orders)), "size": order_size.tolist()}),
+        "s.product": SourceTable(
+            products, {"id": list(range(products)), "price": list_price.tolist()}
+        ),
+        "s.line": SourceTable(
+            lines,
+            {
+                "id": list(range(lines)),
+                "order_id": order_id.tolist(),
+                "product_id": [
+                    int(p) if s else None for p, s in zip(product_id, sold, strict=True)
+                ],
+                "amount": (order_size[order_id] + rng.normal(scale=0.2, size=lines)).tolist(),
+                "price": np.where(sold, list_price[product_id], rng.normal(size=lines)).tolist(),
+            },
+        ),
+    }
+
+    def cross(generator: str) -> dict[tuple[str, str], float]:
+        config = GenerationConfig.model_validate({"generator": generator})
+        generated = generate(blueprint, source, config)
+        fidelity = measure(config.generator, source, generated)
+        return {p.columns: p.score for p in fidelity.cross_pairs}
+
+    copula, baseline = cross("gaussian_copula"), cross("independent_marginals")
+    for columns in (("size", "amount"), ("price", "price")):
+        assert copula[columns] > 0.97 > 0.6 > baseline[columns]

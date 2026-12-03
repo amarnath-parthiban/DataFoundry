@@ -6,9 +6,11 @@ copies the referenced values of a generated parent row: the driving Relationship
 hands out the source's children-per-parent counts, shuffled over the generated parents; other
 foreign keys pick parents uniformly. Every other modelled column has its own empirical
 distribution, fitted on the rows that are not held out, and is read at a uniform position. The
-copula draws those positions jointly, with the correlation of the columns' normal scores; the
-baseline draws them independently. All randomness comes from numpy PCG64 streams seeded by
-(seed, table, purpose), so the output depends only on the inputs.
+copula draws those positions jointly, with the correlation of the columns' normal scores, and
+conditional on the normal scores drawn for each row's driving parent (issue 55), so a child's
+columns follow its parent's as they do in the source; the baseline draws them independently.
+All randomness comes from numpy PCG64 streams seeded by (seed, table, purpose), so the output
+depends only on the inputs.
 """
 
 from collections import Counter
@@ -39,6 +41,9 @@ from data_mirage.domain.model import (
 _SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA = range(6)
 _EPOCH = datetime(1970, 1, 1)
 _UNORDERED = (bytes, bytearray, memoryview, list, dict, tuple)
+# Parent directions weaker than this share of the strongest are not regressed on, so nearly
+# collinear parent columns cannot amplify the small gaps between their drawn scores.
+_PARENT_RTOL = 1e-3
 
 
 class GenerationError(Exception):
@@ -92,6 +97,15 @@ class _Marginal:
         return [None if null else v for null, v in zip(nulls, drawn, strict=True)]
 
 
+@dataclass(frozen=True)
+class _Latent:
+    """A generated table's copula coordinates, kept for the children drawn conditional on it."""
+
+    fit: Mapping[int, int]  # source row -> its position among the fitted rows
+    scores: np.ndarray  # fitted rows x modelled columns: the source's normal scores
+    drawn: np.ndarray  # generated rows x modelled columns: the normal scores drawn
+
+
 def generate(
     blueprint: Blueprint, source: Mapping[str, SourceTable], config: GenerationConfig
 ) -> Generated:
@@ -117,8 +131,13 @@ def generate(
 
     _copy_links(links, values, methods)
 
-    for index, table in enumerate(tables):
-        stream = _streams(config.seed, index)
+    index_of = {t.name: i for i, t in enumerate(tables)}
+    parents: dict[str, list[tuple[Relationship, np.ndarray]]] = {}
+    for link in links:
+        parents.setdefault(link[0].child, []).append(link)
+    latent: dict[str, _Latent] = {}
+    for table in _parents_first(tables, parents):
+        stream = _streams(config.seed, index_of[table.name])
         n = rows[table.name]
         fit = _fit_rows(n, config.holdout_share, stream(_SPLIT))
         fit_rows[table.name] = tuple(fit)
@@ -136,10 +155,23 @@ def generate(
                 marginal, column, fitted, n, stream(_COLUMN, position)
             )
             methods[table.name][column.name] = marginal
-        uniforms = _uniforms(modelled, n, len(fit), config, stream)
+        copula = config.generator == "gaussian_copula" and len(fit) >= 2
+        scores = _scores(modelled, len(fit)) if copula else None
+        given = _given(parents.get(table.name, []), latent, source, fit) if copula else None
+        uniforms = _uniforms(modelled, scores, n, stream, given)
         for name, (marginal, _, _) in modelled.items():
             values[table.name][name] = marginal.sample(uniforms[name])
             methods[table.name][name] = marginal.method
+        if scores is not None:
+            latent[table.name] = _Latent(
+                fit={row: i for i, row in enumerate(fit)},
+                scores=scores,
+                drawn=np.column_stack(
+                    [ndtri(np.clip(uniforms[name], 1e-12, 1 - 1e-12)) for name in modelled]
+                )
+                if modelled
+                else np.empty((n, 0)),
+            )
 
     return Generated(
         tables=tuple(
@@ -156,7 +188,7 @@ def generate(
         ),
         keys=keys,
         relationships=relationships,
-        fitted=fit_rows,
+        fitted={t.name: fit_rows[t.name] for t in tables},
     )
 
 
@@ -239,6 +271,25 @@ def _tuples(
     columns: Mapping[str, Sequence[object]], names: Sequence[str]
 ) -> list[tuple[object, ...]]:
     return list(zip(*(columns[n] for n in names), strict=True))
+
+
+def parent_rows(
+    relationship: Relationship,
+    parent: Mapping[str, Sequence[object]],
+    child: Mapping[str, Sequence[object]],
+) -> np.ndarray:
+    """The parent row each child row references: -1 where its foreign key is null or matches
+    no parent, the first match where parent values repeat."""
+    first: dict[tuple[object, ...], int] = {}
+    for i, values in enumerate(_tuples(parent, relationship.parent_columns)):
+        first.setdefault(values, i)
+    return np.asarray(
+        [
+            -1 if None in values else first.get(values, -1)
+            for values in _tuples(child, relationship.child_columns)
+        ],
+        dtype=np.int64,
+    )
 
 
 def _drive(
@@ -411,6 +462,52 @@ def _copy_links(
         pending = [p for p in pending if all(p is not r for r in ready)]
 
 
+def _parents_first(
+    tables: Sequence[Table], parents: Mapping[str, Sequence[tuple[Relationship, np.ndarray]]]
+) -> list[Table]:
+    """Each table after its parents, so its rows can be drawn conditional on theirs; a cycle
+    is cut where it closes, and that parent is left out of the condition."""
+    by_name = {t.name: t for t in tables}
+    order: dict[str, Table] = {}
+
+    def visit(name: str, path: frozenset[str]) -> None:
+        if name in order or name in path:
+            return
+        for relationship, _ in parents.get(name, ()):
+            visit(relationship.parent, path | {name})
+        order[name] = by_name[name]
+
+    for table in tables:
+        visit(table.name, frozenset())
+    return list(order.values())
+
+
+def _given(
+    links: Sequence[tuple[Relationship, np.ndarray]],
+    latent: Mapping[str, _Latent],
+    source: Mapping[str, SourceTable],
+    fit: Sequence[int],
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """The drawn parents' normal scores beside each fitted source row and each generated row,
+    side by side, NaN where a row has no such parent (or its source parent is held out). A
+    parent not drawn yet, or that too few fitted rows have, is left out; None if all are."""
+    seen, drawn = [], []
+    for relationship, picks in links:
+        parent = latent.get(relationship.parent)
+        if parent is None or not parent.scores.shape[1]:
+            continue
+        rows = parent_rows(
+            relationship, source[relationship.parent].columns, source[relationship.child].columns
+        )
+        at = np.asarray([parent.fit.get(int(rows[i]), -1) for i in fit], dtype=np.int64)
+        if (at >= 0).sum() < 2:
+            continue
+        blank = np.full((1, parent.scores.shape[1]), np.nan)  # position -1 picks it
+        seen.append(np.vstack([parent.scores, blank])[at])
+        drawn.append(np.vstack([parent.drawn, blank])[picks])
+    return (np.hstack(seen), np.hstack(drawn)) if seen else None
+
+
 def _fit_rows(n: int, holdout_share: float, rng: np.random.Generator) -> list[int]:
     """Row positions the generators are fitted on; the rest is the privacy holdout."""
     keep = max(n - int(n * holdout_share), min(n, 1))
@@ -502,19 +599,63 @@ def _unmodelled(
 
 def _uniforms(
     modelled: Mapping[str, tuple[_Marginal, list[object], int]],
+    scores: np.ndarray | None,
     n: int,
-    fitted_rows: int,
-    config: GenerationConfig,
     stream: Callable[..., np.random.Generator],
+    given: tuple[np.ndarray, np.ndarray] | None,
 ) -> dict[str, np.ndarray]:
-    """Each modelled column's uniform positions: jointly from the Gaussian copula, or
-    independently for the baseline (and wherever a correlation cannot be estimated)."""
-    if config.generator == "independent_marginals" or len(modelled) < 2 or fitted_rows < 2:
+    """Each modelled column's uniform positions: jointly from the Gaussian copula, given the
+    driving parent's scores when there are some, or independently for the baseline (and
+    wherever a correlation cannot be estimated)."""
+    if scores is None or len(modelled) < (1 if given else 2):
         return {name: stream(_COLUMN, p).random(n) for name, (_, _, p) in modelled.items()}
-    scores = np.column_stack([_normal_scores(m, fitted) for m, fitted, _ in modelled.values()])
-    root = _correlation_root(scores)
-    u = np.asarray(ndtr(stream(_COPULA).standard_normal((n, len(modelled))) @ root.T), dtype=float)
+    if given:
+        z = _conditioned(scores, *given, stream(_COPULA))
+    else:
+        root = _correlation_root(_correlation(scores))
+        z = stream(_COPULA).standard_normal((n, len(modelled))) @ root.T
+    u = np.asarray(ndtr(z), dtype=float)
     return {name: u[:, i] for i, name in enumerate(modelled)}
+
+
+def _conditioned(
+    scores: np.ndarray, seen: np.ndarray, drawn: np.ndarray, rng: np.random.Generator
+) -> np.ndarray:
+    """Normal scores drawn conditional on the parents': the child's columns regressed on the
+    parents' columns a row has, plus the residual's correlation. A row with no parent is
+    drawn from the child's own correlation."""
+    k = seen.shape[1]
+    joint = _pairwise(np.column_stack([seen, scores]))
+    joint[k:, k:] = _correlation(scores)  # the child's own block, as without parents
+    sigma = (root := _correlation_root(joint)) @ root.T
+    z = rng.standard_normal((len(drawn), scores.shape[1]))
+    patterns, which = np.unique(~np.isnan(drawn), axis=0, return_inverse=True)
+    for i, pattern in enumerate(patterns):
+        rows, cols = which.reshape(-1) == i, np.flatnonzero(pattern)
+        inverse = np.linalg.pinv(sigma[np.ix_(cols, cols)], rtol=_PARENT_RTOL, hermitian=True)
+        weights = sigma[k:, cols] @ inverse
+        residual = _root(sigma[k:, k:] - weights @ sigma[cols, k:])
+        z[rows] = drawn[np.ix_(rows, cols)] @ weights.T + z[rows] @ residual.T
+    return z
+
+
+def _pairwise(scores: np.ndarray) -> np.ndarray:
+    """Normal scores' correlations over the rows where both columns have one (NaN where not),
+    taking their mean as 0, as it is over all rows."""
+    present = ~np.isnan(scores)
+    x = np.where(present, scores, 0.0)
+    squares = (x**2).T @ present.astype(float)  # [i, j]: x_i² summed where j is present too
+    with np.errstate(invalid="ignore", divide="ignore"):
+        correlation = np.nan_to_num((x.T @ x) / np.sqrt(squares * squares.T), nan=0.0)
+    np.fill_diagonal(correlation, 1.0)
+    return np.asarray(correlation, dtype=float)
+
+
+def _scores(modelled: Mapping[str, tuple[_Marginal, list[object], int]], rows: int) -> np.ndarray:
+    """Fitted rows x modelled columns: the source's normal scores."""
+    if not modelled:
+        return np.empty((rows, 0))
+    return np.column_stack([_normal_scores(m, fitted) for m, fitted, _ in modelled.values()])
 
 
 def _normal_scores(marginal: _Marginal, fitted: Sequence[object]) -> np.ndarray:
@@ -524,15 +665,24 @@ def _normal_scores(marginal: _Marginal, fitted: Sequence[object]) -> np.ndarray:
     return np.asarray(ndtri(ranks / (len(order) + 1)), dtype=float)
 
 
-def _correlation_root(scores: np.ndarray) -> np.ndarray:
-    """A matrix R with R @ R.T the scores' correlation, made positive definite. A constant
-    column has no correlation and stays independent."""
+def _correlation(scores: np.ndarray) -> np.ndarray:
+    """The scores' correlation. A constant column has none and stays independent."""
     with np.errstate(invalid="ignore", divide="ignore"):
         correlation = np.nan_to_num(np.atleast_2d(np.corrcoef(scores, rowvar=False)), nan=0.0)
     np.fill_diagonal(correlation, 1.0)
-    eigenvalues, vectors = np.linalg.eigh(correlation)
-    root = vectors * np.sqrt(np.clip(eigenvalues, 1e-9, None))
+    return np.asarray(correlation, dtype=float)
+
+
+def _correlation_root(correlation: np.ndarray) -> np.ndarray:
+    """A matrix R with R @ R.T the correlation, made positive definite."""
+    root = _root(correlation)
     return root / np.sqrt((root**2).sum(axis=1))[:, None]
+
+
+def _root(matrix: np.ndarray) -> np.ndarray:
+    """A matrix R with R @ R.T the symmetric matrix, negative eigenvalues clipped."""
+    eigenvalues, vectors = np.linalg.eigh(matrix)
+    return vectors * np.sqrt(np.clip(eigenvalues, 1e-9, None))
 
 
 def as_numbers(values: Sequence[object]) -> np.ndarray | None:

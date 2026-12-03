@@ -582,7 +582,11 @@ def _e2e_generate(
     # The product sets no fidelity bar (ticket 103); the evaluation suite does (ticket 106).
     measured = {f: first[f] for f in ("fidelity", "baseline_fidelity")}
     scores = {
-        f: [m["score"] for part in ("columns", "pairs", "relationships") for m in fidelity[part]]
+        f: [
+            m["score"]
+            for part in ("columns", "pairs", "relationships", "cross_pairs")
+            for m in fidelity[part]
+        ]
         for f, fidelity in measured.items()
     }
     pairs = {
