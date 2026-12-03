@@ -235,10 +235,15 @@ def _streams(seed: int, table: int) -> Callable[..., np.random.Generator]:
     return stream
 
 
-def _tuples(
+def key_tuples(
     columns: Mapping[str, Sequence[object]], names: Sequence[str]
-) -> list[tuple[object, ...]]:
-    return list(zip(*(columns[n] for n in names), strict=True))
+) -> list[tuple[str | None, ...]]:
+    """Value tuples as text, nulls kept, so a child matches its parent across types: an
+    inferred Relationship can join an integer column to a text one."""
+    return [
+        tuple(None if v is None else str(v) for v in t)
+        for t in zip(*(columns[n] for n in names), strict=True)
+    ]
 
 
 def _drive(
@@ -249,8 +254,8 @@ def _drive(
     """A parent row per child row (-1 for null): the source's children-per-parent counts,
     shuffled over the generated parents. Children whose parent is missing in the source go to
     random parents; grouped rows stay contiguous."""
-    child = _tuples(source[relationship.child].columns, relationship.child_columns)
-    parents = _tuples(source[relationship.parent].columns, relationship.parent_columns)
+    child = key_tuples(source[relationship.child].columns, relationship.child_columns)
+    parents = key_tuples(source[relationship.parent].columns, relationship.parent_columns)
     nulls = sum(None in t for t in child)
     present = Counter(t for t in child if None not in t)
     seen: set[tuple[object, ...]] = set()
@@ -350,7 +355,7 @@ def _link_others(
     for relationship in plan.others:
         if relationship in joint:
             continue
-        child = _tuples(source[table].columns, relationship.child_columns)
+        child = key_tuples(source[table].columns, relationship.child_columns)
         null_rate = sum(None in t for t in child) / len(child) if child else 0.0
         size = rows[relationship.parent]
         picks = rng.integers(0, size, n) if size else np.full(n, -1, dtype=np.int64)
