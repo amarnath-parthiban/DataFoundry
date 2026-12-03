@@ -52,7 +52,8 @@ def _run(tmp_path: Path, generator: Generator) -> tuple[Generation, InMemoryData
         run_id=run_id,
         password_of=lambda _: None,
         config=GenerationConfig(seed=3),
-        data_path=tmp_path / "out" / "shop.sqlite",
+        target=str(tmp_path / "out" / "shop.sqlite"),
+        record_path=tmp_path / "out" / "shop.json",
         trace_id="g" * 32,
     )
     return made, datasets

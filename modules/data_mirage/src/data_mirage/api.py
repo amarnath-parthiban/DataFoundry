@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import create_engine
 
 from data_mirage.application.generation import Generation, generate_dataset
-from data_mirage.application.ports import DatasetRepository
+from data_mirage.application.ports import DatasetRepository, DatasetWriter
 from data_mirage.domain.generation import GenerationError
 from data_mirage.domain.generation import generate as generate_tables
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
@@ -25,7 +25,11 @@ from data_mirage.infrastructure.repositories import (
     PostgresDatasetRepository,
 )
 from data_mirage.infrastructure.tables import metadata
-from data_mirage.infrastructure.writer import SqliteDatasetWriter
+from data_mirage.infrastructure.writer import (
+    ParquetDatasetWriter,
+    PostgresDatasetWriter,
+    SqliteDatasetWriter,
+)
 from schema_archaeologist import api as sa
 
 
@@ -39,6 +43,13 @@ def in_memory() -> DatasetRepository:
     return InMemoryDatasetRepository()
 
 
+_WRITERS: dict[str, Callable[[], DatasetWriter]] = {
+    "sqlite": SqliteDatasetWriter,
+    "parquet": ParquetDatasetWriter,
+    "postgresql": PostgresDatasetWriter,
+}
+
+
 def generate(
     adapters: sa.Adapters,
     run_id: UUID,
@@ -47,22 +58,39 @@ def generate(
     password_of: Callable[[str | None], str | None],
     trace_id: str,
     seed: int = 0,
-    out: Path | None = None,
+    out: Path | str | None = None,
+    out_format: str = "sqlite",
 ) -> Generation:
-    """Generate a synthetic SQLite copy of the run's source and store its record. `out`
-    defaults to `~/.datafoundry/datasets/<dataset-id>.sqlite`; a JSON record goes beside it."""
+    """Generate a synthetic copy of the run's source and store its record.
+
+    `out_format` is `sqlite` (a new file), `parquet` (a new folder) or `postgresql` (a new
+    database: `out` is its URL, without a password). A file or folder defaults to
+    `~/.datafoundry/datasets/<dataset-id>[.sqlite]`, with its JSON record beside it; a database's
+    record goes to `~/.datafoundry/datasets/<dataset-id>.json`."""
+    if out_format not in _WRITERS:
+        raise GenerationError(f"{out_format!r} is not sqlite, parquet or postgresql.")
     dataset_id = uuid4()
+    home = Path.home() / ".datafoundry" / "datasets"
+    if out_format == "postgresql":
+        if out is None:
+            raise GenerationError("PostgreSQL output needs the new database's URL as --out.")
+        target, record_path = str(out), home / f"{dataset_id}.json"
+    else:
+        suffix = ".sqlite" if out_format == "sqlite" else ""
+        path = Path(out) if out else home / f"{dataset_id}{suffix}"
+        target, record_path = str(path), path.with_suffix(".json")
     return generate_dataset(
         catalog=SchemaArchaeologistCatalog(adapters),
         reader=DuckDbValueReader(),
         generator=generate_tables,
-        writer=SqliteDatasetWriter(),
+        writer=_WRITERS[out_format](),
         datasets=datasets,
         dataset_id=dataset_id,
         run_id=run_id,
         password_of=password_of,
         config=GenerationConfig(seed=seed),
-        data_path=out or Path.home() / ".datafoundry" / "datasets" / f"{dataset_id}.sqlite",
+        target=target,
+        record_path=record_path,
         trace_id=trace_id,
     )
 

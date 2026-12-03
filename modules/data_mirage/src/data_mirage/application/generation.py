@@ -37,7 +37,7 @@ def data_mirage_version() -> str:
 @dataclass(frozen=True)
 class Generation:
     dataset: SyntheticDataset
-    data_path: Path
+    target: str  # a path, or a PostgreSQL URL without a password
     record_path: Path
 
 
@@ -52,15 +52,14 @@ def generate_dataset(
     run_id: UUID,
     password_of: Callable[[str | None], str | None],
     config: GenerationConfig,
-    data_path: Path,
+    target: str,
+    record_path: Path,
     trace_id: str,
 ) -> Generation:
-    """Generate a SyntheticDataset from an AnalysisRun into a new SQLite file, its JSON record
-    beside it, and its stored record."""
-    record_path = data_path.with_suffix(".json")
-    for path in (data_path, record_path):
-        if path.exists():
-            raise GenerationError(f"{path} already exists; datasets are never overwritten.")
+    """Generate a SyntheticDataset from an AnalysisRun into new output at `target`, its JSON
+    record at `record_path`, and its stored record."""
+    if record_path.exists():
+        raise GenerationError(f"{record_path} already exists; datasets are never overwritten.")
     logger.info(
         "Generating dataset %s from run %s",
         dataset_id,
@@ -75,6 +74,7 @@ def generate_dataset(
     started = time.perf_counter()
     try:
         source, blueprint = catalog.load(run_id)
+        writer.check(target, source)  # before the slow part
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}
         generated = generator(blueprint, data, config)
@@ -96,7 +96,7 @@ def generate_dataset(
                 + ". This is a bug in Data Mirage."
             )
         sha256 = writer.write_data(
-            data_path,
+            target,
             generated.tables,
             generated.summaries,
             blueprint,
@@ -145,4 +145,4 @@ def generate_dataset(
             "duration_ms": round((time.perf_counter() - started) * 1000),
         },
     )
-    return Generation(dataset=dataset, data_path=data_path, record_path=record_path)
+    return Generation(dataset=dataset, target=target, record_path=record_path)

@@ -48,7 +48,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Synthetic data (Data Mirage)
 
-Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the SQLite file, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores and the report's aggregates, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
+Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the generated data, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores and the report's aggregates, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
 
 - per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
 - per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
@@ -56,7 +56,7 @@ Data Mirage reads every row of a source's supported columns into memory, through
 
 So the record holds common category labels and rounded ranges of the source: handle it like the source's own summary statistics. Fitted parameters are never stored.
 
-A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It holds:
+A SyntheticDataset's data, in whichever format, is not anonymous, and nothing proves it is. It holds:
 
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
@@ -64,6 +64,12 @@ A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It 
 - fresh key values (sequential integers, random UUIDs, random letters) and random text instead of high-cardinality text.
 
 Share it only where you would share those summaries of the source.
+
+Where `generate` writes (issue 58, rules 9 and 10):
+
+- **SQLite file or Parquet folder:** an existing path is refused, and a source is an existing file, so it is refused too. Data is written to a `.partial` name first and renamed into place.
+- **PostgreSQL:** `--out` names a new database, which `generate` creates with `CREATE DATABASE`. An existing database is refused, both by a check before generating and by `CREATE DATABASE` itself, so no existing database is ever written to, the source and the app database included. A URL with the same host, port and database as the source's is refused before connecting. The role needs `CREATEDB`. If loading fails, the database it just created, left empty by the rollback, is dropped.
+- **PostgreSQL credentials:** a URL with a password, or a `password=` query parameter, is refused; libpq takes the password from `PGPASSWORD` or `~/.pgpass`. `generate` prints the URL as given, so it never shows a password. An unparsable URL is reported without echoing it.
 
 Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)) and records it: counts and shares, never values. Generators are fitted on a seeded 80% of each table's rows; the other 20% serve only this audit. Per table, over the modelled columns (keys, foreign keys and random text are fresh, so they are left out):
 
