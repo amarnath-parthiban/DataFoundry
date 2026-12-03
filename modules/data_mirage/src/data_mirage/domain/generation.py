@@ -3,12 +3,13 @@
 
 Every table keeps its source row count. Key columns get fresh surrogate values. A foreign key
 copies the referenced values of a generated parent row: the driving Relationship of each table
-hands out the source's children-per-parent counts, shuffled over the generated parents; other
-foreign keys pick parents uniformly. Every other modelled column has its own empirical
-distribution, fitted on the rows that are not held out, and is read at a uniform position. The
-copula draws those positions jointly, with the correlation of the columns' normal scores; the
-baseline draws them independently. All randomness comes from numpy PCG64 streams seeded by
-(seed, table, purpose), so the output depends only on the inputs.
+hands out the source's children-per-parent counts, shuffled over the generated parents; every
+other foreign key gets its own counts the same way, shuffled over the rows (issue 56). Every
+other modelled column has its own empirical distribution, fitted on the rows that are not held
+out, and is read at a uniform position. The copula draws those positions jointly, with the
+correlation of the columns' normal scores; the baseline draws them independently. All
+randomness comes from numpy PCG64 streams seeded by (seed, table, purpose), so the output
+depends only on the inputs.
 """
 
 from collections import Counter
@@ -111,7 +112,7 @@ def generate(
         if plan.driving and drive is not None:  # both or neither; the check narrows the type
             links.append((plan.driving, drive))
         _fill_keys(table, plan, source[table.name], rows[table.name], drive, stream(_KEYS), values)
-        links.extend(_link_others(plan, source, rows, table.name, drive, stream(_LINKS)))
+        links.extend(_link_others(plan, source, rows, drive, stream(_LINKS)))
         for name in values[table.name]:
             methods[table.name][name] = "key"
 
@@ -333,34 +334,28 @@ def _link_others(
     plan: _Plan,
     source: Mapping[str, SourceTable],
     rows: Mapping[str, int],
-    table: str,
     drive: np.ndarray | None,
     rng: np.random.Generator,
 ) -> list[tuple[Relationship, np.ndarray]]:
-    """Parents for the non-driving foreign keys. Those inside a grouped primary Key with no
-    column of its own are drawn without replacement per group, so the Key stays unique."""
-    n = rows[table]
+    """Parents for the non-driving foreign keys, each with the source's children-per-parent
+    counts shuffled over the rows. Those inside a grouped primary Key with no column of its own
+    are drawn without replacement per group, so the Key stays unique."""
     key_columns = set(plan.primary.columns) if plan.primary else set()
     joint = [r for r in plan.others if set(r.child_columns) <= key_columns] if plan.grouped else []
     if key_columns - plan.linked:
         joint = []
     links: list[tuple[Relationship, np.ndarray]] = []
     if joint and drive is not None:
-        links.extend(zip(joint, _joint_parents(joint, rows, drive, rng), strict=True))
+        links.extend(zip(joint, _joint_parents(joint, source, rows, drive, rng), strict=True))
     for relationship in plan.others:
-        if relationship in joint:
-            continue
-        child = _tuples(source[table].columns, relationship.child_columns)
-        null_rate = sum(None in t for t in child) / len(child) if child else 0.0
-        size = rows[relationship.parent]
-        picks = rng.integers(0, size, n) if size else np.full(n, -1, dtype=np.int64)
-        picks[rng.random(n) < null_rate] = -1
-        links.append((relationship, picks))
+        if relationship not in joint:
+            links.append((relationship, rng.permutation(_drive(relationship, source, rng))))
     return links
 
 
 def _joint_parents(
     joint: Sequence[Relationship],
+    source: Mapping[str, SourceTable],
     rows: Mapping[str, int],
     drive: np.ndarray,
     rng: np.random.Generator,
@@ -370,12 +365,23 @@ def _joint_parents(
     out = [np.full(len(drive), -1, dtype=np.int64) for _ in joint]
     if space == 0:
         return out
+    # One parent besides the driving one, as in a junction table: weight each group's draw by
+    # the children each parent has still to get, so its children-per-parent shape is kept.
+    # shortcut: two or more such parents draw uniformly, upgrade if a benchmark needs them.
+    left = None
+    if len(joint) == 1:
+        target = _drive(joint[0], source, rng)
+        left = np.bincount(target[target >= 0], minlength=space).astype(float)
     starts = np.flatnonzero(np.r_[True, drive[1:] != drive[:-1]]).tolist() if len(drive) else []
     for start, end in zip(starts, [*starts[1:], len(drive)], strict=True):
         k = int(end - start)
         if space < 2**62:
             take = min(k, space)
-            picks = rng.choice(space, size=take, replace=False)
+            weights = None if left is None else np.maximum(left, 0) + 1e-9
+            p = None if weights is None else weights / weights.sum()
+            picks = rng.choice(space, size=take, replace=False, p=p)
+            if left is not None:
+                left[picks] -= 1
             if k > take:
                 picks = np.concatenate([picks, rng.integers(0, space, k - take)])
             for i, index in enumerate(np.unravel_index(picks, sizes)):
