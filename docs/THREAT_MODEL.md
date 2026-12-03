@@ -83,6 +83,7 @@ These are risk measurements, not a privacy guarantee or proof of anonymity. Thei
 
 - The fitted rows are sampled down to the holdout's size, so with the default 20% holdout a generator that copied every fitted row would score a share of only about 0.625. The rare-copy rate is the sharper test for copying.
 - Small tables cannot be judged: with few held-out rows, the Wilson bound is wide, and the distance share does not warn at all. Copying in a table under about 100 rows can go unflagged.
+- A table whose rows are cells of a grid, such as one row per currency and day, has a natural rare-copy rate of 0 by construction, because no held-out cell can equal a fitted one. A generator that learns a pattern a whole group of rows shares then re-makes fitted cells and warns, even though it re-makes held-out cells as often. AdventureWorks' `sales.currencyrate` does this ([EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md#rare-copies-in-salescurrencyrate)).
 - A copy of a combination that 5 or more source rows share is not counted. A combination that common does not single out one record, but it can still reveal a combination of attributes.
 - Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.
 - No attack is run: there is no membership-inference or linkage test.
