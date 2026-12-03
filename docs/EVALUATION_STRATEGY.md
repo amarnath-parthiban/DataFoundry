@@ -305,3 +305,25 @@ Under version "1", Chinook and Northwind missed exact-copy in every seed, and No
 - **Distance-share misses:** all of them came from tables with 18 or fewer held-out rows. There, over ten seeds, the share ranged from 0 to 1.
 
 Northwind's remaining miss is `customers` (`contact_title`, `region`, `country`; 18 held-out rows). There the copula reproduces rare fitted combinations more often than held-out rows match them: 0.548 against 0.394 on average over ten seeds, over the bound in 4 of 10. Two of Northwind's columns have unsupported types and are not generated.
+
+### Dependencies across tables (issue 55)
+
+Cross pairs measure a parent's column against a child's column, over the child rows joined to their parent through a Relationship, with the pair metrics. The record, the page and `mirage_evaluation.json` (`median_cross_pair_fidelity`, and the baseline's) report them. They are not a bar.
+
+The copula now draws each child row conditional on the normal scores drawn for its parents. A parent counts only when the child has at least 10 fitted rows per parent column conditioned on. Without that guard, `sales.salesperson` (17 rows, conditioned on `humanresources.employee` and `sales.salesterritory`) lost up to 0.41 on its pairs, because the regression fitted its rows exactly.
+
+A comparison on 2026-12-03 used seeds 0, 1 and 2 on all five benchmarks, with Northwind, Pagila and AdventureWorks on PostgreSQL, on Windows. It ran the conditioned copula, the same code with the condition switched off (the 0.1.0 copula), and the baseline. Each cell is the mean across seeds of a run's median.
+
+| Database | Cross pairs | Cross: conditioned | Cross: 0.1.0 copula | Cross: baseline | Pair: conditioned | Pair: 0.1.0 copula | Bars missed, conditioned | Bars missed, 0.1.0 copula |
+|---|---|---|---|---|---|---|---|---|
+| AdventureWorks | 1,016 | **0.937** | 0.922 | 0.925 | 0.971 | 0.986 | rare-copy, DCR share | rare-copy |
+| Chinook | 23 | **0.790** | 0.762 | 0.775 | 0.912 | 0.923 | none | none |
+| Northwind | 53 | **0.971** | 0.960 | 0.959 | 0.937 | 0.937 | rare-copy | rare-copy |
+| Pagila | 2 | 0.998 | 0.999 | 0.999 | 0.994 | 0.994 | none | none |
+| TPC-H SF0.01 | 79 | **0.996** | 0.996 | 0.996 | 0.996 | 0.997 | copula beats baseline | none |
+
+- **Fidelity:** the conditioned copula beats the 0.1.0 copula on median cross-pair fidelity on four databases, and median pair fidelity stays above 0.90 on every one. Pagila has two cross pairs and loses 0.0008. Medians hide the strong pairs: Chinook's line price against its track's price rises from 0.502 to 0.940 in seed 0, while most pairs on any database are near-independent and score close to 1 under any generator.
+- **Privacy, AdventureWorks:** `person.businessentitycontact` (181 held-out rows) is new in both misses. Its rare-copy rate exceeds its bound by 0.13 to 0.19, and its distance share is 0.66 to 0.70 against 0.56 to 0.58 before, so seeds 1 and 2 now miss the distance share. Its only modelled column is `modifieddate`. The likely reading, from the code and not tested: the column follows its parents' dates closely, so drawing it from them lands on rare fitted dates, and preserving the dependence copies more.
+- **TPC-H:** seed 2 misses "copula beats baseline", 0.99628 against 0.99667. TPC-H's columns within a table are near-independent, so both generators score about 0.997 and seed noise decides. The 0.1.0 copula passed that seed by 0.00001.
+
+Whether the condition stays on by default, given that privacy cost, is open.

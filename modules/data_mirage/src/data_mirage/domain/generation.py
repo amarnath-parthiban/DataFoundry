@@ -44,6 +44,9 @@ _UNORDERED = (bytes, bytearray, memoryview, list, dict, tuple)
 # Parent directions weaker than this share of the strongest are not regressed on, so nearly
 # collinear parent columns cannot amplify the small gaps between their drawn scores.
 _PARENT_RTOL = 1e-3
+# Fitted rows needed per parent column conditioned on: fewer rows overfit the regression, and
+# children then copy source rows.
+_ROWS_PER_PARENT_COLUMN = 10
 
 
 class GenerationError(Exception):
@@ -490,8 +493,10 @@ def _given(
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """The drawn parents' normal scores beside each fitted source row and each generated row,
     side by side, NaN where a row has no such parent (or its source parent is held out). A
-    parent not drawn yet, or that too few fitted rows have, is left out; None if all are."""
-    seen, drawn = [], []
+    parent not drawn yet, or with too few fitted rows for its columns and those before it, is
+    left out; None if all are."""
+    seen: list[np.ndarray] = []
+    drawn: list[np.ndarray] = []
     for relationship, picks in links:
         parent = latent.get(relationship.parent)
         if parent is None or not parent.scores.shape[1]:
@@ -500,7 +505,8 @@ def _given(
             relationship, source[relationship.parent].columns, source[relationship.child].columns
         )
         at = np.asarray([parent.fit.get(int(rows[i]), -1) for i in fit], dtype=np.int64)
-        if (at >= 0).sum() < 2:
+        width = sum(s.shape[1] for s in seen) + parent.scores.shape[1]
+        if (at >= 0).sum() < _ROWS_PER_PARENT_COLUMN * width:
             continue
         blank = np.full((1, parent.scores.shape[1]), np.nan)  # position -1 picks it
         seen.append(np.vstack([parent.scores, blank])[at])
