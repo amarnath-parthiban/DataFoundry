@@ -5,6 +5,7 @@ declared constraint, Evidence, and a canonical `subject_key` that later runs of 
 DataSource use to show earlier Verdicts.
 """
 
+from collections.abc import Sequence
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -116,3 +117,35 @@ class Finding(_Frozen):
 
 
 Claim = Annotated[InferredKey | InferredRelationship | Finding, Field(discriminator="kind")]
+
+
+class ClaimChange(_Frozen):
+    old: Claim
+    new: Claim
+
+
+class ClaimDiff(_Frozen):
+    """Two runs' claims matched by `subject_key`, each list sorted by it."""
+
+    added: tuple[Claim, ...] = ()
+    removed: tuple[Claim, ...] = ()
+    # Matched claims whose confidence moved by more than the threshold.
+    changed: tuple[ClaimChange, ...] = ()
+    unchanged: int = 0
+
+
+def diff_claims(old: Sequence[Claim], new: Sequence[Claim], threshold: float) -> ClaimDiff:
+    before = {c.subject_key: c for c in old}
+    after = {c.subject_key: c for c in new}
+    matched = sorted(before.keys() & after.keys())
+    changed = tuple(
+        ClaimChange(old=before[s], new=after[s])
+        for s in matched
+        if abs(after[s].confidence - before[s].confidence) > threshold
+    )
+    return ClaimDiff(
+        added=tuple(after[s] for s in sorted(after.keys() - before.keys())),
+        removed=tuple(before[s] for s in sorted(before.keys() - after.keys())),
+        changed=changed,
+        unchanged=len(matched) - len(changed),
+    )
