@@ -209,6 +209,26 @@ def test_report_writes_the_run_as_json_and_html(
     assert main.run(["report", "not-a-run"]) == 2
 
 
+def test_export_prints_ddl_or_a_diagram_and_validates_only_on_an_empty_database(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+    capsys.readouterr()
+    main.run(["analyze", "music"])
+    run_id = capsys.readouterr().out.split()[0]
+
+    shadow = f"sqlite:///{(tmp_path / 'shadow.db').as_posix()}"
+    assert main.run(["export", run_id, "--validate", shadow]) == 0
+    printed = capsys.readouterr()
+    assert printed.out.startswith("-- Constraints exported by DataFoundry")
+    assert "The DDL applies" in printed.err
+    assert main.run(["export", run_id, "--format", "mermaid"]) == 0
+    assert capsys.readouterr().out.startswith("erDiagram\n")
+    assert main.run(["export", run_id, "--validate", f"sqlite:///{music_db.as_posix()}"]) == 1
+    assert "not empty" in capsys.readouterr().err
+
+
 def test_eval_refuses_unknown_benchmarks_a_single_fold_and_an_existing_directory(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
