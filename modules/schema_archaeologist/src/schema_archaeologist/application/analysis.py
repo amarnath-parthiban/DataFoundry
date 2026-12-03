@@ -130,6 +130,7 @@ def infer(
             )
             checks = [probe.key_check(c.asset, c.columns) for c in to_check]
             keys += [KeyCandidate(asset=k.asset, columns=k.columns) for k in checks if k.is_unique]
+        keys += candidates.leading_key_candidates(structure, profiles, keys, config.max_key_width)
         raw = candidates.relationship_candidates(structure, keys)
         step.count_out = len(raw)
 
@@ -140,9 +141,6 @@ def infer(
     with phases.phase("probe containment", count_in=len(kept)) as step:
         containments = [c for c in probe.containment(kept) if c.holds(config.min_containment)]
         step.count_out = len(containments)
-    # shortcut: leading Keys are added after containment, so no Relationship candidate
-    # references one; generate them with the others if a benchmark needs such a reference.
-    keys += candidates.leading_key_candidates(structure, profiles, keys, config.max_key_width)
     return Inference(asset_profiles=asset_profiles, keys=keys, containments=containments)
 
 

@@ -1,5 +1,6 @@
 """The `analyze` use case on SQLite with in-memory app state."""
 
+import logging
 import math
 import sqlite3
 from pathlib import Path
@@ -7,6 +8,14 @@ from pathlib import Path
 import pytest
 
 from schema_archaeologist import api
+from schema_archaeologist.application.analysis import (
+    Inference,
+    Phases,
+    Scored,
+    infer,
+    score_inference,
+)
+from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 
 
 @pytest.fixture
@@ -80,27 +89,25 @@ INSERT INTO album_genre VALUES (10, 'rock'), (10, 'hard'), (11, 'metal'), (13, '
 """
 
 
-def test_inference_finds_keys_and_contained_candidates_without_declarations(
-    tmp_path: Path,
-) -> None:
-    from schema_archaeologist.application.analysis import Phases, infer, score_inference
-    from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
-
-    path = tmp_path / "music.db"
+def _infer(tmp_path: Path, script: str) -> tuple[Inference, Scored, api.RunConfig]:
+    path = tmp_path / "source.db"
     with sqlite3.connect(path) as connection:
-        connection.executescript(MUSIC)
+        connection.executescript(script)
     connection.close()
     adapters = api.in_memory()
-    source = api.add_source(adapters, name="music", url=f"sqlite:///{path.as_posix()}")
+    source = api.add_source(adapters, name="source", url=f"sqlite:///{path.as_posix()}")
     structure = api.take_snapshot(adapters, source, None).snapshot.structure
-
-    import logging
-
     phases = Phases(logging.LoggerAdapter(logging.getLogger("test"), {}))
     config = api.RunConfig(model=adapters.model, model_sha256=adapters.model_sha256)
     with DuckDbDataProbe().open(source, None) as probe:
         inference = infer(probe, structure, config, phases)
-    scored = score_inference(inference, structure, config.model, phases)
+    return inference, score_inference(inference, structure, config.model, phases), config
+
+
+def test_inference_finds_keys_and_contained_candidates_without_declarations(
+    tmp_path: Path,
+) -> None:
+    inference, scored, config = _infer(tmp_path, MUSIC)
 
     keys = {(k.asset, k.columns) for k in inference.keys}
     assert ("main.artist", ("artist_id",)) in keys
@@ -130,3 +137,29 @@ def test_inference_finds_keys_and_contained_candidates_without_declarations(
     assert sum(one.contributions.values()) + config.model.relationships.intercept == (
         pytest.approx(math.log(one.confidence / (1 - one.confidence)))
     )
+
+
+FILMS = """
+CREATE TABLE film_category (film_id INTEGER, category_id INTEGER);
+INSERT INTO film_category VALUES (1, 10), (2, 10), (3, 11);
+CREATE TABLE promotion (film_id INTEGER, category_id INTEGER, note TEXT);
+INSERT INTO promotion VALUES (1, 10, 'a'), (1, 10, 'b'), (3, 11, 'c');
+"""
+
+
+def test_relationship_candidates_reference_leading_keys(tmp_path: Path) -> None:
+    """`film_id` alone is unique, so `film_category (film_id, category_id)` is only a leading
+    Key; a composite reference to it is still probed."""
+    inference, _, _ = _infer(tmp_path, FILMS)
+
+    leading = ("main.film_category", ("film_id", "category_id"))
+    assert leading in {(k.asset, k.columns) for k in inference.keys}
+    assert ("main.promotion", ("film_id", "category_id"), *leading) in {
+        (
+            c.candidate.dependent_asset,
+            c.candidate.dependent_columns,
+            c.candidate.referenced_asset,
+            c.candidate.referenced_columns,
+        )
+        for c in inference.containments
+    }

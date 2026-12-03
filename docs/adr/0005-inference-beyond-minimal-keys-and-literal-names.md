@@ -18,7 +18,7 @@ The rule for this work (docs/EVALUATION_STRATEGY.md) is that a fix needs a reaso
 Candidates:
 
 - The composite Key search covers every table and still skips supersets of known Keys.
-- After containment, each table's leading two or three columns become a candidate Key when they hold a known Key without being one. They need no uniqueness check. No Relationship candidate references them.
+- Each table's leading two or three columns become a candidate Key when they hold a known Key without being one. They need no uniqueness check. They are generated with the other Keys, before Relationship candidates, so a Relationship can reference one. This amends the first version of this ADR, which added them after containment; issue #40 changed it on 2026-12-03.
 - Joint selection treats nested Keys as exclusive: of a Key and its superset, only the more confident is kept.
 - A Relationship candidate's containment holds at 0.9 (`min_containment`) or with a single missing value among at least two values. Profile pruning keeps whatever could hold. This amends ticket 007's plain 0.9 rule; the maintainer accepted it on 2026-11-30. The containment-only baseline keeps 0.9.
 
