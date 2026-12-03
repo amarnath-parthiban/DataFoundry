@@ -59,7 +59,17 @@ On stripped TPC-H the shipped model selects 10 Relationships and 7 Keys, where t
 
 ## CI
 
-The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash or a ground-truth mismatch does. AdventureWorks, the TPC-H SF1 latency run and the sealed holdout run locally.
+The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash or a ground-truth mismatch does. AdventureWorks runs in the weekly full run below. The TPC-H SF1 latency run and the sealed holdout run locally.
+
+`.github/workflows/benchmark-full.yml` is the full run (issue 68). It runs every Monday at 05:00 UTC, and on demand. It uses the same PostgreSQL 18 service container and runs these steps:
+
+1. `eval` on all five benchmarks, AdventureWorks included.
+2. `dataset eval` on all five, with seeds 0, 1 and 2.
+3. `pytest -m benchmark` with nothing left out.
+
+It uploads both reports as the `evaluation-full` artifact. `scripts/benchmark_summary.py` writes each database's result for both modules to the job summary: Schema Archaeologist's pooled pass bar and per-database precision and recall, and Data Mirage's pass or miss per database, with the seeds that missed each bar. Missing a bar does not fail the job; a crash, a ground-truth mismatch or an integrity violation does.
+
+**Runtime.** The first run, on 2026-12-03 on a GitHub-hosted `ubuntu-latest` runner, took 7 min 17 s: `eval` 2 min 13 s, `dataset eval` 2 min 5 s, `pytest -m benchmark` 2 min 21 s, and 38 s of setup. AdventureWorks took 29.2 s to analyze and 33.9 s a seed to generate. Pagila took 1.3 s a seed, under its 60 s target. Every Key, Relationship and Data Mirage figure equals the release runs' (Schema Archaeologist 0.2.0, Data Mirage 0.1.0), so the same bars are missed on the same databases and seeds.
 
 ## Engines
 
@@ -270,7 +280,7 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 - Distance-to-closest-record share at most 0.6, on tables with at least 100 held-out rows.
 - Pagila under 60 s with one seed.
 
-`pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`.
+`pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`. The weekly full run ([CI](#ci)) runs all five with three seeds.
 
 ### Current numbers
 
@@ -298,7 +308,7 @@ CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on Postg
 | Chinook | SQLite | 0.971 | 0.913 | 0.685 | 1.0 | -0.008 | 0.516 | 0.516 | 0.4 | pass |
 | Northwind | PostgreSQL | 0.883 | 0.938 | 0.872 | 1.0 | -0.017 | 1.0 | 0.538 | 0.3 | pass |
 
-CI runs only seed 0, so Northwind's seed 1 miss does not show there. CI's `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. Pagila's measurements are not uploaded; the release run above measures them.
+The job on each push runs only seed 0, so Northwind's seed 1 miss does not show there. Its `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. The weekly full run ([CI](#ci)) measures all five with three seeds and uploads the report. Its first run reproduced the release run above: AdventureWorks misses rare-copy in every seed, and Northwind in seed 1.
 
 Under version "1", Chinook and Northwind missed exact-copy in every seed, and Northwind also missed the distance share. Ticket 104's amendment explains why those misses measured table shape, not copying.
 - **Exact-copy misses:** a column-by-column shuffle, which cannot copy a row, scored the same exact-copy rates.

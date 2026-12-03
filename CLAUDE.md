@@ -15,7 +15,7 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run lint-imports` — module boundary contracts (in `pyproject.toml`).
 - `uv run mypy` — strict type check.
 - `uv run pytest` — tests; `benchmark` tests are excluded. `postgres` tests skip unless `DATAFOUNDRY_TEST_DATABASE_URL` is set (they fail in CI instead).
-- `uv run pytest -m benchmark` — evaluation runs on benchmark databases.
+- `uv run pytest -m benchmark` — evaluation runs on benchmark databases. CI runs all five with `eval` and `dataset eval` weekly (`benchmark-full.yml`).
 - `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
 - `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
