@@ -37,6 +37,7 @@ dev = [
     "psycopg[binary]>=3.2",
     "pytest>=8.4",
     "ruff>=0.14",
+    "sqlglot>=30.37",
 ]
 mutation = ["mutmut>=3.3"]
 
