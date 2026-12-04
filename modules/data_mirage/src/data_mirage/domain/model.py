@@ -18,7 +18,7 @@ DATASET_SCHEMA_VERSION: Literal[1] = 1
 Family = Literal[
     "integer", "decimal", "float", "text", "temporal", "boolean", "uuid", "binary", "other"
 ]
-UNSUPPORTED: frozenset[str] = frozenset({"binary", "other"})
+UNSUPPORTED: frozenset[str] = frozenset({"other"})
 
 # How a column's values were made.
 Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
@@ -119,8 +119,10 @@ class TableSummary(_Frozen):
     name: str
     rows: int
     columns: dict[str, Method]
-    # Per random text column (not UUIDs), its Text class.
-    text_classes: dict[str, TextClass] = Field(default_factory=dict)
+    # Why each `not_generated` column is null (issue #54); empty in records written before it.
+    reasons: dict[str, str] = {}
+    # Each random text column's Text class (issue #61); empty in records written before it.
+    text_classes: dict[str, TextClass] = {}
 
 
 class IntegrityCheck(_Frozen):
@@ -189,6 +191,12 @@ class TablePrivacy(_Frozen):
     natural_rare_copy_rate: float | None = Field(default=None, ge=0, le=1)  # held-out rows
     # Upper end of the 95% Wilson score interval of the natural rate; above it, a warning.
     rare_copy_bound: float | None = Field(default=None, ge=0, le=1)
+    # Issue 59: AUC of a distance attack telling the sampled fitted rows from the held-out ones
+    # by their distance to the generated rows; 0.5 is no signal. With its 95% bootstrap
+    # interval. None without held-out rows, and in records written before it.
+    membership_auc: float | None = Field(default=None, ge=0, le=1)
+    membership_auc_low: float | None = Field(default=None, ge=0, le=1)
+    membership_auc_high: float | None = Field(default=None, ge=0, le=1)
 
 
 class PrivacyWarning(_Frozen):

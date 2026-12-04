@@ -20,6 +20,10 @@ class RunConfig(_Frozen):
 
     schema_version: Literal[1] = RUN_SCHEMA_VERSION
     max_key_width: int = Field(default=3, ge=1, le=3)
+    # Caps that keep wide tables from exploding: composite Key checks per table and width,
+    # and column pairings per composite Key and table.
+    max_composite_key_checks: int = Field(default=200, ge=1)
+    max_composite_pairings: int = Field(default=50, ge=1)
     min_containment: float = Field(default=0.9, gt=0, le=1)
     min_key_confidence: float = Field(default=0.5, ge=0, le=1)
     min_relationship_confidence: float = Field(default=0.5, ge=0, le=1)

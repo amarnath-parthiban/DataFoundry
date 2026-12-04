@@ -1,6 +1,9 @@
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
+from data_mirage.domain import privacy
 from data_mirage.domain.generation import Generated, generate
 from data_mirage.domain.model import (
     Blueprint,
@@ -112,18 +115,47 @@ def test_distance_to_closest_record_tells_memorizing_from_fresh_rows() -> None:
     copied = audit(source, memorized, _CONFIG)
     assert copied.tables[0].exact_copy_rate == 1
     assert copied.tables[0].dcr_share == 1
+    assert copied.tables[0].membership_auc == 1  # every fitted row is copied, no held-out row
     assert {w.kind for w in copied.warnings} == {"exact_copy", "dcr_share"}
 
     new = audit(source, fresh, _CONFIG)
     assert new.tables[0].exact_copy_rate == 0
     assert new.tables[0].dcr_share == pytest.approx(0.5, abs=0.06)
+    low, high = new.tables[0].membership_auc_low, new.tables[0].membership_auc_high
+    assert low is not None
+    assert high is not None
+    assert low < 0.5 < high
     assert new.warnings == ()
+
+
+def test_the_membership_attack_finds_a_planted_leak() -> None:
+    # Of 5,000 generated rows, 500 are copies of fitted rows: more than the 2,000 compared.
+    real = _normal(5000, 0)
+    fitted = range(4000)
+    fresh = _normal(4500, 1)
+    leaky = _generated({n: real[n][:500] + fresh[n] for n in real}, _NUMBERS, fitted)
+    table = audit({"s.t": SourceTable(5000, real)}, leaky, _CONFIG).tables[0]
+    # One sampled fitted row in eight has a copy, so the AUC is about 0.5 + 0.5 / 8.
+    auc, low, high = table.membership_auc, table.membership_auc_low, table.membership_auc_high
+    assert auc is not None
+    assert low is not None
+    assert high is not None
+    assert auc == pytest.approx(0.5625, abs=0.03)
+    assert 0.52 < low < auc < high
+
+
+@given(st.lists(st.floats(0, 5), min_size=1), st.lists(st.floats(0, 5), min_size=1))
+def test_the_auc_of_swapped_sets_is_its_complement(x: list[float], y: list[float]) -> None:
+    auc = float(privacy._auc(np.asarray(x), np.asarray(y)))
+    assert 0 <= auc <= 1
+    assert auc + float(privacy._auc(np.asarray(y), np.asarray(x))) == pytest.approx(1)
 
 
 def test_no_holdout_means_no_distance_share() -> None:
     real = _normal(10, 0)
     risk = audit({"s.t": SourceTable(10, real)}, _generated(real, _NUMBERS, range(10)), _CONFIG)
     assert risk.tables[0].dcr_share is None
+    assert risk.tables[0].membership_auc is None
     assert risk.tables[0].reference_rows == 0
 
 

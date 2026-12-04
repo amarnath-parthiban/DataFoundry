@@ -1,5 +1,5 @@
-"""Report writers: the run's JSON export and its offline HTML page, and the evaluation's page
-(ticket 009).
+"""Report writers: the run's JSON export and its offline HTML page, the same pair for a diff of
+two runs, and the evaluation's page (ticket 009).
 
 The HTML page is one self-contained file: the run's JSON, the page's script and style and the
 vendored Cytoscape.js are inlined, and a Content-Security-Policy forbids every network fetch.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 
-from schema_archaeologist.application.report import RunReport
+from schema_archaeologist.application.report import RunDiff, RunReport
 
 CYTOSCAPE = "cytoscape-3.35.0.min.js"
 
@@ -59,6 +59,20 @@ def write_html_report(report: RunReport, directory: Path) -> Path:
     )
     path.write_text(html, encoding="utf-8", newline="")
     return path
+
+
+def write_diff(diff: RunDiff, directory: Path) -> tuple[Path, Path]:
+    """`diff.json` and `diff.html`, an offline page drawn without script."""
+    directory.mkdir(parents=True, exist_ok=True)
+    json_path, html_path = directory / "diff.json", directory / "diff.html"
+    json_path.write_text(diff.model_dump_json(indent=2), encoding="utf-8", newline="")
+    html = _environment.get_template("diff.html.j2").render(
+        title=f"{diff.source_name}: run {diff.old_run.id} to run {diff.new_run.id}",
+        diff=diff,
+        style=_asset("run.css"),
+    )
+    html_path.write_text(html, encoding="utf-8", newline="")
+    return json_path, html_path
 
 
 def write_evaluation_page(document: str, directory: Path, title: str) -> Path:

@@ -46,6 +46,10 @@ _Avoid_: Join, link, foreign key (when origin is unknown)
 Something suspicious that deserves a human's attention, such as an orphaned value or a declared relationship the data contradicts. An inferred relationship is not a finding.
 _Avoid_: Issue, alert, anomaly (as the general term)
 
+**Dead column**:
+A column that is null in every row, or holds one value in every row of at least two. A kind of finding.
+_Avoid_: Empty column, constant column
+
 **Candidate**:
 A key or relationship an analysis run considers before scoring and selection. A candidate that loses is not kept as a claim; it is recorded as a rival in the winner's evidence.
 _Avoid_: Hypothesis, guess
@@ -75,7 +79,7 @@ A database with known ground truth that evaluation runs inference on, blind, aft
 _Avoid_: Test database, dataset, fixture
 
 **Dirty variant**:
-A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, and one declaration it violates. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
+A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, one declaration it violates, and one dead column. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
 _Avoid_: Corrupted copy, noisy benchmark
 
 **SyntheticDataset**:
@@ -91,7 +95,7 @@ How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:
-Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
+Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, a distance-based membership-inference test, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
 
 **Workflow**:
