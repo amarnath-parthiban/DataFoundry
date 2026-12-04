@@ -310,9 +310,9 @@ Northwind's remaining miss is `customers` (`contact_title`, `region`, `country`;
 
 Cross pairs measure a parent's column against a child's column, over the child rows joined to their parent through a Relationship, with the pair metrics. The record, the page and `mirage_evaluation.json` (`median_cross_pair_fidelity`, and the baseline's) report them. They are not a bar.
 
-The copula now draws each child row conditional on the normal scores drawn for its parents. A parent counts only when the child has at least 10 fitted rows per parent column conditioned on. Without that guard, `sales.salesperson` (17 rows, conditioned on `humanresources.employee` and `sales.salesterritory`) lost up to 0.41 on its pairs, because the regression fitted its rows exactly.
+The generator is unchanged. A prototype drew each child row conditional on the normal scores drawn for its parents: a regression on the parents' columns the row has, plus the residual's correlation, with tables drawn parents first. A parent counted only when the child had at least 10 fitted rows per parent column conditioned on. Without that guard, `sales.salesperson` (17 rows, conditioned on `humanresources.employee` and `sales.salesterritory`) lost up to 0.41 on its pairs, because the regression fitted its rows exactly. The prototype is commit `bc36c4a` in PR #105's history.
 
-A comparison on 2026-12-03 used seeds 0, 1 and 2 on all five benchmarks, with Northwind, Pagila and AdventureWorks on PostgreSQL, on Windows. It ran the conditioned copula, the same code with the condition switched off (the 0.1.0 copula), and the baseline. Each cell is the mean across seeds of a run's median.
+A comparison on 2026-12-03 used seeds 0, 1 and 2 on all five benchmarks, with Northwind, Pagila and AdventureWorks on PostgreSQL, on Windows. It ran the conditioned prototype, the same code with the condition switched off (the 0.1.0 copula, the one shipped), and the baseline. Each cell is the mean across seeds of a run's median.
 
 | Database | Cross pairs | Cross: conditioned | Cross: 0.1.0 copula | Cross: baseline | Pair: conditioned | Pair: 0.1.0 copula | Bars missed, conditioned | Bars missed, 0.1.0 copula |
 |---|---|---|---|---|---|---|---|---|
@@ -326,4 +326,4 @@ A comparison on 2026-12-03 used seeds 0, 1 and 2 on all five benchmarks, with No
 - **Privacy, AdventureWorks:** `person.businessentitycontact` (181 held-out rows) is new in both misses. Its rare-copy rate exceeds its bound by 0.13 to 0.19, and its distance share is 0.66 to 0.70 against 0.56 to 0.58 before, so seeds 1 and 2 now miss the distance share. Its only modelled column is `modifieddate`. The likely reading, from the code and not tested: the column follows its parents' dates closely, so drawing it from them lands on rare fitted dates, and preserving the dependence copies more.
 - **TPC-H:** seed 2 misses "copula beats baseline", 0.99628 against 0.99667. TPC-H's columns within a table are near-independent, so both generators score about 0.997 and seed noise decides. The 0.1.0 copula passed that seed by 0.00001.
 
-Whether the condition stays on by default, given that privacy cost, is open.
+Decided 2026-12-03: ship the metric only. The conditioned copula meets issue 55's fidelity criterion, but it adds a privacy miss on AdventureWorks. Conditioning that keeps the dependence without copying rare values is future work.
