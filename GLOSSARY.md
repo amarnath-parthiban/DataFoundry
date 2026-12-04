@@ -90,6 +90,10 @@ _Avoid_: Corrupted copy, noisy benchmark
 One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file, Parquet folder or PostgreSQL database, identified by a SHA-256; its record holds no rows, only the Fidelity of its generator and of the baseline, its Privacy risk, and aggregate charts of the source and the copy (binned shares, common labels, correlations). Immutable: generating again makes a new SyntheticDataset.
 _Avoid_: Dataset version, fake data, mock data
 
+**Text class**:
+The shape Data Mirage infers for a text column it does not model (too many distinct labels): email, URL, postal code, phone, person name or free text. It picks the built-in generator, so values look like the source's without being taken from it. Its Evidence is the share of fitted values each class's pattern matches; the first class matching at least 80% wins.
+_Avoid_: Semantic type, column type
+
 **Fidelity**:
 How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs). Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy

@@ -34,7 +34,9 @@ from data_mirage.domain.model import (
     SourceTable,
     Table,
     TableSummary,
+    TextClass,
 )
+from data_mirage.domain.text import classify, generate_text
 
 # Purposes of the random streams, one per (seed, table, purpose, column).
 _SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA = range(6)
@@ -102,6 +104,7 @@ def generate(
     keys = usable_keys(blueprint, relationships)
     values: dict[str, dict[str, list[object]]] = {t.name: {} for t in tables}
     methods: dict[str, dict[str, Method]] = {t.name: {} for t in tables}
+    texts: dict[str, dict[str, TextClass]] = {t.name: {} for t in tables}
     links: list[tuple[Relationship, np.ndarray]] = []
     fit_rows: dict[str, tuple[int, ...]] = {}
 
@@ -133,10 +136,12 @@ def generate(
             if isinstance(marginal, _Marginal):
                 modelled[column.name] = (marginal, fitted, position)
                 continue
-            values[table.name][column.name] = _unmodelled(
-                marginal, column, fitted, n, stream(_COLUMN, position)
+            values[table.name][column.name], text = _unmodelled(
+                marginal, column, fitted, n, config.rare_label_min_rows, stream(_COLUMN, position)
             )
             methods[table.name][column.name] = marginal
+            if text is not None:
+                texts[table.name][column.name] = text
         uniforms = _uniforms(modelled, n, len(fit), config, stream)
         for name, (marginal, _, _) in modelled.items():
             values[table.name][name] = marginal.sample(uniforms[name])
@@ -157,6 +162,7 @@ def generate(
                     for c in t.columns
                     if methods[t.name][c.name] == "not_generated"
                 },
+                text_classes=texts[t.name],
             )
             for t in tables
         ),
@@ -530,23 +536,31 @@ def _reason(column: Column) -> str:
 
 
 def _unmodelled(
-    method: Method, column: Column, fitted: Sequence[object], n: int, rng: np.random.Generator
-) -> list[object]:
-    """Random UUIDs, or random bytes or letters in the source's length range, so no source
-    value is copied; null for anything else that is not modelled."""
+    method: Method,
+    column: Column,
+    fitted: Sequence[object],
+    n: int,
+    min_rows: int,
+    rng: np.random.Generator,
+) -> tuple[list[object], TextClass | None]:
+    """Random UUIDs, random bytes in the source's length range, or built-in text of the
+    column's Text class, so no source value is copied; null for anything else not modelled."""
     present = [v for v in fitted if v is not None]
     if method != "random":
-        return [None] * n
+        return [None] * n, None
     null_rate = 1 - len(present) / len(fitted) if column.nullable else 0.0
     nulls = (rng.random(n) < null_rate).tolist()
+    text = None
     if all(isinstance(v, UUID) for v in present):
-        drawn: list[object] = [UUID(bytes=rng.bytes(16), version=4) for _ in range(n)]
+        drawn: Sequence[object] = [UUID(bytes=rng.bytes(16), version=4) for _ in range(n)]
     elif all(isinstance(v, bytes) for v in present):
         lengths = [len(v) for v in present if isinstance(v, bytes)]
         drawn = [rng.bytes(s) for s in rng.integers(min(lengths), max(lengths) + 1, n).tolist()]
     else:
-        drawn = _random_text([len(str(v)) for v in present], n, rng)
-    return [None if null else v for null, v in zip(nulls, drawn, strict=True)]
+        labels = [str(v) for v in present]
+        text = classify(labels)
+        drawn = generate_text(text, labels, n, min_rows, rng)
+    return [None if null else v for null, v in zip(nulls, drawn, strict=True)], text
 
 
 def _uniforms(
@@ -654,10 +668,3 @@ def _temporal_codec(
             lambda x: timedelta(seconds=x),
         )
     return None
-
-
-def _random_text(lengths: Sequence[int], n: int, rng: np.random.Generator) -> list[object]:
-    sizes = rng.integers(min(lengths), max(lengths) + 1, n)
-    letters = "".join(chr(97 + c) for c in rng.integers(0, 26, int(sizes.sum())).tolist())
-    ends = np.cumsum(sizes).tolist()
-    return [letters[end - size : end] for end, size in zip(ends, sizes.tolist(), strict=True)]

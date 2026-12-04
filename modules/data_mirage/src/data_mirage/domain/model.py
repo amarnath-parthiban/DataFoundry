@@ -22,6 +22,8 @@ UNSUPPORTED: frozenset[str] = frozenset({"other"})
 
 # How a column's values were made.
 Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
+# The shape of a random text column's values, which picks its built-in generator (issue #61).
+TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_text"]
 
 # Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011).
 GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv"]
@@ -108,12 +110,22 @@ class GenerationConfig(_Frozen):
     dcr_min_held_out_rows: int = Field(default=100, ge=1)
 
 
+class TextClass(_Frozen):
+    """A random text column's Text class. `shares` is its Evidence: the share of fitted values
+    each class's pattern matches, zero shares left out."""
+
+    kind: TextKind
+    shares: dict[TextKind, float]
+
+
 class TableSummary(_Frozen):
     name: str
     rows: int
     columns: dict[str, Method]
     # Why each `not_generated` column is null (issue #54); empty in records written before it.
     reasons: dict[str, str] = {}
+    # Each random text column's Text class (issue #61); empty in records written before it.
+    text_classes: dict[str, TextClass] = {}
 
 
 class IntegrityCheck(_Frozen):
