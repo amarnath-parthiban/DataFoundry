@@ -1,4 +1,5 @@
-"""A run's report: one document built from app state with the same models (ticket 010)."""
+"""A run's report, and the diff of two runs' claims: documents built from app state with the
+same models (ticket 010)."""
 
 from typing import Literal
 from uuid import UUID
@@ -8,7 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from schema_archaeologist.application.analysis import get_run
 from schema_archaeologist.application.catalog import Adapters, get_snapshot
 from schema_archaeologist.application.verdicts import verdicts_for
-from schema_archaeologist.domain.claims import Claim
+from schema_archaeologist.domain.claims import Claim, ClaimDiff, diff_claims
+from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun
 from schema_archaeologist.domain.verdicts import Verdict
@@ -26,6 +28,47 @@ class RunReport(BaseModel):
     claims: list[Claim]
     # For each claim with one, the Verdict that counts, from this run or an earlier one.
     verdicts: dict[UUID, Verdict] = Field(default_factory=dict)
+
+
+class RunDiff(BaseModel):
+    """What inference found differently between two runs of one DataSource (issue #50)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    schema_version: Literal[1] = REPORT_SCHEMA_VERSION
+    source_name: str
+    # Each run carries its model's version in `config.model.version`.
+    old_run: AnalysisRun
+    new_run: AnalysisRun
+    threshold: float
+    claims: ClaimDiff
+    # For each claim shown with one, the Verdict that counts (see RunReport).
+    verdicts: dict[UUID, Verdict] = Field(default_factory=dict)
+
+
+def diff_runs(
+    adapters: Adapters, old_id: UUID, new_id: UUID, *, threshold: float = 0.05
+) -> RunDiff:
+    runs = get_run(adapters, old_id), get_run(adapters, new_id)
+    for run in runs:
+        if run.status != "completed":
+            raise CatalogError(f"Run {run.id} failed; it has no claims to compare.")
+    old, new = runs
+    source_id = get_snapshot(adapters, old.snapshot_id).data_source_id
+    if get_snapshot(adapters, new.snapshot_id).data_source_id != source_id:
+        raise CatalogError("The runs analyzed different sources; compare runs of one source.")
+    diff = diff_claims(adapters.runs.claims(old_id), adapters.runs.claims(new_id), threshold)
+    source = adapters.sources.get(source_id)
+    return RunDiff(
+        source_name=source.name if source else "unknown",
+        old_run=old,
+        new_run=new,
+        threshold=threshold,
+        claims=diff,
+        verdicts=verdicts_for(
+            adapters, source_id, [*diff.added, *diff.removed, *(c.new for c in diff.changed)]
+        ),
+    )
 
 
 def build_report(adapters: Adapters, run_id: UUID) -> RunReport:
