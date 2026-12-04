@@ -12,7 +12,7 @@ from typing import Literal
 import numpy as np
 from scipy.stats import rankdata
 
-from data_mirage.domain.generation import Generated, as_numbers
+from data_mirage.domain.generation import Generated, as_numbers, key_tuples
 from data_mirage.domain.model import (
     ColumnFidelity,
     Fidelity,
@@ -202,12 +202,6 @@ def _children(
         c not in child for c in relationship.child_columns
     ):
         return None
-    # shortcut: matches values by equality, so a source whose child and parent columns hold
-    # different types (an inferred Relationship between int and text) counts no children.
-    counts = Counter(
-        t
-        for t in zip(*(child[c] for c in relationship.child_columns), strict=True)
-        if None not in t
-    )
-    keys = zip(*(parent[c] for c in relationship.parent_columns), strict=True)
+    counts = Counter(t for t in key_tuples(child, relationship.child_columns) if None not in t)
+    keys = key_tuples(parent, relationship.parent_columns)
     return np.asarray([counts.get(k, 0) for k in keys if None not in k], dtype=float)
