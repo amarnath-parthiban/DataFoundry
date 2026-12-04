@@ -2,7 +2,7 @@
 
 from sqlalchemy import create_engine
 
-from schema_archaeologist.application.analysis import analyze, get_claims, get_run
+from schema_archaeologist.application.analysis import analyze, get_claims, get_run, list_runs
 from schema_archaeologist.application.catalog import (
     Adapters,
     SnapshotResult,
@@ -10,6 +10,8 @@ from schema_archaeologist.application.catalog import (
     diff_snapshots,
     get_snapshot,
     get_source,
+    list_snapshots,
+    list_sources,
     take_snapshot,
 )
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
@@ -128,6 +130,9 @@ __all__ = [
     "get_snapshot",
     "get_source",
     "in_memory",
+    "list_runs",
+    "list_snapshots",
+    "list_sources",
     "load_benchmark",
     "load_model",
     "metadata",

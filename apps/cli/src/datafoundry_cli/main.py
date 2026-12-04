@@ -1,12 +1,14 @@
 """Composition root for the `datafoundry` command."""
 
 import getpass
+import json
 import logging
 import os
 import platform
 import sys
 import time
 import uuid
+from collections import Counter
 from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
@@ -22,24 +24,27 @@ logger = logging.getLogger(__name__)
 
 # Pretty tracebacks off: they can print locals, and `run` reports errors itself.
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
-source_app = typer.Typer(no_args_is_help=True, help="Register DataSources.")
-snapshot_app = typer.Typer(no_args_is_help=True, help="Take and compare SchemaSnapshots.")
+source_app = typer.Typer(no_args_is_help=True, help="Register and list DataSources.")
+snapshot_app = typer.Typer(no_args_is_help=True, help="Take, compare and list SchemaSnapshots.")
+run_app = typer.Typer(no_args_is_help=True, help="List and compare AnalysisRuns.")
 app.add_typer(source_app, name="source")
 app.add_typer(snapshot_app, name="snapshot")
+app.add_typer(run_app, name="run")
 verdict_app = typer.Typer(
     no_args_is_help=True, help="Accept or reject a claim. Verdicts never change scores."
 )
 app.add_typer(verdict_app, name="verdict")
-run_app = typer.Typer(no_args_is_help=True, help="Compare AnalysisRuns.")
-app.add_typer(run_app, name="run")
-dataset_app = typer.Typer(no_args_is_help=True, help="Inspect SyntheticDatasets.")
+dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and list SyntheticDatasets.")
 app.add_typer(dataset_app, name="dataset")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
     ("source", "add"): "source add",
+    ("source", "list"): "source list",
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
+    ("snapshot", "list"): "snapshot list",
+    ("run", "list"): "run list",
     ("analyze",): "analyze",
     ("report",): "report",
     ("run", "diff"): "run diff",
@@ -49,6 +54,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("generate",): "generate",
     ("dataset", "report"): "dataset report",
     ("dataset", "eval"): "dataset eval",
+    ("dataset", "list"): "dataset list",
 }
 
 
@@ -105,6 +111,28 @@ def source_add(
     typer.echo(source.id)
 
 
+AsJson = Annotated[bool, typer.Option("--json", help="Print JSON instead of a table.")]
+SourceName = Annotated[str | None, typer.Option("--source", help="Only this source's, by name.")]
+
+
+@source_app.command("list")
+def source_list(as_json: AsJson = False) -> None:
+    """List DataSources, newest first."""
+    _print_rows(
+        [
+            {
+                "name": s.name,
+                "kind": s.kind.value,
+                # No password is stored, but a query string may hold another secret.
+                "url": s.url.split("?")[0],
+                "created": s.added_at.isoformat(timespec="seconds"),
+            }
+            for s in api.list_sources(adapters())
+        ],
+        as_json,
+    )
+
+
 @snapshot_app.command("take")
 def snapshot_take(
     source: Annotated[str, typer.Argument(help="The source's name.")],
@@ -124,6 +152,33 @@ def snapshot_diff(
     """Print what changed between two snapshots."""
     lines = api.diff_snapshots(adapters(), _snapshot_id(old), _snapshot_id(new))
     typer.echo("\n".join(lines) if lines else "No changes.")
+
+
+@snapshot_app.command("list")
+def snapshot_list(source: SourceName = None, as_json: AsJson = False) -> None:
+    """List SchemaSnapshots, newest first. `unchanged` means the same structure as the
+    source's previous snapshot."""
+    wired = adapters()
+    names = {s.id: s.name for s in api.list_sources(wired)}
+    snapshots = api.list_snapshots(wired, source)
+    previous: dict[uuid.UUID, str] = {}
+    unchanged: dict[uuid.UUID, bool] = {}
+    for snapshot in reversed(snapshots):
+        unchanged[snapshot.id] = previous.get(snapshot.data_source_id) == snapshot.content_hash
+        previous[snapshot.data_source_id] = snapshot.content_hash
+    _print_rows(
+        [
+            {
+                "id": str(s.id),
+                "source": names[s.data_source_id],
+                "created": s.taken_at.isoformat(timespec="seconds"),
+                "assets": len(s.structure.assets),
+                "unchanged": unchanged[s.id],
+            }
+            for s in snapshots
+        ],
+        as_json,
+    )
 
 
 @app.command("analyze")
@@ -174,6 +229,33 @@ def report(
     built = api.build_report(adapters(), run)
     typer.echo(api.write_json_report(built, directory))
     typer.echo(api.write_html_report(built, directory))
+
+
+@run_app.command("list")
+def run_list(source: SourceName = None, as_json: AsJson = False) -> None:
+    """List AnalysisRuns, newest first, with their Key, Relationship and Finding counts."""
+    wired = adapters()
+    names = {s.id: s.name for s in api.list_sources(wired)}
+    # shortcut: reads every snapshot and every listed run's claims; count in SQL if it gets slow.
+    sources = {s.id: names[s.data_source_id] for s in api.list_snapshots(wired, source)}
+    rows: list[dict[str, object]] = []
+    for run in api.list_runs(wired):
+        if run.snapshot_id not in sources:
+            continue
+        kinds = Counter(c.kind for c in api.get_claims(wired, run.id))
+        rows.append(
+            {
+                "id": str(run.id),
+                "source": sources[run.snapshot_id],
+                "snapshot": str(run.snapshot_id),
+                "model": run.config.model.version,
+                "status": run.status,
+                "keys": kinds["key"],
+                "relationships": kinds["relationship"],
+                "findings": kinds["finding"],
+            }
+        )
+    _print_rows(rows, as_json)
 
 
 @run_app.command("diff")
@@ -363,6 +445,28 @@ def dataset_report(
     typer.echo(mirage.write_html_report(dataset, directory))
 
 
+@dataset_app.command("list")
+def dataset_list(
+    run: Annotated[str | None, typer.Option(help="Only this AnalysisRun's, by ID.")] = None,
+    as_json: AsJson = False,
+) -> None:
+    """List SyntheticDatasets, newest first."""
+    _print_rows(
+        [
+            {
+                "id": str(d.id),
+                "run": str(d.analysis_run_id),
+                "seed": d.config.seed,
+                "generator": d.config.generator,
+                "rows": sum(t.rows for t in d.tables),
+                "privacy_warnings": len(d.privacy_risk.warnings),
+            }
+            for d in datasets().list(None if run is None else _uuid(run, "run"))
+        ],
+        as_json,
+    )
+
+
 @dataset_app.command("eval")
 def dataset_eval(
     benchmark: Annotated[
@@ -430,6 +534,17 @@ def _env_password(name: str | None) -> str | None:
     if password is None:
         raise api.CatalogError(f"Set the environment variable {name} to the password.")
     return password
+
+
+def _print_rows(rows: list[dict[str, object]], as_json: bool) -> None:
+    """Print rows as a JSON array, or as a table under a header when there are any."""
+    if as_json:
+        typer.echo(json.dumps(rows, indent=2))
+        return
+    table = [list(rows[0]), *([str(v) for v in row.values()] for row in rows)] if rows else []
+    widths = [max(map(len, column)) for column in zip(*table, strict=True)]
+    for line in table:
+        typer.echo("  ".join(c.ljust(w) for c, w in zip(line, widths, strict=True)).rstrip())
 
 
 def _snapshot_id(value: str) -> uuid.UUID:

@@ -74,6 +74,11 @@ def get_source(adapters: Adapters, name: str) -> DataSource:
     return source
 
 
+def list_sources(adapters: Adapters) -> list[DataSource]:
+    """Every DataSource, newest first."""
+    return adapters.sources.list()
+
+
 def take_snapshot(adapters: Adapters, source: DataSource, password: str | None) -> SnapshotResult:
     """Read the source's structure. An unchanged content hash returns the latest snapshot."""
     started = time.perf_counter()
@@ -116,6 +121,11 @@ def get_snapshot(adapters: Adapters, snapshot_id: UUID) -> SchemaSnapshot:
     if snapshot is None:
         raise CatalogError(f"No snapshot with ID {snapshot_id}.")
     return snapshot
+
+
+def list_snapshots(adapters: Adapters, source: str | None = None) -> list[SchemaSnapshot]:
+    """Every snapshot, or every one of the source with this name, newest first."""
+    return adapters.snapshots.list(None if source is None else get_source(adapters, source).id)
 
 
 def diff_snapshots(adapters: Adapters, old_id: UUID, new_id: UUID) -> tuple[str, ...]:

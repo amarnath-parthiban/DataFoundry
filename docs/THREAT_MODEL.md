@@ -21,6 +21,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 - `source add` rejects a URL with an embedded password, including an empty one and a `password=` query parameter. Its error message does not echo the URL.
 - A DataSource stores its URL without a password, plus the *name* of the environment variable that holds it (`--password-env`). `snapshot take` reads that variable at run time. No password is stored in app state, written to a log, or put in a report.
+- `source list` prints each URL without its query string, which could hold another secret such as `sslpassword`, and never reads the password variable.
 - The app database URL comes from `DATAFOUNDRY_DATABASE_URL` and is never logged.
 
 ### Read-only access to sources (rule 9)

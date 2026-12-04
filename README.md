@@ -62,6 +62,14 @@ uv run datafoundry run diff <old-run-id> <new-run-id>   # claims added, removed 
 uv run datafoundry verdict reject <claim-id> --note "coincidental overlap"   # or accept; prints the Verdict ID
 ```
 
+Lost an ID? Each list prints a table, newest first, or JSON with `--json`. URLs are shown without their query string, and never with a password:
+
+```sh
+uv run datafoundry source list
+uv run datafoundry snapshot list --source chinook   # ID, asset count, unchanged from the previous
+uv run datafoundry run list --source chinook        # ID, snapshot, model, status, Key/Relationship/Finding counts
+```
+
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
 
 A Verdict records whether a person agrees with a claim. It never changes a score. The next report shows it on the claim, and on the same claim in later runs of that source. Verdicts need the `verdict` table from migration `0002`: if your app database predates it, run `uv run alembic upgrade head` again.
@@ -83,6 +91,7 @@ Generate a synthetic SQLite copy from an AnalysisRun. The generator uses the run
 ```sh
 uv run datafoundry generate <run-id> --seed 1   # prints the dataset ID; writes the SQLite copy and its JSON record
 uv run datafoundry dataset report <dataset-id>  # writes dataset.json and dataset.html from the stored record
+uv run datafoundry dataset list --run <run-id>  # ID, seed, generator, rows, privacy-risk warning count
 uv run datafoundry dataset eval                 # five benchmarks, three seeds; writes mirage_evaluation.json
 ```
 
