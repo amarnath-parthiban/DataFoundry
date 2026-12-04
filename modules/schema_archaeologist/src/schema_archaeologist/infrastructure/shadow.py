@@ -23,6 +23,7 @@ def validate_on_shadow(url: str, export: Export) -> tuple[str, str] | None:
         raise CatalogError("The shadow URL contains a password. Set PGPASSWORD instead.")
     if parsed.get_backend_name() != export.dialect.value:
         raise CatalogError(f"The shadow database must be {export.dialect.value}, like the source.")
+    statements = shadow_statements(export) + sql_statements(export)  # refuses other dialects
     # Python's sqlite3 commits before DDL unless autocommit is off; then DDL rolls back too.
     engine = create_engine(url, connect_args={"autocommit": False} if sqlite else {})
     try:
@@ -36,7 +37,7 @@ def validate_on_shadow(url: str, export: Export) -> tuple[str, str] | None:
                         "The shadow database is not empty. Name an empty scratch database."
                     )
             failure = None
-            for statement in shadow_statements(export) + sql_statements(export):
+            for statement in statements:
                 try:
                     connection.exec_driver_sql(statement)
                 except DBAPIError as error:

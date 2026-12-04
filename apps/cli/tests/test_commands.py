@@ -2,12 +2,16 @@
 
 import json
 import logging
+import re
 import sqlite3
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+from alembic import command
+from alembic.config import Config
 
 from data_mirage import api as mirage
 from datafoundry_cli import logs, main
@@ -310,10 +314,8 @@ def test_verdicts_are_recorded_logged_and_reported(
     assert main.run(["verdict", "accept", "not-a-claim"]) == 2
 
 
-def test_generate_writes_a_dataset_and_logs_its_events(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    path = tmp_path / "shop.db"
+def _shop(path: Path) -> Path:
+    """9 owners and 30 pets."""
     with sqlite3.connect(path) as connection:
         connection.execute("CREATE TABLE owner (owner_id INTEGER PRIMARY KEY, name TEXT)")
         connection.execute(
@@ -323,6 +325,13 @@ def test_generate_writes_a_dataset_and_logs_its_events(
         connection.executemany("INSERT INTO owner VALUES (?, ?)", [(i, f"o{i}") for i in range(9)])
         connection.executemany("INSERT INTO pet VALUES (?, ?)", [(i, i % 9) for i in range(30)])
     connection.close()
+    return path
+
+
+def test_generate_writes_a_dataset_and_logs_its_events(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _shop(tmp_path / "shop.db")
     main.run(["source", "add", "shop", f"sqlite:///{path.as_posix()}"])
     main.run(["snapshot", "take", "shop"])
     main.run(["analyze", "shop"])
@@ -349,6 +358,11 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert record["trace_id"] == lines[0]["trace_id"]
     assert main.run(["generate", run_id, "--out", str(out)]) == 1
     assert "never overwritten" in capsys.readouterr().err
+    parquet = tmp_path / "parquet"
+    assert main.run(["generate", run_id, "--out-format", "parquet", "--out", str(parquet)]) == 0
+    assert (parquet / "manifest.json").is_file()
+    assert main.run(["generate", run_id, "--out-format", "postgresql"]) == 1
+    assert "needs the new database's URL" in capsys.readouterr().err
 
     reports = tmp_path / "reports"
     assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0
@@ -359,3 +373,108 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert json.loads((reports / "dataset.json").read_text(encoding="utf-8")) == record
     assert main.run(["dataset", "report", str(uuid.uuid4())]) == 1
     assert "No SyntheticDataset" in capsys.readouterr().err
+
+
+@pytest.fixture(params=["memory", pytest.param("postgres", marks=pytest.mark.postgres)])
+def backend(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """App state in memory, as `app_state` sets it, or in a migrated PostgreSQL."""
+    if request.param == "postgres":
+        url: str = request.getfixturevalue("postgres_url")
+        config = Config(Path(__file__).parents[3] / "alembic.ini")
+        config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+        command.upgrade(config, "head")
+        adapters, datasets = api.connect(url), mirage.connect(url)
+        monkeypatch.setattr(main, "adapters", lambda: adapters)
+        monkeypatch.setattr(main, "datasets", lambda: datasets)
+
+
+def test_lists_are_newest_first_filtered_and_hold_no_password(
+    backend: None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    secret = "hunter2-very-secret"  # noqa: S105
+    monkeypatch.setenv("LISTED_PASSWORD", secret)
+    path = _shop(tmp_path / "shop.db")
+    main.run(["source", "add", "listed", f"sqlite:///{path.as_posix()}"])
+    main.run(["snapshot", "take", "listed"])
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE vet (vet_id INTEGER PRIMARY KEY)")
+    connection.close()
+    main.run(["snapshot", "take", "listed"])
+    main.run(["analyze", "listed"])
+    captured = capsys.readouterr()
+    run_id = captured.out.split()[-2]
+    counts = re.search(r"(\d+) Keys, (\d+) Relationships, (\d+) Findings", captured.err)
+    assert counts is not None
+    main.run(["generate", run_id, "--out", str(tmp_path / "copy.sqlite")])
+    captured = capsys.readouterr()
+    dataset_id = captured.out.strip()
+    warnings = re.search(r"(\d+) privacy-risk warnings", captured.err)
+    assert warnings is not None
+    url = "postgresql://reader@127.0.0.1/pagila"
+    password_env = ["--password-env", "LISTED_PASSWORD"]
+    main.run(["source", "add", "listed-pg", f"{url}?sslpassword={secret}", *password_env])
+    capsys.readouterr()
+
+    def listed(*args: str) -> list[dict[str, Any]]:
+        assert main.run([*args, "--json"]) == 0
+        out = capsys.readouterr().out
+        assert secret not in out
+        rows: list[dict[str, Any]] = json.loads(out)
+        return rows
+
+    sources = [s for s in listed("source", "list") if s["name"].startswith("listed")]
+    assert [(s["name"], s["kind"], s["url"]) for s in sources] == [
+        ("listed-pg", "postgresql", url),
+        ("listed", "sqlite", f"sqlite:///{path.as_posix()}"),
+    ]
+    assert main.run(["source", "list"]) == 0
+    out = capsys.readouterr().out
+    assert out.split()[:4] == ["name", "kind", "url", "created"]
+    assert secret not in out
+
+    snapshots = listed("snapshot", "list", "--source", "listed")
+    assert [(s["source"], s["assets"], s["unchanged"]) for s in snapshots] == [
+        ("listed", 3, False),
+        ("listed", 2, False),
+    ]
+    assert listed("run", "list", "--source", "listed") == [
+        {
+            "id": run_id,
+            "source": "listed",
+            "snapshot": snapshots[0]["id"],
+            "model": main.adapters().model.version,
+            "status": "completed",
+            "keys": int(counts[1]),
+            "relationships": int(counts[2]),
+            "findings": int(counts[3]),
+        }
+    ]
+    assert listed("dataset", "list", "--run", run_id) == [
+        {
+            "id": dataset_id,
+            "run": run_id,
+            "seed": 0,
+            "generator": "gaussian_copula",
+            "rows": 39,
+            "privacy_warnings": int(warnings[1]),
+        }
+    ]
+    assert listed("run", "list", "--source", "listed-pg") == []
+    assert listed("dataset", "list", "--run", str(uuid.uuid4())) == []
+    assert main.run(["snapshot", "list", "--source", "nope"]) == 1
+    assert "No source named 'nope'" in capsys.readouterr().err
+
+    # `snapshot take` never stores an unchanged structure; a repeat shows how one would list.
+    wired = main.adapters()
+    latest = api.get_snapshot(wired, uuid.UUID(snapshots[0]["id"]))
+    wired.snapshots.add(
+        latest.model_copy(update={"id": uuid.uuid4(), "taken_at": datetime.now(UTC)})
+    )
+    assert [s["unchanged"] for s in listed("snapshot", "list", "--source", "listed")] == [
+        True,
+        False,
+        False,
+    ]

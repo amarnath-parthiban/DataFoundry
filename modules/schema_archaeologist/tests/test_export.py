@@ -114,7 +114,7 @@ def test_only_accepted_or_confident_unrejected_claims_are_exported() -> None:
     ]
 
 
-@pytest.mark.parametrize("dialect", list(api.SourceKind))
+@pytest.mark.parametrize("dialect", [api.SourceKind.POSTGRESQL, api.SourceKind.SQLITE])
 def test_exported_sql_parses(dialect: api.SourceKind) -> None:
     claims: list[api.Claim] = [
         _key("main.a", ("id",), 0.9),
@@ -128,6 +128,19 @@ def test_exported_sql_parses(dialect: api.SourceKind) -> None:
     assert len(parsed) == len(sql_statements(export))
     # sqlglot falls back to an opaque Command for syntax it does not know
     assert not any(isinstance(statement, sqlglot.exp.Command) for statement in parsed)
+
+
+@pytest.mark.parametrize(
+    "dialect", sorted(set(api.SourceKind) - {api.SourceKind.POSTGRESQL, api.SourceKind.SQLITE})
+)
+def test_other_kinds_export_diagrams_but_no_ddl(dialect: api.SourceKind, tmp_path: Path) -> None:
+    export = plan_export(dialect, STRUCTURE, [_key("main.a", ("id",), 0.9)], {}, 0.0)
+
+    assert api.render(export, api.ExportFormat.MERMAID).startswith("erDiagram\n")
+    with pytest.raises(api.CatalogError, match="DBML or Mermaid"):
+        api.render(export, api.ExportFormat.SQL)
+    with pytest.raises(api.CatalogError, match="DBML or Mermaid"):
+        api.validate_on_shadow(f"{dialect}:///{(tmp_path / 'x').as_posix()}", export)
 
 
 def test_dbml_and_mermaid_show_declared_and_exported_constraints() -> None:

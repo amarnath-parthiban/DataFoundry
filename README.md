@@ -54,6 +54,8 @@ Register a source, snapshot it, and compare two snapshots:
 ```sh
 uv run datafoundry source add chinook sqlite:///path/to/chinook.db
 uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5432/pagila --password-env PAGILA_PASSWORD
+# also: mysql://reader@host:3306/shop (or mariadb://), duckdb:///path/to/shop.duckdb, and
+# files:///path/to/folder, where each .parquet or .csv file in the folder is one table
 PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook   # prints the AnalysisRun ID and its status
@@ -64,7 +66,15 @@ uv run datafoundry export <run-id> --validate sqlite:///scratch.db   # accepted 
 uv run datafoundry export <run-id> --format mermaid --min-confidence 0.8   # or dbml; adds every unrejected claim at 0.8 or above
 ```
 
-`export` never touches the source: `--validate` takes an empty scratch database of the source's kind, creates the snapshot's tables there with no data, applies the DDL and rolls it all back. For PostgreSQL, give the password in `PGPASSWORD`, not the URL. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so the SQLite DDL rebuilds each table from the snapshot, which drops defaults, CHECK constraints, plain indexes and triggers: apply it to a copy.
+`export` writes DDL for PostgreSQL and SQLite sources; for other kinds, export DBML or Mermaid. It never touches the source: `--validate` takes an empty scratch database of the source's kind, creates the snapshot's tables there with no data, applies the DDL and rolls it all back. For PostgreSQL, give the password in `PGPASSWORD`, not the URL. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so the SQLite DDL rebuilds each table from the snapshot, which drops defaults, CHECK constraints, plain indexes and triggers: apply it to a copy.
+
+Lost an ID? Each list prints a table, newest first, or JSON with `--json`. URLs are shown without their query string, and never with a password:
+
+```sh
+uv run datafoundry source list
+uv run datafoundry snapshot list --source chinook   # ID, asset count, unchanged from the previous
+uv run datafoundry run list --source chinook        # ID, snapshot, model, status, Key/Relationship/Finding counts
+```
 
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
 
@@ -82,15 +92,19 @@ The 0.2.0 [evaluation page](https://amarnath-parthiban.github.io/DataFoundry/v0.
 
 ### Data Mirage
 
-Generate a synthetic SQLite copy from an AnalysisRun. The generator uses the run's declared and inferred Relationships, minus any you rejected. Records are stored in the `synthetic_dataset` table from migration `0003`.
+Generate a synthetic copy from an AnalysisRun: a SQLite file by default, a Parquet folder (one file per table, plus a manifest with the Keys and Relationships), or a new PostgreSQL database with its keys declared. The generator uses the run's declared and inferred Relationships, minus any you rejected. Records are stored in the `synthetic_dataset` table from migration `0003`.
 
 ```sh
 uv run datafoundry generate <run-id> --seed 1   # prints the dataset ID; writes the SQLite copy and its JSON record
+uv run datafoundry generate <run-id> --out-format parquet --out out/pagila
+PGPASSWORD=... uv run datafoundry generate <run-id> --out-format postgresql \
+  --out postgresql+psycopg://datafoundry@127.0.0.1:5432/pagila_synthetic   # creates the database; never an existing one
 uv run datafoundry dataset report <dataset-id>  # writes dataset.json and dataset.html from the stored record
+uv run datafoundry dataset list --run <run-id>  # ID, seed, generator, rows, privacy-risk warning count
 uv run datafoundry dataset eval                 # five benchmarks, three seeds; writes mirage_evaluation.json
 ```
 
-The same seed gives the same file. The page shows per-column and pairwise fidelity beside the baseline, relational checks, and the privacy-risk measurements. Those measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
+The same seed gives the same file, or for PostgreSQL the same digest. The page shows per-column and pairwise fidelity beside the baseline, relational checks, and the privacy-risk measurements. Those measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
 
 The round-trip demo infers Pagila's Relationships with its stripped keys and generates a copy from that run. It strips the copy's keys and infers them again, then lists any Relationship lost or gained. Pagila needs `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; Chinook and TPC-H need no server:
 

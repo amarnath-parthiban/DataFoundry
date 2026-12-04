@@ -15,6 +15,7 @@ from uuid import UUID
 
 from schema_archaeologist.domain.candidates import tables
 from schema_archaeologist.domain.claims import Claim, Finding
+from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.sources import SourceKind
 from schema_archaeologist.domain.structure import (
     AssetStructure,
@@ -120,6 +121,11 @@ def render(export: Export, output: ExportFormat) -> str:
 
 def sql_statements(export: Export) -> list[str]:
     """The DDL that adds the export's constraints, for the source's dialect."""
+    if export.dialect not in (SourceKind.POSTGRESQL, SourceKind.SQLITE):
+        raise CatalogError(
+            f"DDL is exported for PostgreSQL and SQLite sources, not {export.dialect.value}."
+            " Export DBML or Mermaid instead."
+        )
     if export.dialect is SourceKind.POSTGRESQL:
         return _alter_statements(export.keys, export.relationships)
     touched = {k.asset for k in export.keys} | {r.from_asset for r in export.relationships}

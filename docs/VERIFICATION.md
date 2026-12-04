@@ -81,8 +81,9 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 
 ### `engine-parity`
 
+- Chinook, stripped on SQLite and copied from there into a DuckDB file and a folder of Parquet files, gives identical Keys and Relationships on all three. This part needs no PostgreSQL URL.
 - Northwind, stripped on PostgreSQL and copied from there into SQLite, gives identical Keys and Relationships on both engines (ticket 008), schema names aside.
-- It selects at least one Key and one Relationship, so an empty match cannot pass.
+- Each selects at least one Key and one Relationship, so an empty match cannot pass.
 
 ### `dirty`
 
@@ -102,7 +103,7 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 
 ## What it does not cover
 
-- PostgreSQL as a *source*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests.
+- PostgreSQL, MySQL and MariaDB as *sources*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests and the MySQL path by the `mysql` test, which runs in CI against MariaDB.
 - How `run.html` looks. The checks prove it is offline and carries the right data; open it in a browser to judge the page.
 - Mutation testing (`mutmut`). See below.
 
