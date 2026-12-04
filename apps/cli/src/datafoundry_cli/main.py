@@ -60,6 +60,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("dataset", "eval"): "dataset eval",
     ("dataset", "list"): "dataset list",
     ("autopsy", "simulate"): "autopsy simulate",
+    ("autopsy", "ingest"): "autopsy ingest",
 }
 
 
@@ -98,6 +99,14 @@ def datasets() -> mirage.DatasetRepository:
     if not url:
         raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
     return mirage.connect(url)
+
+
+def autopsy_store() -> autopsy.Store:
+    """Pipeline Autopsy's app state. Tests replace this function."""
+    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
+    if not url:
+        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
+    return autopsy.connect(url)
 
 
 @source_app.command("add")
@@ -608,6 +617,22 @@ def autopsy_simulate(
         err=True,
     )
     typer.echo(out / truth.failing_run)
+
+
+@autopsy_app.command("ingest")
+def autopsy_ingest(
+    file: Annotated[
+        Path, typer.Argument(help="One WorkflowRun's OpenLineage RunEvents, as JSONL.")
+    ],
+) -> None:
+    """Store one WorkflowRun and its ExecutionEvents. Prints its ID. A file with an invalid
+    event, or events of more than one WorkflowRun, stores nothing."""
+    run = autopsy.ingest(autopsy_store(), file, trace_id=logs.trace_id_var.get())
+    typer.echo(
+        f"{run.event_count} events ({run.duplicates} duplicates dropped), {run.state}",
+        err=True,
+    )
+    typer.echo(run.id)
 
 
 _PRIVACY_WARNINGS = {

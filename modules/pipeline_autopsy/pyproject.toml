@@ -8,6 +8,7 @@ dependencies = [
     "datafoundry-schema-archaeologist",
     "duckdb>=1.4,<2",
     "pydantic>=2.11",
+    "sqlalchemy>=2.0",
 ]
 
 [tool.uv.sources]

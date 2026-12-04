@@ -152,6 +152,8 @@ forbidden_modules = [
     "data_mirage.evaluation",
     "pipeline_autopsy.ingestion",
     "pipeline_autopsy.reconstruction",
+    "pipeline_autopsy.application",
+    "pipeline_autopsy.infrastructure",
     "pipeline_autopsy.evaluation",
 ]
 allow_indirect_imports = true
@@ -211,9 +213,21 @@ name = "Pipeline Autopsy layers"
 type = "layers"
 layers = [
     "pipeline_autopsy.evaluation",
+    "pipeline_autopsy.infrastructure",
+    "pipeline_autopsy.application",
     "pipeline_autopsy.reconstruction",
     "pipeline_autopsy.ingestion",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Pipeline Autopsy core stays framework-free"
+type = "forbidden"
+source_modules = [
+    "pipeline_autopsy.ingestion",
+    "pipeline_autopsy.reconstruction",
+    "pipeline_autopsy.application",
+]
+forbidden_modules = ["sqlalchemy", "duckdb", "typer", "fastapi", "jinja2", "schema_archaeologist"]
 
 [[tool.importlinter.contracts]]
 # Ticket 207: Schema Archaeologist's api only, never Data Mirage; ticket 204: no OpenLineage client.

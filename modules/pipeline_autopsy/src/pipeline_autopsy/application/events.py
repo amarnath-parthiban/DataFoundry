@@ -1,0 +1,6 @@
+"""Event names the use cases emit (`.wayfinder/013-events-and-execution-ids.md`).
+
+Events carry ids, counts and timings only: never a value and never an `errorMessage`.
+"""
+
+INGEST_COMPLETED = "ingest.completed"
