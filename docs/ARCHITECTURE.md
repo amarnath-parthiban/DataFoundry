@@ -1,6 +1,6 @@
 # Architecture
 
-DataFoundry is one modular monolith. It has two modules, Schema Archaeologist and Data Mirage (its first slice), one shared package, and one app, the `datafoundry` CLI. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
+DataFoundry is one modular monolith. It has three modules, Schema Archaeologist, Data Mirage and Pipeline Autopsy (its first slice), one shared package, and one app, the `datafoundry` CLI. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
 
 ## Layout
 
@@ -21,6 +21,12 @@ modules/data_mirage/
     application/                   the generate use case, ports, events
     infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite writer, repositories, report
     evaluation/                    the benchmark harness and its pass bar (ticket 106)
+modules/pipeline_autopsy/
+  src/pipeline_autopsy/
+    api.py                         simulate, read_workflow_run; imports Schema Archaeologist only through its api
+    ingestion/                     OpenLineage RunEvent models, the EventSource port and its JSONL adapter
+    reconstruction/                a WorkflowRun's job runs and LineageEdges, rebuilt from its events
+    evaluation/                    the simulated Chinook pipeline and its Failure scenarios (ticket 206)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001-0003)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
@@ -32,10 +38,10 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 `pyproject.toml` holds import-linter contracts, and CI fails when one breaks:
 
-1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers.
+1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `reconstruction`, `ingestion`.
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
-3. **The app uses the APIs:** `datafoundry_cli` imports only `schema_archaeologist.api` and `data_mirage.api`.
-4. **Modules meet at `api`:** Data Mirage imports only `schema_archaeologist.api`, and Schema Archaeologist never imports Data Mirage.
+3. **The app uses the APIs:** `datafoundry_cli` imports only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
+4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)).
 5. **Packages stay below modules:** `source_access` imports no module and no app.
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
@@ -77,6 +83,20 @@ analyze ──> generate <run-id> ───────────────�
 - **Privacy risk** ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)): generators are fitted on 80% of each table's rows, and the other 20% serve only this audit. Per table, the record holds the exact-copy rate, the rare-copy rate beside its held-out natural rate, the distance-to-closest-record share with the held-out row count, and how many rare labels carry over, with warnings that never block the run. These are risk measurements, not a privacy guarantee; see [THREAT_MODEL.md](THREAT_MODEL.md).
 - **Integrity:** any duplicate Key or orphaned value fails the run before anything is written.
 - **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten. The record is then stored in `synthetic_dataset` ([ticket 108](../.wayfinder/108-dm-persistence.md)), last, so a stored record always has its file. `dataset report <id>` rebuilds `dataset.json` and the offline `dataset.html` from the stored record: the page follows the run report's rules (CSP, no fetches, names inserted as text) and shows scores, counts and the record's aggregate charts (binned shares, labels seen in at least k source rows, correlations), never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). Fitted parameters are never stored: they hold source values.
+
+## Simulating a failed pipeline run
+
+```
+autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir>
+  Chinook (schema_archaeologist.api.prepare_benchmark) -> 7 healthy runs + 1 with the failure injected
+  each run: a daily invoice sample as CSV batches -> 6 DuckDB Jobs on a simulated clock
+            -> OpenLineage RunEvents -> healthy-NN.jsonl, failing.jsonl, truth.json
+```
+
+- **The pipeline** ([ticket 203](../.wayfinder/203-pa-mvp-scope.md)): four ingest Jobs land Chinook's customers, tracks, invoices and invoice lines into staging; `join_sales` joins three of them; `build_revenue_report` joins the sales with the customers. Healthy runs differ by the invoice sample and a little null drift.
+- **Failure scenarios** ([ticket 206](../.wayfinder/206-pa-evaluation.md)): 18 in `evaluation/scenarios.json`, six failure classes at three nodes each. The injection changes the data or the Job; what happens downstream is whatever the SQL does.
+- **Events** ([ticket 204](../.wayfinder/204-pa-event-ingestion.md)): each Job emits START and COMPLETE or FAIL with schema, row counts, file counts and per-column null, distinct and orphan counts. They hold statistics, never row values. A killed Job has no terminal event.
+- **Reading** (`read_workflow_run`): every line must validate, or the file is rejected whole. Exact duplicates are dropped and counted, events are ordered by `eventTime`, and the job runs and LineageEdges are rebuilt from them.
 
 ## State
 
