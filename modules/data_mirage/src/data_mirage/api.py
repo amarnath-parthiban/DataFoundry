@@ -9,11 +9,11 @@ from sqlalchemy import create_engine
 from data_mirage.application.generation import Generation, generate_dataset
 from data_mirage.application.ports import DatasetRepository, DatasetWriter
 from data_mirage.domain.generation import GenerationError
-from data_mirage.domain.generation import generate as generate_tables
-from data_mirage.domain.model import GenerationConfig, SyntheticDataset
+from data_mirage.domain.model import GenerationConfig, GeneratorName, SyntheticDataset
 from data_mirage.evaluation.harness import (
     MirageEvaluation,
     PassBar,
+    generator_for,
     write_mirage_evaluation,
 )
 from data_mirage.evaluation.harness import evaluate as evaluate_benchmarks
@@ -58,6 +58,7 @@ def generate(
     password_of: Callable[[str | None], str | None],
     trace_id: str,
     seed: int = 0,
+    generator: GeneratorName = "gaussian_copula",
     out: Path | str | None = None,
     out_format: str = "sqlite",
 ) -> Generation:
@@ -82,13 +83,13 @@ def generate(
     return generate_dataset(
         catalog=SchemaArchaeologistCatalog(adapters),
         reader=DuckDbValueReader(),
-        generator=generate_tables,
+        generator=generator_for(generator),
         writer=_WRITERS[out_format](),
         datasets=datasets,
         dataset_id=dataset_id,
         run_id=run_id,
         password_of=password_of,
-        config=GenerationConfig(seed=seed),
+        config=GenerationConfig(seed=seed, generator=generator),
         target=target,
         record_path=record_path,
         trace_id=trace_id,
@@ -107,6 +108,7 @@ __all__ = [
     "Generation",
     "GenerationConfig",
     "GenerationError",
+    "GeneratorName",
     "MirageEvaluation",
     "PassBar",
     "SyntheticDataset",

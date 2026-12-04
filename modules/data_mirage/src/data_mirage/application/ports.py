@@ -25,8 +25,8 @@ class Generator(Protocol):
     """Makes the synthetic rows from the blueprint and the source's values (ticket 105).
 
     The built-in one is `data_mirage.domain.generation.generate`, which `config.generator`
-    switches between the Gaussian copula and the independent-marginals baseline. A later
-    adapter, such as SDV, implements this call without touching the domain. Whatever it
+    switches between the Gaussian copula and the independent-marginals baseline. The optional
+    SDV adapter (ADR 0011) implements this call without touching the domain. Whatever it
     returns is checked for integrity, measured and audited like the built-in output. The
     baseline it is compared with is always the built-in independent-marginals generator.
     """

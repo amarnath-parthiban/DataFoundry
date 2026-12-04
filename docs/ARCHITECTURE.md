@@ -40,7 +40,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 
-Data Mirage's ports follow the same pattern: `Catalog`, `ValueReader` and `ValueSession`, `DatasetWriter`, and `DatasetRepository`. A fifth port, `Generator`, makes the synthetic rows ([ticket 105](../.wayfinder/105-dm-sdv.md)). `api.generate` wires the built-in one, the domain's `generate`. A later adapter, such as SDV, would implement the same call without touching the domain. Its output would be checked for integrity, measured and audited like the built-in output. The baseline it is compared with stays the built-in independent-marginals generator.
+Data Mirage's ports follow the same pattern: `Catalog`, `ValueReader` and `ValueSession`, `DatasetWriter`, and `DatasetRepository`. A fifth port, `Generator`, makes the synthetic rows ([ticket 105](../.wayfinder/105-dm-sdv.md)). `api.generate` wires the built-in one, the domain's `generate`, or, with `--generator sdv` and the optional `sdv` extra, `infrastructure.sdv_generator` ([ADR 0011](adr/0011-sdv-as-an-optional-generator.md)). Its output is checked for integrity, measured and audited like the built-in output. The baseline it is compared with stays the built-in independent-marginals generator.
 
 ## A run, end to end
 

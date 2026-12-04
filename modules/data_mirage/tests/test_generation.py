@@ -1,3 +1,4 @@
+import sys
 from collections import Counter
 from datetime import date
 from decimal import Decimal
@@ -7,7 +8,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from data_mirage.domain.fidelity import measure
-from data_mirage.domain.generation import GenerationError, generate
+from data_mirage.domain.generation import Generated, GenerationError, generate
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
     Blueprint,
@@ -19,6 +20,7 @@ from data_mirage.domain.model import (
     SourceTable,
     Table,
 )
+from data_mirage.evaluation.harness import generator_for
 
 
 def _table(name: str, *columns: tuple[str, Family, bool]) -> Table:
@@ -364,6 +366,52 @@ def test_the_driving_relationship_keeps_children_per_parent() -> None:
         for r in measure("gaussian_copula", _source(), generated).relationships
     }
     assert scores["s.orders (customer_id) -> s.customer (id)"] == 1
+
+
+def _sdv(seed: int = 1) -> Generated:
+    """The optional SDV adapter (ADR 0011); the test skips unless the `sdv` extra is installed."""
+    pytest.importorskip("sdv")
+    from data_mirage.infrastructure.sdv_generator import generate_with_sdv
+
+    return generate_with_sdv(BLUEPRINT, _source(), GenerationConfig(seed=seed, generator="sdv"))
+
+
+def test_sdv_keeps_the_built_in_keys_links_and_holdout() -> None:
+    made = _sdv()
+    built_in = generate(BLUEPRINT, _source(), GenerationConfig(seed=1))
+    assert made.fitted == built_in.fitted
+    assert made.summaries == built_in.summaries
+    checks = check_integrity({t.name: t for t in made.tables}, made.keys, made.relationships)
+    assert all(c.violations == 0 for c in checks), checks
+
+
+def test_sdv_keeps_column_types_and_its_seed() -> None:
+    made = {t.name: t.columns for t in _sdv().tables}
+    placed = [v for v in made["s.orders"]["placed"] if v is not None]
+    assert placed
+    assert all(isinstance(v, date) for v in placed)
+    assert all(isinstance(v, float) for v in made["s.orders"]["amount"] if v is not None)
+    assert all(isinstance(v, int) for v in made["s.line"]["qty"] if v is not None)
+    # SDV keeps rare labels such as "vip"; the privacy audit reports them, nothing filters them.
+    assert set(made["s.customer"]["segment"]) - {None} <= {"retail", "wholesale", "vip"}
+    assert _sdv(7) == _sdv(7)
+    assert _sdv(7) != _sdv(8)
+
+
+def test_the_harness_imports_sdv_only_when_asked() -> None:
+    assert generator_for("gaussian_copula") is generate
+    pytest.importorskip("sdv")
+    from data_mirage.infrastructure.sdv_generator import generate_with_sdv
+
+    assert generator_for("sdv") is generate_with_sdv
+
+
+def test_without_the_sdv_extra_the_sdv_generator_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "data_mirage.infrastructure.sdv_generator", None)
+    with pytest.raises(GenerationError, match="uv sync --extra sdv"):
+        generator_for("sdv")
 
 
 def test_a_cycle_of_nullable_foreign_keys_generates() -> None:

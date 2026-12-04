@@ -17,6 +17,7 @@ from data_mirage.domain.model import (
     ColumnFidelity,
     CrossPairFidelity,
     Fidelity,
+    GeneratorName,
     PairFidelity,
     Relationship,
     RelationshipFidelity,
@@ -30,7 +31,7 @@ type _Labels = tuple[Sequence[object], Sequence[object]]
 
 
 def measure(
-    generator: Literal["gaussian_copula", "independent_marginals"],
+    generator: GeneratorName,
     source: Mapping[str, SourceTable],
     generated: Generated,
 ) -> Fidelity:

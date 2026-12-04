@@ -437,6 +437,10 @@ def evaluate(
 def generate(
     run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
     seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
+    generator: Annotated[
+        mirage.GeneratorName,
+        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
+    ] = "gaussian_copula",
     out_format: Annotated[
         str,
         typer.Option(
@@ -467,6 +471,7 @@ def generate(
         password_of=_env_password,
         trace_id=logs.trace_id_var.get(),
         seed=seed,
+        generator=generator,
         out=out,
         out_format=out_format,
     )
@@ -533,6 +538,10 @@ def dataset_eval(
         typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
     ] = None,
     seeds: Annotated[int, typer.Option(min=1, help="Seeds per benchmark: 0, 1, ...")] = 3,
+    generator: Annotated[
+        mirage.GeneratorName,
+        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
+    ] = "gaussian_copula",
     out: Annotated[
         Path | None,
         typer.Option(
@@ -561,6 +570,7 @@ def dataset_eval(
         seeds=range(seeds),
         trace_id=trace_id,
         server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
+        generator=generator,
     )
     for database in report.databases:
         missed = sorted({m for run in database.seeds for m in run.missed})
