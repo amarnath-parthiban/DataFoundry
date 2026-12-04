@@ -18,7 +18,7 @@ DATASET_SCHEMA_VERSION: Literal[1] = 1
 Family = Literal[
     "integer", "decimal", "float", "text", "temporal", "boolean", "uuid", "binary", "other"
 ]
-UNSUPPORTED: frozenset[str] = frozenset({"binary", "other"})
+UNSUPPORTED: frozenset[str] = frozenset({"other"})
 
 # How a column's values were made.
 Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
@@ -109,6 +109,8 @@ class TableSummary(_Frozen):
     name: str
     rows: int
     columns: dict[str, Method]
+    # Why each `not_generated` column is null (issue #54); empty in records written before it.
+    reasons: dict[str, str] = {}
 
 
 class IntegrityCheck(_Frozen):

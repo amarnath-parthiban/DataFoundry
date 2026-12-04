@@ -1,7 +1,7 @@
 """How close a generated copy is to its source (ticket 103).
 
 Every score is in [0, 1], where 1 is identical, and compares the copy with all source rows.
-Only modelled columns are measured: keys, foreign keys and random text are not. Scores are
+Only modelled columns are measured: keys, foreign keys and random text and bytes are not. Scores are
 aggregates and never carry a value (ADR 0008).
 """
 

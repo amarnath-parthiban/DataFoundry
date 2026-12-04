@@ -122,7 +122,8 @@
     const counts = {};
     Object.values(t.columns).forEach((m) => (counts[m] = (counts[m] || 0) + 1));
     const how = Object.entries(counts).map(([m, n]) => `${n} ${m.replace("_", " ")}`).join(", ");
-    return row([td(depth[t.name] + 1, "num"), td(short(t.name)), td(integer(t.rows), "num"), td(how)]);
+    const why = Object.entries(t.reasons || {}).map(([c, r]) => `${c}: ${r}`).join("; ");
+    return row([td(depth[t.name] + 1, "num"), td(short(t.name)), td(integer(t.rows), "num"), td(how), td(why)]);
   }));
 
   // ---- integrity ---------------------------------------------------------------------

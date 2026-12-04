@@ -1,8 +1,8 @@
 """Privacy-risk measurements of a generated copy (ticket 104).
 
 These are risk measurements, not a privacy guarantee or proof of anonymity. Each table is
-measured on its modelled columns; keys, foreign keys and random text are fresh values, so
-they are left out, which can only raise the exact-copy rate.
+measured on its modelled columns; keys, foreign keys and random text and bytes are fresh
+values, so they are left out, which can only raise the exact-copy rate.
 
 - Exact-copy rate: the share of generated rows equal to some source row on those columns.
   Reported, but copies of common combinations are unavoidable, so it does not warn.
