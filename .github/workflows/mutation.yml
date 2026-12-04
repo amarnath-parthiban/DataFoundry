@@ -1,7 +1,8 @@
 name: Mutation
 
-# Ticket 014: weekly and on demand, mutmut on the domain layer. The score goes in the job
-# summary; the job never fails on it. mutmut needs fork, so it runs on Linux only.
+# Ticket 014: weekly and on demand, mutmut on each module's domain layer. The score goes in the
+# job summary and the log. Ticket 006 and issue #69: once a module has a baseline, the job fails
+# under its minimum (docs/VERIFICATION.md). mutmut needs fork, so it runs on Linux only.
 on:
   schedule:
     - cron: "0 4 * * 1"
@@ -13,6 +14,15 @@ permissions:
 jobs:
   mutmut:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # minimum: killed / (killed + survived), a few points under the baseline; empty for none.
+          - module: schema_archaeologist
+            minimum: "0.73"
+          - module: data_mirage
+            minimum: ""
     services:
       postgres:
         image: postgres:18
@@ -26,6 +36,11 @@ jobs:
           --health-retries 10
     env:
       DATAFOUNDRY_TEST_DATABASE_URL: postgresql+psycopg://datafoundry:ci-only@127.0.0.1:5432/postgres
+      MINIMUM: ${{ matrix.minimum }}
+    # From the module's directory: mutmut names modules by path, and the layout there is src/.
+    defaults:
+      run:
+        working-directory: modules/${{ matrix.module }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
@@ -33,18 +48,16 @@ jobs:
           version: "0.13.10"
           enable-cache: true
       - run: uv sync --locked --group mutation
-      # From the module's directory: mutmut names modules by path, and the layout there is src/.
+        working-directory: .
       - name: mutmut run
-        working-directory: modules/schema_archaeologist
         run: |
           uv run --no-sync mutmut run > "$GITHUB_WORKSPACE/mutmut.log" 2>&1 || true
           uv run --no-sync mutmut export-cicd-stats || true
       - name: Score in the job summary
         if: always()
-        working-directory: modules/schema_archaeologist
         run: |
           {
-            echo "## Mutation testing (domain layer)"
+            echo "## Mutation testing (${{ matrix.module }} domain layer)"
             if [ -f mutants/mutmut-cicd-stats.json ]; then
               uv run --no-sync python -c "import json; s = json.load(open('mutants/mutmut-cicd-stats.json')); done = s['killed'] + s['survived']; print(f\"Score {s['killed'] / done:.1%}: {s['killed']} killed, {s['survived']} survived of {s['total']} mutants; {s['no_tests']} with no covering test, {s['timeout']} timed out, {s['suspicious']} suspicious.\" if done else 'No mutant was run.')"
             else
@@ -54,5 +67,13 @@ jobs:
               echo '```'
             fi
             echo
-            echo "Survivors: \`uv sync --group mutation\`, then \`uv run --no-sync mutmut results\` from \`modules/schema_archaeologist\`."
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo "Survivors: \`uv sync --group mutation\`, then \`uv run --no-sync mutmut results\` from \`modules/${{ matrix.module }}\`."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      # No stats, or no mutant run, fails here too: the minimum cannot be shown to hold.
+      - name: Minimum score
+        if: always() && matrix.minimum != ''
+        run: >-
+          uv run --no-sync python -c "import json, os, sys;
+          s = json.load(open('mutants/mutmut-cicd-stats.json'));
+          score, minimum = s['killed'] / (s['killed'] + s['survived']), float(os.environ['MINIMUM']);
+          sys.exit(f'Score {score:.1%} is under the minimum {minimum:.0%}.' if score < minimum else 0)"

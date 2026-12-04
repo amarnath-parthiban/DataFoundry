@@ -3,6 +3,7 @@
 - Orphaned values under a selected inferred Relationship (containment below 1).
 - A declared Key or Relationship the data violates.
 - A table with no Key, declared or inferred.
+- A dead column (issue #39): always null, or one value in every row.
 
 An inferred Relationship that matches a declared one gets no orphan Finding of its own: the
 declared violation already reports those orphans.
@@ -13,9 +14,45 @@ from uuid import UUID, uuid4
 
 from schema_archaeologist.domain.candidates import tables
 from schema_archaeologist.domain.claims import Evidence, Finding
-from schema_archaeologist.domain.profiles import Containment, KeyCheck
+from schema_archaeologist.domain.profiles import AssetProfile, Containment, KeyCheck
 from schema_archaeologist.domain.selection import Selection
 from schema_archaeologist.domain.structure import SnapshotStructure
+
+
+def dead_columns(
+    asset_profiles: Sequence[AssetProfile], new_id: Callable[[], UUID] = uuid4
+) -> list[Finding]:
+    """Columns that are null in every row, or hold one value in every row of at least two."""
+    findings = []
+    for asset in asset_profiles:
+        for c in asset.columns:
+            all_null = asset.row_count > 0 and c.null_count == asset.row_count
+            constant = asset.row_count > 1 and c.null_count == 0 and c.distinct_count == 1
+            if not (all_null or constant):
+                continue
+            findings.append(
+                Finding(
+                    id=new_id(),
+                    finding="dead_column",
+                    asset=asset.asset,
+                    columns=(c.column,),
+                    confidence=1.0,
+                    evidence=Evidence(
+                        observations={
+                            "row_count": asset.row_count,
+                            "null_count": c.null_count,
+                            "distinct_count": c.distinct_count,
+                        }
+                    ),
+                    message=(
+                        f"{asset.asset} ({c.column}) is null in all {asset.row_count} rows."
+                        if all_null
+                        else f"{asset.asset} ({c.column}) holds one value in all "
+                        f"{asset.row_count} rows."
+                    ),
+                )
+            )
+    return findings
 
 
 def derive_findings(
@@ -23,10 +60,11 @@ def derive_findings(
     structure: SnapshotStructure,
     declared_key_checks: Sequence[KeyCheck],
     declared_containments: Sequence[Containment],
-    row_counts: dict[str, int],
+    asset_profiles: Sequence[AssetProfile],
     new_id: Callable[[], UUID] = uuid4,
 ) -> list[Finding]:
     findings: list[Finding] = []
+    row_counts = {a.asset: a.row_count for a in asset_profiles}
 
     for link in selection.relationships:
         missing = link.evidence.observations.get("missing_distinct", 0)
@@ -121,4 +159,4 @@ def derive_findings(
                     message=f"{name} has no Key, declared or inferred.",
                 )
             )
-    return findings
+    return findings + dead_columns(asset_profiles, new_id)

@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
 source_app = typer.Typer(no_args_is_help=True, help="Register and list DataSources.")
 snapshot_app = typer.Typer(no_args_is_help=True, help="Take, compare and list SchemaSnapshots.")
-run_app = typer.Typer(no_args_is_help=True, help="List AnalysisRuns.")
+run_app = typer.Typer(no_args_is_help=True, help="List and compare AnalysisRuns.")
 app.add_typer(source_app, name="source")
 app.add_typer(snapshot_app, name="snapshot")
 app.add_typer(run_app, name="run")
@@ -47,6 +47,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("run", "list"): "run list",
     ("analyze",): "analyze",
     ("report",): "report",
+    ("run", "diff"): "run diff",
     ("eval",): "eval",
     ("verdict", "accept"): "verdict accept",
     ("verdict", "reject"): "verdict reject",
@@ -255,6 +256,30 @@ def run_list(source: SourceName = None, as_json: AsJson = False) -> None:
             }
         )
     _print_rows(rows, as_json)
+
+
+@run_app.command("diff")
+def run_diff(
+    old: Annotated[str, typer.Argument(help="The earlier run's ID.")],
+    new: Annotated[str, typer.Argument(help="The later run's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<old>-<new>/."),
+    ] = None,
+) -> None:
+    """Compare the claims of two runs of one source: diff.json and the offline page diff.html.
+    Prints both paths."""
+    old_id, new_id = _uuid(old, "run"), _uuid(new, "run")
+    diff = api.diff_runs(adapters(), old_id, new_id)
+    directory = out or Path.home() / ".datafoundry" / "reports" / f"{old_id}-{new_id}"
+    for path in api.write_diff(diff, directory):
+        typer.echo(path)
+    claims = diff.claims
+    typer.echo(
+        f"{len(claims.added)} added, {len(claims.removed)} removed, {len(claims.changed)} "
+        f"changed confidence by more than {diff.threshold}, {claims.unchanged} unchanged.",
+        err=True,
+    )
 
 
 Note = Annotated[str | None, typer.Option(help="Why, in a sentence. Shown in later reports.")]
