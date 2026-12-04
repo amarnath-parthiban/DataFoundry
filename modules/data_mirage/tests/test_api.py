@@ -147,6 +147,13 @@ def test_generates_a_sqlite_copy_with_its_record(
     events = [getattr(r, "event", None) for r in caplog.records]
     assert "generation.started" in events
     assert "generation.completed" in events
+    phases = ["read", "baseline", "generate", "fidelity", "integrity", "privacy", "charts"]
+    assert list(made.phase_ms) == [*phases, "write", "record"]
+    assert all(ms >= 0 for ms in made.phase_ms.values())
+    (completed,) = [
+        r for r in caplog.records if getattr(r, "event", None) == "generation.completed"
+    ]
+    assert completed.__dict__["phase_ms"] == made.phase_ms
     logged = " ".join(r.getMessage() + str(r.__dict__) for r in caplog.records)
     assert "customer 1" not in logged
     assert "gold" not in logged

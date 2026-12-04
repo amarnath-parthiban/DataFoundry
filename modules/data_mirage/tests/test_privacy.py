@@ -164,6 +164,50 @@ def test_the_membership_attack_finds_a_planted_leak() -> None:
     assert 0.52 < low < auc < high
 
 
+_CELLS = st.sampled_from([0.0, -0.0, 1.0, 2.5, np.nan])
+
+
+@settings(max_examples=200, deadline=None)
+@given(data=st.data())
+def test_copy_rates_match_comparing_each_row_as_bytes(data: st.DataObject) -> None:
+    # Issue 65 replaced a Python bytes object per row with numpy; the rates must not move.
+    width = data.draw(st.integers(1, 3))
+    real = np.asarray(
+        data.draw(
+            st.lists(st.lists(_CELLS, min_size=width, max_size=width), min_size=1, max_size=30)
+        )
+    )
+    fake = np.asarray(
+        data.draw(
+            st.lists(st.lists(_CELLS, min_size=width, max_size=width), min_size=1, max_size=30)
+        )
+    )
+    chosen = sorted(data.draw(st.sets(st.integers(0, len(real) - 1), min_size=1)))
+    fitted = np.asarray(chosen)
+    held = np.setdiff1d(np.arange(len(real)), fitted)
+    k = data.draw(st.integers(1, 4))
+
+    def rows(m: np.ndarray) -> list[bytes]:
+        return [r.tobytes() for r in np.where(np.isnan(m), np.inf, m)]
+
+    keys, made = rows(real), rows(fake)
+    counts = {key: keys.count(key) for key in keys}
+    rare_fitted = {keys[i] for i in chosen if counts[keys[i]] < k}
+    natural = (
+        sum(keys[i] in rare_fitted for i in range(len(real)) if i not in chosen) / len(held)
+        if len(held)
+        else 0.0
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(privacy, "_BLOCK", 7)  # generated rows looked up over several blocks
+        matched = privacy._match(real, fake)
+    assert privacy._copy_rates(*matched, fitted, held, k) == (
+        sum(r in set(keys) for r in made) / len(made),
+        sum(r in rare_fitted for r in made) / len(made),
+        natural,
+    )
+
+
 @given(st.lists(st.floats(0, 5), min_size=1), st.lists(st.floats(0, 5), min_size=1))
 def test_the_auc_of_swapped_sets_is_its_complement(x: list[float], y: list[float]) -> None:
     auc = float(privacy._auc(np.asarray(x), np.asarray(y)))
