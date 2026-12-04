@@ -351,7 +351,7 @@ Pagila takes 2.2 s a seed, well under its 60 s target. 54 of AdventureWorks' col
 
 AdventureWorks misses in two tables. A per-seed trace on 2026-12-02 found them:
 
-- **`sales.currencyrate`, every seed.** The table has 13,532 rows. 0.37% to 0.41% of its synthetic rows equal a fitted row whose combination of `currencyratedate`, `averagerate`, `endofdayrate` and `modifieddate` fewer than 5 source rows hold. No held-out row does, so the bound is 0.14%. The excess is small, 0.002 to 0.003, but steady across seeds, and 2,706 held-out rows make the comparison sound. All four columns are drawn from their empirical marginals. Each pair is almost perfectly rank-correlated: the two rates, and the two dates. So the copula lands near real pairs, and some rows land on whole real rows. That reading comes from the code and is not tested. This is the copying the bar exists to catch. It is reported, not tuned away.
+- **`sales.currencyrate`, every seed.** The table has 13,532 rows. 0.37% to 0.41% of its synthetic rows equal a fitted row whose combination of `currencyratedate`, `averagerate`, `endofdayrate` and `modifieddate` fewer than 5 source rows hold. No held-out row does, so the bound is 0.14%. The excess is small, 0.002 to 0.003, but steady across seeds. Issue #52 traced it: every copy is a USD-to-USD row, and the generator re-makes held-out rows of that kind as often as fitted ones, so this is not memorisation. See [Rare copies in `sales.currencyrate`](#rare-copies-in-salescurrencyrate). It is reported, not tuned away.
 - **`production.productmodelillustration`, seed 1 only.** It has 7 rows, 1 held out, and one compared column, `modifieddate`. With one held-out row the Wilson bound is 0.79; 6 of 7 synthetic rows copy a rare date, a rate of 0.86. This is the small-table effect that the distance share already excludes below 100 held-out rows. The rare-copy bar has no such minimum. Adding one is left to a later pass-bar version, not this release. Seed 1's excess in the table, 0.064, comes from this table.
 
 CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on PostgreSQL. Both databases pass. The Northwind figures are identical to the SQLite copy's seed 0, so the engine does not change the result.
@@ -368,3 +368,37 @@ Under version "1", Chinook and Northwind missed exact-copy in every seed, and No
 - **Distance-share misses:** all of them came from tables with 18 or fewer held-out rows. There, over ten seeds, the share ranged from 0 to 1.
 
 Northwind's remaining miss is `customers` (`contact_title`, `region`, `country`; 18 held-out rows). There the copula reproduces rare fitted combinations more often than held-out rows match them: 0.548 against 0.394 on average over ten seeds, over the bound in 4 of 10. Two of Northwind's columns have unsupported types and are not generated.
+
+### Rare copies in `sales.currencyrate`
+
+Issue #52 traced this miss on 2026-12-03. `scripts/rare_copy_diagnostic.py` generates the table on its own, ten seeds per variant, and prints aggregates only. It reads `CurrencyRate.csv` from the pinned AdventureWorks archive in the benchmark cache. It leaves out the two currency foreign keys, which the copula never models. With the 0.1.0 generator it scores 0.31% to 0.48%, around the release run's 0.37% to 0.41%. The random streams differ because the table is generated alone.
+
+**The cause is not the one the code suggested.** The copies do not come from the two dates landing together: only 0.5% of synthetic rows have equal dates, against 92% of source rows. Every copy, in every seed checked, is a USD-to-USD row. The table holds one rate per currency and day: 12 currencies on each of 1,097 days, and two more on 184 of them. The 1,097 USD-to-USD rows all have both rates at 1.0000 and the same `modifieddate`, one load timestamp. They differ only in their date, so each is a unique combination, and so is every other row in the table. A copy needs three atoms at once:
+
+- both rates at 1.0000: 6% of synthetic rows, because the rates' rank correlation of 0.998 keeps them together (0.7% with independent marginals);
+- `modifieddate` at the load timestamp: 8% of rows, about independent of the rates, so 0.6% of rows carry both;
+- an exact source date: 90% of rows, and 80% of days have a fitted USD-to-USD row.
+
+Together these give about 0.4%, as measured.
+
+**It is not memorisation.** Per row, the generator re-makes held-out USD-to-USD rows about as often as fitted ones: 0.0044 copies per held-out row against 0.0050 per fitted row. Over ten seeds that is 118 copies of held-out rows where equal rates predict 134, 1.4 standard deviations apart. The generator has learnt the pattern every USD-to-USD row follows, not the fitted rows. The natural rate cannot show this. Each held-out row is a different currency-and-day cell from every fitted row, so no held-out row equals a fitted one. The natural rate is 0 by construction, and the bound is the Wilson interval's width alone. Any generator that keeps the identity rate and the load timestamp re-makes fitted cells.
+
+The options issue #52 proposed, ten seeds each (2,706 held-out rows, bound 0.142%):
+
+| Variant | Rare-copy rate, mean (range) | Over bound | Median pair | Min pair | Min column | Copies per fitted row | Copies per held-out row |
+|---|---|---|---|---|---|---|---|
+| Gaussian copula (0.1.0) | 0.397% (0.310% to 0.480%) | 10 of 10 | 0.991 | 0.972 | 0.990 | 0.00496 | 0.00436 |
+| Independent marginals | 0.045% (0.022% to 0.067%) | 0 of 10 | 0.961 | 0.503 | 0.989 | 0.00056 | 0.00052 |
+| Copula, correlation capped at 0.95 | 0.176% (0.126% to 0.192%) | 9 of 10 | 0.982 | 0.970 | 0.990 | 0.00220 | 0.00200 |
+| Copula, correlation capped at 0.9 | 0.158% (0.118% to 0.207%) | 6 of 10 | 0.981 | 0.947 | 0.990 | 0.00198 | 0.00155 |
+| Copula, correlation capped at 0.8 | 0.098% (0.059% to 0.163%) | 1 of 10 | 0.971 | 0.894 | 0.989 | 0.00123 | 0.00137 |
+| Copula, smoothed marginals | 0.000% (0.000% to 0.000%) | 0 of 10 | 0.991 | 0.972 | 0.957 | 0.00000 | 0.00000 |
+
+Pair and column figures are this table's, means over seeds.
+
+- **Capping the copula's correlation** lowers the rate but misses in some seed at every cap tried. At 0.8 it still misses 1 in 10, and the table's weakest pair falls from 0.972 to 0.894.
+- **Independent marginals** pass, but they break the rates' pair (0.503), and they are the baseline the copula must beat.
+- **Smoothed marginals** pass only because timestamps move off midnight. Each synthetic row is still as close to a real row; it just no longer equals one. The weakest column falls from 0.990 to 0.957, and every date-time column in every database would gain times of day it never had.
+- **Rejecting generated rows equal to a rare fitted row** was not built. It would pass by construction, for the same reason as smoothing: it changes the test's input, not what the generator learnt.
+
+**The generator is unchanged.** Every option that passes either breaks a correlation the copula exists to keep or defeats the equality test without moving rows away from the source. None of them is a privacy gain. The 0.1.0 figures stand, and the miss stays reported. The fix belongs in the measure: when a table's rows are cells of a grid, held-out rows cannot estimate the natural rate. Comparing copies per fitted row with copies per held-out row, as the table above does, tests what the bar means to test. That changes ticket 104's measure and ticket 106's bar, so it needs its own decision first.
