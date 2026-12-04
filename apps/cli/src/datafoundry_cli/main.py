@@ -394,17 +394,28 @@ def evaluate(
 def generate(
     run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
     seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
-    out: Annotated[
-        Path | None,
+    out_format: Annotated[
+        str,
         typer.Option(
-            help="New SQLite file to write. Default: ~/.datafoundry/datasets/<dataset-id>.sqlite."
+            help="sqlite (a file), parquet (a folder) or postgresql (a database).",
+        ),
+    ] = "sqlite",
+    out: Annotated[
+        str | None,
+        typer.Option(
+            help="New SQLite file or Parquet folder, or the URL of a new PostgreSQL database"
+            " without a password (set PGPASSWORD or use ~/.pgpass)."
+            " Default: ~/.datafoundry/datasets/<dataset-id>[.sqlite].",
         ),
     ] = None,
 ) -> None:
-    """Generate a synthetic SQLite copy of a run's source. Prints the SyntheticDataset ID.
+    """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
     Keys and Relationships come from the run: declared ones plus inferred ones not rejected.
-    The JSON record goes beside the SQLite file. Neither is ever overwritten.
+    A Parquet folder holds one file per table and a manifest with the Keys and Relationships.
+    A PostgreSQL database is created, never reused, and never the source's. The JSON record
+    goes beside the file or folder, or for a database to ~/.datafoundry/datasets/. Nothing is
+    ever overwritten.
     """
     generation = mirage.generate(
         adapters(),
@@ -414,9 +425,10 @@ def generate(
         trace_id=logs.trace_id_var.get(),
         seed=seed,
         out=out,
+        out_format=out_format,
     )
     typer.echo(generation.dataset.id)
-    typer.echo(f"Wrote {generation.data_path} and {generation.record_path}.", err=True)
+    typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
     k = generation.dataset.config.rare_label_min_rows
     warnings = generation.dataset.privacy_risk.warnings
     for warning in warnings:

@@ -55,16 +55,22 @@ class ValueReader(Protocol):
 
 
 class DatasetWriter(Protocol):
+    """Writes the data to a new SQLite file, Parquet folder or PostgreSQL database (issue 58)."""
+
+    def check(self, target: str, source: SourceRef) -> None:
+        """Raise `GenerationError` if `target` exists or is the source (rules 9 and 10)."""
+        ...
+
     def write_data(
         self,
-        path: Path,
+        target: str,
         tables: tuple[GeneratedTable, ...],
         summaries: tuple[TableSummary, ...],
         blueprint: Blueprint,
         keys: tuple[Key, ...],
         relationships: tuple[Relationship, ...],
     ) -> str:
-        """Write a new SQLite file and return its SHA-256. Never overwrites."""
+        """Write new output at `target` and return its SHA-256. Never overwrites."""
         ...
 
     def write_record(self, path: Path, dataset: SyntheticDataset) -> None:

@@ -338,6 +338,11 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert record["trace_id"] == lines[0]["trace_id"]
     assert main.run(["generate", run_id, "--out", str(out)]) == 1
     assert "never overwritten" in capsys.readouterr().err
+    parquet = tmp_path / "parquet"
+    assert main.run(["generate", run_id, "--out-format", "parquet", "--out", str(parquet)]) == 0
+    assert (parquet / "manifest.json").is_file()
+    assert main.run(["generate", run_id, "--out-format", "postgresql"]) == 1
+    assert "needs the new database's URL" in capsys.readouterr().err
 
     reports = tmp_path / "reports"
     assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0
