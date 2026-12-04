@@ -29,9 +29,29 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Every connection to a DataSource is read-only, whatever the role allows:
   - PostgreSQL connections set `default_transaction_read_only=on` at connect time.
   - SQLite files are opened with `mode=ro`.
-- Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
-- Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this.
+  - MySQL and MariaDB, DuckDB files and Parquet or CSV folders are only ever reached through DuckDB (below); no other driver connects to them.
+- Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL, MySQL or MariaDB password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
+- Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this. On MySQL or MariaDB, use a user with `SELECT` only.
 - Reflection reads catalog metadata only. Later commands that profile data will read values through the same read-only connections.
+
+### MySQL and MariaDB sources
+
+- `mysql://` and `mariadb://` URLs follow the same password rules as PostgreSQL: no password in the URL, `--password-env` names the variable.
+- DuckDB's `mysql` extension attaches the server `READ_ONLY`. The structure is read from `information_schema` with `mysql_query`, limited to `DATABASE()`, the URL's database: no other database's names are read, and nothing from the URL is put into the query text.
+- `READ_ONLY` is enforced by DuckDB, not by the server: the session is not set read-only on the server side, so a `SELECT`-only user is the server's own guard.
+- The connection uses the extension's default `ssl_mode`, `preferred`: if the server offers no TLS, the password and values cross the network unencrypted, and the certificate is not verified. Use a local server or a trusted network.
+
+### DuckDB files
+
+- A `duckdb://` file is attached with `TYPE duckdb, READ_ONLY`, so DuckDB never picks a different reader from the file's header, and a missing file is refused, not created.
+- A DuckDB file can hold views and macros written by whoever made it. Reading a view runs its SQL inside DuckDB, against the attached file only.
+
+### Parquet and CSV folders
+
+- A `files://` URL names a folder. Each `.parquet` or `.csv` file directly in it becomes a view in an in-memory database, read by `read_parquet` or `read_csv`; nothing writes to the folder. Other files and subfolders are ignored.
+- File names are untrusted: they become quoted identifiers and literals only. Two files whose names differ only in suffix or case are refused.
+- CSV column types are inferred by DuckDB's sniffer from a sample of rows, so a crafted file can make a column's type, and so its profile, misleading. The snapshot holds inferred types only; nothing is declared.
+- Files are parsed by DuckDB's Parquet and CSV readers. As with SQLite, a file crafted to exploit a parser bug is not covered.
 
 ### Logs
 
@@ -117,7 +137,7 @@ Differential privacy is out of scope.
 
 ### Downloaded code
 
-- On first use DuckDB downloads its `sqlite`, `postgres` and `tpch` extensions from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
+- On first use DuckDB downloads its `sqlite`, `postgres`, `mysql` and `tpch` extensions (`mysql` only when a MySQL or MariaDB source is used) from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
 
 ### Benchmark downloads
 
@@ -134,4 +154,4 @@ Differential privacy is out of scope.
 
 - Encryption at rest of the app database, logs or reports. Use full-disk encryption.
 - Several users or a network-exposed service. There is no authentication because nothing listens on a port.
-- A malicious SQLite file that targets a SQLite parser bug. DataFoundry relies on the SQLite library bundled with Python.
+- A malicious SQLite, DuckDB, Parquet or CSV file that targets a parser bug. DataFoundry relies on the SQLite library bundled with Python and on DuckDB's own readers.

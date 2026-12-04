@@ -99,7 +99,11 @@ def datasets() -> mirage.DatasetRepository:
 def source_add(
     name: Annotated[str, typer.Argument(help="A short name for the source.")],
     url: Annotated[
-        str, typer.Argument(help="postgresql://user@host/db or sqlite:///path, with no password.")
+        str,
+        typer.Argument(
+            help="postgresql://user@host/db, mysql://user@host/db (or mariadb://),"
+            " sqlite:///path, duckdb:///path or files:///folder, with no password."
+        ),
     ],
     password_env: Annotated[
         str | None,
