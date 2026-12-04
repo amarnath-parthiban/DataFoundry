@@ -215,7 +215,10 @@ def naming_baseline(collected: training.Collected) -> set[RelationshipId]:
     """SchemaSpy-style: a single column whose name matches a Key column's name, or the Key's
     table name followed by it, with a compatible type."""
     predicted = set()
-    for c in candidates.relationship_candidates(collected.structure, collected.inference.keys):
+    # Single-column only, so composite Keys need no pairings.
+    for c in candidates.relationship_candidates(
+        collected.structure, collected.inference.keys, max_pairings=0
+    ):
         if len(c.dependent_columns) != 1 or c.dependent_asset == c.referenced_asset:
             continue
         dependent = tokens(c.dependent_columns[0])
