@@ -87,12 +87,14 @@ On PostgreSQL, each benchmark also gets a dirty variant (ticket 008): a copy of 
   - Integer orphans are just above the larger of the dependent and referenced maximums. Text orphans are `~1`, `~2` and so on.
   - The rows are chosen by an md5 order of their physical position and the seed.
 - **The violated declaration:** after its orphans, the violated Relationship is declared again, as a foreign key `NOT VALID` with a unique constraint on its referenced column. It is the variant's only declaration, so reconciliation has one declared Relationship that the data breaks. Inference stays blind to it.
+- **The dead column** (issue #39): one column outside every true Key and Relationship, with at least 20 non-null rows and two values, is overwritten with one of its values in every row. Columns are tried in an order seeded by the database's name; one that a CHECK constraint or its type refuses is skipped. User triggers are off for the update, so Pagila's `last_update` does not change with it.
 - **The manifest:** what was injected (each Relationship, its rate, its non-null rows, its changed rows and its orphan values) is stored in the variant database's comment and copied into the report.
 
 The variant is scored by the fold model that scored its clean copy, so it too is never scored by a model trained on it. Findings are derived as `analyze` derives them. The report then gives, per database and pooled:
 
 - Relationship precision and recall under dirt, beside clean recall.
 - Orphaned-values Findings precision and recall, against the orphaned set.
+- Dead-column Findings precision and recall, against the injected column. A column that is dead on the clean copy too is neutral: the benchmarks have dead columns that nobody injected, such as Pagila's all-null `original_language_id` and TPC-H's `o_shippriority`, always 0.
 - Whether the violated declaration was reported as a `declared_relationship_violated` Finding.
 - The misses, where a missed injected Relationship is classed as dirty data.
 

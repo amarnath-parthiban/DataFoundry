@@ -8,7 +8,9 @@ to violate and a third of the rest to orphan. Each gets orphans in 1-5% of its n
 drawn from a pool of about as many new distinct values (so containment by distinct values drops
 by about the same rate). The violated one is
 then declared again, as a foreign key `NOT VALID` with a unique constraint on its referenced
-column, so the run reconciles one declaration that the data breaks. Everything else stays as
+column, so the run reconciles one declaration that the data breaks. One more column, outside
+every true Key and Relationship, with at least 20 non-null rows and two values, is overwritten
+with one of its values in every row: a dead column (issue #39). Everything else stays as
 stripped. Inference still runs blind to the one declaration.
 
 The variant's database is `datafoundry_bench_<name>_dirty_<identity[:12]>`, built once like a
@@ -33,7 +35,7 @@ from schema_archaeologist.evaluation.benchmarks import Benchmark, BenchmarkError
 from schema_archaeologist.evaluation.postgres import _admin, _conninfo, _without_password
 
 # Changing how a variant is built or drawn changes this, so existing variants are rebuilt.
-DIRTY_VERSION = "1"
+DIRTY_VERSION = "2"
 SEED = 8
 _COMPLETE = "datafoundry dirty variant: "
 _RATES = (0.01, 0.02, 0.03, 0.04, 0.05)
@@ -53,11 +55,18 @@ class Injection(_Frozen):
     orphans: int  # distinct orphaned values
 
 
+class DeadColumn(_Frozen):
+    asset: str
+    column: str
+    rows: int  # every one now holds the same value
+
+
 class DirtyManifest(_Frozen):
     version: str = DIRTY_VERSION
     seed: int
     orphaned: tuple[Injection, ...]
     violated: Injection | None  # declared again, NOT VALID, so the declaration is violated
+    dead: DeadColumn | None
 
 
 @dataclass(frozen=True)
@@ -245,6 +254,57 @@ def _declare(connection: psycopg.Connection, relationship: DeclaredRelationship)
     )
 
 
+def _kill(connection: psycopg.Connection, benchmark: Benchmark, seed: int) -> DeadColumn | None:
+    """Overwrite one column outside every true Key and Relationship with one of its values, the
+    first that qualifies in a seeded order."""
+    truth = benchmark.ground_truth
+    used = (
+        {(k.asset, c) for k in truth.keys for c in k.columns}
+        | {(r.from_asset, c) for r in truth.relationships for c in r.from_columns}
+        | {(r.to_asset, c) for r in truth.relationships for c in r.to_columns}
+    )
+    assets = sorted({k.asset for k in truth.keys} | {r.from_asset for r in truth.relationships})
+    places = [
+        (asset, name)
+        for asset in assets
+        for (name,) in connection.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = %s"
+            " AND table_name = %s AND is_generated = 'NEVER' ORDER BY ordinal_position",
+            asset.split(".", 1),
+        ).fetchall()
+        if (asset, name) not in used
+    ]
+    random.Random(f"{seed}:{benchmark.name}:dead").shuffle(places)  # noqa: S311 - reproducible
+    count = "SELECT count(*), count({c}), count(DISTINCT {c}) FROM {t}"
+    for asset, name in places:
+        c, t = sql.Identifier(name), _table(asset)
+        dead = None
+        try:
+            # A savepoint: a type without equality, or a CHECK constraint, can refuse.
+            with connection.transaction():
+                before = connection.execute(sql.SQL(count).format(c=c, t=t)).fetchone()
+                if before is None or before[1] < _MIN_ROWS or before[2] < 2:
+                    raise psycopg.Rollback
+                # User triggers (Pagila's last_update) would change other columns too.
+                connection.execute(sql.SQL("ALTER TABLE {t} DISABLE TRIGGER USER").format(t=t))
+                connection.execute(
+                    sql.SQL(
+                        "UPDATE {t} SET {c} = (SELECT {c} FROM {t} WHERE {c} IS NOT NULL"
+                        " ORDER BY md5(tableoid::text || ctid::text) LIMIT 1)"
+                    ).format(c=c, t=t)
+                )
+                connection.execute(sql.SQL("ALTER TABLE {t} ENABLE TRIGGER USER").format(t=t))
+                after = connection.execute(sql.SQL(count).format(c=c, t=t)).fetchone()
+                if after != (before[0], before[0], 1):
+                    raise psycopg.Rollback
+                dead = DeadColumn(asset=asset, column=name, rows=before[0])
+        except psycopg.Error:
+            continue
+        if dead:
+            return dead
+    return None
+
+
 def _build(benchmark: Benchmark, url: URL, seed: int) -> DirtyManifest:
     with psycopg.connect(_conninfo(url), autocommit=False) as connection:
         columns = _columns(connection, benchmark)
@@ -255,9 +315,13 @@ def _build(benchmark: Benchmark, url: URL, seed: int) -> DirtyManifest:
             broken = _inject(
                 connection, violated[0], violated[1], columns[_place(violated[0])], seed
             )
+        # Before the declaration: its NOT VALID foreign key rechecks rows this transaction
+        # changed, so an update to the orphans' table would fail on them.
+        dead = _kill(connection, benchmark, seed)
+        if violated:
             _declare(connection, violated[0])
         connection.commit()
-    return DirtyManifest(seed=seed, orphaned=tuple(injected), violated=broken)
+    return DirtyManifest(seed=seed, orphaned=tuple(injected), violated=broken, dead=dead)
 
 
 def _place(relationship: DeclaredRelationship) -> tuple[str, str]:

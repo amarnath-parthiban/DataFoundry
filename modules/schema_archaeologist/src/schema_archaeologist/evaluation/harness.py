@@ -7,7 +7,8 @@ and pooled. Calibration is over every scored Relationship candidate in the held-
 
 On PostgreSQL each database also has a dirty variant (evaluation/dirty.py), scored by the same
 fold model as its clean copy: Relationship recall under dirt, orphaned-values Findings against
-the injected set, and whether the one violated declaration is reported. The ablation refits the
+the injected set, dead-column Findings against the injected column, and whether the one
+violated declaration is reported. The ablation refits the
 folds with one feature left out at a time and reports the change in Relationship F1 and ECE.
 """
 
@@ -30,10 +31,11 @@ from schema_archaeologist.application.analysis import (
     score_inference,
 )
 from schema_archaeologist.domain import candidates
+from schema_archaeologist.domain.claims import Finding
 from schema_archaeologist.domain.features import KEY_FEATURES, RELATIONSHIP_FEATURES
-from schema_archaeologist.domain.findings import derive_findings
+from schema_archaeologist.domain.findings import dead_columns, derive_findings
 from schema_archaeologist.domain.names import tokens
-from schema_archaeologist.domain.profiles import Containment, InclusionCandidate
+from schema_archaeologist.domain.profiles import AssetProfile, Containment, InclusionCandidate
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import ScoredRelationship, ScoringModel
 from schema_archaeologist.domain.selection import Selection, select
@@ -135,6 +137,8 @@ class DirtyResult(_Frozen):
     manifest: DirtyManifest
     relationships: Score
     orphan_findings: Score  # orphaned-values Findings against the orphaned set
+    # Dead-column Findings against the injected one; one also on the clean copy is neutral.
+    dead_column_findings: Score
     violated_declaration_found: bool
     misses: tuple[Miss, ...]
 
@@ -170,6 +174,7 @@ class EvaluationReport(_Frozen):
     dirty: tuple[DirtyResult, ...] = ()
     pooled_dirty_relationships: Score | None = None
     pooled_orphan_findings: Score | None = None
+    pooled_dead_column_findings: Score | None = None
     ablation: tuple[AblationRow, ...] = ()
 
 
@@ -404,10 +409,28 @@ def _link_misses(
     ]
 
 
+def dead_column_score(
+    findings: Sequence[Finding], clean: Sequence[AssetProfile], manifest: DirtyManifest
+) -> Score:
+    """Dead-column Findings on the variant against the injected column. A column already dead
+    on the clean copy (`clean`: its profiles) is neutral: the benchmarks have dead columns that
+    nobody labelled."""
+    dead = {(f.asset, f.columns) for f in findings if f.finding == "dead_column"}
+    natural = {(f.asset, f.columns) for f in dead_columns(clean)}
+    killed = {(manifest.dead.asset, (manifest.dead.column,))} if manifest.dead else set()
+    return Score(
+        true_positives=len(dead & killed),
+        false_positives=len(dead - killed - natural),
+        false_negatives=len(killed - dead),
+        neutral=len((dead - killed) & natural),
+    )
+
+
 def _dirty_result(
     benchmark: Benchmark,
     variant: DirtyDatabase,
     collected: training.Collected,
+    clean: training.Collected,
     model: ScoringModel,
     config: RunConfig,
     phases: Phases,
@@ -418,7 +441,7 @@ def _dirty_result(
         collected.structure,
         collected.declared_key_checks,
         collected.declared_containments,
-        {a.asset: a.row_count for a in collected.inference.asset_profiles},
+        collected.inference.asset_profiles,
     )
     links, false_positives, false_negatives = score_relationships(
         _selected_links(selection), benchmark.ground_truth, benchmark.undeclared_but_valid
@@ -445,6 +468,7 @@ def _dirty_result(
             false_positives=len(reported - orphaned),
             false_negatives=len(orphaned - reported),
         ),
+        dead_column_findings=dead_column_score(findings, clean.inference.asset_profiles, manifest),
         violated_declaration_found=("declared_relationship_violated", violated) in about,
         misses=tuple(
             _link_misses(
@@ -593,6 +617,7 @@ def evaluate_prepared(
                 benchmark,
                 dirty[benchmark.name],
                 collected_dirty[benchmark.name],
+                held_out,
                 model,
                 config,
                 phases,
@@ -602,6 +627,8 @@ def evaluate_prepared(
                 "dirty_relationship_recall": dirty_result.relationships.recall,
                 "orphan_findings_recall": dirty_result.orphan_findings.recall,
                 "orphan_findings_precision": dirty_result.orphan_findings.precision,
+                "dead_column_findings_recall": dirty_result.dead_column_findings.recall,
+                "dead_column_findings_precision": dirty_result.dead_column_findings.precision,
                 "violated_declaration_found": dirty_result.violated_declaration_found,
             }
         log.info(
@@ -645,6 +672,7 @@ def evaluate_prepared(
         dirty=tuple(dirty_results),
         pooled_dirty_relationships=_pooled([d.relationships for d in dirty_results]),
         pooled_orphan_findings=_pooled([d.orphan_findings for d in dirty_results]),
+        pooled_dead_column_findings=_pooled([d.dead_column_findings for d in dirty_results]),
         ablation=(
             _ablation(benchmarks, collected, config, pooled_links.f1, calibration.ece)
             if ablation
