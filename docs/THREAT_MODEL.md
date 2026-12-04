@@ -76,6 +76,7 @@ Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privac
 - **Exact-copy rate:** the share of generated rows equal to some source row. Reported only. Copies of common value combinations are unavoidable, so it does not warn.
 - **Rare-copy rate:** the share of generated rows equal to a fitted row whose combination of values fewer than 5 source rows hold. The record also holds the natural rate, the same share for the held-out rows. That is what fresh rows from the source's own distribution score.
 - **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good.
+- **Membership-inference AUC** ([issue #59](https://github.com/amarnath-parthiban/DataFoundry/issues/59)): a distance attack. It scores the same sampled fitted and held-out rows by their distance to the nearest generated row, and guesses that the nearer row of a pair was fitted. The AUC is the share of (fitted, held-out) pairs it orders right, ties counted half, with a 95% bootstrap interval. Reported only; it never warns.
 - **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
 
 A warning shows in three cases:
@@ -89,15 +90,18 @@ These are risk measurements, not a privacy guarantee or proof of anonymity. Thei
 
 - The fitted rows are sampled down to the holdout's size, so with the default 20% holdout a generator that copied every fitted row would score a share of only about 0.625. The rare-copy rate is the sharper test for copying.
 - Small tables cannot be judged: with few held-out rows, the Wilson bound is wide, and the distance share does not warn at all. Copying in a table under about 100 rows can go unflagged.
+- A table whose rows are cells of a grid, such as one row per currency and day, has a natural rare-copy rate of 0 by construction, because no held-out cell can equal a fitted one. A generator that learns a pattern a whole group of rows shares then re-makes fitted cells and warns, even though it re-makes held-out cells as often. AdventureWorks' `sales.currencyrate` does this ([EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md#rare-copies-in-salescurrencyrate)).
 - A copy of a combination that 5 or more source rows share is not counted. A combination that common does not single out one record, but it can still reveal a combination of attributes.
 - Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.
-- No attack is run: there is no membership-inference or linkage test.
+- The membership-inference AUC is one simple attack, not the strongest one. An AUC near 0.5 means this attack finds no signal: a stronger attack, such as a shadow model, or an attacker with other data about a person might still find one. An AUC above 0.5 means fitted rows sit measurably nearer the generated rows, so the copy reveals something about which records were in the source. It does not say which rows, how many people are exposed, or what an attacker learns about them. For example, if one fitted row in eight has an exact copy, the AUC is about 0.56. The interval covers the sampling of the compared rows, not the choice of holdout. With few held-out rows a bootstrap interval is too narrow, and with one it is a single point, so the page marks the AUC "too few held-out rows" below 100, as it does the distance share. Exact copies count against every generated row, but other distances use only the same 2,000 sampled generated rows as the distance share, so near-copies in a larger table are partly missed.
+- No linkage test is run.
 
 Differential privacy is out of scope.
 
 ### Reports
 
 - `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
+- `datafoundry run diff` writes `diff.json` and `diff.html` to `~/.datafoundry/reports/<old-run-id>-<new-run-id>/` (or `--out`). They hold the two runs' changed claims with their Evidence and Verdicts, including Verdict notes, and the same kind of names and counts as `run.json`. `diff.html` runs no script and its Content-Security-Policy (`default-src 'none'`) allows none; every value is HTML-escaped.
 - `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
 
 ### Verdicts

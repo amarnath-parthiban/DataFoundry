@@ -60,8 +60,10 @@ _TYPES: dict[type, str] = {
     time: "TIME",
     timedelta: "INTERVAL",
     UUID: "UUID",
+    bytes: "BYTEA",
 }
 _FAMILY_TYPES: dict[str, type] = {
+    "binary": bytes,
     "integer": int,
     "decimal": Decimal,
     "float": float,
@@ -192,6 +194,8 @@ def _text(value: object) -> str | None:
     """A value as text that DuckDB casts back to its type."""
     if isinstance(value, timedelta):  # str() would give '1 day, 0:00:05'
         return f"{value // timedelta(microseconds=1)} microseconds"
+    if isinstance(value, bytes):  # DuckDB casts '\xAB' escapes to BLOB
+        return "".join(f"\\x{b:02X}" for b in value)
     return None if value is None else str(value)
 
 

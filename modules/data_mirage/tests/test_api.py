@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -211,6 +212,34 @@ def test_generates_a_parquet_folder_with_its_manifest(tmp_path: Path) -> None:
         )
 
 
+def test_binary_values_are_written_to_parquet_as_bytes(tmp_path: Path) -> None:
+    source = tmp_path / "files.db"
+    with closing(sqlite3.connect(source)) as connection, connection:
+        connection.execute("CREATE TABLE doc (id INTEGER PRIMARY KEY, body BLOB)")
+        connection.executemany(
+            "INSERT INTO doc VALUES (?, ?)", [(i, bytes([i, 0, 255])) for i in range(30)]
+        )
+    adapters, run_id = _analyzed(source)
+    out = tmp_path / "files"
+    api.generate(
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="a" * 32,
+        out=out,
+        out_format="parquet",
+    )
+
+    with duckdb.connect() as parquet:
+        bodies = parquet.execute(
+            "SELECT body FROM read_parquet(?)", [(out / "main.doc.parquet").as_posix()]
+        )
+        values = [b for (b,) in bodies.fetchall()]
+    assert len(values) == 30
+    assert all(isinstance(b, bytes) and len(b) == 3 for b in values)
+
+
 def test_unknown_or_incomplete_output_is_refused(tmp_path: Path) -> None:
     adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
     for out_format, message in (("csv", "not sqlite"), ("postgresql", "needs the new database")):
@@ -378,4 +407,54 @@ def test_postgresql_output_round_trips_through_analyze(
         with admin.connect() as connection:
             for name in names:
                 connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+@pytest.mark.postgres
+def test_a_schema_name_holding_a_dot_is_analyzed_and_generated(
+    postgres_url: str, tmp_path: Path
+) -> None:
+    server = make_url(postgres_url)
+    name = f"datafoundry_test_{uuid4().hex}"
+    admin = create_engine(server, isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        connection.execute(text(f'CREATE DATABASE "{name}"'))
+    url = server.set(database=name)
+    source_engine = create_engine(url)
+    try:
+        with source_engine.begin() as connection:
+            connection.exec_driver_sql("""
+                CREATE SCHEMA "a.b";
+                CREATE TABLE "a.b".t (id integer PRIMARY KEY, tier text);
+                INSERT INTO "a.b".t SELECT i, (ARRAY['gold', 'silver'])[mod(i, 2) + 1]
+                    FROM generate_series(1, 40) i;
+            """)
+        adapters = sa.in_memory()
+        source = sa.add_source(
+            adapters,
+            name="dotted",
+            url=url._replace(password=None).render_as_string(hide_password=False),
+        )
+        password = url.password if isinstance(url.password, str) else None
+        sa.take_snapshot(adapters, source, password)
+        run = sa.analyze(adapters, source, password, trace_id="d" * 32)
+        assert {p.asset for p in adapters.runs.profiles(run.id)} == {"a.b.t"}
+
+        made = api.generate(
+            adapters,
+            run.id,
+            datasets=api.in_memory(),
+            password_of=lambda _: password,
+            trace_id="e" * 32,
+            out=tmp_path / "copy.sqlite",
+        )
+        with sqlite3.connect(made.target) as copy:
+            [table] = [r[0] for r in copy.execute("SELECT name FROM sqlite_master")]
+            count = f'SELECT count(*) FROM "{table}"'  # noqa: S608 - the copy's own name
+            assert copy.execute(count).fetchone() == (40,)
+        copy.close()
+    finally:
+        source_engine.dispose()
+        with admin.connect() as connection:
+            connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
         admin.dispose()

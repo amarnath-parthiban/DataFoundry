@@ -58,6 +58,7 @@ PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snaps
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook   # prints the AnalysisRun ID and its status
 uv run datafoundry report <run-id>   # writes run.json and run.html, an offline page with the graph and Evidence
+uv run datafoundry run diff <old-run-id> <new-run-id>   # claims added, removed or changed in confidence, with Verdicts: diff.json and diff.html
 uv run datafoundry verdict reject <claim-id> --note "coincidental overlap"   # or accept; prints the Verdict ID
 ```
 

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.dialects.postgresql import DOMAIN
 from sqlalchemy.engine import Inspector, make_url
 from sqlalchemy.engine.reflection import ObjectKind
 from sqlalchemy.pool import NullPool
@@ -160,6 +161,9 @@ def _assets(inspector: Inspector, schema: str) -> list[AssetStructure]:
 
 
 def _type_name(column_type: Any) -> str:
+    # A domain holds its base type's values, so it takes that type's name (issue #54).
+    while isinstance(column_type, DOMAIN):
+        column_type = column_type.data_type
     try:
         return str(column_type)
     except Exception:  # a reflected type the dialect cannot render, such as NullType
