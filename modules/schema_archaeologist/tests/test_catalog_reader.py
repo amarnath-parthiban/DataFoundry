@@ -124,7 +124,10 @@ def mysql_shop() -> Iterator[tuple[DataSource, str | None]]:
     try:
         for statement in SHOP:
             run(statement.format(s=name))
-        source_url = url.set(password=None, database=name).render_as_string(hide_password=False)
+        # URL.set treats None as "keep": _replace removes the password.
+        source_url = url._replace(password=None, database=name).render_as_string(
+            hide_password=False
+        )
         yield _source(source_url), url.password
     finally:
         run(f"DROP DATABASE {name}")
