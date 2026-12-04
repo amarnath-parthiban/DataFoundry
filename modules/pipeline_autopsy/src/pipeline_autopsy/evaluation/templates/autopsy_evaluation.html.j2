@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Pipeline Autopsy">
+<title>Pipeline Autopsy evaluation{{ " (holdout)" if report.holdout }}</title>
+<style>
+:root { color-scheme: light dark; --ink: #1d2433; --muted: #5b6475; --line: #d6dae2; --pass: #1f7a4d; --miss: #b3261e; --bg: #ffffff; --band: #f4f6f9; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e6e9ef; --muted: #a3abba; --line: #3a4150; --pass: #5fd19a; --miss: #ff8a80; --bg: #161a22; --band: #1e232d; } }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+header, main { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
+header { border-bottom: 1px solid var(--line); }
+h1 { margin: 0.2rem 0; font-size: 1.6rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.6rem; }
+.product, .meta { color: var(--muted); margin: 0; }
+.verdict { font-weight: 700; }
+.pass { color: var(--pass); }
+.miss { color: var(--miss); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { background: var(--band); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; }
+ul { padding-left: 1.2rem; }
+</style>
+</head>
+<body>
+{%- set m = report.metrics %}
+{%- set bar = report.pass_bar %}
+<header>
+  <p class="product">Pipeline Autopsy evaluation{{ ", sealed holdout" if report.holdout }}</p>
+  <h1 class="verdict {{ 'pass' if report.passed else 'miss' }}">{{ "Passes" if report.passed else "Misses" }} pass bar v{{ bar.version }}</h1>
+  <p class="meta">{{ report.cases | length }} cases and {{ report.controls | length }} healthy controls; seeds {{ report.seeds | join(", ") }}; magnitudes {% for name, value in report.magnitudes.items() %}{{ name }} {{ value }}{{ ", " if not loop.last }}{% endfor %}. Scenario manifest v{{ report.manifest_version }}, algorithm v{{ report.algorithm_version }}, created {{ report.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+</header>
+<main>
+  {%- if report.missed %}
+  <section aria-labelledby="missed-title">
+    <h2 id="missed-title">Missed</h2>
+    <ul>{% for line in report.missed %}<li>{{ line }}</li>{% endfor %}</ul>
+  </section>
+  {%- endif %}
+
+  <section aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Metrics</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Metric</th><th scope="col" class="num">Value</th><th scope="col">Bar</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">AC@1</th><td class="num">{{ "%.3f" | format(m.ac1) }}</td><td>at least {{ bar.min_ac1 }}, and above every baseline</td></tr>
+        <tr><th scope="row">AC@3</th><td class="num">{{ "%.3f" | format(m.ac3) }}</td><td>at least {{ bar.min_ac3 }}</td></tr>
+        <tr><th scope="row">Avg@3</th><td class="num">{{ "%.3f" | format(m.avg3) }}</td><td></td></tr>
+        <tr><th scope="row">Chance@3</th><td class="num">{{ "%.3f" | format(m.chance3) }}</td><td></td></tr>
+        <tr><th scope="row">Lift@3</th><td class="num">{{ "%.2f" | format(m.lift3) }}</td><td></td></tr>
+        <tr><th scope="row">Class accuracy (top node right)</th><td class="num">{{ "%.3f" | format(m.class_accuracy) if m.class_accuracy is not none else "n/a" }}</td><td></td></tr>
+        <tr><th scope="row">False-positive rate</th><td class="num">{{ "%.3f" | format(m.false_positive_rate) }}</td><td>at most {{ bar.max_false_positive_rate }}</td></tr>
+        <tr><th scope="row">Evidence coverage</th><td class="num">{{ "%.3f" | format(m.evidence_coverage) }}</td><td></td></tr>
+        <tr><th scope="row">Median latency per Investigation</th><td class="num">{{ "%.3f" | format(m.median_latency_s) }} s</td><td>under {{ bar.max_median_latency_s }} s</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="baselines-title">
+    <h2 id="baselines-title">Baselines</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Ranking</th><th scope="col" class="num">AC@1</th><th scope="col" class="num">AC@3</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Pipeline Autopsy</th><td class="num">{{ "%.3f" | format(m.ac1) }}</td><td class="num">{{ "%.3f" | format(m.ac3) }}</td></tr>
+        {%- for name, baseline in report.baselines.items() %}
+        <tr><th scope="row">{{ name | replace("_", " ") }}</th><td class="num">{{ "%.3f" | format(baseline.ac1) }}</td><td class="num">{{ "%.3f" | format(baseline.ac3) }}</td></tr>
+        {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="classes-title">
+    <h2 id="classes-title">AC@1 by failure class</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Failure class</th><th scope="col" class="num">AC@1</th></tr></thead>
+      <tbody>{% for name, value in report.by_class.items() %}<tr><th scope="row">{{ name | replace("_", " ") }}</th><td class="num">{{ "%.3f" | format(value) }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="misses-title">
+    <h2 id="misses-title">Misses</h2>
+    {%- if report.misses %}
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Miss class</th><th scope="col" class="num">Cases</th></tr></thead>
+      <tbody>{% for name, count in report.misses.items() %}<tr><th scope="row">{{ name | replace("_", " ") }}</th><td class="num">{{ count }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {%- else %}
+    <p>Every case ranked the injected node first.</p>
+    {%- endif %}
+  </section>
+
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title">Cases</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Scenario</th><th scope="col">Magnitude</th><th scope="col" class="num">Seed</th><th scope="col" class="num">Rank</th><th scope="col">Top Suspect</th><th scope="col">Its class</th><th scope="col">Miss</th><th scope="col" class="num">ms</th></tr></thead>
+      <tbody>
+      {%- for c in report.cases %}
+        <tr><th scope="row" class="mono">{{ c.scenario }}</th><td>{{ c.magnitude_name }}</td><td class="num">{{ c.seed }}</td><td class="num">{{ c.position or "none" }}</td><td class="mono">{{ c.top_node or "none" }}</td><td>{{ (c.top_class or "") | replace("_", " ") }}</td><td>{{ (c.miss or "") | replace("_", " ") }}</td><td class="num">{{ "%.0f" | format(c.latency_ms) }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="controls-title">
+    <h2 id="controls-title">Healthy controls</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col" class="num">Seed</th><th scope="col" class="num">Day</th><th scope="col" class="num">Suspects that count</th><th scope="col">Top Suspect</th></tr></thead>
+      <tbody>{% for c in report.controls %}<tr><td class="num">{{ c.seed }}</td><td class="num">{{ c.day }}</td><td class="num">{{ c.flagged }}</td><td class="mono">{{ c.top_node or "none" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</main>
+</body>
+</html>

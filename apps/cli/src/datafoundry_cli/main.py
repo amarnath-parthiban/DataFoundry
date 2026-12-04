@@ -62,6 +62,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "simulate"): "autopsy simulate",
     ("autopsy", "ingest"): "autopsy ingest",
     ("autopsy", "investigate"): "autopsy investigate",
+    ("autopsy", "eval"): "autopsy eval",
 }
 
 
@@ -659,6 +660,44 @@ def autopsy_investigate(
             err=True,
         )
     typer.echo(found.id)
+
+
+@autopsy_app.command("eval")
+def autopsy_eval(
+    holdout: Annotated[
+        bool,
+        typer.Option(
+            "--holdout", help="Score the sealed holdout seeds and magnitudes; once per release."
+        ),
+    ] = False,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New directory to write to. Default: ~/.datafoundry/evaluations/autopsy-<trace>/."
+        ),
+    ] = None,
+) -> None:
+    """Evaluate Investigations on the simulated Chinook pipeline against ticket 206's pass bar.
+    Writes autopsy_evaluation.json and autopsy_evaluation.html and prints the JSON's path.
+
+    Needs no app database. Downloads Chinook on first use."""
+    trace_id = logs.trace_id_var.get()
+    directory = out or Path.home() / ".datafoundry" / "evaluations" / f"autopsy-{trace_id}"
+    if directory.exists():
+        raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
+    report = autopsy.evaluate(
+        trace_id=trace_id, holdout=holdout, progress=lambda line: typer.echo(line, err=True)
+    )
+    m = report.metrics
+    typer.echo(
+        f"{'pass' if report.passed else 'MISS'}  AC@1 {m.ac1:.2f}, AC@3 {m.ac3:.2f},"
+        f" false positives {m.false_positive_rate:.2f}, median {m.median_latency_s:.2f} s",
+        err=True,
+    )
+    for line in report.missed:
+        typer.echo(f"missed: {line}", err=True)
+    json_path, _ = autopsy.write_autopsy_evaluation(report, directory)
+    typer.echo(json_path)
 
 
 _PRIVACY_WARNINGS = {

@@ -1,5 +1,6 @@
 """Pipeline Autopsy's public interface. Nothing outside the module imports anything else."""
 
+from collections.abc import Callable
 from pathlib import Path
 from uuid import UUID
 
@@ -15,6 +16,12 @@ from pipeline_autopsy.application.ports import (
     StoredWorkflowRun,
     WorkflowRunRepository,
 )
+from pipeline_autopsy.evaluation.harness import (
+    AutopsyEvaluation,
+    PassBar,
+    write_autopsy_evaluation,
+)
+from pipeline_autopsy.evaluation.harness import evaluate as _evaluate
 from pipeline_autopsy.evaluation.simulator import (
     Chinook,
     Scenario,
@@ -79,6 +86,17 @@ def simulate(scenario_id: str, *, magnitude: str, seed: int, out: Path) -> Truth
     )
 
 
+def evaluate(
+    *, trace_id: str, holdout: bool = False, progress: Callable[[str], None] | None = None
+) -> AutopsyEvaluation:
+    """Ticket 206's evaluation on the simulated Chinook pipeline: every Failure scenario at
+    each magnitude and seed, healthy controls and baselines, against the pass bar. `holdout`
+    scores the sealed seeds and magnitudes instead, once per release."""
+    return _evaluate(
+        chinook(), load_scenarios(), trace_id=trace_id, holdout=holdout, progress=progress
+    )
+
+
 def read_workflow_run(path: Path) -> tuple[EventBatch, WorkflowRun]:
     """One JSONL file's events, validated, and the WorkflowRun they make."""
     batch = JsonlEventSource(path).read()
@@ -116,6 +134,7 @@ def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
 
 
 __all__ = [
+    "AutopsyEvaluation",
     "Chinook",
     "EventBatch",
     "EventParseError",
@@ -129,6 +148,7 @@ __all__ = [
     "JsonlEventSource",
     "LineageEdge",
     "Observation",
+    "PassBar",
     "ReconstructionError",
     "RunEvent",
     "Scenario",
@@ -141,6 +161,7 @@ __all__ = [
     "WorkflowRunRepository",
     "chinook",
     "connect",
+    "evaluate",
     "get_investigation",
     "get_workflow_run",
     "in_memory",
@@ -151,4 +172,5 @@ __all__ = [
     "read_workflow_run",
     "reconstruct",
     "simulate",
+    "write_autopsy_evaluation",
 ]
