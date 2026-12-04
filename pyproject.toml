@@ -28,6 +28,10 @@ dependencies = [
     "datafoundry-source-access",
 ]
 
+[project.optional-dependencies]
+# `uv sync --extra sdv`: Data Mirage's optional SDV generator (ADR 0011).
+sdv = ["datafoundry-data-mirage[sdv]"]
+
 [dependency-groups]
 dev = [
     "alembic>=1.16",
@@ -78,6 +82,11 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # scipy ships no type information; Data Mirage's copula and metrics wrap its results in numpy.
 module = ["scipy.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# SDV and pandas ship no type information, and are installed only with the `sdv` extra.
+module = ["sdv.*", "pandas"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

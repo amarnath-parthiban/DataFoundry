@@ -85,6 +85,16 @@ uv run datafoundry dataset report <dataset-id>  # writes dataset.json and datase
 uv run datafoundry dataset eval                 # five benchmarks, three seeds; writes mirage_evaluation.json
 ```
 
+SDV is an optional generator for comparison, never a core dependency ([ADR 0011](docs/adr/0011-sdv-as-an-optional-generator.md)). SDV is under the Business Source License 1.1, not an open-source licence: installing the extra accepts its terms. It models the same columns on the same fitted rows, and Data Mirage still makes the keys and links:
+
+```sh
+uv sync --extra sdv                                              # pulls in SDV, torch and pandas
+uv run datafoundry dataset eval --generator sdv                  # same benchmarks, same pass bar
+uv run python scripts/sdv_comparison.py ~/mirage-sdv-comparison  # both generators, side by side
+```
+
+On seeds 0 to 2, SDV passes the bar on 2 of 5 databases (Pagila, TPC-H) and the built-in copula on 3 (Chinook too). SDV's column fidelity is lower on Chinook, Northwind and AdventureWorks, it copies rare combinations more often, and it takes about twice as long. See [`reports/mirage/sdv-comparison/`](reports/mirage/sdv-comparison/comparison.md).
+
 The same seed gives the same file. The page shows per-column and pairwise fidelity beside the baseline, relational checks, and the privacy-risk measurements. Those measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
 
 The round-trip demo infers Pagila's Relationships with its stripped keys and generates a copy from that run. It strips the copy's keys and infers them again, then lists any Relationship lost or gained. Pagila needs `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; Chinook and TPC-H need no server:
@@ -107,4 +117,4 @@ The commands for linting, type checking, boundary contracts and tests are listed
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). The optional `sdv` extra installs SDV, which is under the Business Source License 1.1.

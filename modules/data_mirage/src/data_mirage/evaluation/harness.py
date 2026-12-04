@@ -20,10 +20,12 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from data_mirage.application.generation import data_mirage_version, generate_dataset
+from data_mirage.application.ports import Generator
 from data_mirage.domain.generation import GenerationError, IntegrityError, generate
 from data_mirage.domain.model import (
     Blueprint,
     GenerationConfig,
+    GeneratorName,
     Key,
     Relationship,
     SourceRef,
@@ -125,6 +127,19 @@ class _FixedCatalog:
         return self._loaded
 
 
+def generator_for(name: GeneratorName) -> Generator:
+    """The built-in generator, or SDV's adapter, imported only when asked for (ADR 0011)."""
+    if name != "sdv":
+        return generate
+    try:
+        from data_mirage.infrastructure.sdv_generator import generate_with_sdv
+    except ImportError as error:
+        raise GenerationError(
+            "The sdv generator needs the optional sdv extra: uv sync --extra sdv."
+        ) from error
+    return generate_with_sdv
+
+
 def evaluate(
     names: Sequence[str],
     *,
@@ -133,11 +148,13 @@ def evaluate(
     server_url: str | None = None,
     cache: Path | None = None,
     bar: PassBar | None = None,
+    generator: GeneratorName = "gaussian_copula",
 ) -> MirageEvaluation:
     """Prepare each named benchmark (downloading pinned files on first use) and evaluate it.
     PostgreSQL dumps need `server_url`, a maintenance database URL; each gets its own database
     there. The others are SQLite files."""
     bar = bar or PassBar()
+    generator_for(generator)  # fails here, not once per run, without the sdv extra
     started_at = datetime.now(UTC)
     results = []
     for name in names:
@@ -173,11 +190,12 @@ def evaluate(
                 bar=bar,
                 source_sha256=digest,
                 engine=engine,
+                generator=generator,
             )
         )
     return MirageEvaluation(
         data_mirage_version=data_mirage_version(),
-        config=GenerationConfig(),
+        config=GenerationConfig(generator=generator),
         pass_bar=bar,
         trace_id=trace_id,
         started_at=started_at,
@@ -214,6 +232,7 @@ def evaluate_source(
     bar: PassBar,
     source_sha256: str,
     engine: Literal["sqlite", "postgresql"],
+    generator: GeneratorName = "gaussian_copula",
 ) -> DatabaseResult:
     """Generate `source` once per seed with the given Keys and Relationships, and assess each
     run against the bar."""
@@ -234,6 +253,7 @@ def evaluate_source(
                     Path(work) / f"{name}-{seed}.sqlite",
                     trace_id,
                     bar,
+                    generator,
                 )
             )
     measured = (
@@ -272,19 +292,20 @@ def _run(
     data_path: Path,
     trace_id: str,
     bar: PassBar,
+    generator: GeneratorName,
 ) -> SeedResult:
     started = time.perf_counter()
     try:
         made = generate_dataset(
             catalog=catalog,
             reader=DuckDbValueReader(),
-            generator=generate,
+            generator=generator_for(generator),
             writer=SqliteDatasetWriter(),
             datasets=InMemoryDatasetRepository(),
             dataset_id=uuid4(),
             run_id=uuid4(),  # no AnalysisRun: the blueprint is the ground truth
             password_of=password_of,
-            config=GenerationConfig(seed=seed),
+            config=GenerationConfig(seed=seed, generator=generator),
             data_path=data_path,
             trace_id=trace_id,
         )

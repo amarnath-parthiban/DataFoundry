@@ -89,6 +89,8 @@ These are risk measurements, not a privacy guarantee or proof of anonymity. Thei
 
 Differential privacy is out of scope.
 
+The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-optional-generator.md)) goes through the same audit, but it keeps labels seen in fewer than 5 rows, which the built-in generator drops. Expect rare-label warnings from it. Installing its extra adds SDV (Business Source License 1.1), torch, pandas and about 40 other packages from PyPI, unpinned beyond `uv.lock`. The adapter turns SDV's own INFO logging off; those events carry counts and IDs, not values.
+
 ### Reports
 
 - `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.

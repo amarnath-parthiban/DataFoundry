@@ -23,6 +23,9 @@ UNSUPPORTED: frozenset[str] = frozenset({"binary", "other"})
 # How a column's values were made.
 Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
 
+# Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011).
+GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv"]
+
 
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -93,7 +96,7 @@ class GenerationConfig(_Frozen):
     schema_version: Literal[1] = DATASET_SCHEMA_VERSION
     seed: int = Field(default=0, ge=0)
     # The independent-marginals baseline is measured beside every copula run (ticket 103).
-    generator: Literal["gaussian_copula", "independent_marginals"] = "gaussian_copula"
+    generator: GeneratorName = "gaussian_copula"
     # Share of each table's rows held out of fitting, for the privacy audit (ticket 104).
     holdout_share: float = Field(default=0.2, ge=0, lt=1)
     # Text with at most this many distinct values is categorical (ticket 101).
@@ -148,7 +151,7 @@ class RelationshipFidelity(_Frozen):
 class Fidelity(_Frozen):
     """One generator's named metrics. There is deliberately no overall score (ticket 103)."""
 
-    generator: Literal["gaussian_copula", "independent_marginals"]
+    generator: GeneratorName
     columns: tuple[ColumnFidelity, ...]
     pairs: tuple[PairFidelity, ...]
     relationships: tuple[RelationshipFidelity, ...]

@@ -16,6 +16,7 @@ from data_mirage.domain.generation import Generated, as_numbers
 from data_mirage.domain.model import (
     ColumnFidelity,
     Fidelity,
+    GeneratorName,
     PairFidelity,
     Relationship,
     RelationshipFidelity,
@@ -27,7 +28,7 @@ _DIGITS = 6
 
 
 def measure(
-    generator: Literal["gaussian_copula", "independent_marginals"],
+    generator: GeneratorName,
     source: Mapping[str, SourceTable],
     generated: Generated,
 ) -> Fidelity:

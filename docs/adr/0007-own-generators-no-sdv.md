@@ -1,6 +1,6 @@
 # 7. Data Mirage uses its own Gaussian copula generators, not SDV
 
-Date: 2026-11-30. Status: accepted.
+Date: 2026-11-30. Status: accepted; amended by [ADR 0011](0011-sdv-as-an-optional-generator.md), which offers SDV as an optional extra.
 
 ## Context
 
