@@ -192,6 +192,22 @@ Pooled Relationship F1 is 0.866 and ECE 0.008 with every feature. Leaving one ou
 
 These are the numbers of the current harness. Do not tune to them: the fix is in features and training data. Choices between feature variants were made on the mean of per-database log loss, each database weighted the same. Recall at the 0.5 threshold flips on a few borderline links, and the pooled numbers lean on AdventureWorks.
 
+### Experiment: name embeddings (dropped)
+
+Ticket 007 left embeddings to an experiment (issue #48). `scripts/embedding_ablation.py` adds one Relationship feature, `name_embedding_similarity`. It is built like `name_similarity`, but it compares names by the cosine of their embeddings, not by shared tokens. Each fold is refit with and without it, and inference is not rerun. Embeddings come from `all-minilm` (all-MiniLM-L6-v2) in Ollama 0.40.19, digest `1b226e28…75ef`. All five databases ran on PostgreSQL against algorithm `0.2.0`. The result is in [name-embeddings.json](../reports/experiments/name-embeddings.json). The run without the feature reproduces the release numbers.
+
+| | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | Pooled |
+|---|---|---|---|---|---|---|
+| Log loss without / with | 0.033 / 0.033 | 0.089 / 0.092 | 0.135 / 0.132 | 0.087 / 0.091 | 0.026 / 0.039 | 0.074 / 0.077 (mean) |
+| Relationship recall without / with | 0.77 / 0.78 | 0.82 / 0.82 | 0.77 / 0.77 | 0.83 / 0.83 | 1.00 / 1.00 | 0.796 / 0.803 |
+| Relationship F1 without / with | 0.84 / 0.85 | 0.90 / 0.90 | 0.87 / 0.87 | 0.91 / 0.91 | 1.00 / 1.00 | 0.866 / 0.874 |
+
+| Feature | Model | F1 change | ECE change |
+|---|---|---|---|
+| `name_embedding_similarity` (added) | Relationship | +0.008 | +0.003 |
+
+**Decision: drop it.** Feature variants are chosen on the mean of per-database log loss, and that gets worse, from 0.074 to 0.077. Log loss is worse on three of the five databases and only slightly better on two. The whole F1 gain is one AdventureWorks link that crosses the 0.5 threshold, which is the kind of borderline flip this section warns about. ECE also gets worse. A gain that small does not justify making scoring depend on an embedding model (rule 11). Embeddings do not separate subtypes or one-to-one peers that share one name, because those names are identical whether you compare tokens or embeddings.
+
 ## Sealed holdout
 
 CTU's Financial database is the sealed holdout (ticket 008). It lives in `evaluation/holdout/`, apart from the benchmarks, so `eval` never lists, trains on or scores it. It is dumped once from CTU's MariaDB server and pinned by the dump's sha256 (`scripts/dump_holdout.py`). At a release it is scored once by the shipped model, on SQLite (`scripts/evaluate_holdout.py`), and reported apart. Its undeclared-but-valid list stays empty, because reviewing it would mean examining it. See [RELEASE.md](RELEASE.md).
