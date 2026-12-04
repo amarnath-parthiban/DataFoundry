@@ -172,6 +172,7 @@ ECE is 0.008 and the Brier score 0.011, over 3,729 candidates. The pass bar is m
 - **AdventureWorks holds most of what is left:** 21 of the 29 missed Relationships and 15 of the 21 missed Keys. Its subtypes share one name, `businessentityid`, all the way down. Its one-to-one peers (`person`, `password`, `emailaddress`, `personphone`) hold the same values, so the data cannot tell a parent from a peer. And its history tables are keyed by an entity and a date, `(productid, startdate)`, which no other benchmark shows. Leave-one-database-out cannot learn a convention that only the held-out database has.
 - **Missed Keys:** 17 of 21 are composite.
 - **Missed Relationships:** 21 of 29 are unclassified, and 8 are naming mismatches. Three need data that is not there: two in Northwind's empty `customer_customer_demo`, and Pagila's all-null `original_language_id`.
+- Every miss is classified by cause, and three features for AdventureWorks' conventions were tried, in [Recall research](#recall-research-issue-36).
 
 ### Dirty variants
 
@@ -201,6 +202,58 @@ Pooled Relationship F1 is 0.866 and ECE 0.008 with every feature. Leaving one ou
 `name_similarity` and `names_referenced_table` now share the naming evidence, so dropping either costs far less than dropping `name_similarity` did in 0.1.0 (-0.566). The ablation measures Relationship F1, so a Key feature moves it only through the Keys that Relationships may reference: each Key feature changes it by 0.007 or less. `containment` and `range_fit` change nothing on clean data, where every true Relationship is fully contained. Their work shows under dirt.
 
 These are the numbers of the current harness. Do not tune to them: the fix is in features and training data. Choices between feature variants were made on the mean of per-database log loss, each database weighted the same. Recall at the 0.5 threshold flips on a few borderline links, and the pooled numbers lean on AdventureWorks.
+
+## Recall research (issue 36)
+
+Release 0.2.0 misses the bar on Relationship recall (0.80) and Key recall (0.82). Every miss in the 0.2.0 report was classified, and three features were tried for the conventions behind most of them. None is kept, and the model is unchanged. The numbers here are leave-one-database-out on all five databases on PostgreSQL 18, with the harness's training and selection. Before any change they reproduce the 0.2.0 report exactly. The sealed holdout was not used.
+
+### Misses by failure class
+
+| Miss | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | All |
+|---|---|---|---|---|---|---|
+| Relationship false negative, naming mismatch | 5 | 2 | 1 | 0 | 0 | 8 |
+| Relationship false negative, unclassified | 16 | 0 | 2 | 3 | 0 | 21 |
+| Relationship false positive, PK-to-PK | 3 | 0 | 0 | 0 | 0 | 3 |
+| Relationship false positive, transitive | 2 | 0 | 0 | 0 | 0 | 2 |
+| Relationship false positive, unclassified | 1 | 0 | 0 | 0 | 0 | 1 |
+| Key false negative, composite missed | 13 | 0 | 1 | 2 | 1 | 17 |
+| Key false negative, unclassified | 2 | 0 | 1 | 1 | 0 | 4 |
+| Key false positive, unclassified | 6 | 0 | 0 | 1 | 0 | 7 |
+
+### False negatives by cause
+
+The failure classes leave most misses unclassified, so each false negative was also read with its scored candidate and whatever was selected in its place.
+
+| Cause | Relationships | Keys |
+|---|---|---|
+| Into a subtype keyed by the name it inherits: `employee`, `salesperson`, `vendor` and `person`, each keyed by `businessentityid`. The candidate scores 0.07 to 0.34, and nothing is selected for its columns | AdventureWorks 10 | |
+| One-to-one peers: `emailaddress`, `password` and `personphone` reference `person`, which holds exactly their values. `businessentity` is selected instead, at 0.55; those are the two transitive and one of the PK-to-PK false positives | AdventureWorks 3 | |
+| Role names: `componentid`, `productassemblyid`, `owner`, `billtoaddressid`, `shiptoaddressid`, `SupportRepId`, `ReportsTo`, `reports_to` | AdventureWorks 5, Chinook 2, Northwind 1 | |
+| A small table: `territoryid` into the 10 rows of `salesterritory`, and the `address_id` of Pagila's two-row `staff` and `store` | AdventureWorks 2, Pagila 2 | |
+| A single-column Key not selected: `document`'s `documentnode` and `rowguid`, and Pagila's `store (manager_staff_id)`. `productdocument.documentnode` scores 0.84 but cannot reference an unselected Key | AdventureWorks 1 | AdventureWorks 2, Pagila 1 |
+| An entity and a date: AdventureWorks' six history tables, such as `productcosthistory (productid, startdate)`, and Pagila's `rental (customer_id, inventory_id, rental_date)`. They score 0.27 to 0.32, or are not candidates: four columns is past the width cap, and the composite search skips a set that holds a known Key | | AdventureWorks 6, Pagila 1 |
+| Wider than the data needs: the declared Key holds a column that is unique alone, such as `salesorderdetail (salesorderid, salesorderdetailid)` and Pagila's partitioned `payment (payment_date, payment_id)`. The unique column is selected, and matching is exact | | AdventureWorks 4, Pagila 1 |
+| A parent and a line number: TPC-H's `lineitem (l_orderkey, l_linenumber)` and `workorderrouting` | | AdventureWorks 1, TPC-H 1 |
+| An association table's Key scored low: `productdocument`, `productmodelproductdescriptionculture` | | AdventureWorks 2 |
+| No data: Northwind's empty `customer_customer_demo` and `customer_demographics`, Pagila's all-null `original_language_id` | Northwind 2, Pagila 1 | Northwind 2 |
+
+CI trains without AdventureWorks. There Northwind's fold scores its text Keys `customers (customer_id)` and `territories (territory_id)` at 0.37 and selects neither, so `orders.customer_id` and `employee_territories.territory_id` have no Key to reference: Relationship F1 0.76 and Key recall 0.71. With AdventureWorks in training both Keys are selected.
+
+### Features tried
+
+The three were added together, then each was left out in turn; only training, scoring and selection were rerun. A Relationship feature's row compares 0.2.0 with that one Relationship feature added; `temporal` selects the same Keys either way, so it does not move those rows. The `temporal` row compares the Key model with and without it. "Fires" counts the candidates where the feature is 1, true and false. The definitions are in this change's first commit, reverted by its second.
+
+| Feature | Model | Definition | Fires | Change | Kept |
+|---|---|---|---|---|---|
+| `subtype_chain` | Relationship | The referenced columns are themselves a contained reference, under the same names, to a Key of a third table | AdventureWorks 41 true, 1,199 false. Pagila 6 true, 107 false. Others never | Relationship recall 0.796 to 0.775, F1 0.866 to 0.856. Mean per-database log loss 0.0740 to 0.0699, but AdventureWorks' 0.0329 to 0.0341 | no |
+| `peer_parent` | Relationship | The referenced table holds exactly the dependent Key's values, and a column of a third table that spells its name references the same Key | AdventureWorks 6 true, 12 false. Pagila 2 true, 20 false. Others never | Relationship recall 0.796 to 0.782, F1 0.866 to 0.854. Mean log loss 0.0740 to 0.0901 | no |
+| `temporal` | Key | The Key mixes a date or time column with a column of another type family | AdventureWorks 4 true, 66 false. Others 0 true, 35 false | Key recall unchanged, 0.824. Mean log loss 0.0932 to 0.0939 | no |
+
+A fold's weights come from the other four databases. These conventions have true examples almost only in AdventureWorks. So when AdventureWorks is held out, each feature is learnt from Pagila's few, mostly false firings, or from false firings alone, and it lowers AdventureWorks' own recall. `subtype_chain` lowers the mean log loss even on Chinook, Northwind and TPC-H, where it never fires: in their folds it absorbs AdventureWorks' subtype candidates, and the other weights shift. That comes from the training data, not from the convention being learnt, and it costs recall, so it is not kept either.
+
+### Where that leaves the bar
+
+The bar needs 121 of the 142 true Relationships, 8 more than now, and 102 of the 119 Keys, 4 more. Subtypes and peers hold 13 Relationship misses, and entity-and-date Keys 7 Key misses. Only AdventureWorks shows them with true examples. Until another benchmark shows them too, leave-one-database-out cannot learn them, and a rule written for them would be tuned to one database. Role names are the one large cause that several databases share; no feature for them was tried here. Recall stays at 0.80 and 0.82.
 
 ## Sealed holdout
 
