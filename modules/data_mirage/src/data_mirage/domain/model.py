@@ -179,6 +179,12 @@ class TablePrivacy(_Frozen):
     natural_rare_copy_rate: float | None = Field(default=None, ge=0, le=1)  # held-out rows
     # Upper end of the 95% Wilson score interval of the natural rate; above it, a warning.
     rare_copy_bound: float | None = Field(default=None, ge=0, le=1)
+    # Issue 59: AUC of a distance attack telling the sampled fitted rows from the held-out ones
+    # by their distance to the generated rows; 0.5 is no signal. With its 95% bootstrap
+    # interval. None without held-out rows, and in records written before it.
+    membership_auc: float | None = Field(default=None, ge=0, le=1)
+    membership_auc_low: float | None = Field(default=None, ge=0, le=1)
+    membership_auc_high: float | None = Field(default=None, ge=0, le=1)
 
 
 class PrivacyWarning(_Frozen):

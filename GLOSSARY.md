@@ -87,7 +87,7 @@ How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:
-Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
+Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, a distance-based membership-inference test, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
 
 **Workflow**:

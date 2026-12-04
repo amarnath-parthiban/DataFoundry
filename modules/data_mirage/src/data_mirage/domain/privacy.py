@@ -12,6 +12,10 @@ values, so they are left out, which can only raise the exact-copy rate.
 - Distance to closest record: the share of generated rows closer to a fitted row than to a
   held-out row, with both sets the same size. About 0.5 means the generator does not sit
   nearer the rows it was fitted on. It warns only with `dcr_min_held_out_rows` held-out rows.
+- Membership inference (issue 59): a distance attack scores the same fitted and held-out rows
+  by their distance to the generated rows, 0 when one equals them, and guesses that the nearer
+  row was fitted. Its AUC is the share of (fitted, held-out) pairs it orders right, with a 95%
+  bootstrap interval; 0.5 is no signal. Reported only.
 - Rare labels: labels seen in fewer than `rare_label_min_rows` source rows that still appear.
 
 Risk is reported and never blocks a run. Nothing here returns a value (ADR 0008).
@@ -21,6 +25,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 
 import numpy as np
+from scipy.stats import rankdata
 
 from data_mirage.domain.generation import Generated, as_numbers
 from data_mirage.domain.model import (
@@ -37,6 +42,7 @@ _AUDIT = 6  # random stream purpose, after generation's
 # shortcut: the distance comparison samples at most this many rows per set, so the share is
 # within about 0.02; raise it if a finer share is ever needed.
 _SAMPLE = 2000
+_RESAMPLES = 1000  # bootstrap draws for the attack's interval
 _CHUNK = 256
 _DIGITS = 6
 
@@ -63,11 +69,23 @@ def audit(
         size = min(len(held), _SAMPLE)
         compared = b[rng.choice(fake.rows, min(fake.rows, _SAMPLE), replace=False)]
         share = None
+        attack: tuple[float | None, ...] = (None, None, None)
         if size:
-            to_fitted = _nearest(compared, a[rng.choice(fitted, size, replace=False)], numeric)
-            to_held = _nearest(compared, a[rng.choice(held, size, replace=False)], numeric)
+            members = a[rng.choice(fitted, size, replace=False)]
+            others = a[rng.choice(held, size, replace=False)]
+            to_fitted, member_gap = _nearest(compared, members, numeric)
+            to_held, other_gap = _nearest(compared, others, numeric)
             closer = np.sum(to_fitted < to_held) + 0.5 * np.sum(to_fitted == to_held)
             share = round(float(closer) / len(compared), _DIGITS)
+            # An exact copy anywhere counts, not only among the compared generated rows.
+            made = set(_rows(b))
+            for rows, gap in ((members, member_gap), (others, other_gap)):
+                gap[[r in made for r in _rows(rows)]] = 0.0
+            pick = rng.integers(size, size=(2, _RESAMPLES, size))
+            low, high = np.percentile(_auc(member_gap[pick[0]], other_gap[pick[1]]), [2.5, 97.5])
+            attack = tuple(
+                round(float(v), _DIGITS) for v in (_auc(member_gap, other_gap), low, high)
+            )
 
         copies = round(_copy_rate(a, b), _DIGITS)
         rare_copy, natural = _rare_copy_rates(a, b, fitted, held, config.rare_label_min_rows)
@@ -90,6 +108,9 @@ def audit(
                 rare_copy_rate=round(rare_copy, _DIGITS),
                 natural_rare_copy_rate=round(natural, _DIGITS),
                 rare_copy_bound=round(bound, _DIGITS),
+                membership_auc=attack[0],
+                membership_auc_low=attack[1],
+                membership_auc_high=attack[2],
             )
         )
         if rare_copy > bound:
@@ -161,10 +182,22 @@ def _wilson_upper(p: float, n: int, z: float = 1.96) -> float:
     return min(1.0, float((centre + spread) / (1 + z * z / n)))
 
 
-def _nearest(rows: np.ndarray, reference: np.ndarray, numeric: Sequence[bool]) -> np.ndarray:
-    """Each row's distance to its nearest reference row: the sum over columns of the scaled
-    difference (at most 1) for numbers, 0 or 1 for labels, and 1 when only one side is null."""
+def _auc(members: np.ndarray, others: np.ndarray) -> np.ndarray:
+    """Along the last axis, the share of (member, other) pairs in which the member's distance
+    is smaller, ties counted half: the Mann-Whitney U of the others over the pair count."""
+    n, m = members.shape[-1], others.shape[-1]
+    ranks = rankdata(np.concatenate([members, others], axis=-1), axis=-1)
+    return np.asarray((ranks[..., n:].sum(axis=-1) - m * (m + 1) / 2) / (n * m))
+
+
+def _nearest(
+    rows: np.ndarray, reference: np.ndarray, numeric: Sequence[bool]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Each row's distance to its nearest reference row, then each reference row's to its
+    nearest row: the sum over columns of the scaled difference (at most 1) for numbers, 0 or 1
+    for labels, and 1 when only one side is null."""
     out = np.empty(len(rows))
+    back = np.full(len(reference), np.inf)
     for start in range(0, len(rows), _CHUNK):
         part = rows[start : start + _CHUNK]
         total = np.zeros((len(part), len(reference)))
@@ -177,7 +210,8 @@ def _nearest(rows: np.ndarray, reference: np.ndarray, numeric: Sequence[bool]) -
                 missing_a & missing_b, 0.0, np.where(missing_a | missing_b, 1.0, diff)
             )
         out[start : start + len(part)] = total.min(axis=1)
-    return out
+        back = np.minimum(back, total.min(axis=0))
+    return out, back
 
 
 def _rare(real: Sequence[object], fake: Sequence[object], k: int) -> int:

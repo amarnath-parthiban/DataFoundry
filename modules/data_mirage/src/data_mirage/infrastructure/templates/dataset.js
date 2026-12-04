@@ -282,6 +282,12 @@
         "num"),
       td(fewHeld ? `${percent(t.dcr_share)}, too few held-out rows` : percent(t.dcr_share),
         !fewHeld && t.dcr_share > 0.6 ? "num bad" : "num"),
+      // Absent from records written before issue 59 and from tables without held-out rows. With
+      // few held-out rows the bootstrap interval is too narrow; with one, it is a point.
+      td(t.membership_auc != null
+        ? `${two(t.membership_auc)} (${two(t.membership_auc_low)}–${two(t.membership_auc_high)})`
+          + (fewHeld ? ", too few held-out rows" : "")
+        : "—", "num"),
       td(t.held_out_rows != null ? integer(t.held_out_rows) : "—", "num"),
       td(integer(t.compared_rows), "num"),
       td(integer(rare), rare ? "num bad" : "num"),

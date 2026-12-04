@@ -69,10 +69,10 @@
 
   <section aria-labelledby="privacy-title">
     <h2 id="privacy-title">Privacy risk</h2>
-    <p class="lede">Generators are fitted on part of each table's rows; the rest are held out for these measurements. They are risk measurements, not a privacy guarantee or proof of anonymity. Copies of common value combinations are unavoidable, so a copy counts as a risk only when the combination is rare in the source. It warns only when the generated rows hold rare combinations more often than the held-out rows do. The share closer to fitted rows warns only for tables with enough held-out rows to make it more than noise.</p>
+    <p class="lede">Generators are fitted on part of each table's rows; the rest are held out for these measurements. They are risk measurements, not a privacy guarantee or proof of anonymity. Copies of common value combinations are unavoidable, so a copy counts as a risk only when the combination is rare in the source. It warns only when the generated rows hold rare combinations more often than the held-out rows do. The share closer to fitted rows warns only for tables with enough held-out rows to make it more than noise. The membership-inference AUC says how well a distance attack tells fitted rows from held-out rows: 0.5 is no signal, 1 is every row told apart. It is reported only.</p>
     <ul id="warnings" class="warnings"></ul>
     <div class="table-wrap"><table id="privacy">
-      <thead><tr><th scope="col">Table</th><th scope="col" class="num">Exact-copy rate</th><th scope="col" class="num">Rare-copy rate</th><th scope="col" class="num">Held-out rows' rare-copy rate</th><th scope="col" class="num">Closer to fitted rows</th><th scope="col" class="num">Held-out rows</th><th scope="col" class="num">Rows compared</th><th scope="col" class="num">Rare labels carried over</th></tr></thead>
+      <thead><tr><th scope="col">Table</th><th scope="col" class="num">Exact-copy rate</th><th scope="col" class="num">Rare-copy rate</th><th scope="col" class="num">Held-out rows' rare-copy rate</th><th scope="col" class="num">Closer to fitted rows</th><th scope="col" class="num">Membership-inference AUC (95% interval)</th><th scope="col" class="num">Held-out rows</th><th scope="col" class="num">Rows compared</th><th scope="col" class="num">Rare labels carried over</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>
