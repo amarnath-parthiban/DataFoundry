@@ -19,9 +19,6 @@ Profiles = Mapping[tuple[str, str], ColumnProfile]
 # Families that can identify rows or reference a Key. Floats, binaries, booleans and anything
 # unrecognised (arrays, JSON, geometry) are never Key or Relationship columns.
 KEYABLE: frozenset[TypeFamily] = frozenset({"integer", "decimal", "text", "temporal", "uuid"})
-# shortcut: caps keep wide tables from exploding; raise them if recall suffers on wide schemas.
-MAX_COMPOSITE_CHECKS_PER_TABLE = 200
-MAX_COMPOSITE_PAIRINGS = 50
 
 
 class KeyCandidate(BaseModel):
@@ -62,11 +59,13 @@ def composite_key_candidates(
     row_counts: Mapping[str, int],
     known_keys: Sequence[KeyCandidate],
     width: int,
+    max_checks: int,
 ) -> list[KeyCandidate]:
     """Column sets of `width` worth a uniqueness check: non-null keyable columns only, no
     superset of a known Key, and enough distinct combinations to be unique. Tables with a
     single-column Key are searched too: a unique `rowguid` or serial says nothing about
-    whether another set of columns is a Key."""
+    whether another set of columns is a Key. At most `max_checks` per table, in column
+    order."""
     known = {(key.asset, frozenset(key.columns)) for key in known_keys}
     candidates = []
     for asset in tables(structure):
@@ -96,7 +95,7 @@ def composite_key_candidates(
                 continue
             candidates.append(KeyCandidate(asset=name, columns=combination))
             found += 1
-            if found >= MAX_COMPOSITE_CHECKS_PER_TABLE:
+            if found >= max_checks:
                 break
     return candidates
 
@@ -132,11 +131,11 @@ def leading_key_candidates(
 
 
 def relationship_candidates(
-    structure: SnapshotStructure, keys: Iterable[KeyCandidate]
+    structure: SnapshotStructure, keys: Iterable[KeyCandidate], max_pairings: int
 ) -> list[InclusionCandidate]:
     """Every type-compatible column set that could reference a Key. Single-column Keys pair
     with any table column, including on their own table; composite Keys pair column by
-    column with other tables only."""
+    column with other tables only, at most `max_pairings` per table."""
     assets = tables(structure)
     families = {asset.qualified_name: _families(asset) for asset in assets}
     candidates = []
@@ -156,7 +155,7 @@ def relationship_candidates(
                 if len(set(combination)) == len(combination)
                 and (name, combination) != (key.asset, key.columns)
             )
-            limit = None if len(key.columns) == 1 else MAX_COMPOSITE_PAIRINGS
+            limit = None if len(key.columns) == 1 else max_pairings
             candidates += [
                 InclusionCandidate(
                     dependent_asset=name,
