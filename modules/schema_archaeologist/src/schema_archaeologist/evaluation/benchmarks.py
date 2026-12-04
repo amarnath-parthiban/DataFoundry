@@ -11,11 +11,12 @@ Relationship stripped; `evaluation.postgres` prepares the PostgreSQL databases.
 import hashlib
 import json
 import os
+import shutil
 import sqlite3
 import tempfile
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
@@ -28,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import DeclaredRelationship, SnapshotStructure
 from schema_archaeologist.evaluation.strip import strip_sqlite
+from source_access import ALIAS, attach_read_only, identifier, literal, table
 
 GROUND_TRUTH_SCHEMA_VERSION: Literal[1] = 1
 
@@ -185,6 +187,50 @@ class PreparedDatabase:
             added_at=datetime.now(UTC),
         )
         return cls(source=source, password=None, sha256=sha256_of(path), engine="sqlite")
+
+
+def local_copies(name: str, stripped: Path) -> dict[str, PreparedDatabase]:
+    """A stripped SQLite benchmark and, copied from it once and kept beside it, a DuckDB file and a
+    folder of Parquet files: one database on three local engines, for engine parity."""
+    duck = stripped.with_suffix(".duckdb")
+    folder = stripped.with_name(f"{stripped.stem}-parquet")
+    if not duck.exists():
+        _copy_sqlite(stripped, duck, folder)
+    sqlite = PreparedDatabase.sqlite(name, stripped)
+    urls = {"duckdb": f"duckdb:///{duck.as_posix()}", "parquet": f"files:///{folder.as_posix()}"}
+    return {"sqlite": sqlite} | {
+        engine: replace(
+            sqlite,
+            source=new_data_source(
+                id=uuid4(), name=name, url=url, password_env=None, added_at=datetime.now(UTC)
+            ),
+            engine=engine,
+        )
+        for engine, url in urls.items()
+    }
+
+
+def _copy_sqlite(stripped: Path, duck: Path, folder: Path) -> None:
+    """Each table of the SQLite file into the DuckDB file and into `<folder>/<table>.parquet`, with
+    the column types DuckDB reads from SQLite."""
+    partial = duck.with_suffix(".partial")
+    partial.unlink(missing_ok=True)
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir()
+    connection = duckdb.connect(str(partial))
+    try:
+        attach_read_only(connection, "sqlite", f"sqlite:///{stripped.as_posix()}", None)
+        tables = connection.execute(
+            "SELECT table_name FROM duckdb_tables() WHERE database_name = ?", [ALIAS]
+        ).fetchall()
+        for (name,) in tables:
+            source = table(connection, f"main.{name}")
+            connection.execute(f"CREATE TABLE {identifier(name)} AS SELECT * FROM {source}")  # noqa: S608
+            target = literal(str(folder / f"{name}.parquet"))
+            connection.execute(f"COPY {identifier(name)} TO {target} (FORMAT parquet)")
+    finally:
+        connection.close()
+    partial.replace(duck)
 
 
 Opener = Callable[[str], IO[bytes]]

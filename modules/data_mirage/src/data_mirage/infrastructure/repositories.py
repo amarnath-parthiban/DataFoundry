@@ -1,6 +1,7 @@
 """PostgreSQL and in-memory SyntheticDataset repositories. Neither offers update or delete
 (rule 10)."""
 
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Engine, select
@@ -40,11 +41,19 @@ class PostgresDatasetRepository:
                 .mappings()
                 .first()
             )
-        if row is None:
-            return None
-        values = dict(row)
-        results = values.pop("results")
-        return SyntheticDataset.model_validate(values | results)
+        return None if row is None else _dataset(dict(row))
+
+    def list(self, run_id: UUID | None = None) -> list[SyntheticDataset]:
+        query = select(synthetic_dataset).order_by(synthetic_dataset.c.created_at.desc())
+        if run_id is not None:
+            query = query.where(synthetic_dataset.c.analysis_run_id == run_id)
+        with self._engine.connect() as connection:
+            return [_dataset(dict(row)) for row in connection.execute(query).mappings()]
+
+
+def _dataset(values: dict[str, Any]) -> SyntheticDataset:
+    results = values.pop("results")
+    return SyntheticDataset.model_validate(values | results)
 
 
 class InMemoryDatasetRepository:
@@ -58,3 +67,7 @@ class InMemoryDatasetRepository:
 
     def get(self, dataset_id: UUID) -> SyntheticDataset | None:
         return self._rows.get(dataset_id)
+
+    def list(self, run_id: UUID | None = None) -> list[SyntheticDataset]:
+        mine = [d for d in self._rows.values() if run_id in (None, d.analysis_run_id)]
+        return sorted(mine, key=lambda d: d.created_at, reverse=True)

@@ -1,21 +1,24 @@
 """`generate` end to end: a SQLite source analyzed by Schema Archaeologist, in memory, and the
-stored record on a real PostgreSQL."""
+stored record and PostgreSQL output on a real PostgreSQL."""
 
 import hashlib
 import json
 import logging
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
 
+import duckdb
 import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError
 
 from data_mirage import api
+from data_mirage.infrastructure.catalog import SchemaArchaeologistCatalog
 from schema_archaeologist import api as sa
 
 SHOP = """
@@ -90,7 +93,7 @@ def test_generates_a_sqlite_copy_with_its_record(
     assert api.get_dataset(datasets, made.dataset.id) == made.dataset
     report = api.write_json_report(made.dataset, tmp_path / "report")
     assert report.read_text("utf-8") == made.record_path.read_text("utf-8")
-    assert made.data_path == out
+    assert made.target == str(out)
     assert made.record_path == out.with_suffix(".json")
     assert made.dataset.sha256 == hashlib.sha256(out.read_bytes()).hexdigest()
     record = json.loads(made.record_path.read_text("utf-8"))
@@ -147,6 +150,108 @@ def test_generates_a_sqlite_copy_with_its_record(
     logged = " ".join(r.getMessage() + str(r.__dict__) for r in caplog.records)
     assert "customer 1" not in logged
     assert "gold" not in logged
+
+
+def test_generates_a_parquet_folder_with_its_manifest(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    out = tmp_path / "shop"
+    made = api.generate(
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="a" * 32,
+        out=out,
+        out_format="parquet",
+    )
+
+    assert made.record_path == tmp_path / "shop.json"
+    manifest = (out / "manifest.json").read_bytes()
+    assert made.dataset.sha256 == hashlib.sha256(manifest).hexdigest()
+    listed = json.loads(manifest)
+    assert {Path(p.name) for p in out.iterdir()} == {
+        Path("manifest.json"),
+        *(Path(t["file"]) for t in listed["tables"]),
+    }
+    for table in listed["tables"]:
+        assert table["sha256"] == hashlib.sha256((out / table["file"]).read_bytes()).hexdigest()
+    assert listed["relationships"] == [
+        r.model_dump(mode="json") for r in made.dataset.relationships
+    ]
+    assert listed["keys"] == [k.model_dump(mode="json") for k in made.dataset.keys]
+
+    files = {t["name"]: (out / t["file"]).as_posix() for t in listed["tables"]}
+    with duckdb.connect() as parquet:
+        rows = {
+            name: parquet.execute(f"SELECT count(*) FROM '{file}'").fetchone()  # noqa: S608
+            for name, file in files.items()
+        }
+        types = dict(
+            parquet.execute(
+                f"SELECT column_name, column_type FROM (DESCRIBE '{files['main.purchase']}')"  # noqa: S608
+            ).fetchall()
+        )
+    assert rows == {"main.customer": (40,), "main.product": (15,), "main.purchase": (200,)}
+    assert types == {
+        "purchase_id": "BIGINT",
+        "customer_id": "BIGINT",
+        "product_id": "BIGINT",
+        "bought": "DATE",
+        "quantity": "BIGINT",
+    }
+
+    with pytest.raises(api.GenerationError, match="never overwritten"):
+        api.generate(
+            adapters,
+            run_id,
+            datasets=api.in_memory(),
+            password_of=_no_password,
+            trace_id="b" * 32,
+            out=out,
+            out_format="parquet",
+        )
+
+
+def test_binary_values_are_written_to_parquet_as_bytes(tmp_path: Path) -> None:
+    source = tmp_path / "files.db"
+    with closing(sqlite3.connect(source)) as connection, connection:
+        connection.execute("CREATE TABLE doc (id INTEGER PRIMARY KEY, body BLOB)")
+        connection.executemany(
+            "INSERT INTO doc VALUES (?, ?)", [(i, bytes([i, 0, 255])) for i in range(30)]
+        )
+    adapters, run_id = _analyzed(source)
+    out = tmp_path / "files"
+    api.generate(
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="a" * 32,
+        out=out,
+        out_format="parquet",
+    )
+
+    with duckdb.connect() as parquet:
+        bodies = parquet.execute(
+            "SELECT body FROM read_parquet(?)", [(out / "main.doc.parquet").as_posix()]
+        )
+        values = [b for (b,) in bodies.fetchall()]
+    assert len(values) == 30
+    assert all(isinstance(b, bytes) and len(b) == 3 for b in values)
+
+
+def test_unknown_or_incomplete_output_is_refused(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    for out_format, message in (("csv", "not sqlite"), ("postgresql", "needs the new database")):
+        with pytest.raises(api.GenerationError, match=message):
+            api.generate(
+                adapters,
+                run_id,
+                datasets=api.in_memory(),
+                password_of=_no_password,
+                trace_id="a" * 32,
+                out_format=out_format,
+            )
 
 
 def test_an_unknown_dataset_is_reported() -> None:
@@ -246,6 +351,66 @@ def test_postgres_stores_a_dataset_it_cannot_change(postgres_url: str, tmp_path:
 
 
 @pytest.mark.postgres
+def test_postgresql_output_round_trips_through_analyze(
+    postgres_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    server = make_url(postgres_url)
+    monkeypatch.setenv("PGPASSWORD", server.password or "")  # libpq's, for the output
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    names = [f"datafoundry_test_copy_{uuid4().hex}" for _ in range(2)]
+    targets = [
+        URL.create(
+            server.drivername,
+            username=server.username,
+            host=server.host,
+            port=server.port,
+            database=name,
+        ).render_as_string()
+        for name in names
+    ]
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+
+    def generate(target: str) -> api.Generation:
+        return api.generate(
+            adapters,
+            run_id,
+            datasets=api.in_memory(),
+            password_of=_no_password,
+            trace_id="a" * 32,
+            seed=3,
+            out=target,
+            out_format="postgresql",
+        )
+
+    admin = create_engine(postgres_url, isolation_level="AUTOCOMMIT")
+    try:
+        made = generate(targets[0])
+        assert made.target == targets[0]
+        assert (
+            made.record_path == tmp_path / ".datafoundry" / "datasets" / f"{made.dataset.id}.json"
+        )
+        assert generate(targets[1]).dataset.sha256 == made.dataset.sha256
+        with pytest.raises(api.GenerationError, match="never overwritten"):
+            generate(targets[0])
+
+        copy = sa.in_memory()
+        variable = "DATAFOUNDRY_TEST_COPY_PASSWORD"
+        monkeypatch.setenv(variable, server.password or "")
+        source = sa.add_source(copy, name="copy", url=targets[0], password_env=variable)
+        sa.take_snapshot(copy, source, server.password)
+        run = sa.analyze(copy, source, server.password, trace_id="b" * 32)
+        _, blueprint = SchemaArchaeologistCatalog(copy).load(run.id)
+        assert made.dataset.relationships
+        assert set(made.dataset.relationships) <= set(blueprint.relationships)
+        assert {t.name for t in blueprint.tables} == {t.name for t in made.dataset.tables}
+    finally:
+        with admin.connect() as connection:
+            for name in names:
+                connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+@pytest.mark.postgres
 def test_a_schema_name_holding_a_dot_is_analyzed_and_generated(
     postgres_url: str, tmp_path: Path
 ) -> None:
@@ -283,7 +448,7 @@ def test_a_schema_name_holding_a_dot_is_analyzed_and_generated(
             trace_id="e" * 32,
             out=tmp_path / "copy.sqlite",
         )
-        with sqlite3.connect(made.data_path) as copy:
+        with sqlite3.connect(made.target) as copy:
             [table] = [r[0] for r in copy.execute("SELECT name FROM sqlite_master")]
             count = f'SELECT count(*) FROM "{table}"'  # noqa: S608 - the copy's own name
             assert copy.execute(count).fetchone() == (40,)

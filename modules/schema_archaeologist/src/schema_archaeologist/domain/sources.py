@@ -20,6 +20,13 @@ _ENV_VAR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 class SourceKind(StrEnum):
     POSTGRESQL = "postgresql"
     SQLITE = "sqlite"
+    MYSQL = "mysql"  # MySQL and MariaDB
+    DUCKDB = "duckdb"
+    FILES = "files"  # a folder of Parquet and CSV files, one data asset per file
+
+
+# Kinds read from a local file or folder: they need a path and take no password.
+_LOCAL = {SourceKind.SQLITE, SourceKind.DUCKDB, SourceKind.FILES}
 
 
 class DataSource(BaseModel):
@@ -49,19 +56,27 @@ def new_data_source(
     parts = urlsplit(url)
     dialect = parts.scheme.partition("+")[0]
     try:
-        kind = SourceKind(dialect)
+        kind = SourceKind("mysql" if dialect == "mariadb" else dialect)
     except ValueError:
-        raise CatalogError("Only postgresql:// and sqlite:// URLs are supported.") from None
+        raise CatalogError(
+            "Only postgresql://, mysql://, mariadb://, sqlite://, duckdb:// and files:// URLs "
+            "are supported."
+        ) from None
     if parts.password is not None or "password" in parse_qs(parts.query):
         raise CatalogError(
             "The URL contains a password. Remove it and pass --password-env with the name "
             "of an environment variable that holds it."
         )
-    if kind is SourceKind.SQLITE:
+    if kind in _LOCAL:
         if parts.path in ("", "/", "/:memory:"):
-            raise CatalogError("A SQLite URL needs a file path, such as sqlite:///chinook.db.")
+            raise CatalogError(
+                "This URL needs a file path, such as sqlite:///chinook.db, "
+                "duckdb:///shop.duckdb or files:///data/shop (a folder)."
+            )
         if password_env is not None:
-            raise CatalogError("A SQLite source takes no password.")
+            raise CatalogError(f"A {kind} source takes no password.")
+    if kind is SourceKind.MYSQL and parts.path.strip("/") == "":
+        raise CatalogError("A MySQL URL names its database, such as mysql://reader@host/shop.")
 
     return DataSource(
         id=id,

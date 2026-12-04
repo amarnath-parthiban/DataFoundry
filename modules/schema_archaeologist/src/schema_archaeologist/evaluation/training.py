@@ -26,8 +26,8 @@ from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, Trai
 from schema_archaeologist.domain.structure import SnapshotStructure
 from schema_archaeologist.evaluation.benchmarks import Benchmark, PreparedDatabase
 from schema_archaeologist.evaluation.metrics import key_id, relationship_id
+from schema_archaeologist.infrastructure.catalog_reader import SourceSchemaReader
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
-from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ class Collected:
 
 def collect(benchmark: Benchmark, database: PreparedDatabase, config: RunConfig) -> Collected:
     """Run inference blind on a stripped benchmark and label its candidates."""
-    structure = SqlAlchemySchemaReader().read(database.source, database.password)
+    structure = SourceSchemaReader().read(database.source, database.password)
     phases = Phases(logging.LoggerAdapter(logger, {"benchmark": benchmark.name}, merge_extra=True))
     with DuckDbDataProbe().open(database.source, database.password) as probe:
         inference = infer(probe, structure, config, phases)

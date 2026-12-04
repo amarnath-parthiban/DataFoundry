@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from data_mirage import api
 from data_mirage.domain.generation import Generated, generate
 from data_mirage.domain.model import Blueprint, GenerationConfig, SourceTable, TextKind
-from data_mirage.domain.privacy import _wilson_upper
+from data_mirage.domain.privacy import _wilson
 from data_mirage.domain.text import PATTERNS, classify, generate_text
 from data_mirage.evaluation import harness
 
@@ -111,6 +111,6 @@ def test_benchmark_text_is_copied_no_more_than_by_chance(
             fake = [v for v in table.columns[column] if v is not None]
             natural = sum(v in seen for v in held) / len(held) if held else 0.0
             rate = sum(v in seen for v in fake) / len(fake) if fake else 0.0
-            assert rate <= _wilson_upper(natural, len(held)), f"{summary.name}.{column}"
+            assert rate <= _wilson(natural, len(held))[1], f"{summary.name}.{column}"
             checked += 1
     assert checked
