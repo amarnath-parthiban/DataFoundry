@@ -205,6 +205,22 @@ Pooled Relationship F1 is 0.866 and ECE 0.008 with every feature. Leaving one ou
 
 These are the numbers of the current harness. Do not tune to them: the fix is in features and training data. Choices between feature variants were made on the mean of per-database log loss, each database weighted the same. Recall at the 0.5 threshold flips on a few borderline links, and the pooled numbers lean on AdventureWorks.
 
+### Experiment: name embeddings (dropped)
+
+Ticket 007 left embeddings to an experiment (issue #48). `scripts/embedding_ablation.py` adds one Relationship feature, `name_embedding_similarity`. It is built like `name_similarity`, but it compares names by the cosine of their embeddings, not by shared tokens. Each fold is refit with and without it, and inference is not rerun. Embeddings come from `all-minilm` (all-MiniLM-L6-v2) in Ollama 0.40.19, digest `1b226e28…75ef`. All five databases ran on PostgreSQL against algorithm `0.2.0`. The result is in [name-embeddings.json](../reports/experiments/name-embeddings.json). The run without the feature reproduces the release numbers.
+
+| | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | Pooled |
+|---|---|---|---|---|---|---|
+| Log loss without / with | 0.033 / 0.033 | 0.089 / 0.092 | 0.135 / 0.132 | 0.087 / 0.091 | 0.026 / 0.039 | 0.074 / 0.077 (mean) |
+| Relationship recall without / with | 0.77 / 0.78 | 0.82 / 0.82 | 0.77 / 0.77 | 0.83 / 0.83 | 1.00 / 1.00 | 0.796 / 0.803 |
+| Relationship F1 without / with | 0.84 / 0.85 | 0.90 / 0.90 | 0.87 / 0.87 | 0.91 / 0.91 | 1.00 / 1.00 | 0.866 / 0.874 |
+
+| Feature | Model | F1 change | ECE change |
+|---|---|---|---|
+| `name_embedding_similarity` (added) | Relationship | +0.008 | +0.003 |
+
+**Decision: drop it.** Feature variants are chosen on the mean of per-database log loss, and that gets worse, from 0.074 to 0.077. Log loss is worse on three of the five databases and only slightly better on two. The whole F1 gain is one AdventureWorks link that crosses the 0.5 threshold, which is the kind of borderline flip this section warns about. ECE also gets worse. A gain that small does not justify making scoring depend on an embedding model (rule 11). Embeddings do not separate subtypes or one-to-one peers that share one name, because those names are identical whether you compare tokens or embeddings.
+
 ## Recall research (issue 36)
 
 Release 0.2.0 misses the bar on Relationship recall (0.80) and Key recall (0.82). Every miss in the 0.2.0 report was classified, and three features were tried for the conventions behind most of them. None is kept, and the model is unchanged. The numbers here are leave-one-database-out on all five databases on PostgreSQL 18, with the harness's training and selection. Before any change they reproduce the 0.2.0 report exactly. The sealed holdout was not used.

@@ -21,6 +21,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 - `source add` rejects a URL with an embedded password, including an empty one and a `password=` query parameter. Its error message does not echo the URL.
 - A DataSource stores its URL without a password, plus the *name* of the environment variable that holds it (`--password-env`). `snapshot take` reads that variable at run time. No password is stored in app state, written to a log, or put in a report.
+- `source list` prints each URL without its query string, which could hold another secret such as `sslpassword`, and never reads the password variable.
 - The app database URL comes from `DATAFOUNDRY_DATABASE_URL` and is never logged.
 
 ### Read-only access to sources (rule 9)
@@ -28,9 +29,29 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Every connection to a DataSource is read-only, whatever the role allows:
   - PostgreSQL connections set `default_transaction_read_only=on` at connect time.
   - SQLite files are opened with `mode=ro`.
-- Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
-- Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this.
+  - MySQL and MariaDB, DuckDB files and Parquet or CSV folders are only ever reached through DuckDB (below); no other driver connects to them.
+- Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL, MySQL or MariaDB password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
+- Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this. On MySQL or MariaDB, use a user with `SELECT` only.
 - Reflection reads catalog metadata only. Later commands that profile data will read values through the same read-only connections.
+
+### MySQL and MariaDB sources
+
+- `mysql://` and `mariadb://` URLs follow the same password rules as PostgreSQL: no password in the URL, `--password-env` names the variable.
+- DuckDB's `mysql` extension attaches the server `READ_ONLY`. The structure is read from `information_schema` with `mysql_query`, limited to `DATABASE()`, the URL's database: no other database's names are read, and nothing from the URL is put into the query text.
+- `READ_ONLY` is enforced by DuckDB, not by the server: the session is not set read-only on the server side, so a `SELECT`-only user is the server's own guard.
+- The connection uses the extension's default `ssl_mode`, `preferred`: if the server offers no TLS, the password and values cross the network unencrypted, and the certificate is not verified. Use a local server or a trusted network.
+
+### DuckDB files
+
+- A `duckdb://` file is attached with `TYPE duckdb, READ_ONLY`, so DuckDB never picks a different reader from the file's header, and a missing file is refused, not created.
+- A DuckDB file can hold views and macros written by whoever made it. Reading a view runs its SQL inside DuckDB, against the attached file only.
+
+### Parquet and CSV folders
+
+- A `files://` URL names a folder. Each `.parquet` or `.csv` file directly in it becomes a view in an in-memory database, read by `read_parquet` or `read_csv`; nothing writes to the folder. Other files and subfolders are ignored.
+- File names are untrusted: they become quoted identifiers and literals only. Two files whose names differ only in suffix or case are refused.
+- CSV column types are inferred by DuckDB's sniffer from a sample of rows, so a crafted file can make a column's type, and so its profile, misleading. The snapshot holds inferred types only; nothing is declared.
+- Files are parsed by DuckDB's Parquet and CSV readers. As with SQLite, a file crafted to exploit a parser bug is not covered.
 
 ### Logs
 
@@ -48,7 +69,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Synthetic data (Data Mirage)
 
-Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the SQLite file, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores and the report's aggregates, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
+Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the generated data, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores and the report's aggregates, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
 
 - per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
 - per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
@@ -56,7 +77,7 @@ Data Mirage reads every row of a source's supported columns into memory, through
 
 So the record holds common category labels and rounded ranges of the source: handle it like the source's own summary statistics. Fitted parameters are never stored.
 
-A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It holds:
+A SyntheticDataset's data, in whichever format, is not anonymous, and nothing proves it is. It holds:
 
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
@@ -65,11 +86,17 @@ A SyntheticDataset's SQLite file is not anonymous, and nothing proves it is. It 
 
 Share it only where you would share those summaries of the source.
 
+Where `generate` writes (issue 58, rules 9 and 10):
+
+- **SQLite file or Parquet folder:** an existing path is refused, and a source is an existing file, so it is refused too. Data is written to a `.partial` name first and renamed into place.
+- **PostgreSQL:** `--out` names a new database, which `generate` creates with `CREATE DATABASE`. An existing database is refused, both by a check before generating and by `CREATE DATABASE` itself, so no existing database is ever written to, the source and the app database included. A URL with the same host, port and database as the source's is refused before connecting. The role needs `CREATEDB`. If loading fails, the database it just created, left empty by the rollback, is dropped.
+- **PostgreSQL credentials:** a URL with a password, or a `password=` query parameter, is refused; libpq takes the password from `PGPASSWORD` or `~/.pgpass`. `generate` prints the URL as given, so it never shows a password. An unparsable URL is reported without echoing it.
+
 Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)) and records it: counts and shares, never values. Generators are fitted on a seeded 80% of each table's rows; the other 20% serve only this audit. Per table, over the modelled columns (keys, foreign keys and random text are fresh, so they are left out):
 
 - **Exact-copy rate:** the share of generated rows equal to some source row. Reported only. Copies of common value combinations are unavoidable, so it does not warn.
 - **Rare-copy rate:** the share of generated rows equal to a fitted row whose combination of values fewer than 5 source rows hold. The record also holds the natural rate, the same share for the held-out rows. That is what fresh rows from the source's own distribution score.
-- **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good.
+- **Distance to closest record:** the share of generated rows closer to a fitted row than to a held-out row. Both sets are sampled to the same size, at most 2,000 rows, so about 0.5 is good. The record gives the share's 95% Wilson interval over the compared rows, about ±0.02 at 2,000 rows. It leaves out the spread from sampling the reference rows, so it understates the sampling error.
 - **Membership-inference AUC** ([issue #59](https://github.com/amarnath-parthiban/DataFoundry/issues/59)): a distance attack. It scores the same sampled fitted and held-out rows by their distance to the nearest generated row, and guesses that the nearer row of a pair was fitted. The AUC is the share of (fitted, held-out) pairs it orders right, ties counted half, with a 95% bootstrap interval. Reported only; it never warns.
 - **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
 
@@ -116,7 +143,7 @@ Differential privacy is out of scope.
 
 ### Downloaded code
 
-- On first use DuckDB downloads its `sqlite`, `postgres` and `tpch` extensions from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
+- On first use DuckDB downloads its `sqlite`, `postgres`, `mysql` and `tpch` extensions (`mysql` only when a MySQL or MariaDB source is used) from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
 
 ### Benchmark downloads
 
@@ -133,4 +160,4 @@ Differential privacy is out of scope.
 
 - Encryption at rest of the app database, logs or reports. Use full-disk encryption.
 - Several users or a network-exposed service. There is no authentication because nothing listens on a port.
-- A malicious SQLite file that targets a SQLite parser bug. DataFoundry relies on the SQLite library bundled with Python.
+- A malicious SQLite, DuckDB, Parquet or CSV file that targets a parser bug. DataFoundry relies on the SQLite library bundled with Python and on DuckDB's own readers.

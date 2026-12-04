@@ -58,6 +58,10 @@ class DataSourceRepository(Protocol):
 
     def get(self, source_id: UUID) -> DataSource | None: ...
 
+    def list(self) -> list[DataSource]:
+        """Every DataSource, newest first."""
+        ...
+
 
 class SnapshotRepository(Protocol):
     def add(self, snapshot: SchemaSnapshot) -> None: ...
@@ -65,6 +69,10 @@ class SnapshotRepository(Protocol):
     def get(self, snapshot_id: UUID) -> SchemaSnapshot | None: ...
 
     def latest(self, source_id: UUID) -> SchemaSnapshot | None: ...
+
+    def list(self, source_id: UUID | None = None) -> list[SchemaSnapshot]:
+        """Every snapshot, or every one of a DataSource, newest first."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -94,6 +102,10 @@ class RunRepository(Protocol):
     def get(self, run_id: UUID) -> AnalysisRun | None: ...
 
     def profiles(self, run_id: UUID) -> list[ColumnProfile]: ...
+
+    def list(self) -> list[AnalysisRun]:
+        """Every run, newest first."""
+        ...
 
 
 class VerdictRepository(Protocol):

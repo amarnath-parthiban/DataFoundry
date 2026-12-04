@@ -32,7 +32,7 @@ class SourceRef(_Frozen):
     """Where the source lives. The URL never holds a password."""
 
     name: str
-    kind: Literal["postgresql", "sqlite"]
+    kind: Literal["postgresql", "sqlite", "mysql", "duckdb", "files"]
     url: str
     password_env: str | None
 
@@ -177,6 +177,10 @@ class TablePrivacy(_Frozen):
     # Distance to closest record: share of compared rows closer to a fitted row than to a
     # held-out row, over equal-sized sets; about 0.5 is good. None without held-out rows.
     dcr_share: float | None = Field(ge=0, le=1)
+    # 95% Wilson score interval of `dcr_share` over the compared rows (issue #66); None without
+    # held-out rows and in records written before it.
+    dcr_share_low: float | None = Field(default=None, ge=0, le=1)
+    dcr_share_high: float | None = Field(default=None, ge=0, le=1)
     compared_rows: int  # generated rows in the distance comparison
     reference_rows: int  # fitted rows and held-out rows, each
     # Per label column: how many labels seen in fewer than `rare_label_min_rows` source rows
