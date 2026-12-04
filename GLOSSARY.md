@@ -70,6 +70,10 @@ _Avoid_: Reason, justification
 A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source.
 _Avoid_: Review status, approval, label
 
+**Shadow database**:
+An empty scratch database the user names, where exported Keys and Relationships are tried as DDL on the snapshot's tables, with no data, and then rolled back. Never a data source or the app database.
+_Avoid_: Staging database, test database
+
 **Scoring model**:
 The trained, versioned weights an analysis run uses to turn a candidate's features into a confidence. It is recorded on every analysis run.
 _Avoid_: Classifier, weights, ML model

@@ -62,7 +62,11 @@ uv run datafoundry analyze chinook   # prints the AnalysisRun ID and its status
 uv run datafoundry report <run-id>   # writes run.json and run.html, an offline page with the graph and Evidence
 uv run datafoundry run diff <old-run-id> <new-run-id>   # claims added, removed or changed in confidence, with Verdicts: diff.json and diff.html
 uv run datafoundry verdict reject <claim-id> --note "coincidental overlap"   # or accept; prints the Verdict ID
+uv run datafoundry export <run-id> --validate sqlite:///scratch.db   # accepted claims as DDL, tried on an empty scratch database
+uv run datafoundry export <run-id> --format mermaid --min-confidence 0.8   # or dbml; adds every unrejected claim at 0.8 or above
 ```
+
+`export` writes DDL for PostgreSQL and SQLite sources; for other kinds, export DBML or Mermaid. It never touches the source: `--validate` takes an empty scratch database of the source's kind, creates the snapshot's tables there with no data, applies the DDL and rolls it all back. For PostgreSQL, give the password in `PGPASSWORD`, not the URL. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so the SQLite DDL rebuilds each table from the snapshot, which drops defaults, CHECK constraints, plain indexes and triggers: apply it to a copy.
 
 Lost an ID? Each list prints a table, newest first, or JSON with `--json`. URLs are shown without their query string, and never with a password:
 
