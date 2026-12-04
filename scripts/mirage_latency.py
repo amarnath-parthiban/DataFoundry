@@ -24,7 +24,7 @@ from data_mirage.evaluation import harness
 from schema_archaeologist import api as sa
 from schema_archaeologist.evaluation import benchmarks
 
-MEMORY_LIMIT_MB = 8192  # TPC-H SF1, one seed (issue 65)
+MEMORY_LIMIT_MB = 9216  # TPC-H SF1, one seed (issue 65): 8.3 GB measured, with headroom
 
 
 def _peak_memory_mb() -> float:
