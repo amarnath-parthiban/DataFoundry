@@ -33,6 +33,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL, MySQL or MariaDB password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
 - Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this. On MySQL or MariaDB, use a user with `SELECT` only.
 - Reflection reads catalog metadata only. Later commands that profile data will read values through the same read-only connections.
+- `datafoundry export --validate` writes only to the shadow database the user names. It refuses a database that holds any table or view, so neither a source nor the app database qualifies, and it rolls back everything it created. No source data is copied there, only the snapshot's table definitions. The shadow URL must not contain a password: PostgreSQL reads it from `PGPASSWORD`.
 
 ### MySQL and MariaDB sources
 

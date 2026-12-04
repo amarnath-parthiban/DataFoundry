@@ -14,11 +14,13 @@ from schema_archaeologist.application.catalog import (
     list_sources,
     take_snapshot,
 )
+from schema_archaeologist.application.export import export_run
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
 from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
 from schema_archaeologist.application.verdicts import record_verdict
 from schema_archaeologist.domain.claims import Claim, Finding, InferredKey, InferredRelationship
 from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.export import Export, ExportFormat, render
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
@@ -58,6 +60,7 @@ from schema_archaeologist.infrastructure.repositories import (
     PostgresSnapshotRepository,
     PostgresVerdictRepository,
 )
+from schema_archaeologist.infrastructure.shadow import validate_on_shadow
 from schema_archaeologist.infrastructure.tables import metadata
 
 
@@ -102,6 +105,8 @@ __all__ = [
     "Decision",
     "EvaluationError",
     "EvaluationReport",
+    "Export",
+    "ExportFormat",
     "Finding",
     "HoldoutReport",
     "InferredKey",
@@ -126,6 +131,7 @@ __all__ = [
     "engine_parity",
     "evaluate",
     "evaluate_holdout",
+    "export_run",
     "file_parity",
     "get_claims",
     "get_run",
@@ -142,8 +148,10 @@ __all__ = [
     "prepare_dirty",
     "prepare_postgres",
     "record_verdict",
+    "render",
     "take_snapshot",
     "type_family",
+    "validate_on_shadow",
     "write_diff",
     "write_evaluation",
     "write_html_report",

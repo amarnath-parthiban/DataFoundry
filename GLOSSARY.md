@@ -70,6 +70,10 @@ _Avoid_: Reason, justification
 A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source.
 _Avoid_: Review status, approval, label
 
+**Shadow database**:
+An empty scratch database the user names, where exported Keys and Relationships are tried as DDL on the snapshot's tables, with no data, and then rolled back. Never a data source or the app database.
+_Avoid_: Staging database, test database
+
 **Scoring model**:
 The trained, versioned weights an analysis run uses to turn a candidate's features into a confidence. It is recorded on every analysis run.
 _Avoid_: Classifier, weights, ML model
@@ -91,7 +95,7 @@ The shape Data Mirage infers for a text column it does not model (too many disti
 _Avoid_: Semantic type, column type
 
 **Fidelity**:
-How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns and per Relationship. Never one overall score, and not evidence of privacy.
+How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs). Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:
