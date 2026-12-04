@@ -64,7 +64,7 @@ EXPECTED: dict[str, Any] = {
     # `analyze` on stripped TPC-H SF0.01 with the shipped model, trained on all five benchmarks.
     "e2e_keys": 7,
     "e2e_relationships": 10,
-    "e2e_findings": 1,
+    "e2e_findings": 2,  # with the dead column orders.o_shippriority, always 0 in TPC-H
     "e2e_model_kind": "trained",
     # `eval`: one leave-one-database-out fold per database. Every benchmark on PostgreSQL;
     # Chinook and TPC-H on SQLite when no PostgreSQL URL is given.
@@ -383,6 +383,13 @@ def dirty(v: Verifier, work: Path) -> None:
             f"{name}: orphaned-values Findings scored against the orphaned set",
             orphans["true_positives"] + orphans["false_negatives"] == len(manifest["orphaned"]),
             f"precision {orphans['precision']:.2f}, recall {orphans['recall']:.2f}",
+        )
+        dead = result["dead_column_findings"]
+        v.record(
+            "dirty",
+            f"{name}: dead-column Findings scored against the injected column",
+            dead["true_positives"] + dead["false_negatives"] == (1 if manifest["dead"] else 0),
+            f"precision {dead['precision']:.2f}, recall {dead['recall']:.2f}",
         )
     clean = {d["database"]: d["relationships"]["recall"] for d in report["databases"]}
     pooled = report["pooled_dirty_relationships"]

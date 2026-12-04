@@ -147,4 +147,4 @@ def test_mysql_declarations_values_and_read_only(
     connection = duckdb.connect(":memory:")
     attach_read_only(connection, "mysql", source.url, password)
     with pytest.raises(duckdb.Error):
-        connection.execute(f"DELETE FROM {table(f'{schema}.orders')}")  # noqa: S608
+        connection.execute(f"DELETE FROM {table(connection, f'{schema}.orders')}")  # noqa: S608

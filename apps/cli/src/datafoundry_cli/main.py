@@ -30,6 +30,8 @@ verdict_app = typer.Typer(
     no_args_is_help=True, help="Accept or reject a claim. Verdicts never change scores."
 )
 app.add_typer(verdict_app, name="verdict")
+run_app = typer.Typer(no_args_is_help=True, help="Compare AnalysisRuns.")
+app.add_typer(run_app, name="run")
 dataset_app = typer.Typer(no_args_is_help=True, help="Inspect SyntheticDatasets.")
 app.add_typer(dataset_app, name="dataset")
 
@@ -40,6 +42,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("snapshot", "diff"): "snapshot diff",
     ("analyze",): "analyze",
     ("report",): "report",
+    ("run", "diff"): "run diff",
     ("eval",): "eval",
     ("verdict", "accept"): "verdict accept",
     ("verdict", "reject"): "verdict reject",
@@ -175,6 +178,30 @@ def report(
     built = api.build_report(adapters(), run)
     typer.echo(api.write_json_report(built, directory))
     typer.echo(api.write_html_report(built, directory))
+
+
+@run_app.command("diff")
+def run_diff(
+    old: Annotated[str, typer.Argument(help="The earlier run's ID.")],
+    new: Annotated[str, typer.Argument(help="The later run's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<old>-<new>/."),
+    ] = None,
+) -> None:
+    """Compare the claims of two runs of one source: diff.json and the offline page diff.html.
+    Prints both paths."""
+    old_id, new_id = _uuid(old, "run"), _uuid(new, "run")
+    diff = api.diff_runs(adapters(), old_id, new_id)
+    directory = out or Path.home() / ".datafoundry" / "reports" / f"{old_id}-{new_id}"
+    for path in api.write_diff(diff, directory):
+        typer.echo(path)
+    claims = diff.claims
+    typer.echo(
+        f"{len(claims.added)} added, {len(claims.removed)} removed, {len(claims.changed)} "
+        f"changed confidence by more than {diff.threshold}, {claims.unchanged} unchanged.",
+        err=True,
+    )
 
 
 Note = Annotated[str | None, typer.Option(help="Why, in a sentence. Shown in later reports.")]

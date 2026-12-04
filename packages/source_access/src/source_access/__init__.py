@@ -24,10 +24,17 @@ def literal(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
-def table(qualified_name: str) -> str:
-    """The attached source's table `<schema>.<name>` as a SQL reference."""
-    # shortcut: splits at the first '.', so a schema name containing '.' is misread
-    schema, _, name = qualified_name.partition(".")
+def table(connection: duckdb.DuckDBPyConnection, qualified_name: str) -> str:
+    """The attached source's table `<schema>.<name>` as a SQL reference. Either part may hold a
+    '.', so the split is looked up in the source's catalog rather than guessed."""
+    found = connection.execute(
+        "SELECT table_schema, table_name FROM information_schema.tables"
+        " WHERE table_catalog = ? AND table_schema || '.' || table_name = ?",
+        [ALIAS, qualified_name],
+    ).fetchall()
+    if len(found) != 1:
+        raise duckdb.CatalogException(f"The source has no single table {qualified_name!r}.")
+    schema, name = found[0]
     return f"{ALIAS}.{identifier(schema)}.{identifier(name)}"
 
 

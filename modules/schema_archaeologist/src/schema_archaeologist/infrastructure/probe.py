@@ -87,9 +87,8 @@ class DuckDbProbeSession:
         # shortcut: holds every touched asset in memory; fine to TPC-H SF1, sample beyond that.
         if qualified_name not in self._copies:
             name = _identifier(f"copy_{len(self._copies)}")
-            self._connection.execute(
-                f"CREATE TEMP TABLE {name} AS SELECT * FROM {_table(qualified_name)}"
-            )
+            source = _table(self._connection, qualified_name)
+            self._connection.execute(f"CREATE TEMP TABLE {name} AS SELECT * FROM {source}")
             self._copies[qualified_name] = name
         return self._copies[qualified_name]
 

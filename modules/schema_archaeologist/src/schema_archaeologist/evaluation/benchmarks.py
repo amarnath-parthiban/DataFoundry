@@ -224,9 +224,8 @@ def _copy_sqlite(stripped: Path, duck: Path, folder: Path) -> None:
             "SELECT table_name FROM duckdb_tables() WHERE database_name = ?", [ALIAS]
         ).fetchall()
         for (name,) in tables:
-            connection.execute(
-                f"CREATE TABLE {identifier(name)} AS SELECT * FROM {table(f'main.{name}')}"  # noqa: S608
-            )
+            source = table(connection, f"main.{name}")
+            connection.execute(f"CREATE TABLE {identifier(name)} AS SELECT * FROM {source}")  # noqa: S608
             target = literal(str(folder / f"{name}.parquet"))
             connection.execute(f"COPY {identifier(name)} TO {target} (FORMAT parquet)")
     finally:
