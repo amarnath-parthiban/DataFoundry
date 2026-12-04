@@ -71,6 +71,7 @@ def test_each_seed_is_measured_and_summarised(tmp_path: Path) -> None:
         assert run.median_column_fidelity is not None
         assert 0 <= run.median_column_fidelity <= 1
         assert run.median_pair_fidelity is not None
+        assert run.median_cross_pair_fidelity is not None
         assert run.max_dcr_share is not None
         assert "integrity" not in run.missed
     assert {"seconds", "median_column_fidelity"} <= set(result.summary)

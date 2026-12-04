@@ -72,6 +72,10 @@ class SeedResult(_Frozen):
     median_column_fidelity: float | None = None
     median_pair_fidelity: float | None = None
     baseline_median_pair_fidelity: float | None = None
+    # A parent column against a child column across each Relationship (issue 55): reported,
+    # not a bar until it has been measured.
+    median_cross_pair_fidelity: float | None = None
+    baseline_median_cross_pair_fidelity: float | None = None
     max_exact_copy_rate: float | None = None  # reported; no longer a bar
     # The largest rare-copy rate minus its bound; above 0 misses the bar.
     max_rare_copy_excess: float | None = None
@@ -261,6 +265,8 @@ def evaluate_source(
         "median_column_fidelity",
         "median_pair_fidelity",
         "baseline_median_pair_fidelity",
+        "median_cross_pair_fidelity",
+        "baseline_median_cross_pair_fidelity",
         "max_exact_copy_rate",
         "max_rare_copy_excess",
         "max_dcr_share",
@@ -405,6 +411,8 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
         median_column_fidelity=column,
         median_pair_fidelity=pair,
         baseline_median_pair_fidelity=baseline_pair,
+        median_cross_pair_fidelity=_median([p.score for p in copula.cross_pairs]),
+        baseline_median_cross_pair_fidelity=_median([p.score for p in baseline.cross_pairs]),
         max_exact_copy_rate=exact,
         max_rare_copy_excess=excess,
         max_dcr_share=dcr,

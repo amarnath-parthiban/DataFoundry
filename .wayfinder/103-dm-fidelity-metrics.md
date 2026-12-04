@@ -24,6 +24,6 @@ Grilled 2026-11-30. Every metric is in [0, 1], where 1 is identical.
 
 - **Columns:** 1 − KS statistic for numeric and date columns; 1 − total variation distance for categorical columns; null-rate difference.
 - **Pairs:** 1 − |Δ Spearman correlation| / 2 for numeric pairs; contingency similarity for categorical pairs.
-- **Relational:** orphan count and Key uniqueness violations, both of which must be 0; 1 − KS on children-per-parent.
+- **Relational:** orphan count and Key uniqueness violations, both of which must be 0; 1 − KS on children-per-parent. Amended 2026-12-03 (issue 55): also cross pairs, each parent column against each child column of its kind over the child rows joined to their parent through a Relationship, scored as pairs are. Reported beside the baseline; not a bar until measured.
 - **Aggregation:** a table of named metrics, no single overall score. The product sets no pass threshold except zero orphans and zero Key violations; a non-zero count is a bug and fails the run. Fidelity pass bars belong to the [evaluation suite](106-dm-evaluation.md).
 - **Baseline:** every run also fits the independent-marginals baseline and shows its metrics beside the copula's. The baseline's rows are not written out.

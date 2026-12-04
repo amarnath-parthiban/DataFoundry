@@ -47,6 +47,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("run", "list"): "run list",
     ("analyze",): "analyze",
     ("report",): "report",
+    ("export",): "export",
     ("run", "diff"): "run diff",
     ("eval",): "eval",
     ("verdict", "accept"): "verdict accept",
@@ -233,6 +234,48 @@ def report(
     built = api.build_report(adapters(), run)
     typer.echo(api.write_json_report(built, directory))
     typer.echo(api.write_html_report(built, directory))
+
+
+@app.command("export")
+def export(
+    run_id: Annotated[str, typer.Argument(help="The AnalysisRun's ID.")],
+    output_format: Annotated[
+        api.ExportFormat,
+        typer.Option("--format", help="DDL for the source's dialect, or a diagram."),
+    ] = api.ExportFormat.SQL,
+    min_confidence: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            max=1.0,
+            help="Also export every Key and Relationship the run selected at this confidence"
+            " or above, unless rejected.",
+        ),
+    ] = None,
+    validate: Annotated[
+        str | None,
+        typer.Option(
+            help="URL of an empty scratch database of the source's kind, with no password: the"
+            " snapshot's tables are created there, the DDL applied, and all of it rolled back."
+        ),
+    ] = None,
+) -> None:
+    """Print the run's accepted Keys and Relationships as DDL, DBML or a Mermaid ER diagram.
+
+    Relationships the data contradicts are not exported: their Findings go to stderr.
+    """
+    exported = api.export_run(adapters(), _uuid(run_id, "run"), min_confidence=min_confidence)
+    typer.echo(api.render(exported, output_format), nl=False)
+    for finding in exported.findings:
+        typer.echo(f"Finding {finding.id}: {finding.message}", err=True)
+    if validate is None:
+        return
+    failure = api.validate_on_shadow(validate, exported)
+    if failure is not None:
+        statement, error = failure
+        typer.echo(f"Validation failed on the shadow database.\n{statement}\n{error}", err=True)
+        raise typer.Exit(1)
+    typer.echo("The DDL applies to the snapshot's tables on the shadow database.", err=True)
 
 
 @run_app.command("list")

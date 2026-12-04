@@ -70,6 +70,49 @@ def test_known_distances() -> None:
     assert pairs[("c", "d")].score == pytest.approx(0.75)
 
 
+def test_cross_pairs_join_each_child_row_to_its_parent() -> None:
+    parent: dict[str, list[object]] = {
+        "id": [1, 2, 3, 4],
+        "x": [1, 2, 3, 4],
+        "c": ["a", "a", "b", "b"],
+    }
+    source = {
+        "s.p": SourceTable(4, parent),
+        "s.k": SourceTable(
+            5, {"pid": [1, 2, 3, 4, None], "y": [1, 2, 3, 4, 9], "d": ["a", "a", "b", "b", "a"]}
+        ),
+    }
+    child: dict[str, list[object]] = {
+        "pid": [4, 3, 2, 1, None],
+        "y": [1, 2, 3, 4, 9],
+        "d": ["a", "a", "b", "b", "a"],
+    }
+    link = Relationship(child="s.k", child_columns=("pid",), parent="s.p", parent_columns=("id",))
+    copy = Generated(
+        tables=(GeneratedTable("s.p", parent), GeneratedTable("s.k", child)),
+        summaries=(
+            TableSummary(
+                name="s.p", rows=4, columns={"id": "key", "x": "marginal", "c": "categorical"}
+            ),
+            TableSummary(
+                name="s.k",
+                rows=5,
+                columns={"pid": "foreign_key", "y": "marginal", "d": "categorical"},
+            ),
+        ),
+        keys=(),
+        relationships=(link,),
+        fitted={"s.p": (0, 1, 2, 3), "s.k": (0, 1, 2, 3, 4)},
+    )
+    cross = {p.columns: p for p in measure("gaussian_copula", source, copy).cross_pairs}
+    assert set(cross) == {("x", "y"), ("c", "d")}  # numbers with numbers, labels with labels
+    assert cross[("x", "y")].relationship == link.describe()
+    assert cross[("x", "y")].score == pytest.approx(0)  # Spearman +1 in the source, -1 here
+    assert cross[("c", "d")].score == pytest.approx(0)  # no joined label pair in common
+    itself = {"s.p": SourceTable(4, parent), "s.k": SourceTable(5, child)}
+    assert all(p.score == 1 for p in measure("gaussian_copula", itself, copy).cross_pairs)
+
+
 def _table(name: str, *columns: tuple[str, Family]) -> Table:
     return Table(
         name=name,
