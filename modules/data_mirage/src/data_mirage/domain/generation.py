@@ -252,6 +252,25 @@ def key_tuples(
     ]
 
 
+def parent_rows(
+    relationship: Relationship,
+    parent: Mapping[str, Sequence[object]],
+    child: Mapping[str, Sequence[object]],
+) -> np.ndarray:
+    """The parent row each child row references: -1 where its foreign key is null or matches
+    no parent, the first match where parent values repeat."""
+    first: dict[tuple[str | None, ...], int] = {}
+    for i, values in enumerate(key_tuples(parent, relationship.parent_columns)):
+        first.setdefault(values, i)
+    return np.asarray(
+        [
+            -1 if None in values else first.get(values, -1)
+            for values in key_tuples(child, relationship.child_columns)
+        ],
+        dtype=np.int64,
+    )
+
+
 def _drive(
     relationship: Relationship,
     source: Mapping[str, SourceTable],

@@ -140,6 +140,16 @@ class PairFidelity(_Frozen):
     score: float
 
 
+class CrossPairFidelity(_Frozen):
+    """A parent column against a child column, over the child rows joined to their parent
+    through a Relationship: the same similarities as `PairFidelity` (issue 55)."""
+
+    relationship: str
+    columns: tuple[str, str]  # the parent's column, then the child's
+    metric: Literal["correlation_similarity", "contingency_similarity"]
+    score: float
+
+
 class RelationshipFidelity(_Frozen):
     """1 - KS statistic between the source's and the copy's children-per-parent counts."""
 
@@ -154,6 +164,7 @@ class Fidelity(_Frozen):
     columns: tuple[ColumnFidelity, ...]
     pairs: tuple[PairFidelity, ...]
     relationships: tuple[RelationshipFidelity, ...]
+    cross_pairs: tuple[CrossPairFidelity, ...] = ()  # absent from records before issue 55
 
 
 class TablePrivacy(_Frozen):

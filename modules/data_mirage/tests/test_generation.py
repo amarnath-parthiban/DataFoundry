@@ -350,7 +350,9 @@ def test_a_copy_of_the_source_scores_one_everywhere() -> None:
     fidelity = measure("gaussian_copula", as_source, generated)
     scores = [m.score for m in fidelity.columns] + [m.score for m in fidelity.pairs]
     scores += [m.score for m in fidelity.relationships]
+    scores += [m.score for m in fidelity.cross_pairs]
     assert scores
+    assert fidelity.cross_pairs
     assert all(s == 1 for s in scores)
     assert all(c.null_score == 1 for c in fidelity.columns)
 
