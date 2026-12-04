@@ -52,7 +52,8 @@ BLUEPRINT = Blueprint(
             ("id", "integer", False),
             ("name", "text", True),
             ("segment", "text", True),
-            ("photo", "binary", False),
+            ("photo", "other", False),
+            ("avatar", "binary", True),
         ),
         _table(
             "s.orders",
@@ -110,6 +111,9 @@ def _source() -> dict[str, SourceTable]:
                 "id": list(range(1, CUSTOMERS + 1)),
                 "name": [f"person {i}" for i in range(CUSTOMERS)],
                 "segment": SEGMENTS,
+                "avatar": [
+                    None if i % 4 else bytes([i, 7]) * (1 + i % 3) for i in range(CUSTOMERS)
+                ],
             },
         ),
         "s.orders": SourceTable(
@@ -212,6 +216,30 @@ def test_unsupported_columns_are_null_and_reported() -> None:
     assert set(next(t for t in generated.tables if t.name == "s.customer").columns["photo"]) == {
         None
     }
+    assert customer.reasons == {"photo": "no generator for type OTHER"}
+
+
+def test_binary_columns_get_random_bytes_in_the_source_length_range() -> None:
+    source = _source()
+    generated = generate(BLUEPRINT, source, GenerationConfig())
+    customer = next(s for s in generated.summaries if s.name == "s.customer")
+    assert customer.columns["avatar"] == "random"
+    made = next(t for t in generated.tables if t.name == "s.customer").columns["avatar"]
+    present = [v for v in made if v is not None]
+    assert present
+    assert all(isinstance(v, bytes) and 2 <= len(v) <= 6 for v in present)
+    assert not set(present) & set(source["s.customer"].columns["avatar"])  # nothing copied
+
+
+def test_a_binary_key_gets_unique_bytes() -> None:
+    blueprint = Blueprint(
+        tables=(_table("s.blob", ("id", "binary", False)),),
+        keys=(Key(table="s.blob", columns=("id",), primary=True),),
+    )
+    source = {"s.blob": SourceTable(30, {"id": [bytes([i]) for i in range(30)]})}
+    made = generate(blueprint, source, GenerationConfig()).tables[0].columns["id"]
+    assert len(set(made)) == 30
+    assert all(isinstance(v, bytes) for v in made)
 
 
 @settings(max_examples=40, deadline=None)

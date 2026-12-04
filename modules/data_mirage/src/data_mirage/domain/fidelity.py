@@ -1,7 +1,7 @@
 """How close a generated copy is to its source (ticket 103).
 
 Every score is in [0, 1], where 1 is identical, and compares the copy with all source rows.
-Only modelled columns are measured: keys, foreign keys and random text are not. Scores are
+Only modelled columns are measured: keys, foreign keys and random text and bytes are not. Scores are
 aggregates and never carry a value (ADR 0008).
 """
 
@@ -12,7 +12,7 @@ from typing import Literal
 import numpy as np
 from scipy.stats import rankdata
 
-from data_mirage.domain.generation import Generated, as_numbers, parent_rows
+from data_mirage.domain.generation import Generated, as_numbers, key_tuples, parent_rows
 from data_mirage.domain.model import (
     ColumnFidelity,
     CrossPairFidelity,
@@ -267,12 +267,6 @@ def _children(
         c not in child for c in relationship.child_columns
     ):
         return None
-    # shortcut: matches values by equality, so a source whose child and parent columns hold
-    # different types (an inferred Relationship between int and text) counts no children.
-    counts = Counter(
-        t
-        for t in zip(*(child[c] for c in relationship.child_columns), strict=True)
-        if None not in t
-    )
-    keys = zip(*(parent[c] for c in relationship.parent_columns), strict=True)
+    counts = Counter(t for t in key_tuples(child, relationship.child_columns) if None not in t)
+    keys = key_tuples(parent, relationship.parent_columns)
     return np.asarray([counts.get(k, 0) for k in keys if None not in k], dtype=float)
