@@ -25,8 +25,8 @@ class Generator(Protocol):
     """Makes the synthetic rows from the blueprint and the source's values (ticket 105).
 
     The built-in one is `data_mirage.domain.generation.generate`, which `config.generator`
-    switches between the Gaussian copula and the independent-marginals baseline. A later
-    adapter, such as SDV, implements this call without touching the domain. Whatever it
+    switches between the Gaussian copula and the independent-marginals baseline. The optional
+    SDV adapter (ADR 0011) implements this call without touching the domain. Whatever it
     returns is checked for integrity, measured and audited like the built-in output. The
     baseline it is compared with is always the built-in independent-marginals generator.
     """
@@ -55,16 +55,22 @@ class ValueReader(Protocol):
 
 
 class DatasetWriter(Protocol):
+    """Writes the data to a new SQLite file, Parquet folder or PostgreSQL database (issue 58)."""
+
+    def check(self, target: str, source: SourceRef) -> None:
+        """Raise `GenerationError` if `target` exists or is the source (rules 9 and 10)."""
+        ...
+
     def write_data(
         self,
-        path: Path,
+        target: str,
         tables: tuple[GeneratedTable, ...],
         summaries: tuple[TableSummary, ...],
         blueprint: Blueprint,
         keys: tuple[Key, ...],
         relationships: tuple[Relationship, ...],
     ) -> str:
-        """Write a new SQLite file and return its SHA-256. Never overwrites."""
+        """Write new output at `target` and return its SHA-256. Never overwrites."""
         ...
 
     def write_record(self, path: Path, dataset: SyntheticDataset) -> None:
@@ -78,3 +84,7 @@ class DatasetRepository(Protocol):
     def add(self, dataset: SyntheticDataset) -> None: ...
 
     def get(self, dataset_id: UUID) -> SyntheticDataset | None: ...
+
+    def list(self, run_id: UUID | None = None) -> list[SyntheticDataset]:
+        """Every SyntheticDataset, or every one from an AnalysisRun, newest first."""
+        ...

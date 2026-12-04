@@ -38,6 +38,11 @@ class PostgresDataSourceRepository:
     def get(self, source_id: UUID) -> DataSource | None:
         return self._one(data_source.c.id == source_id)
 
+    def list(self) -> list[DataSource]:
+        with self._engine.connect() as connection:
+            rows = connection.execute(select(data_source).order_by(data_source.c.added_at.desc()))
+            return [DataSource.model_validate(dict(row)) for row in rows.mappings()]
+
     def _one(self, condition: Any) -> DataSource | None:
         with self._engine.connect() as connection:
             row = connection.execute(select(data_source).where(condition)).mappings().first()
@@ -65,14 +70,22 @@ class PostgresSnapshotRepository:
             .limit(1)
         )
 
+    def list(self, source_id: UUID | None = None) -> list[SchemaSnapshot]:
+        query = select(schema_snapshot).order_by(schema_snapshot.c.taken_at.desc())
+        if source_id is not None:
+            query = query.where(schema_snapshot.c.data_source_id == source_id)
+        with self._engine.connect() as connection:
+            return [_snapshot(dict(row)) for row in connection.execute(query).mappings()]
+
     def _first(self, query: Any) -> SchemaSnapshot | None:
         with self._engine.connect() as connection:
             row = connection.execute(query).mappings().first()
-        if row is None:
-            return None
-        values = dict(row)
-        values["structure"] = SnapshotStructure.model_validate(values["structure"])
-        return SchemaSnapshot.model_validate(values)
+        return None if row is None else _snapshot(dict(row))
+
+
+def _snapshot(values: dict[str, Any]) -> SchemaSnapshot:
+    values["structure"] = SnapshotStructure.model_validate(values["structure"])
+    return SchemaSnapshot.model_validate(values)
 
 
 class InMemoryDataSourceRepository:
@@ -88,6 +101,9 @@ class InMemoryDataSourceRepository:
     def get(self, source_id: UUID) -> DataSource | None:
         return self._rows.get(source_id)
 
+    def list(self) -> list[DataSource]:
+        return sorted(self._rows.values(), key=lambda s: s.added_at, reverse=True)
+
 
 class InMemorySnapshotRepository:
     def __init__(self) -> None:
@@ -102,6 +118,10 @@ class InMemorySnapshotRepository:
     def latest(self, source_id: UUID) -> SchemaSnapshot | None:
         mine = [s for s in self._rows if s.data_source_id == source_id]
         return max(mine, key=lambda s: s.taken_at, default=None)
+
+    def list(self, source_id: UUID | None = None) -> list[SchemaSnapshot]:
+        mine = [s for s in self._rows if source_id in (None, s.data_source_id)]
+        return sorted(mine, key=lambda s: s.taken_at, reverse=True)
 
 
 class PostgresRunRepository:
@@ -147,11 +167,7 @@ class PostgresRunRepository:
                 .mappings()
                 .first()
             )
-        if row is None:
-            return None
-        values = dict(row)
-        values["metadata"] = values.pop("run_metadata")
-        return AnalysisRun.model_validate(values)
+        return None if row is None else _run(dict(row))
 
     def profiles(self, run_id: UUID) -> list[ColumnProfile]:
         with self._engine.connect() as connection:
@@ -184,6 +200,16 @@ class PostgresRunRepository:
             run_id=values["run_id"],
             data_source_id=values["data_source_id"],
         )
+
+    def list(self) -> list[AnalysisRun]:
+        query = select(analysis_run).order_by(analysis_run.c.started_at.desc())
+        with self._engine.connect() as connection:
+            return [_run(dict(row)) for row in connection.execute(query).mappings()]
+
+
+def _run(values: dict[str, Any]) -> AnalysisRun:
+    values["metadata"] = values.pop("run_metadata")
+    return AnalysisRun.model_validate(values)
 
 
 _CLAIM: TypeAdapter[Claim] = TypeAdapter(Claim)
@@ -246,6 +272,9 @@ class InMemoryRunRepository:
                 if item.id == claim_id:
                     return StoredClaim(item, run_id, self._sources[run_id])
         return None
+
+    def list(self) -> list[AnalysisRun]:
+        return sorted(self._runs.values(), key=lambda r: r.started_at, reverse=True)
 
 
 class PostgresVerdictRepository:

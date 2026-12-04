@@ -7,7 +7,8 @@ and pooled. Calibration is over every scored Relationship candidate in the held-
 
 On PostgreSQL each database also has a dirty variant (evaluation/dirty.py), scored by the same
 fold model as its clean copy: Relationship recall under dirt, orphaned-values Findings against
-the injected set, and whether the one violated declaration is reported. The ablation refits the
+the injected set, dead-column Findings against the injected column, and whether the one
+violated declaration is reported. The ablation refits the
 folds with one feature left out at a time and reports the change in Relationship F1 and ECE.
 """
 
@@ -30,10 +31,11 @@ from schema_archaeologist.application.analysis import (
     score_inference,
 )
 from schema_archaeologist.domain import candidates
+from schema_archaeologist.domain.claims import Finding
 from schema_archaeologist.domain.features import KEY_FEATURES, RELATIONSHIP_FEATURES
-from schema_archaeologist.domain.findings import derive_findings
+from schema_archaeologist.domain.findings import dead_columns, derive_findings
 from schema_archaeologist.domain.names import tokens
-from schema_archaeologist.domain.profiles import Containment, InclusionCandidate
+from schema_archaeologist.domain.profiles import AssetProfile, Containment, InclusionCandidate
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import ScoredRelationship, ScoringModel
 from schema_archaeologist.domain.selection import Selection, select
@@ -43,6 +45,7 @@ from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
     PreparedDatabase,
     load_benchmark,
+    local_copies,
     prepare,
 )
 from schema_archaeologist.evaluation.dirty import DirtyDatabase, DirtyManifest, prepare_dirty
@@ -135,6 +138,8 @@ class DirtyResult(_Frozen):
     manifest: DirtyManifest
     relationships: Score
     orphan_findings: Score  # orphaned-values Findings against the orphaned set
+    # Dead-column Findings against the injected one; one also on the clean copy is neutral.
+    dead_column_findings: Score
     violated_declaration_found: bool
     misses: tuple[Miss, ...]
 
@@ -170,6 +175,7 @@ class EvaluationReport(_Frozen):
     dirty: tuple[DirtyResult, ...] = ()
     pooled_dirty_relationships: Score | None = None
     pooled_orphan_findings: Score | None = None
+    pooled_dead_column_findings: Score | None = None
     ablation: tuple[AblationRow, ...] = ()
 
 
@@ -215,7 +221,10 @@ def naming_baseline(collected: training.Collected) -> set[RelationshipId]:
     """SchemaSpy-style: a single column whose name matches a Key column's name, or the Key's
     table name followed by it, with a compatible type."""
     predicted = set()
-    for c in candidates.relationship_candidates(collected.structure, collected.inference.keys):
+    # Single-column only, so composite Keys need no pairings.
+    for c in candidates.relationship_candidates(
+        collected.structure, collected.inference.keys, max_pairings=0
+    ):
         if len(c.dependent_columns) != 1 or c.dependent_asset == c.referenced_asset:
             continue
         dependent = tokens(c.dependent_columns[0])
@@ -401,10 +410,28 @@ def _link_misses(
     ]
 
 
+def dead_column_score(
+    findings: Sequence[Finding], clean: Sequence[AssetProfile], manifest: DirtyManifest
+) -> Score:
+    """Dead-column Findings on the variant against the injected column. A column already dead
+    on the clean copy (`clean`: its profiles) is neutral: the benchmarks have dead columns that
+    nobody labelled."""
+    dead = {(f.asset, f.columns) for f in findings if f.finding == "dead_column"}
+    natural = {(f.asset, f.columns) for f in dead_columns(clean)}
+    killed = {(manifest.dead.asset, (manifest.dead.column,))} if manifest.dead else set()
+    return Score(
+        true_positives=len(dead & killed),
+        false_positives=len(dead - killed - natural),
+        false_negatives=len(killed - dead),
+        neutral=len((dead - killed) & natural),
+    )
+
+
 def _dirty_result(
     benchmark: Benchmark,
     variant: DirtyDatabase,
     collected: training.Collected,
+    clean: training.Collected,
     model: ScoringModel,
     config: RunConfig,
     phases: Phases,
@@ -415,7 +442,7 @@ def _dirty_result(
         collected.structure,
         collected.declared_key_checks,
         collected.declared_containments,
-        {a.asset: a.row_count for a in collected.inference.asset_profiles},
+        collected.inference.asset_profiles,
     )
     links, false_positives, false_negatives = score_relationships(
         _selected_links(selection), benchmark.ground_truth, benchmark.undeclared_but_valid
@@ -442,6 +469,7 @@ def _dirty_result(
             false_positives=len(reported - orphaned),
             false_negatives=len(orphaned - reported),
         ),
+        dead_column_findings=dead_column_score(findings, clean.inference.asset_profiles, manifest),
         violated_declaration_found=("declared_relationship_violated", violated) in about,
         misses=tuple(
             _link_misses(
@@ -590,6 +618,7 @@ def evaluate_prepared(
                 benchmark,
                 dirty[benchmark.name],
                 collected_dirty[benchmark.name],
+                held_out,
                 model,
                 config,
                 phases,
@@ -599,6 +628,8 @@ def evaluate_prepared(
                 "dirty_relationship_recall": dirty_result.relationships.recall,
                 "orphan_findings_recall": dirty_result.orphan_findings.recall,
                 "orphan_findings_precision": dirty_result.orphan_findings.precision,
+                "dead_column_findings_recall": dirty_result.dead_column_findings.recall,
+                "dead_column_findings_precision": dirty_result.dead_column_findings.precision,
                 "violated_declaration_found": dirty_result.violated_declaration_found,
             }
         log.info(
@@ -642,6 +673,7 @@ def evaluate_prepared(
         dirty=tuple(dirty_results),
         pooled_dirty_relationships=_pooled([d.relationships for d in dirty_results]),
         pooled_orphan_findings=_pooled([d.orphan_findings for d in dirty_results]),
+        pooled_dead_column_findings=_pooled([d.dead_column_findings for d in dirty_results]),
         ablation=(
             _ablation(benchmarks, collected, config, pooled_links.f1, calibration.ece)
             if ablation
@@ -769,12 +801,11 @@ class Parity(_Frozen):
     """The Keys and Relationships one benchmark gets on each engine, schema names dropped."""
 
     database: str
-    postgresql: tuple[str, ...]
-    sqlite: tuple[str, ...]
+    claims: dict[str, tuple[str, ...]]
 
     @property
     def identical(self) -> bool:
-        return self.postgresql == self.sqlite
+        return len(set(self.claims.values())) == 1
 
 
 def _unqualified(asset: str) -> str:
@@ -785,14 +816,27 @@ def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> P
     """Analyze a benchmark on PostgreSQL and on its SQLite copy with the shipped model (ticket
     008: the same database must give identical Keys and Relationships on both engines)."""
     benchmark = load_benchmark(name)
+    return _parity(
+        benchmark,
+        {
+            "postgresql": prepare_postgres(benchmark, server_url, cache),
+            "sqlite": prepare_sqlite_copy(benchmark, server_url, cache),
+        },
+    )
+
+
+def file_parity(benchmark: Benchmark, stripped: Path) -> Parity:
+    """Analyze a stripped SQLite benchmark, its DuckDB copy and its Parquet folder copy with the
+    shipped model: identical Keys and Relationships on each."""
+    return _parity(benchmark, local_copies(benchmark.name, stripped))
+
+
+def _parity(benchmark: Benchmark, databases: Mapping[str, PreparedDatabase]) -> Parity:
     shipped, sha256 = load_model()
     config = RunConfig(model=shipped, model_sha256=sha256)
     log = logging.LoggerAdapter(logger, {}, merge_extra=True)
     claims: dict[str, tuple[str, ...]] = {}
-    for engine, database in (
-        ("postgresql", prepare_postgres(benchmark, server_url, cache)),
-        ("sqlite", prepare_sqlite_copy(benchmark, server_url, cache)),
-    ):
+    for engine, database in databases.items():
         collected = training.collect(benchmark, database, config)
         _, selection = _score_and_select(collected, shipped, config, Phases(log))
         claims[engine] = tuple(
@@ -806,7 +850,7 @@ def engine_parity(name: str, *, server_url: str, cache: Path | None = None) -> P
                 ]
             )
         )
-    return Parity(database=name, postgresql=claims["postgresql"], sqlite=claims["sqlite"])
+    return Parity(database=benchmark.name, claims=claims)
 
 
 def write_evaluation(report: EvaluationReport, directory: Path) -> Path:

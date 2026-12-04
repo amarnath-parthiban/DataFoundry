@@ -114,3 +114,13 @@ def test_unknown_source_and_snapshot_are_refused(adapters: api.Adapters) -> None
         api.get_source(adapters, "missing")
     with pytest.raises(api.CatalogError, match="No snapshot"):
         api.get_snapshot(adapters, uuid4())
+
+
+def test_a_domain_is_named_by_its_base_type() -> None:
+    from sqlalchemy import Integer, String
+    from sqlalchemy.dialects.postgresql import DOMAIN
+
+    from schema_archaeologist.infrastructure.reflection import _type_name
+
+    assert _type_name(DOMAIN("Name", String(50))) == "VARCHAR(50)"
+    assert _type_name(DOMAIN("age", DOMAIN("year", Integer()))) == "INTEGER"

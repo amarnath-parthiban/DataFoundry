@@ -11,7 +11,9 @@ from data_mirage.domain.model import (
     Family,
     GeneratedTable,
     GenerationConfig,
+    Key,
     Method,
+    Relationship,
     SourceTable,
     Table,
     TableSummary,
@@ -68,6 +70,49 @@ def test_known_distances() -> None:
     assert pairs[("c", "d")].score == pytest.approx(0.75)
 
 
+def test_cross_pairs_join_each_child_row_to_its_parent() -> None:
+    parent: dict[str, list[object]] = {
+        "id": [1, 2, 3, 4],
+        "x": [1, 2, 3, 4],
+        "c": ["a", "a", "b", "b"],
+    }
+    source = {
+        "s.p": SourceTable(4, parent),
+        "s.k": SourceTable(
+            5, {"pid": [1, 2, 3, 4, None], "y": [1, 2, 3, 4, 9], "d": ["a", "a", "b", "b", "a"]}
+        ),
+    }
+    child: dict[str, list[object]] = {
+        "pid": [4, 3, 2, 1, None],
+        "y": [1, 2, 3, 4, 9],
+        "d": ["a", "a", "b", "b", "a"],
+    }
+    link = Relationship(child="s.k", child_columns=("pid",), parent="s.p", parent_columns=("id",))
+    copy = Generated(
+        tables=(GeneratedTable("s.p", parent), GeneratedTable("s.k", child)),
+        summaries=(
+            TableSummary(
+                name="s.p", rows=4, columns={"id": "key", "x": "marginal", "c": "categorical"}
+            ),
+            TableSummary(
+                name="s.k",
+                rows=5,
+                columns={"pid": "foreign_key", "y": "marginal", "d": "categorical"},
+            ),
+        ),
+        keys=(),
+        relationships=(link,),
+        fitted={"s.p": (0, 1, 2, 3), "s.k": (0, 1, 2, 3, 4)},
+    )
+    cross = {p.columns: p for p in measure("gaussian_copula", source, copy).cross_pairs}
+    assert set(cross) == {("x", "y"), ("c", "d")}  # numbers with numbers, labels with labels
+    assert cross[("x", "y")].relationship == link.describe()
+    assert cross[("x", "y")].score == pytest.approx(0)  # Spearman +1 in the source, -1 here
+    assert cross[("c", "d")].score == pytest.approx(0)  # no joined label pair in common
+    itself = {"s.p": SourceTable(4, parent), "s.k": SourceTable(5, child)}
+    assert all(p.score == 1 for p in measure("gaussian_copula", itself, copy).cross_pairs)
+
+
 def _table(name: str, *columns: tuple[str, Family]) -> Table:
     return Table(
         name=name,
@@ -100,6 +145,40 @@ def test_copula_keeps_a_correlation_the_baseline_loses() -> None:
     # A two-label column's tied normal scores weaken its correlation, so the copula keeps the
     # label's link to x only partly (about 0.8 here); independence gives about 0.5.
     assert copula["agree"] > 0.75 > 0.6 > baseline["agree"]
+
+
+@pytest.mark.parametrize("family", ["integer", "text"])
+def test_a_relationship_keeps_children_per_parent_across_key_types(family: Family) -> None:
+    counts = [5, 0, 0, 3, 1, 0, 7, 0]  # uneven, so children given to random parents score < 1
+    owners = [p for p, k in enumerate(counts, start=1) for _ in range(k)]
+    blueprint = Blueprint(
+        tables=(
+            _table("s.parent", ("id", "integer")),
+            _table("s.child", ("id", "integer"), ("parent_id", family)),
+        ),
+        keys=(Key(table="s.parent", columns=("id",), primary=True),),
+        relationships=(
+            Relationship(
+                child="s.child",
+                child_columns=("parent_id",),
+                parent="s.parent",
+                parent_columns=("id",),
+            ),
+        ),
+    )
+    source = {
+        "s.parent": SourceTable(len(counts), {"id": list(range(1, len(counts) + 1))}),
+        "s.child": SourceTable(
+            len(owners),
+            {
+                "id": list(range(len(owners))),
+                "parent_id": [o if family == "integer" else str(o) for o in owners],
+            },
+        ),
+    }
+    generated = generate(blueprint, source, GenerationConfig())
+    [relationship] = measure("gaussian_copula", source, generated).relationships
+    assert relationship.score == 1
 
 
 _numbers = st.lists(st.one_of(st.none(), st.integers(-50, 50)), min_size=1, max_size=30)

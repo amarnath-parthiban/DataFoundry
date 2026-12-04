@@ -82,7 +82,7 @@ def main() -> int:
     print(mirage.write_html_report(generation.dataset, out / "dataset"))
 
     stripped = out / "synthetic-stripped.sqlite"
-    strip_sqlite(generation.data_path, stripped)
+    strip_sqlite(Path(generation.target), stripped)
     copy_url = f"sqlite:///{stripped.as_posix()}"
     _, copy_links = _analyze(
         adapters, f"{args.benchmark}-synthetic", copy_url, None, config, trace_id, out / "synthetic"

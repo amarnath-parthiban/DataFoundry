@@ -20,10 +20,12 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from data_mirage.application.generation import data_mirage_version, generate_dataset
+from data_mirage.application.ports import Generator
 from data_mirage.domain.generation import GenerationError, IntegrityError, generate
 from data_mirage.domain.model import (
     Blueprint,
     GenerationConfig,
+    GeneratorName,
     Key,
     Relationship,
     SourceRef,
@@ -65,11 +67,16 @@ class PassBar(_Frozen):
 class SeedResult(_Frozen):
     seed: int
     seconds: float
+    phase_ms: dict[str, int] = Field(default_factory=dict)  # empty when the run failed (issue 65)
     # Measurements; None when the run failed before them or nothing was measurable.
     integrity_violations: int | None = None
     median_column_fidelity: float | None = None
     median_pair_fidelity: float | None = None
     baseline_median_pair_fidelity: float | None = None
+    # A parent column against a child column across each Relationship (issue 55): reported,
+    # not a bar until it has been measured.
+    median_cross_pair_fidelity: float | None = None
+    baseline_median_cross_pair_fidelity: float | None = None
     max_exact_copy_rate: float | None = None  # reported; no longer a bar
     # The largest rare-copy rate minus its bound; above 0 misses the bar.
     max_rare_copy_excess: float | None = None
@@ -125,6 +132,19 @@ class _FixedCatalog:
         return self._loaded
 
 
+def generator_for(name: GeneratorName) -> Generator:
+    """The built-in generator, or SDV's adapter, imported only when asked for (ADR 0011)."""
+    if name != "sdv":
+        return generate
+    try:
+        from data_mirage.infrastructure.sdv_generator import generate_with_sdv
+    except ImportError as error:
+        raise GenerationError(
+            "The sdv generator needs the optional sdv extra: uv sync --extra sdv."
+        ) from error
+    return generate_with_sdv
+
+
 def evaluate(
     names: Sequence[str],
     *,
@@ -133,11 +153,13 @@ def evaluate(
     server_url: str | None = None,
     cache: Path | None = None,
     bar: PassBar | None = None,
+    generator: GeneratorName = "gaussian_copula",
 ) -> MirageEvaluation:
     """Prepare each named benchmark (downloading pinned files on first use) and evaluate it.
     PostgreSQL dumps need `server_url`, a maintenance database URL; each gets its own database
     there. The others are SQLite files."""
     bar = bar or PassBar()
+    generator_for(generator)  # fails here, not once per run, without the sdv extra
     started_at = datetime.now(UTC)
     results = []
     for name in names:
@@ -173,11 +195,12 @@ def evaluate(
                 bar=bar,
                 source_sha256=digest,
                 engine=engine,
+                generator=generator,
             )
         )
     return MirageEvaluation(
         data_mirage_version=data_mirage_version(),
-        config=GenerationConfig(),
+        config=GenerationConfig(generator=generator),
         pass_bar=bar,
         trace_id=trace_id,
         started_at=started_at,
@@ -214,6 +237,7 @@ def evaluate_source(
     bar: PassBar,
     source_sha256: str,
     engine: Literal["sqlite", "postgresql"],
+    generator: GeneratorName = "gaussian_copula",
 ) -> DatabaseResult:
     """Generate `source` once per seed with the given Keys and Relationships, and assess each
     run against the bar."""
@@ -234,6 +258,7 @@ def evaluate_source(
                     Path(work) / f"{name}-{seed}.sqlite",
                     trace_id,
                     bar,
+                    generator,
                 )
             )
     measured = (
@@ -241,6 +266,8 @@ def evaluate_source(
         "median_column_fidelity",
         "median_pair_fidelity",
         "baseline_median_pair_fidelity",
+        "median_cross_pair_fidelity",
+        "baseline_median_cross_pair_fidelity",
         "max_exact_copy_rate",
         "max_rare_copy_excess",
         "max_dcr_share",
@@ -272,20 +299,22 @@ def _run(
     data_path: Path,
     trace_id: str,
     bar: PassBar,
+    generator: GeneratorName,
 ) -> SeedResult:
     started = time.perf_counter()
     try:
         made = generate_dataset(
             catalog=catalog,
             reader=DuckDbValueReader(),
-            generator=generate,
+            generator=generator_for(generator),
             writer=SqliteDatasetWriter(),
             datasets=InMemoryDatasetRepository(),
             dataset_id=uuid4(),
             run_id=uuid4(),  # no AnalysisRun: the blueprint is the ground truth
             password_of=password_of,
-            config=GenerationConfig(seed=seed),
-            data_path=data_path,
+            config=GenerationConfig(seed=seed, generator=generator),
+            target=str(data_path),
+            record_path=data_path.with_suffix(".json"),
             trace_id=trace_id,
         )
     except IntegrityError as error:
@@ -305,7 +334,8 @@ def _run(
             failures=("error",),
             missed=("generation",),
         )
-    return assess(made.dataset, time.perf_counter() - started, bar, name)
+    assessed = assess(made.dataset, time.perf_counter() - started, bar, name)
+    return assessed.model_copy(update={"phase_ms": made.phase_ms})
 
 
 def _median(values: Sequence[float]) -> float | None:
@@ -383,6 +413,8 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
         median_column_fidelity=column,
         median_pair_fidelity=pair,
         baseline_median_pair_fidelity=baseline_pair,
+        median_cross_pair_fidelity=_median([p.score for p in copula.cross_pairs]),
+        baseline_median_cross_pair_fidelity=_median([p.score for p in baseline.cross_pairs]),
         max_exact_copy_rate=exact,
         max_rare_copy_excess=excess,
         max_dcr_share=dcr,

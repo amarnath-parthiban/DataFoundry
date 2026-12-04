@@ -1,6 +1,9 @@
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
+from data_mirage.domain import privacy
 from data_mirage.domain.generation import Generated, generate
 from data_mirage.domain.model import (
     Blueprint,
@@ -112,18 +115,112 @@ def test_distance_to_closest_record_tells_memorizing_from_fresh_rows() -> None:
     copied = audit(source, memorized, _CONFIG)
     assert copied.tables[0].exact_copy_rate == 1
     assert copied.tables[0].dcr_share == 1
+    # At a share of 1 the Wilson interval over n = 500 compared rows is n / (n + 1.96²) to 1.
+    interval = (copied.tables[0].dcr_share_low, copied.tables[0].dcr_share_high)
+    assert interval == pytest.approx((500 / (500 + 1.96**2), 1), abs=1e-6)
+    assert copied.tables[0].membership_auc == 1  # every fitted row is copied, no held-out row
     assert {w.kind for w in copied.warnings} == {"exact_copy", "dcr_share"}
 
     new = audit(source, fresh, _CONFIG)
     assert new.tables[0].exact_copy_rate == 0
     assert new.tables[0].dcr_share == pytest.approx(0.5, abs=0.06)
+    low, high = new.tables[0].membership_auc_low, new.tables[0].membership_auc_high
+    assert low is not None
+    assert high is not None
+    assert low < 0.5 < high
     assert new.warnings == ()
+
+
+@settings(max_examples=40, deadline=None)
+@given(data=st.data())
+def test_the_distance_share_sits_inside_its_interval(data: st.DataObject) -> None:
+    rows = data.draw(st.integers(2, 60))
+    fitted = range(
+        data.draw(st.integers((rows + 1) // 2, rows - 1))
+    )  # at least as many as held out
+    real = _normal(rows, data.draw(st.integers(0, 100)))
+    fake = _generated(_normal(data.draw(st.integers(1, 60)), 101), _NUMBERS, fitted)
+    (table,) = audit({"s.t": SourceTable(rows, real)}, fake, _CONFIG).tables
+    low, share, high = table.dcr_share_low, table.dcr_share, table.dcr_share_high
+    assert low is not None
+    assert share is not None
+    assert high is not None
+    assert 0 <= low <= share <= high <= 1
+
+
+def test_the_membership_attack_finds_a_planted_leak() -> None:
+    # Of 5,000 generated rows, 500 are copies of fitted rows: more than the 2,000 compared.
+    real = _normal(5000, 0)
+    fitted = range(4000)
+    fresh = _normal(4500, 1)
+    leaky = _generated({n: real[n][:500] + fresh[n] for n in real}, _NUMBERS, fitted)
+    table = audit({"s.t": SourceTable(5000, real)}, leaky, _CONFIG).tables[0]
+    # One sampled fitted row in eight has a copy, so the AUC is about 0.5 + 0.5 / 8.
+    auc, low, high = table.membership_auc, table.membership_auc_low, table.membership_auc_high
+    assert auc is not None
+    assert low is not None
+    assert high is not None
+    assert auc == pytest.approx(0.5625, abs=0.03)
+    assert 0.52 < low < auc < high
+
+
+_CELLS = st.sampled_from([0.0, -0.0, 1.0, 2.5, np.nan])
+
+
+@settings(max_examples=200, deadline=None)
+@given(data=st.data())
+def test_copy_rates_match_comparing_each_row_as_bytes(data: st.DataObject) -> None:
+    # Issue 65 replaced a Python bytes object per row with numpy; the rates must not move.
+    width = data.draw(st.integers(1, 3))
+    real = np.asarray(
+        data.draw(
+            st.lists(st.lists(_CELLS, min_size=width, max_size=width), min_size=1, max_size=30)
+        )
+    )
+    fake = np.asarray(
+        data.draw(
+            st.lists(st.lists(_CELLS, min_size=width, max_size=width), min_size=1, max_size=30)
+        )
+    )
+    chosen = sorted(data.draw(st.sets(st.integers(0, len(real) - 1), min_size=1)))
+    fitted = np.asarray(chosen)
+    held = np.setdiff1d(np.arange(len(real)), fitted)
+    k = data.draw(st.integers(1, 4))
+
+    def rows(m: np.ndarray) -> list[bytes]:
+        return [r.tobytes() for r in np.where(np.isnan(m), np.inf, m)]
+
+    keys, made = rows(real), rows(fake)
+    counts = {key: keys.count(key) for key in keys}
+    rare_fitted = {keys[i] for i in chosen if counts[keys[i]] < k}
+    natural = (
+        sum(keys[i] in rare_fitted for i in range(len(real)) if i not in chosen) / len(held)
+        if len(held)
+        else 0.0
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(privacy, "_BLOCK", 7)  # generated rows looked up over several blocks
+        matched = privacy._match(real, fake)
+    assert privacy._copy_rates(*matched, fitted, held, k) == (
+        sum(r in set(keys) for r in made) / len(made),
+        sum(r in rare_fitted for r in made) / len(made),
+        natural,
+    )
+
+
+@given(st.lists(st.floats(0, 5), min_size=1), st.lists(st.floats(0, 5), min_size=1))
+def test_the_auc_of_swapped_sets_is_its_complement(x: list[float], y: list[float]) -> None:
+    auc = float(privacy._auc(np.asarray(x), np.asarray(y)))
+    assert 0 <= auc <= 1
+    assert auc + float(privacy._auc(np.asarray(y), np.asarray(x))) == pytest.approx(1)
 
 
 def test_no_holdout_means_no_distance_share() -> None:
     real = _normal(10, 0)
     risk = audit({"s.t": SourceTable(10, real)}, _generated(real, _NUMBERS, range(10)), _CONFIG)
     assert risk.tables[0].dcr_share is None
+    assert (risk.tables[0].dcr_share_low, risk.tables[0].dcr_share_high) == (None, None)
+    assert risk.tables[0].membership_auc is None
     assert risk.tables[0].reference_rows == 0
 
 

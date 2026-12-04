@@ -18,10 +18,15 @@ DATASET_SCHEMA_VERSION: Literal[1] = 1
 Family = Literal[
     "integer", "decimal", "float", "text", "temporal", "boolean", "uuid", "binary", "other"
 ]
-UNSUPPORTED: frozenset[str] = frozenset({"binary", "other"})
+UNSUPPORTED: frozenset[str] = frozenset({"other"})
 
 # How a column's values were made.
 Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not_generated"]
+# The shape of a random text column's values, which picks its built-in generator (issue #61).
+TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_text"]
+
+# Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011).
+GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv"]
 
 
 class _Frozen(BaseModel):
@@ -32,7 +37,7 @@ class SourceRef(_Frozen):
     """Where the source lives. The URL never holds a password."""
 
     name: str
-    kind: Literal["postgresql", "sqlite"]
+    kind: Literal["postgresql", "sqlite", "mysql", "duckdb", "files"]
     url: str
     password_env: str | None
 
@@ -93,7 +98,7 @@ class GenerationConfig(_Frozen):
     schema_version: Literal[1] = DATASET_SCHEMA_VERSION
     seed: int = Field(default=0, ge=0)
     # The independent-marginals baseline is measured beside every copula run (ticket 103).
-    generator: Literal["gaussian_copula", "independent_marginals"] = "gaussian_copula"
+    generator: GeneratorName = "gaussian_copula"
     # Share of each table's rows held out of fitting, for the privacy audit (ticket 104).
     holdout_share: float = Field(default=0.2, ge=0, lt=1)
     # Text with at most this many distinct values is categorical (ticket 101).
@@ -105,10 +110,22 @@ class GenerationConfig(_Frozen):
     dcr_min_held_out_rows: int = Field(default=100, ge=1)
 
 
+class TextClass(_Frozen):
+    """A random text column's Text class. `shares` is its Evidence: the share of fitted values
+    each class's pattern matches, zero shares left out."""
+
+    kind: TextKind
+    shares: dict[TextKind, float]
+
+
 class TableSummary(_Frozen):
     name: str
     rows: int
     columns: dict[str, Method]
+    # Why each `not_generated` column is null (issue #54); empty in records written before it.
+    reasons: dict[str, str] = {}
+    # Each random text column's Text class (issue #61); empty in records written before it.
+    text_classes: dict[str, TextClass] = {}
 
 
 class IntegrityCheck(_Frozen):
@@ -138,6 +155,16 @@ class PairFidelity(_Frozen):
     score: float
 
 
+class CrossPairFidelity(_Frozen):
+    """A parent column against a child column, over the child rows joined to their parent
+    through a Relationship: the same similarities as `PairFidelity` (issue 55)."""
+
+    relationship: str
+    columns: tuple[str, str]  # the parent's column, then the child's
+    metric: Literal["correlation_similarity", "contingency_similarity"]
+    score: float
+
+
 class RelationshipFidelity(_Frozen):
     """1 - KS statistic between the source's and the copy's children-per-parent counts."""
 
@@ -148,10 +175,11 @@ class RelationshipFidelity(_Frozen):
 class Fidelity(_Frozen):
     """One generator's named metrics. There is deliberately no overall score (ticket 103)."""
 
-    generator: Literal["gaussian_copula", "independent_marginals"]
+    generator: GeneratorName
     columns: tuple[ColumnFidelity, ...]
     pairs: tuple[PairFidelity, ...]
     relationships: tuple[RelationshipFidelity, ...]
+    cross_pairs: tuple[CrossPairFidelity, ...] = ()  # absent from records before issue 55
 
 
 class TablePrivacy(_Frozen):
@@ -164,6 +192,10 @@ class TablePrivacy(_Frozen):
     # Distance to closest record: share of compared rows closer to a fitted row than to a
     # held-out row, over equal-sized sets; about 0.5 is good. None without held-out rows.
     dcr_share: float | None = Field(ge=0, le=1)
+    # 95% Wilson score interval of `dcr_share` over the compared rows (issue #66); None without
+    # held-out rows and in records written before it.
+    dcr_share_low: float | None = Field(default=None, ge=0, le=1)
+    dcr_share_high: float | None = Field(default=None, ge=0, le=1)
     compared_rows: int  # generated rows in the distance comparison
     reference_rows: int  # fitted rows and held-out rows, each
     # Per label column: how many labels seen in fewer than `rare_label_min_rows` source rows
@@ -177,6 +209,12 @@ class TablePrivacy(_Frozen):
     natural_rare_copy_rate: float | None = Field(default=None, ge=0, le=1)  # held-out rows
     # Upper end of the 95% Wilson score interval of the natural rate; above it, a warning.
     rare_copy_bound: float | None = Field(default=None, ge=0, le=1)
+    # Issue 59: AUC of a distance attack telling the sampled fitted rows from the held-out ones
+    # by their distance to the generated rows; 0.5 is no signal. With its 95% bootstrap
+    # interval. None without held-out rows, and in records written before it.
+    membership_auc: float | None = Field(default=None, ge=0, le=1)
+    membership_auc_low: float | None = Field(default=None, ge=0, le=1)
+    membership_auc_high: float | None = Field(default=None, ge=0, le=1)
 
 
 class PrivacyWarning(_Frozen):

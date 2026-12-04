@@ -1,7 +1,7 @@
 """How close a generated copy is to its source (ticket 103).
 
 Every score is in [0, 1], where 1 is identical, and compares the copy with all source rows.
-Only modelled columns are measured: keys, foreign keys and random text are not. Scores are
+Only modelled columns are measured: keys, foreign keys and random text and bytes are not. Scores are
 aggregates and never carry a value (ADR 0008).
 """
 
@@ -12,10 +12,12 @@ from typing import Literal
 import numpy as np
 from scipy.stats import rankdata
 
-from data_mirage.domain.generation import Generated, as_numbers
+from data_mirage.domain.generation import Generated, as_numbers, key_tuples, parent_rows
 from data_mirage.domain.model import (
     ColumnFidelity,
+    CrossPairFidelity,
     Fidelity,
+    GeneratorName,
     PairFidelity,
     Relationship,
     RelationshipFidelity,
@@ -24,20 +26,24 @@ from data_mirage.domain.model import (
 
 _MEASURED = {"marginal", "categorical"}
 _DIGITS = 6
+type _Numbers = tuple[np.ndarray, np.ndarray]  # the source's, the copy's
+type _Labels = tuple[Sequence[object], Sequence[object]]
 
 
 def measure(
-    generator: Literal["gaussian_copula", "independent_marginals"],
+    generator: GeneratorName,
     source: Mapping[str, SourceTable],
     generated: Generated,
 ) -> Fidelity:
     tables = {t.name: t.columns for t in generated.tables}
     columns: list[ColumnFidelity] = []
     pairs: list[PairFidelity] = []
+    measured: dict[str, tuple[dict[str, _Numbers], dict[str, _Labels]]] = {}
     for summary in generated.summaries:
         real, fake = source[summary.name].columns, tables[summary.name]
-        numbers: dict[str, tuple[np.ndarray, np.ndarray]] = {}
-        labels: dict[str, tuple[Sequence[object], Sequence[object]]] = {}
+        numbers: dict[str, _Numbers] = {}
+        labels: dict[str, _Labels] = {}
+        measured[summary.name] = (numbers, labels)
         for name, method in summary.columns.items():
             if method not in _MEASURED or name not in real:
                 continue
@@ -64,6 +70,9 @@ def measure(
         columns=tuple(columns),
         pairs=tuple(pairs),
         relationships=tuple(relationships),
+        cross_pairs=tuple(
+            p for r in generated.relationships for p in _cross_pairs(r, source, tables, measured)
+        ),
     )
 
 
@@ -177,6 +186,63 @@ def _joint(a: Sequence[object], b: Sequence[object]) -> list[object]:
     return [(x, y) for x, y in zip(a, b, strict=True) if x is not None and y is not None]
 
 
+def _cross_pairs(
+    relationship: Relationship,
+    source: Mapping[str, SourceTable],
+    generated: Mapping[str, Mapping[str, Sequence[object]]],
+    measured: Mapping[str, tuple[Mapping[str, _Numbers], Mapping[str, _Labels]]],
+) -> list[CrossPairFidelity]:
+    """Each measured parent column against each child column of its kind, over the child rows
+    joined to their parent (issue 55). Rows with no parent drop out as nulls do."""
+    r = relationship
+    real_parent, real_child = source[r.parent].columns, source[r.child].columns
+    if any(c not in real_parent for c in r.parent_columns) or any(
+        c not in real_child for c in r.child_columns
+    ):
+        return []
+    real = parent_rows(r, real_parent, real_child)
+    fake = parent_rows(r, generated[r.parent], generated[r.child])
+    (parent_numbers, parent_labels), (child_numbers, child_labels) = (
+        measured[r.parent],
+        measured[r.child],
+    )
+
+    def labels_at(values: Sequence[object], rows: np.ndarray) -> list[object]:
+        return [None if i < 0 else values[i] for i in rows.tolist()]
+
+    numbers = {
+        name: (np.append(a, np.nan)[real], np.append(b, np.nan)[fake])
+        for name, (a, b) in parent_numbers.items()
+    }
+    labels = {
+        name: (labels_at(x, real), labels_at(y, fake)) for name, (x, y) in parent_labels.items()
+    }
+    described = r.describe()
+    return _across(
+        described, numbers, child_numbers, _correlation_similarity, "correlation_similarity"
+    ) + _across(described, labels, child_labels, _contingency_similarity, "contingency_similarity")
+
+
+def _across[T](
+    relationship: str,
+    parents: Mapping[str, tuple[T, T]],
+    children: Mapping[str, tuple[T, T]],
+    similarity: Callable[[T, T, T, T], float | None],
+    metric: Literal["correlation_similarity", "contingency_similarity"],
+) -> list[CrossPairFidelity]:
+    return [
+        CrossPairFidelity(
+            relationship=relationship,
+            columns=(parent, child),
+            metric=metric,
+            score=round(score, _DIGITS),
+        )
+        for parent, (real_p, fake_p) in parents.items()
+        for child, (real_c, fake_c) in children.items()
+        if (score := similarity(real_p, fake_p, real_c, fake_c)) is not None
+    ]
+
+
 def _children_similarity(
     relationship: Relationship,
     source: Mapping[str, SourceTable],
@@ -202,12 +268,6 @@ def _children(
         c not in child for c in relationship.child_columns
     ):
         return None
-    # shortcut: matches values by equality, so a source whose child and parent columns hold
-    # different types (an inferred Relationship between int and text) counts no children.
-    counts = Counter(
-        t
-        for t in zip(*(child[c] for c in relationship.child_columns), strict=True)
-        if None not in t
-    )
-    keys = zip(*(parent[c] for c in relationship.parent_columns), strict=True)
+    counts = Counter(t for t in key_tuples(child, relationship.child_columns) if None not in t)
+    keys = key_tuples(parent, relationship.parent_columns)
     return np.asarray([counts.get(k, 0) for k in keys if None not in k], dtype=float)

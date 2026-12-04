@@ -9,9 +9,9 @@ apps/cli/                          datafoundry_cli: the composition root (Typer)
 modules/schema_archaeologist/
   src/schema_archaeologist/
     api.py                         the only import the CLI may use
-    domain/                        pure logic: candidates, features, scoring, selection, Findings, diff
-    application/                   use cases (analysis, catalog, report, verdicts), ports, events
-    infrastructure/                SQLAlchemy reflection, DuckDB probe, repositories, report pages
+    domain/                        pure logic: candidates, features, scoring, selection, Findings, diff, export
+    application/                   use cases (analysis, catalog, report, verdicts, export), ports, events
+    infrastructure/                SQLAlchemy reflection, DuckDB probe, repositories, report pages, shadow database
     evaluation/                    benchmarks, PostgreSQL loading, dirty variants, training, harness
     scoring_models/                the shipped model, the fold models and the hand-set prior
 modules/data_mirage/
@@ -19,7 +19,7 @@ modules/data_mirage/
     api.py                         generate, get_dataset, evaluate_benchmarks; imports Schema Archaeologist only through its api
     domain/                        blueprint, relational generation, integrity checks
     application/                   the generate use case, ports, events
-    infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite writer, repositories, report
+    infrastructure/                catalog over schema_archaeologist.api, DuckDB value reader, SQLite, Parquet and PostgreSQL writers, repositories, report
     evaluation/                    the benchmark harness and its pass bar (ticket 106)
 modules/pipeline_autopsy/
   src/pipeline_autopsy/
@@ -46,7 +46,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 
-Data Mirage's ports follow the same pattern: `Catalog`, `ValueReader` and `ValueSession`, `DatasetWriter`, and `DatasetRepository`. A fifth port, `Generator`, makes the synthetic rows ([ticket 105](../.wayfinder/105-dm-sdv.md)). `api.generate` wires the built-in one, the domain's `generate`. A later adapter, such as SDV, would implement the same call without touching the domain. Its output would be checked for integrity, measured and audited like the built-in output. The baseline it is compared with stays the built-in independent-marginals generator.
+Data Mirage's ports follow the same pattern: `Catalog`, `ValueReader` and `ValueSession`, `DatasetWriter`, and `DatasetRepository`. A fifth port, `Generator`, makes the synthetic rows ([ticket 105](../.wayfinder/105-dm-sdv.md)). `api.generate` wires the built-in one, the domain's `generate`, or, with `--generator sdv` and the optional `sdv` extra, `infrastructure.sdv_generator` ([ADR 0011](adr/0011-sdv-as-an-optional-generator.md)). Its output is checked for integrity, measured and audited like the built-in output. The baseline it is compared with stays the built-in independent-marginals generator.
 
 ## A run, end to end
 
@@ -58,18 +58,19 @@ source add ──> snapshot take ──> analyze ──────────�
                                    reconcile -> derive Findings -> persist
 ```
 
-- **Reflection** (`SqlAlchemySchemaReader`) reads the structure on a read-only connection. PostgreSQL partitions and never-populated materialized views are not data assets.
+- **Reflection** reads the structure on a read-only connection: `SqlAlchemySchemaReader` for PostgreSQL and SQLite, `DuckDbSchemaReader` for MySQL and MariaDB (through `information_schema`), DuckDB files and Parquet or CSV folders (ADR 0010). PostgreSQL partitions and never-populated materialized views are not data assets. In a folder, each file is a table with DuckDB's inferred column types and no declarations.
 - **Inference** runs blind to declarations. DuckDB profiles each column, attaching the source read-only. Key candidates come from uniqueness, and from a table's leading columns when those hold a Key (ADR 0005). Relationship candidates come from Keys. Candidates are pruned from the profiles, and containment is probed in DuckDB.
 - **Scoring:** a scoring model (logistic regression coefficients in a JSON file) turns each candidate's features into a confidence. Every score keeps its per-feature contributions as Evidence.
 - **Selection:** joint selection keeps the best-supported Keys and Relationships above the thresholds in `RunConfig`, and records each one's rivals and why they lost.
 - **Reconciliation:** declared Keys and Relationships are checked against the data, and claims are marked as matching a declaration or not.
-- **Findings:** orphaned values, violated declarations and tables with no Key.
+- **Findings:** orphaned values, violated declarations, tables with no Key, and dead columns (always null, or one value in every row).
 - **Persist:** the run and everything it found are inserted in one transaction at the end. A failed run is recorded with its error and no results.
+- **Export:** `export <run-id>` prints the accepted Keys and Relationships (with `--min-confidence`, also every unrejected one at or above it) as DDL for the source's dialect, as DBML or as a Mermaid ER diagram. A Relationship with orphans is not exported; its Finding goes to stderr. SQLite cannot add a constraint to a table, so its DDL rebuilds each table from the snapshot. `--validate <url>` restores the snapshot's tables, with no data, in an empty shadow database, applies the DDL and rolls everything back.
 
 ## Generating a SyntheticDataset
 
 ```
-analyze ──> generate <run-id> ──────────────────────────────────────────> <id>.sqlite + <id>.json
+analyze ──> generate <run-id> ──────────> <id>.sqlite | Parquet folder | new database + <id>.json
             blueprint (declared + inferred - rejected) -> read source ->     synthetic_dataset row
             keys -> children per parent -> foreign keys -> copula -> integrity check
             + baseline (independent marginals) -> fidelity of both -> privacy risk -> charts
@@ -77,12 +78,12 @@ analyze ──> generate <run-id> ───────────────�
 ```
 
 - **Blueprint:** the run's tables with declared Keys and Relationships, plus inferred ones whose latest Verdict is not `reject`, read through `schema_archaeologist.api`.
-- **Reading:** DuckDB attaches the source read-only through `source_access` and reads each table's supported columns, sorted, so the output never depends on source row order. Values stay in memory.
-- **Generation** ([ticket 101](../.wayfinder/101-dm-mvp-scope.md), [ADR 0007](adr/0007-own-generators-no-sdv.md)): row counts match the source. Key columns get fresh surrogates. Each table's driving Relationship hands out the source's children-per-parent counts over the generated parents; other foreign keys pick parents uniformly. Every other modelled column has its own empirical distribution, fitted on 80% of the rows, and a Gaussian copula per table draws the columns together, with the correlation of their normal scores. Rare labels and high-cardinality text are never copied. Every random stream is seeded by (seed, table, purpose).
-- **Fidelity** ([ticket 103](../.wayfinder/103-dm-fidelity-metrics.md)): every run also generates with the independent-marginals baseline, never written, and the record holds both generators' named metrics in [0, 1]: per column (1 - KS or 1 - total variation, and null rates), per pair of columns (Spearman or contingency similarity) and per Relationship (children per parent). There is no overall score and no pass bar.
-- **Privacy risk** ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)): generators are fitted on 80% of each table's rows, and the other 20% serve only this audit. Per table, the record holds the exact-copy rate, the rare-copy rate beside its held-out natural rate, the distance-to-closest-record share with the held-out row count, and how many rare labels carry over, with warnings that never block the run. These are risk measurements, not a privacy guarantee; see [THREAT_MODEL.md](THREAT_MODEL.md).
+- **Reading:** DuckDB attaches the source read-only through `source_access` and reads each table's supported columns, sorted, so the output never depends on source row order. Values stay in memory; a repeated value is one shared object, and the baseline is generated and measured before the copula, so the two copies are never held together (issue 65). `generation.completed` and each evaluation seed record every phase's time (`phase_ms`).
+- **Generation** ([ticket 101](../.wayfinder/101-dm-mvp-scope.md), [ADR 0007](adr/0007-own-generators-no-sdv.md)): row counts match the source. Key columns get fresh surrogates. Each table's driving Relationship hands out the source's children-per-parent counts over the generated parents; every other foreign key gets its own counts the same way, shuffled over the rows, and in a junction table's key each group's second parents are drawn weighted by the children they still have to get (issue #56). Every other modelled column has its own empirical distribution, fitted on 80% of the rows, and a Gaussian copula per table draws the columns together, with the correlation of their normal scores. Rare labels and high-cardinality text are never copied: such text gets built-in values of its Text class (email, URL, postal code, phone, person name or free text, from pattern shares). Every random stream is seeded by (seed, table, purpose).
+- **Fidelity** ([ticket 103](../.wayfinder/103-dm-fidelity-metrics.md)): every run also generates with the independent-marginals baseline, never written, and the record holds both generators' named metrics in [0, 1]: per column (1 - KS or 1 - total variation, and null rates), per pair of columns (Spearman or contingency similarity), per Relationship (children per parent) and per cross pair: a parent's column against a child's, over the child rows joined to their parent (issue 55). There is no overall score and no pass bar.
+- **Privacy risk** ([ticket 104](../.wayfinder/104-dm-privacy-audit.md)): generators are fitted on 80% of each table's rows, and the other 20% serve only this audit. Per table, the record holds the exact-copy rate, the rare-copy rate beside its held-out natural rate, the distance-to-closest-record share with its 95% interval and the held-out row count, a distance attack's membership-inference AUC with its bootstrap interval (issue #59, reported only), and how many rare labels carry over, with warnings that never block the run. These are risk measurements, not a privacy guarantee; see [THREAT_MODEL.md](THREAT_MODEL.md).
 - **Integrity:** any duplicate Key or orphaned value fails the run before anything is written.
-- **Output:** a new SQLite file with the Keys and Relationships declared, and the JSON record beside it. Neither is overwritten. The record is then stored in `synthetic_dataset` ([ticket 108](../.wayfinder/108-dm-persistence.md)), last, so a stored record always has its file. `dataset report <id>` rebuilds `dataset.json` and the offline `dataset.html` from the stored record: the page follows the run report's rules (CSP, no fetches, names inserted as text) and shows scores, counts and the record's aggregate charts (binned shares, labels seen in at least k source rows, correlations), never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). Fitted parameters are never stored: they hold source values.
+- **Output** (`--out-format`, issue 58): a new SQLite file with the Keys and Relationships declared; a new Parquet folder with one file per table and `manifest.json`, which holds each file's SHA-256 and the Keys and Relationships; or a new PostgreSQL database, created by name, with the keys declared. The JSON record goes beside a file or folder, or to `~/.datafoundry/datasets/` for a database. Nothing is overwritten, and the source is never the target. The SHA-256 is the SQLite file's, the manifest's, or for PostgreSQL a digest of each table's rows sorted as text (see `PostgresDatasetWriter`). Typed outputs take their column types from the values' Python types; Parquet writes decimals as doubles, as SQLite does. The record is then stored in `synthetic_dataset` ([ticket 108](../.wayfinder/108-dm-persistence.md)), last, so a stored record always has its data. `dataset report <id>` rebuilds `dataset.json` and the offline `dataset.html` from the stored record: the page follows the run report's rules (CSP, no fetches, names inserted as text) and shows scores, counts and the record's aggregate charts (binned shares, labels seen in at least k source rows, correlations), never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). Fitted parameters are never stored: they hold source values.
 
 ## Simulating a failed pipeline run
 
@@ -102,8 +103,8 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir>
 
 - **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has eight tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`, and Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
 - **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims, Verdicts and SyntheticDatasets. Repositories offer no update or delete.
-- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets' SQLite files and JSON records under `datasets/`.
-- **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite.
+- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets' SQLite files, Parquet folders and JSON records under `datasets/`.
+- **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite. The one database DataFoundry writes data into is a SyntheticDataset's new PostgreSQL output, which it creates itself.
 
 ## Events and IDs
 

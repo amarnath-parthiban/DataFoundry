@@ -1,12 +1,14 @@
 """Composition root for the `datafoundry` command."""
 
 import getpass
+import json
 import logging
 import os
 import platform
 import sys
 import time
 import uuid
+from collections import Counter
 from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
@@ -23,15 +25,17 @@ logger = logging.getLogger(__name__)
 
 # Pretty tracebacks off: they can print locals, and `run` reports errors itself.
 app = typer.Typer(no_args_is_help=True, pretty_exceptions_enable=False)
-source_app = typer.Typer(no_args_is_help=True, help="Register DataSources.")
-snapshot_app = typer.Typer(no_args_is_help=True, help="Take and compare SchemaSnapshots.")
+source_app = typer.Typer(no_args_is_help=True, help="Register and list DataSources.")
+snapshot_app = typer.Typer(no_args_is_help=True, help="Take, compare and list SchemaSnapshots.")
+run_app = typer.Typer(no_args_is_help=True, help="List and compare AnalysisRuns.")
 app.add_typer(source_app, name="source")
 app.add_typer(snapshot_app, name="snapshot")
+app.add_typer(run_app, name="run")
 verdict_app = typer.Typer(
     no_args_is_help=True, help="Accept or reject a claim. Verdicts never change scores."
 )
 app.add_typer(verdict_app, name="verdict")
-dataset_app = typer.Typer(no_args_is_help=True, help="Inspect SyntheticDatasets.")
+dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and list SyntheticDatasets.")
 app.add_typer(dataset_app, name="dataset")
 autopsy_app = typer.Typer(no_args_is_help=True, help="Investigate failed pipeline runs.")
 app.add_typer(autopsy_app, name="autopsy")
@@ -39,16 +43,22 @@ app.add_typer(autopsy_app, name="autopsy")
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
     ("source", "add"): "source add",
+    ("source", "list"): "source list",
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
+    ("snapshot", "list"): "snapshot list",
+    ("run", "list"): "run list",
     ("analyze",): "analyze",
     ("report",): "report",
+    ("export",): "export",
+    ("run", "diff"): "run diff",
     ("eval",): "eval",
     ("verdict", "accept"): "verdict accept",
     ("verdict", "reject"): "verdict reject",
     ("generate",): "generate",
     ("dataset", "report"): "dataset report",
     ("dataset", "eval"): "dataset eval",
+    ("dataset", "list"): "dataset list",
     ("autopsy", "simulate"): "autopsy simulate",
 }
 
@@ -94,7 +104,11 @@ def datasets() -> mirage.DatasetRepository:
 def source_add(
     name: Annotated[str, typer.Argument(help="A short name for the source.")],
     url: Annotated[
-        str, typer.Argument(help="postgresql://user@host/db or sqlite:///path, with no password.")
+        str,
+        typer.Argument(
+            help="postgresql://user@host/db, mysql://user@host/db (or mariadb://),"
+            " sqlite:///path, duckdb:///path or files:///folder, with no password."
+        ),
     ],
     password_env: Annotated[
         str | None,
@@ -104,6 +118,28 @@ def source_add(
     """Register a DataSource. Prints its ID."""
     source = api.add_source(adapters(), name=name, url=url, password_env=password_env)
     typer.echo(source.id)
+
+
+AsJson = Annotated[bool, typer.Option("--json", help="Print JSON instead of a table.")]
+SourceName = Annotated[str | None, typer.Option("--source", help="Only this source's, by name.")]
+
+
+@source_app.command("list")
+def source_list(as_json: AsJson = False) -> None:
+    """List DataSources, newest first."""
+    _print_rows(
+        [
+            {
+                "name": s.name,
+                "kind": s.kind.value,
+                # No password is stored, but a query string may hold another secret.
+                "url": s.url.split("?")[0],
+                "created": s.added_at.isoformat(timespec="seconds"),
+            }
+            for s in api.list_sources(adapters())
+        ],
+        as_json,
+    )
 
 
 @snapshot_app.command("take")
@@ -125,6 +161,33 @@ def snapshot_diff(
     """Print what changed between two snapshots."""
     lines = api.diff_snapshots(adapters(), _snapshot_id(old), _snapshot_id(new))
     typer.echo("\n".join(lines) if lines else "No changes.")
+
+
+@snapshot_app.command("list")
+def snapshot_list(source: SourceName = None, as_json: AsJson = False) -> None:
+    """List SchemaSnapshots, newest first. `unchanged` means the same structure as the
+    source's previous snapshot."""
+    wired = adapters()
+    names = {s.id: s.name for s in api.list_sources(wired)}
+    snapshots = api.list_snapshots(wired, source)
+    previous: dict[uuid.UUID, str] = {}
+    unchanged: dict[uuid.UUID, bool] = {}
+    for snapshot in reversed(snapshots):
+        unchanged[snapshot.id] = previous.get(snapshot.data_source_id) == snapshot.content_hash
+        previous[snapshot.data_source_id] = snapshot.content_hash
+    _print_rows(
+        [
+            {
+                "id": str(s.id),
+                "source": names[s.data_source_id],
+                "created": s.taken_at.isoformat(timespec="seconds"),
+                "assets": len(s.structure.assets),
+                "unchanged": unchanged[s.id],
+            }
+            for s in snapshots
+        ],
+        as_json,
+    )
 
 
 @app.command("analyze")
@@ -175,6 +238,99 @@ def report(
     built = api.build_report(adapters(), run)
     typer.echo(api.write_json_report(built, directory))
     typer.echo(api.write_html_report(built, directory))
+
+
+@app.command("export")
+def export(
+    run_id: Annotated[str, typer.Argument(help="The AnalysisRun's ID.")],
+    output_format: Annotated[
+        api.ExportFormat,
+        typer.Option("--format", help="DDL for the source's dialect, or a diagram."),
+    ] = api.ExportFormat.SQL,
+    min_confidence: Annotated[
+        float | None,
+        typer.Option(
+            min=0.0,
+            max=1.0,
+            help="Also export every Key and Relationship the run selected at this confidence"
+            " or above, unless rejected.",
+        ),
+    ] = None,
+    validate: Annotated[
+        str | None,
+        typer.Option(
+            help="URL of an empty scratch database of the source's kind, with no password: the"
+            " snapshot's tables are created there, the DDL applied, and all of it rolled back."
+        ),
+    ] = None,
+) -> None:
+    """Print the run's accepted Keys and Relationships as DDL, DBML or a Mermaid ER diagram.
+
+    Relationships the data contradicts are not exported: their Findings go to stderr.
+    """
+    exported = api.export_run(adapters(), _uuid(run_id, "run"), min_confidence=min_confidence)
+    typer.echo(api.render(exported, output_format), nl=False)
+    for finding in exported.findings:
+        typer.echo(f"Finding {finding.id}: {finding.message}", err=True)
+    if validate is None:
+        return
+    failure = api.validate_on_shadow(validate, exported)
+    if failure is not None:
+        statement, error = failure
+        typer.echo(f"Validation failed on the shadow database.\n{statement}\n{error}", err=True)
+        raise typer.Exit(1)
+    typer.echo("The DDL applies to the snapshot's tables on the shadow database.", err=True)
+
+
+@run_app.command("list")
+def run_list(source: SourceName = None, as_json: AsJson = False) -> None:
+    """List AnalysisRuns, newest first, with their Key, Relationship and Finding counts."""
+    wired = adapters()
+    names = {s.id: s.name for s in api.list_sources(wired)}
+    # shortcut: reads every snapshot and every listed run's claims; count in SQL if it gets slow.
+    sources = {s.id: names[s.data_source_id] for s in api.list_snapshots(wired, source)}
+    rows: list[dict[str, object]] = []
+    for run in api.list_runs(wired):
+        if run.snapshot_id not in sources:
+            continue
+        kinds = Counter(c.kind for c in api.get_claims(wired, run.id))
+        rows.append(
+            {
+                "id": str(run.id),
+                "source": sources[run.snapshot_id],
+                "snapshot": str(run.snapshot_id),
+                "model": run.config.model.version,
+                "status": run.status,
+                "keys": kinds["key"],
+                "relationships": kinds["relationship"],
+                "findings": kinds["finding"],
+            }
+        )
+    _print_rows(rows, as_json)
+
+
+@run_app.command("diff")
+def run_diff(
+    old: Annotated[str, typer.Argument(help="The earlier run's ID.")],
+    new: Annotated[str, typer.Argument(help="The later run's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<old>-<new>/."),
+    ] = None,
+) -> None:
+    """Compare the claims of two runs of one source: diff.json and the offline page diff.html.
+    Prints both paths."""
+    old_id, new_id = _uuid(old, "run"), _uuid(new, "run")
+    diff = api.diff_runs(adapters(), old_id, new_id)
+    directory = out or Path.home() / ".datafoundry" / "reports" / f"{old_id}-{new_id}"
+    for path in api.write_diff(diff, directory):
+        typer.echo(path)
+    claims = diff.claims
+    typer.echo(
+        f"{len(claims.added)} added, {len(claims.removed)} removed, {len(claims.changed)} "
+        f"changed confidence by more than {diff.threshold}, {claims.unchanged} unchanged.",
+        err=True,
+    )
 
 
 Note = Annotated[str | None, typer.Option(help="Why, in a sentence. Shown in later reports.")]
@@ -285,17 +441,32 @@ def evaluate(
 def generate(
     run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
     seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
-    out: Annotated[
-        Path | None,
+    generator: Annotated[
+        mirage.GeneratorName,
+        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
+    ] = "gaussian_copula",
+    out_format: Annotated[
+        str,
         typer.Option(
-            help="New SQLite file to write. Default: ~/.datafoundry/datasets/<dataset-id>.sqlite."
+            help="sqlite (a file), parquet (a folder) or postgresql (a database).",
+        ),
+    ] = "sqlite",
+    out: Annotated[
+        str | None,
+        typer.Option(
+            help="New SQLite file or Parquet folder, or the URL of a new PostgreSQL database"
+            " without a password (set PGPASSWORD or use ~/.pgpass)."
+            " Default: ~/.datafoundry/datasets/<dataset-id>[.sqlite].",
         ),
     ] = None,
 ) -> None:
-    """Generate a synthetic SQLite copy of a run's source. Prints the SyntheticDataset ID.
+    """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
     Keys and Relationships come from the run: declared ones plus inferred ones not rejected.
-    The JSON record goes beside the SQLite file. Neither is ever overwritten.
+    A Parquet folder holds one file per table and a manifest with the Keys and Relationships.
+    A PostgreSQL database is created, never reused, and never the source's. The JSON record
+    goes beside the file or folder, or for a database to ~/.datafoundry/datasets/. Nothing is
+    ever overwritten.
     """
     generation = mirage.generate(
         adapters(),
@@ -304,10 +475,12 @@ def generate(
         password_of=_env_password,
         trace_id=logs.trace_id_var.get(),
         seed=seed,
+        generator=generator,
         out=out,
+        out_format=out_format,
     )
     typer.echo(generation.dataset.id)
-    typer.echo(f"Wrote {generation.data_path} and {generation.record_path}.", err=True)
+    typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
     k = generation.dataset.config.rare_label_min_rows
     warnings = generation.dataset.privacy_risk.warnings
     for warning in warnings:
@@ -340,6 +513,28 @@ def dataset_report(
     typer.echo(mirage.write_html_report(dataset, directory))
 
 
+@dataset_app.command("list")
+def dataset_list(
+    run: Annotated[str | None, typer.Option(help="Only this AnalysisRun's, by ID.")] = None,
+    as_json: AsJson = False,
+) -> None:
+    """List SyntheticDatasets, newest first."""
+    _print_rows(
+        [
+            {
+                "id": str(d.id),
+                "run": str(d.analysis_run_id),
+                "seed": d.config.seed,
+                "generator": d.config.generator,
+                "rows": sum(t.rows for t in d.tables),
+                "privacy_warnings": len(d.privacy_risk.warnings),
+            }
+            for d in datasets().list(None if run is None else _uuid(run, "run"))
+        ],
+        as_json,
+    )
+
+
 @dataset_app.command("eval")
 def dataset_eval(
     benchmark: Annotated[
@@ -347,6 +542,10 @@ def dataset_eval(
         typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
     ] = None,
     seeds: Annotated[int, typer.Option(min=1, help="Seeds per benchmark: 0, 1, ...")] = 3,
+    generator: Annotated[
+        mirage.GeneratorName,
+        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
+    ] = "gaussian_copula",
     out: Annotated[
         Path | None,
         typer.Option(
@@ -375,6 +574,7 @@ def dataset_eval(
         seeds=range(seeds),
         trace_id=trace_id,
         server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
+        generator=generator,
     )
     for database in report.databases:
         missed = sorted({m for run in database.seeds for m in run.missed})
@@ -429,6 +629,17 @@ def _env_password(name: str | None) -> str | None:
     if password is None:
         raise api.CatalogError(f"Set the environment variable {name} to the password.")
     return password
+
+
+def _print_rows(rows: list[dict[str, object]], as_json: bool) -> None:
+    """Print rows as a JSON array, or as a table under a header when there are any."""
+    if as_json:
+        typer.echo(json.dumps(rows, indent=2))
+        return
+    table = [list(rows[0]), *([str(v) for v in row.values()] for row in rows)] if rows else []
+    widths = [max(map(len, column)) for column in zip(*table, strict=True)]
+    for line in table:
+        typer.echo("  ".join(c.ljust(w) for c, w in zip(line, widths, strict=True)).rstrip())
 
 
 def _snapshot_id(value: str) -> uuid.UUID:

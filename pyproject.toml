@@ -31,6 +31,10 @@ dependencies = [
     "datafoundry-source-access",
 ]
 
+[project.optional-dependencies]
+# `uv sync --extra sdv`: Data Mirage's optional SDV generator (ADR 0011).
+sdv = ["datafoundry-data-mirage[sdv]"]
+
 [dependency-groups]
 dev = [
     "alembic>=1.16",
@@ -40,6 +44,7 @@ dev = [
     "psycopg[binary]>=3.2",
     "pytest>=8.4",
     "ruff>=0.14",
+    "sqlglot>=30.37",
 ]
 mutation = ["mutmut>=3.3"]
 
@@ -87,6 +92,11 @@ module = ["scipy.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# SDV and pandas ship no type information, and are installed only with the `sdv` extra.
+module = ["sdv.*", "pandas"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # Playwright is not a dependency: scripts/demo_gif.py runs it with `uv run --with playwright`.
 module = ["playwright.*"]
 ignore_missing_imports = true
@@ -103,6 +113,7 @@ testpaths = [
 addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]
 markers = [
     "postgres: needs a live PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL",
+    "mysql: needs a live MySQL or MariaDB at DATAFOUNDRY_TEST_MYSQL_URL",
     "benchmark: evaluation run on benchmark databases; excluded by default",
 ]
 

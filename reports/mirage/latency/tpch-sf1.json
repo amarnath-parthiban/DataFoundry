@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T20:23:26.023437+00:00",
+  "data_mirage_version": "0.1.0",
+  "benchmark": "tpch",
+  "scale_factor": 1.0,
+  "platform": "win32",
+  "rows": 8661245,
+  "memory_limit_mb": 9216,
+  "peak_memory_mb": 8329,
+  "result": {
+    "database": "tpch-sf1",
+    "engine": "sqlite",
+    "source_sha256": "827c99d9dca9eea05ed002aa76f7b2bd59ddb9229335c5eb431287c0808fa1bb",
+    "tables": 8,
+    "keys": 8,
+    "relationships": 10,
+    "seeds": [
+      {
+        "seed": 0,
+        "seconds": 1499.875,
+        "phase_ms": {
+          "read": 81920,
+          "baseline": 543141,
+          "generate": 178038,
+          "fidelity": 395776,
+          "integrity": 8767,
+          "privacy": 68484,
+          "charts": 152524,
+          "write": 69669,
+          "record": 4
+        },
+        "integrity_violations": 0,
+        "median_column_fidelity": 0.9994945,
+        "median_pair_fidelity": 0.999686,
+        "baseline_median_pair_fidelity": 0.9994945,
+        "median_cross_pair_fidelity": 0.999597,
+        "baseline_median_cross_pair_fidelity": 0.9994,
+        "max_exact_copy_rate": 0.018907,
+        "max_rare_copy_excess": 0.00013,
+        "max_dcr_share": 0.59675,
+        "max_assessed_dcr_share": 0.59675,
+        "privacy_warnings": 1,
+        "unsupported_columns": 0,
+        "error_class": null,
+        "failures": [
+          "privacy_warning"
+        ],
+        "missed": [
+          "rare_copy_rate"
+        ]
+      }
+    ],
+    "summary": {
+      "seconds": {
+        "mean": 1499.875,
+        "low": 1499.875,
+        "high": 1499.875
+      },
+      "median_column_fidelity": {
+        "mean": 0.9994945,
+        "low": 0.9994945,
+        "high": 0.9994945
+      },
+      "median_pair_fidelity": {
+        "mean": 0.999686,
+        "low": 0.999686,
+        "high": 0.999686
+      },
+      "baseline_median_pair_fidelity": {
+        "mean": 0.9994945,
+        "low": 0.9994945,
+        "high": 0.9994945
+      },
+      "median_cross_pair_fidelity": {
+        "mean": 0.999597,
+        "low": 0.999597,
+        "high": 0.999597
+      },
+      "baseline_median_cross_pair_fidelity": {
+        "mean": 0.9994,
+        "low": 0.9994,
+        "high": 0.9994
+      },
+      "max_exact_copy_rate": {
+        "mean": 0.018907,
+        "low": 0.018907,
+        "high": 0.018907
+      },
+      "max_rare_copy_excess": {
+        "mean": 0.00013,
+        "low": 0.00013,
+        "high": 0.00013
+      },
+      "max_dcr_share": {
+        "mean": 0.59675,
+        "low": 0.59675,
+        "high": 0.59675
+      },
+      "max_assessed_dcr_share": {
+        "mean": 0.59675,
+        "low": 0.59675,
+        "high": 0.59675
+      }
+    },
+    "passed": false
+  }
+}

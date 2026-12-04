@@ -122,7 +122,8 @@
     const counts = {};
     Object.values(t.columns).forEach((m) => (counts[m] = (counts[m] || 0) + 1));
     const how = Object.entries(counts).map(([m, n]) => `${n} ${m.replace("_", " ")}`).join(", ");
-    return row([td(depth[t.name] + 1, "num"), td(short(t.name)), td(integer(t.rows), "num"), td(how)]);
+    const why = Object.entries(t.reasons || {}).map(([c, r]) => `${c}: ${r}`).join("; ");
+    return row([td(depth[t.name] + 1, "num"), td(short(t.name)), td(integer(t.rows), "num"), td(how), td(why)]);
   }));
 
   // ---- integrity ---------------------------------------------------------------------
@@ -254,6 +255,13 @@
   fill("relationships", copula.relationships.map((r) =>
     row([td(shortText(r.relationship)), score(r.score), score(baseLinks.get(r.relationship))])));
 
+  // Records written before issue 55 have no cross pairs.
+  const baseCross = new Map((baseline.cross_pairs || []).map((p) =>
+    [keyOf(p.relationship, ...p.columns), p.score]));
+  fill("cross-pairs", (copula.cross_pairs || []).map((p) => row([
+    td(shortText(p.relationship)), td(p.columns[0]), td(p.columns[1]), td(metricName[p.metric]),
+    score(p.score), score(baseCross.get(keyOf(p.relationship, ...p.columns)))])));
+
   // ---- privacy -----------------------------------------------------------------------
   const k = config.rare_label_min_rows;
   const minHeld = config.dcr_min_held_out_rows ?? 100;  // absent from older records
@@ -272,6 +280,9 @@
     // Records written before ticket 104's amendment have no rare-copy rates or held-out count.
     const measured = t.rare_copy_rate != null;
     const fewHeld = t.held_out_rows != null && t.held_out_rows < minHeld;
+    // Records written before issue #66 have no interval.
+    const dcr = percent(t.dcr_share) + (t.dcr_share_low != null
+      ? ` (${percent(t.dcr_share_low)}–${percent(t.dcr_share_high)})` : "");
     return row([
       td(short(t.table)),
       td(percent(t.exact_copy_rate), measured || t.exact_copy_rate === 0 ? "num" : "num bad"),
@@ -279,8 +290,14 @@
         measured && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
       td(measured ? `${percent(t.natural_rare_copy_rate)} (bound ${percent(t.rare_copy_bound)})` : "—",
         "num"),
-      td(fewHeld ? `${percent(t.dcr_share)}, too few held-out rows` : percent(t.dcr_share),
+      td(fewHeld ? `${dcr}, too few held-out rows` : dcr,
         !fewHeld && t.dcr_share > 0.6 ? "num bad" : "num"),
+      // Absent from records written before issue 59 and from tables without held-out rows. With
+      // few held-out rows the bootstrap interval is too narrow; with one, it is a point.
+      td(t.membership_auc != null
+        ? `${two(t.membership_auc)} (${two(t.membership_auc_low)}–${two(t.membership_auc_high)})`
+          + (fewHeld ? ", too few held-out rows" : "")
+        : "—", "num"),
       td(t.held_out_rows != null ? integer(t.held_out_rows) : "—", "num"),
       td(integer(t.compared_rows), "num"),
       td(integer(rare), rare ? "num bad" : "num"),

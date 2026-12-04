@@ -46,6 +46,10 @@ _Avoid_: Join, link, foreign key (when origin is unknown)
 Something suspicious that deserves a human's attention, such as an orphaned value or a declared relationship the data contradicts. An inferred relationship is not a finding.
 _Avoid_: Issue, alert, anomaly (as the general term)
 
+**Dead column**:
+A column that is null in every row, or holds one value in every row of at least two. A kind of finding.
+_Avoid_: Empty column, constant column
+
 **Candidate**:
 A key or relationship an analysis run considers before scoring and selection. A candidate that loses is not kept as a claim; it is recorded as a rival in the winner's evidence.
 _Avoid_: Hypothesis, guess
@@ -66,6 +70,10 @@ _Avoid_: Reason, justification
 A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source.
 _Avoid_: Review status, approval, label
 
+**Shadow database**:
+An empty scratch database the user names, where exported Keys and Relationships are tried as DDL on the snapshot's tables, with no data, and then rolled back. Never a data source or the app database.
+_Avoid_: Staging database, test database
+
 **Scoring model**:
 The trained, versioned weights an analysis run uses to turn a candidate's features into a confidence. It is recorded on every analysis run.
 _Avoid_: Classifier, weights, ML model
@@ -75,19 +83,23 @@ A database with known ground truth that evaluation runs inference on, blind, aft
 _Avoid_: Test database, dataset, fixture
 
 **Dirty variant**:
-A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, and one declaration it violates. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
+A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, one declaration it violates, and one dead column. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
 _Avoid_: Corrupted copy, noisy benchmark
 
 **SyntheticDataset**:
-One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file identified by its SHA-256; its record holds no rows, only the Fidelity of its generator and of the baseline, its Privacy risk, and aggregate charts of the source and the copy (binned shares, common labels, correlations). Immutable: generating again makes a new SyntheticDataset.
+One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file, Parquet folder or PostgreSQL database, identified by a SHA-256; its record holds no rows, only the Fidelity of its generator and of the baseline, its Privacy risk, and aggregate charts of the source and the copy (binned shares, common labels, correlations). Immutable: generating again makes a new SyntheticDataset.
 _Avoid_: Dataset version, fake data, mock data
 
+**Text class**:
+The shape Data Mirage infers for a text column it does not model (too many distinct labels): email, URL, postal code, phone, person name or free text. It picks the built-in generator, so values look like the source's without being taken from it. Its Evidence is the share of fitted values each class's pattern matches; the first class matching at least 80% wins.
+_Avoid_: Semantic type, column type
+
 **Fidelity**:
-How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns and per Relationship. Never one overall score, and not evidence of privacy.
+How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs). Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:
-Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
+Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, a distance-based membership-inference test, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
 
 **Workflow**:

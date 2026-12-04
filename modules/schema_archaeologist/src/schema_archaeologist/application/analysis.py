@@ -126,11 +126,11 @@ def infer(
         keys = candidates.single_column_keys(structure, profiles, row_counts)
         for width in range(2, config.max_key_width + 1):
             to_check = candidates.composite_key_candidates(
-                structure, profiles, row_counts, keys, width
+                structure, profiles, row_counts, keys, width, config.max_composite_key_checks
             )
             checks = [probe.key_check(c.asset, c.columns) for c in to_check]
             keys += [KeyCandidate(asset=k.asset, columns=k.columns) for k in checks if k.is_unique]
-        raw = candidates.relationship_candidates(structure, keys)
+        raw = candidates.relationship_candidates(structure, keys, config.max_composite_pairings)
         step.count_out = len(raw)
 
     with phases.phase("prune", count_in=len(raw)) as step:
@@ -234,7 +234,7 @@ def _reconcile_and_derive(
             structure,
             key_checks,
             containments,
-            {a.asset: a.row_count for a in inference.asset_profiles},
+            inference.asset_profiles,
         )
         step.count_out = len(findings)
     return findings
@@ -350,3 +350,8 @@ def get_run(adapters: Adapters, run_id: UUID) -> AnalysisRun:
 def get_claims(adapters: Adapters, run_id: UUID) -> list[Claim]:
     get_run(adapters, run_id)
     return adapters.runs.claims(run_id)
+
+
+def list_runs(adapters: Adapters) -> list[AnalysisRun]:
+    """Every run, newest first."""
+    return adapters.runs.list()

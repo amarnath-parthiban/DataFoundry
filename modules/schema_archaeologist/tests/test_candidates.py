@@ -141,7 +141,7 @@ def test_a_single_column_key_does_not_stop_the_composite_search() -> None:
     structure, profiles, rows = _stock()
     singles = candidates.single_column_keys(structure, profiles, rows)
     assert [k.columns for k in singles] == [("rowguid",)]
-    pairs = candidates.composite_key_candidates(structure, profiles, rows, singles, 2)
+    pairs = candidates.composite_key_candidates(structure, profiles, rows, singles, 2, 200)
     assert [k.columns for k in pairs] == [("shop_id", "item_id")]
 
 
@@ -167,7 +167,7 @@ def test_leading_key_candidates_are_leading_supersets_of_a_known_key() -> None:
 def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -> None:
     structure, _, _ = _shop()
     found = candidates.relationship_candidates(
-        structure, [KeyCandidate(asset="s.customer", columns=("id",))]
+        structure, [KeyCandidate(asset="s.customer", columns=("id",))], 50
     )
     assert {(c.dependent_asset, c.dependent_columns) for c in found} == {
         ("s.orders", ("id",)),
@@ -184,6 +184,7 @@ def test_prune_drops_disjoint_ranges_all_null_and_two_values_too_many() -> None:
             KeyCandidate(asset="s.customer", columns=("id",)),
             KeyCandidate(asset="s.customer", columns=("email",)),
         ],
+        50,
     )
     kept = candidates.prune(raw, profiles, rows, 0.9)
     assert {(c.dependent_asset, c.dependent_columns, c.referenced_columns) for c in kept} == {
