@@ -257,7 +257,8 @@ def shadow_url(postgres_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[s
     if url.password:
         monkeypatch.setenv("PGPASSWORD", str(url.password))
     try:
-        yield url.set(database=name, password=None).render_as_string()
+        # URL.set ignores password=None, so drop it with the namedtuple's _replace
+        yield url.set(database=name)._replace(password=None).render_as_string()
     finally:
         with admin.connect() as connection:
             connection.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
