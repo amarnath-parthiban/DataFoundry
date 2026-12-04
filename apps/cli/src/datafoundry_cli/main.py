@@ -63,6 +63,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "ingest"): "autopsy ingest",
     ("autopsy", "investigate"): "autopsy investigate",
     ("autopsy", "eval"): "autopsy eval",
+    ("autopsy", "report"): "autopsy report",
 }
 
 
@@ -660,6 +661,25 @@ def autopsy_investigate(
             err=True,
         )
     typer.echo(found.id)
+
+
+@autopsy_app.command("report")
+def autopsy_report(
+    investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="Directory to write to. Default: ~/.datafoundry/reports/<investigation-id>/."
+        ),
+    ] = None,
+) -> None:
+    """Write an Investigation's report: investigation.json and the offline page
+    investigation.html, with the lineage graph, Suspects and Evidence. Prints both paths."""
+    found = _uuid(investigation_id, "Investigation")
+    directory = out or Path.home() / ".datafoundry" / "reports" / str(found)
+    built = autopsy.build_report(autopsy_store(), found)
+    for path in autopsy.write_investigation_report(built, directory):
+        typer.echo(path)
 
 
 @autopsy_app.command("eval")

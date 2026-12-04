@@ -538,9 +538,17 @@ def test_autopsy_simulate_ingest_and_investigate(
         healthy.append(capsys.readouterr().out.strip())
     assert main.run(["autopsy", "investigate", failing]) == 0
     printed = capsys.readouterr()
-    uuid.UUID(printed.out.strip())
+    investigation = str(uuid.UUID(printed.out.strip()))
     assert "7 healthy runs compared" in printed.err
     assert "1. job:build_revenue_report  job_error  score 1.00" in printed.err
+    report = tmp_path / "report"
+    assert main.run(["autopsy", "report", investigation, "--out", str(report)]) == 0
+    assert capsys.readouterr().out.split() == [
+        str(report / "investigation.json"),
+        str(report / "investigation.html"),
+    ]
+    assert main.run(["autopsy", "report", failing]) == 1  # a WorkflowRun id, not an Investigation's
+    assert "No Investigation" in capsys.readouterr().err
     assert main.run(["autopsy", "investigate", healthy[-1]]) == 0
     assert "No anomaly found." in capsys.readouterr().err
     assert main.run(["autopsy", "investigate", "not-an-id"]) == 2
