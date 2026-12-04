@@ -80,13 +80,15 @@
     declared_key_violated: "A declared Key is violated",
     declared_relationship_violated: "A declared Relationship is violated",
     asset_without_key: "A table without a Key",
+    dead_column: "A dead column",
   };
   const OBSERVATION_LABELS = {
     dependent_distinct: "Distinct dependent values",
     missing_distinct: "Distinct values with no match",
     row_count: "Rows",
     rows_with_null: "Rows with a null",
-    distinct_count: "Distinct rows",
+    distinct_count: "Distinct values",
+    null_count: "Nulls",
   };
 
   function verdictWord(v) { return v.decision === "accept" ? "Accepted" : "Rejected"; }
@@ -270,16 +272,23 @@
   }
 
   // ---- findings ----------------------------------------------------------------------
-  const findingList = document.getElementById("findings");
+  const findingGroups = document.getElementById("findings");
   if (!findings.length) {
-    findingList.append(el("li", { class: "none" }, el("span", { class: "label" }, "No Findings"),
-      el("span", {}, "Every table has a Key, and no Relationship has values without a match.")));
+    findingGroups.append(el("ul", { class: "findings" }, el("li", { class: "none" }, el("span", { class: "label" }, "No Findings"),
+      el("span", {}, "Every table has a Key, no Relationship has values without a match, and no column is dead."))));
   }
-  findings.forEach((f) => findingList.append(el("li", {},
-    el("span", { class: "label" }, FINDING_LABELS[f.finding] || human(f.finding)),
-    el("span", { class: "message" }, shortText(f.message)),
-    verdicts[f.id] ? el("span", { class: "verdict-note" }, verdictText(verdicts[f.id])) : null,
-    el("button", { type: "button", on: { click: () => showClaim(f, true) } }, "Show the Evidence"))));
+  // One list per kind, in FINDING_LABELS order, then any kind this page does not know.
+  const findingKinds = [...new Set([...Object.keys(FINDING_LABELS), ...findings.map((f) => f.finding)])];
+  findingKinds.forEach((kind) => {
+    const group = findings.filter((f) => f.finding === kind);
+    if (!group.length) return;
+    findingGroups.append(
+      el("h3", {}, `${FINDING_LABELS[kind] || human(kind)} (${group.length})`),
+      el("ul", { class: "findings" }, ...group.map((f) => el("li", {},
+        el("span", { class: "message" }, shortText(f.message)),
+        verdicts[f.id] ? el("span", { class: "verdict-note" }, verdictText(verdicts[f.id])) : null,
+        el("button", { type: "button", on: { click: () => showClaim(f, true) } }, "Show the Evidence")))));
+  });
 
   // ---- claim tables ------------------------------------------------------------------
   function confidenceCell(c) {

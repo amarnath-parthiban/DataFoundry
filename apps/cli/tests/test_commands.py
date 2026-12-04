@@ -229,6 +229,24 @@ def test_export_prints_ddl_or_a_diagram_and_validates_only_on_an_empty_database(
     assert "not empty" in capsys.readouterr().err
 
 
+def test_run_diff_writes_json_and_html(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+    capsys.readouterr()
+    run_ids = []
+    for _ in range(2):
+        main.run(["analyze", "music"])
+        run_ids.append(capsys.readouterr().out.split()[0])
+
+    assert main.run(["run", "diff", *run_ids, "--out", str(tmp_path / "diff")]) == 0
+    printed = capsys.readouterr()
+    assert [Path(line).name for line in printed.out.splitlines()] == ["diff.json", "diff.html"]
+    assert "0 added, 0 removed, 0 changed" in printed.err
+    assert main.run(["run", "diff", "not-a-run", run_ids[0]]) == 2
+
+
 def test_eval_refuses_unknown_benchmarks_a_single_fold_and_an_existing_directory(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

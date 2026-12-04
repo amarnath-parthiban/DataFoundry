@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Schema Archaeologist">
+<title>{{ title }}</title>
+<style>
+{{ style | safe }}
+</style>
+</head>
+<body>
+{%- set claims = diff.claims %}
+{%- macro subject(c) %}{{ c.message if c.kind == "finding" else c.describe() }}{% endmacro %}
+{%- macro verdict(c) %}{% set v = diff.verdicts.get(c.id) %}{% if v %}{{ "Accepted" if v.decision == "accept" else "Rejected" }} by {{ v.decided_by }} on {{ v.decided_at.strftime("%Y-%m-%d") }}{% if v.note %}: {{ v.note }}{% endif %}{% else %}Not reviewed{% endif %}{% endmacro %}
+<header class="masthead">
+  <p class="product">Schema Archaeologist run comparison</p>
+  <h1>{{ diff.source_name }}</h1>
+  <p class="summary">Claims matched by subject: <strong>{{ claims.added | length }}</strong> added, <strong>{{ claims.removed | length }}</strong> removed, <strong>{{ claims.changed | length }}</strong> changed confidence by more than {{ diff.threshold }}, and {{ claims.unchanged }} unchanged.</p>
+</header>
+
+<main>
+  <section aria-labelledby="runs-title">
+    <h2 id="runs-title">Runs</h2>
+    <div class="table-wrap"><table class="claims-table">
+      <thead><tr><th scope="col">Run</th><th scope="col">ID</th><th scope="col">Started</th><th scope="col">Model</th><th scope="col">Algorithm</th></tr></thead>
+      <tbody>
+      {%- for label, run in [("Old", diff.old_run), ("New", diff.new_run)] %}
+        <tr><th scope="row">{{ label }}</th><td class="mono">{{ run.id }}</td><td>{{ run.started_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ run.config.model.version }}</td><td>{{ run.algorithm_version }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="counts-title">
+    <h2 id="counts-title">By kind</h2>
+    <div class="table-wrap"><table class="claims-table">
+      <thead><tr><th scope="col">Kind</th><th scope="col" class="num">Added</th><th scope="col" class="num">Removed</th><th scope="col" class="num">Changed</th></tr></thead>
+      <tbody>
+      {%- for kind, label in [("relationship", "Relationships"), ("key", "Keys"), ("finding", "Findings")] %}
+        <tr><th scope="row">{{ label }}</th><td class="num">{{ claims.added | selectattr("kind", "equalto", kind) | list | length }}</td><td class="num">{{ claims.removed | selectattr("kind", "equalto", kind) | list | length }}</td><td class="num">{{ claims.changed | selectattr("new.kind", "equalto", kind) | list | length }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  {%- for id, heading, rows in [("added", "Added", claims.added), ("removed", "Removed", claims.removed)] %}
+  <section aria-labelledby="{{ id }}-title">
+    <h2 id="{{ id }}-title">{{ heading }}</h2>
+    <div class="table-wrap"><table id="{{ id }}" class="claims-table">
+      <thead><tr><th scope="col">Kind</th><th scope="col">Claim</th><th scope="col" class="num">Confidence</th><th scope="col">Verdict</th></tr></thead>
+      <tbody>
+      {%- for c in rows %}
+        <tr><td>{{ c.kind | capitalize }}</td><td>{{ subject(c) }}</td><td class="num">{{ "%.3f" | format(c.confidence) }}</td><td>{{ verdict(c) }}</td></tr>
+      {%- else %}
+        <tr><td colspan="4">None</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {%- endfor %}
+
+  <section aria-labelledby="changed-title">
+    <h2 id="changed-title">Changed confidence</h2>
+    <div class="table-wrap"><table id="changed" class="claims-table">
+      <thead><tr><th scope="col">Kind</th><th scope="col">Claim</th><th scope="col" class="num">Old</th><th scope="col" class="num">New</th><th scope="col">Verdict</th></tr></thead>
+      <tbody>
+      {%- for change in claims.changed %}
+        <tr><td>{{ change.new.kind | capitalize }}</td><td>{{ subject(change.new) }}</td><td class="num">{{ "%.3f" | format(change.old.confidence) }}</td><td class="num">{{ "%.3f" | format(change.new.confidence) }}</td><td>{{ verdict(change.new) }}</td></tr>
+      {%- else %}
+        <tr><td colspan="5">None</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</main>
+</body>
+</html>

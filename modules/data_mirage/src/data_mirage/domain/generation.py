@@ -151,6 +151,11 @@ def generate(
                 name=t.name,
                 rows=rows[t.name],
                 columns={c.name: methods[t.name][c.name] for c in t.columns},
+                reasons={
+                    c.name: _reason(c)
+                    for c in t.columns
+                    if methods[t.name][c.name] == "not_generated"
+                },
             )
             for t in tables
         ),
@@ -235,10 +240,15 @@ def _streams(seed: int, table: int) -> Callable[..., np.random.Generator]:
     return stream
 
 
-def _tuples(
+def key_tuples(
     columns: Mapping[str, Sequence[object]], names: Sequence[str]
-) -> list[tuple[object, ...]]:
-    return list(zip(*(columns[n] for n in names), strict=True))
+) -> list[tuple[str | None, ...]]:
+    """Value tuples as text, nulls kept, so a child matches its parent across types: an
+    inferred Relationship can join an integer column to a text one."""
+    return [
+        tuple(None if v is None else str(v) for v in t)
+        for t in zip(*(columns[n] for n in names), strict=True)
+    ]
 
 
 def _drive(
@@ -249,8 +259,8 @@ def _drive(
     """A parent row per child row (-1 for null): the source's children-per-parent counts,
     shuffled over the generated parents. Children whose parent is missing in the source go to
     random parents; grouped rows stay contiguous."""
-    child = _tuples(source[relationship.child].columns, relationship.child_columns)
-    parents = _tuples(source[relationship.parent].columns, relationship.parent_columns)
+    child = key_tuples(source[relationship.child].columns, relationship.child_columns)
+    parents = key_tuples(source[relationship.parent].columns, relationship.parent_columns)
     nulls = sum(None in t for t in child)
     present = Counter(t for t in child if None not in t)
     seen: set[tuple[object, ...]] = set()
@@ -306,6 +316,8 @@ def _surrogates(
     if isinstance(sample, str) or (sample is None and column.family == "text"):
         shortest = min((len(v) for v in seen if isinstance(v, str)), default=1)
         return _unique_strings(n, max(shortest, 1), rng)
+    if isinstance(sample, bytes) or (sample is None and column.family == "binary"):
+        return [str(s).encode() for s in _unique_strings(n, 1, rng)]
     if groups is not None and len(groups):
         # Numbered within each parent's rows, as line numbers are within an order.
         positions = np.arange(n)
@@ -350,7 +362,7 @@ def _link_others(
     for relationship in plan.others:
         if relationship in joint:
             continue
-        child = _tuples(source[table].columns, relationship.child_columns)
+        child = key_tuples(source[table].columns, relationship.child_columns)
         null_rate = sum(None in t for t in child) / len(child) if child else 0.0
         size = rows[relationship.parent]
         picks = rng.integers(0, size, n) if size else np.full(n, -1, dtype=np.int64)
@@ -420,12 +432,14 @@ def _fit_rows(n: int, holdout_share: float, rng: np.random.Generator) -> list[in
 def _fit(column: Column, fitted: Sequence[object], config: GenerationConfig) -> _Marginal | Method:
     """The column's fitted distribution, or how it is made when it is not modelled."""
     present = [v for v in fitted if v is not None]
+    kinds = {type(v) for v in present}
+    if column.supported and present and kinds <= {bytes}:
+        return "random"
     if not column.supported or any(isinstance(v, _UNORDERED) for v in present):
         return "not_generated"
     if not present:
         return "marginal"
     null_rate = 1 - len(present) / len(fitted) if column.nullable else 0.0
-    kinds = {type(v) for v in present}
     if kinds == {bool}:
         share = sum(bool(v) for v in present) / len(present)
         return _Marginal(
@@ -483,11 +497,18 @@ def _categorical(
     return _Marginal("categorical", null_rate, lambda v: rank[str(v)], invert)
 
 
+def _reason(column: Column) -> str:
+    """Why a `not_generated` column is null. Names a type, never a value."""
+    if not column.supported:
+        return f"no generator for type {column.data_type}"
+    return "values mix types, or have a type with no generator"
+
+
 def _unmodelled(
     method: Method, column: Column, fitted: Sequence[object], n: int, rng: np.random.Generator
 ) -> list[object]:
-    """Random UUIDs or random letters in the source's length range, so no source text is
-    copied; null for anything else that is not modelled."""
+    """Random UUIDs, or random bytes or letters in the source's length range, so no source
+    value is copied; null for anything else that is not modelled."""
     present = [v for v in fitted if v is not None]
     if method != "random":
         return [None] * n
@@ -495,6 +516,9 @@ def _unmodelled(
     nulls = (rng.random(n) < null_rate).tolist()
     if all(isinstance(v, UUID) for v in present):
         drawn: list[object] = [UUID(bytes=rng.bytes(16), version=4) for _ in range(n)]
+    elif all(isinstance(v, bytes) for v in present):
+        lengths = [len(v) for v in present if isinstance(v, bytes)]
+        drawn = [rng.bytes(s) for s in rng.integers(min(lengths), max(lengths) + 1, n).tolist()]
     else:
         drawn = _random_text([len(str(v)) for v in present], n, rng)
     return [None if null else v for null, v in zip(nulls, drawn, strict=True)]

@@ -14,7 +14,7 @@ from schema_archaeologist.application.catalog import (
 )
 from schema_archaeologist.application.export import export_run
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
-from schema_archaeologist.application.report import RunReport, build_report
+from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
 from schema_archaeologist.application.verdicts import record_verdict
 from schema_archaeologist.domain.claims import Claim, Finding, InferredKey, InferredRelationship
 from schema_archaeologist.domain.errors import CatalogError
@@ -42,7 +42,11 @@ from schema_archaeologist.evaluation.postgres import prepare_postgres
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
-from schema_archaeologist.infrastructure.report import write_html_report, write_json_report
+from schema_archaeologist.infrastructure.report import (
+    write_diff,
+    write_html_report,
+    write_json_report,
+)
 from schema_archaeologist.infrastructure.repositories import (
     InMemoryDataSourceRepository,
     InMemoryRunRepository,
@@ -106,6 +110,7 @@ __all__ = [
     "InferredRelationship",
     "Parity",
     "RunConfig",
+    "RunDiff",
     "RunReport",
     "SchemaSnapshot",
     "SnapshotResult",
@@ -118,6 +123,7 @@ __all__ = [
     "benchmark_names",
     "build_report",
     "connect",
+    "diff_runs",
     "diff_snapshots",
     "engine_parity",
     "evaluate",
@@ -139,6 +145,7 @@ __all__ = [
     "take_snapshot",
     "type_family",
     "validate_on_shadow",
+    "write_diff",
     "write_evaluation",
     "write_html_report",
     "write_json_report",
