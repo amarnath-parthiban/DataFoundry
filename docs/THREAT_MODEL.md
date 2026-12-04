@@ -92,6 +92,7 @@ Differential privacy is out of scope.
 ### Reports
 
 - `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
+- `datafoundry run diff` writes `diff.json` and `diff.html` to `~/.datafoundry/reports/<old-run-id>-<new-run-id>/` (or `--out`). They hold the two runs' changed claims with their Evidence and Verdicts, including Verdict notes, and the same kind of names and counts as `run.json`. `diff.html` runs no script and its Content-Security-Policy (`default-src 'none'`) allows none; every value is HTML-escaped.
 - `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
 
 ### Verdicts
