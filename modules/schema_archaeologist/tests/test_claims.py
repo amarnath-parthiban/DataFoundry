@@ -4,12 +4,20 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from pydantic import TypeAdapter
 
 from schema_archaeologist import api
 from schema_archaeologist.domain.candidates import KeyCandidate
 from schema_archaeologist.domain.claims import Claim, Finding
-from schema_archaeologist.domain.profiles import Containment, InclusionCandidate
+from schema_archaeologist.domain.findings import dead_columns
+from schema_archaeologist.domain.profiles import (
+    AssetProfile,
+    ColumnProfile,
+    Containment,
+    InclusionCandidate,
+)
 from schema_archaeologist.domain.scoring import Score, ScoredKey, ScoredRelationship
 from schema_archaeologist.domain.selection import select
 from schema_archaeologist.domain.structure import SnapshotStructure
@@ -136,6 +144,7 @@ def test_analyze_reconciles_with_declarations_and_derives_findings(tmp_path: Pat
     assert ("declared_relationship_violated", "main.album") in findings
     assert ("orphaned_values", "main.track") in findings
     assert ("asset_without_key", "main.log") in findings
+    assert ("dead_column", "main.log") in findings  # "same" in both rows
     orphan = next(f for f in claims if isinstance(f, Finding) and f.finding == "orphaned_values")
     assert orphan.evidence.observations["missing_distinct"] == 1
     assert "1 distinct values" in orphan.message
@@ -143,6 +152,36 @@ def test_analyze_reconciles_with_declarations_and_derives_findings(tmp_path: Pat
     # Every claim survives a round trip through its stored JSON form.
     adapter: TypeAdapter[Claim] = TypeAdapter(Claim)
     assert [adapter.validate_json(adapter.dump_json(c)) for c in claims] == claims
+
+
+@given(
+    rows=st.integers(0, 50),
+    nulls=st.integers(0, 50),
+    distinct=st.integers(0, 50),
+    value=st.text(alphabet="#@$%", min_size=1),  # no character a message uses
+)
+def test_a_dead_column_is_all_null_or_one_value_and_its_evidence_holds_counts_only(
+    rows: int, nulls: int, distinct: int, value: str
+) -> None:
+    nulls, distinct = min(nulls, rows), min(distinct, rows - min(nulls, rows))
+    profile = ColumnProfile(
+        asset="s.t",
+        column="c",
+        null_count=nulls,
+        distinct_count=distinct,
+        min_value=value,
+        max_value=value,
+        min_length=None,
+        max_length=None,
+        mean_length=None,
+    )
+    found = dead_columns([AssetProfile(asset="s.t", row_count=rows, columns=(profile,))])
+    expected = (rows > 0 and nulls == rows) or (rows > 1 and nulls == 0 and distinct == 1)
+    assert len(found) == int(expected)
+    for finding in found:
+        assert (finding.finding, finding.asset, finding.columns) == ("dead_column", "s.t", ("c",))
+        assert set(finding.evidence.observations) == {"row_count", "null_count", "distinct_count"}
+        assert value not in finding.message  # never a source value
 
 
 def test_tpch_with_the_prior_finds_most_true_relationships(tmp_path: Path) -> None:
@@ -178,6 +217,7 @@ def test_tpch_with_the_prior_finds_most_true_relationships(tmp_path: Path) -> No
     [
         ("orphaned_values", "finding:orphaned_values:s.t(a)->s.r(id)"),
         ("asset_without_key", "finding:asset_without_key:s.t(a)"),
+        ("dead_column", "finding:dead_column:s.t(a)"),
     ],
 )
 def test_finding_subject_keys(finding: str, expected: str) -> None:

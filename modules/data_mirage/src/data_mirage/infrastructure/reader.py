@@ -32,7 +32,7 @@ class DuckDbValueSession:
         self._connection = connection
 
     def read(self, asset: Table) -> SourceTable:
-        source = table(asset.name)
+        source = table(self._connection, asset.name)
         counted = self._connection.execute(f"SELECT count(*) FROM {source}").fetchone()
         rows = int(counted[0]) if counted else 0
         names = [c.name for c in asset.columns if c.supported]
