@@ -29,3 +29,11 @@ build-backend = "uv_build"
 
 [tool.uv.build-backend]
 module-name = "data_mirage"
+
+# Mutation testing: run from this directory (mutmut names modules by their path relative to it):
+#   cd modules/data_mirage; uv run --no-sync mutmut run
+[tool.mutmut]
+source_paths = ["src/data_mirage/"]
+only_mutate = ["src/data_mirage/domain/*"]
+also_copy = ["tests/"]
+pytest_add_cli_args_test_selection = ["tests", "-m", "not postgres and not benchmark"]

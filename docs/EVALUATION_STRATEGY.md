@@ -59,7 +59,17 @@ On stripped TPC-H the shipped model selects 10 Relationships and 7 Keys, where t
 
 ## CI
 
-The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash or a ground-truth mismatch does. AdventureWorks, the TPC-H SF1 latency run and the sealed holdout run locally.
+The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash or a ground-truth mismatch does. AdventureWorks runs in the weekly full run below. The TPC-H SF1 latency run and the sealed holdout run locally.
+
+`.github/workflows/benchmark-full.yml` is the full run (issue 68). It runs every Monday at 05:00 UTC, and on demand. It uses the same PostgreSQL 18 service container and runs these steps:
+
+1. `eval` on all five benchmarks, AdventureWorks included.
+2. `dataset eval` on all five, with seeds 0, 1 and 2.
+3. `pytest -m benchmark` with nothing left out.
+
+It uploads both reports as the `evaluation-full` artifact. `scripts/benchmark_summary.py` writes each database's result for both modules to the job summary: Schema Archaeologist's pooled pass bar and per-database precision and recall, and Data Mirage's pass or miss per database, with the seeds that missed each bar. Missing a bar does not fail the job; a crash, a ground-truth mismatch or an integrity violation does.
+
+**Runtime.** The first run, on 2026-12-03 on a GitHub-hosted `ubuntu-latest` runner, took 7 min 17 s: `eval` 2 min 13 s, `dataset eval` 2 min 5 s, `pytest -m benchmark` 2 min 21 s, and 38 s of setup. AdventureWorks took 29.2 s to analyze and 33.9 s a seed to generate. Pagila took 1.3 s a seed, under its 60 s target. Every Key, Relationship and Data Mirage figure equals the release runs' (Schema Archaeologist 0.2.0, Data Mirage 0.1.0), so the same bars are missed on the same databases and seeds.
 
 ## Engines
 
@@ -77,12 +87,14 @@ On PostgreSQL, each benchmark also gets a dirty variant (ticket 008): a copy of 
   - Integer orphans are just above the larger of the dependent and referenced maximums. Text orphans are `~1`, `~2` and so on.
   - The rows are chosen by an md5 order of their physical position and the seed.
 - **The violated declaration:** after its orphans, the violated Relationship is declared again, as a foreign key `NOT VALID` with a unique constraint on its referenced column. It is the variant's only declaration, so reconciliation has one declared Relationship that the data breaks. Inference stays blind to it.
+- **The dead column** (issue #39): one column outside every true Key and Relationship, with at least 20 non-null rows and two values, is overwritten with one of its values in every row. Columns are tried in an order seeded by the database's name; one that a CHECK constraint or its type refuses is skipped. User triggers are off for the update, so Pagila's `last_update` does not change with it.
 - **The manifest:** what was injected (each Relationship, its rate, its non-null rows, its changed rows and its orphan values) is stored in the variant database's comment and copied into the report.
 
 The variant is scored by the fold model that scored its clean copy, so it too is never scored by a model trained on it. Findings are derived as `analyze` derives them. The report then gives, per database and pooled:
 
 - Relationship precision and recall under dirt, beside clean recall.
 - Orphaned-values Findings precision and recall, against the orphaned set.
+- Dead-column Findings precision and recall, against the injected column. A column that is dead on the clean copy too is neutral: the benchmarks have dead columns that nobody injected, such as Pagila's all-null `original_language_id` and TPC-H's `o_shippriority`, always 0.
 - Whether the violated declaration was reported as a `declared_relationship_violated` Finding.
 - The misses, where a missed injected Relationship is classed as dirty data.
 
@@ -162,6 +174,7 @@ ECE is 0.008 and the Brier score 0.011, over 3,729 candidates. The pass bar is m
 - **AdventureWorks holds most of what is left:** 21 of the 29 missed Relationships and 15 of the 21 missed Keys. Its subtypes share one name, `businessentityid`, all the way down. Its one-to-one peers (`person`, `password`, `emailaddress`, `personphone`) hold the same values, so the data cannot tell a parent from a peer. And its history tables are keyed by an entity and a date, `(productid, startdate)`, which no other benchmark shows. Leave-one-database-out cannot learn a convention that only the held-out database has.
 - **Missed Keys:** 17 of 21 are composite.
 - **Missed Relationships:** 21 of 29 are unclassified, and 8 are naming mismatches. Three need data that is not there: two in Northwind's empty `customer_customer_demo`, and Pagila's all-null `original_language_id`.
+- Every miss is classified by cause, and three features for AdventureWorks' conventions were tried, in [Recall research](#recall-research-issue-36).
 
 ### Dirty variants
 
@@ -191,6 +204,58 @@ Pooled Relationship F1 is 0.866 and ECE 0.008 with every feature. Leaving one ou
 `name_similarity` and `names_referenced_table` now share the naming evidence, so dropping either costs far less than dropping `name_similarity` did in 0.1.0 (-0.566). The ablation measures Relationship F1, so a Key feature moves it only through the Keys that Relationships may reference: each Key feature changes it by 0.007 or less. `containment` and `range_fit` change nothing on clean data, where every true Relationship is fully contained. Their work shows under dirt.
 
 These are the numbers of the current harness. Do not tune to them: the fix is in features and training data. Choices between feature variants were made on the mean of per-database log loss, each database weighted the same. Recall at the 0.5 threshold flips on a few borderline links, and the pooled numbers lean on AdventureWorks.
+
+## Recall research (issue 36)
+
+Release 0.2.0 misses the bar on Relationship recall (0.80) and Key recall (0.82). Every miss in the 0.2.0 report was classified, and three features were tried for the conventions behind most of them. None is kept, and the model is unchanged. The numbers here are leave-one-database-out on all five databases on PostgreSQL 18, with the harness's training and selection. Before any change they reproduce the 0.2.0 report exactly. The sealed holdout was not used.
+
+### Misses by failure class
+
+| Miss | AdventureWorks | Chinook | Northwind | Pagila | TPC-H | All |
+|---|---|---|---|---|---|---|
+| Relationship false negative, naming mismatch | 5 | 2 | 1 | 0 | 0 | 8 |
+| Relationship false negative, unclassified | 16 | 0 | 2 | 3 | 0 | 21 |
+| Relationship false positive, PK-to-PK | 3 | 0 | 0 | 0 | 0 | 3 |
+| Relationship false positive, transitive | 2 | 0 | 0 | 0 | 0 | 2 |
+| Relationship false positive, unclassified | 1 | 0 | 0 | 0 | 0 | 1 |
+| Key false negative, composite missed | 13 | 0 | 1 | 2 | 1 | 17 |
+| Key false negative, unclassified | 2 | 0 | 1 | 1 | 0 | 4 |
+| Key false positive, unclassified | 6 | 0 | 0 | 1 | 0 | 7 |
+
+### False negatives by cause
+
+The failure classes leave most misses unclassified, so each false negative was also read with its scored candidate and whatever was selected in its place.
+
+| Cause | Relationships | Keys |
+|---|---|---|
+| Into a subtype keyed by the name it inherits: `employee`, `salesperson`, `vendor` and `person`, each keyed by `businessentityid`. The candidate scores 0.07 to 0.34, and nothing is selected for its columns | AdventureWorks 10 | |
+| One-to-one peers: `emailaddress`, `password` and `personphone` reference `person`, which holds exactly their values. `businessentity` is selected instead, at 0.55; those are the two transitive and one of the PK-to-PK false positives | AdventureWorks 3 | |
+| Role names: `componentid`, `productassemblyid`, `owner`, `billtoaddressid`, `shiptoaddressid`, `SupportRepId`, `ReportsTo`, `reports_to` | AdventureWorks 5, Chinook 2, Northwind 1 | |
+| A small table: `territoryid` into the 10 rows of `salesterritory`, and the `address_id` of Pagila's two-row `staff` and `store` | AdventureWorks 2, Pagila 2 | |
+| A single-column Key not selected: `document`'s `documentnode` and `rowguid`, and Pagila's `store (manager_staff_id)`. `productdocument.documentnode` scores 0.84 but cannot reference an unselected Key | AdventureWorks 1 | AdventureWorks 2, Pagila 1 |
+| An entity and a date: AdventureWorks' six history tables, such as `productcosthistory (productid, startdate)`, and Pagila's `rental (customer_id, inventory_id, rental_date)`. They score 0.27 to 0.32, or are not candidates: four columns is past the width cap, and the composite search skips a set that holds a known Key | | AdventureWorks 6, Pagila 1 |
+| Wider than the data needs: the declared Key holds a column that is unique alone, such as `salesorderdetail (salesorderid, salesorderdetailid)` and Pagila's partitioned `payment (payment_date, payment_id)`. The unique column is selected, and matching is exact | | AdventureWorks 4, Pagila 1 |
+| A parent and a line number: TPC-H's `lineitem (l_orderkey, l_linenumber)` and `workorderrouting` | | AdventureWorks 1, TPC-H 1 |
+| An association table's Key scored low: `productdocument`, `productmodelproductdescriptionculture` | | AdventureWorks 2 |
+| No data: Northwind's empty `customer_customer_demo` and `customer_demographics`, Pagila's all-null `original_language_id` | Northwind 2, Pagila 1 | Northwind 2 |
+
+CI trains without AdventureWorks. There Northwind's fold scores its text Keys `customers (customer_id)` and `territories (territory_id)` at 0.37 and selects neither, so `orders.customer_id` and `employee_territories.territory_id` have no Key to reference: Relationship F1 0.76 and Key recall 0.71. With AdventureWorks in training both Keys are selected.
+
+### Features tried
+
+The three were added together, then each was left out in turn; only training, scoring and selection were rerun. A Relationship feature's row compares 0.2.0 with that one Relationship feature added; `temporal` selects the same Keys either way, so it does not move those rows. The `temporal` row compares the Key model with and without it. "Fires" counts the candidates where the feature is 1, true and false. The definitions are in this change's first commit, reverted by its second.
+
+| Feature | Model | Definition | Fires | Change | Kept |
+|---|---|---|---|---|---|
+| `subtype_chain` | Relationship | The referenced columns are themselves a contained reference, under the same names, to a Key of a third table | AdventureWorks 41 true, 1,199 false. Pagila 6 true, 107 false. Others never | Relationship recall 0.796 to 0.775, F1 0.866 to 0.856. Mean per-database log loss 0.0740 to 0.0699, but AdventureWorks' 0.0329 to 0.0341 | no |
+| `peer_parent` | Relationship | The referenced table holds exactly the dependent Key's values, and a column of a third table that spells its name references the same Key | AdventureWorks 6 true, 12 false. Pagila 2 true, 20 false. Others never | Relationship recall 0.796 to 0.782, F1 0.866 to 0.854. Mean log loss 0.0740 to 0.0901 | no |
+| `temporal` | Key | The Key mixes a date or time column with a column of another type family | AdventureWorks 4 true, 66 false. Others 0 true, 35 false | Key recall unchanged, 0.824. Mean log loss 0.0932 to 0.0939 | no |
+
+A fold's weights come from the other four databases. These conventions have true examples almost only in AdventureWorks. So when AdventureWorks is held out, each feature is learnt from Pagila's few, mostly false firings, or from false firings alone, and it lowers AdventureWorks' own recall. `subtype_chain` lowers the mean log loss even on Chinook, Northwind and TPC-H, where it never fires: in their folds it absorbs AdventureWorks' subtype candidates, and the other weights shift. That comes from the training data, not from the convention being learnt, and it costs recall, so it is not kept either.
+
+### Where that leaves the bar
+
+The bar needs 121 of the 142 true Relationships, 8 more than now, and 102 of the 119 Keys, 4 more. Subtypes and peers hold 13 Relationship misses, and entity-and-date Keys 7 Key misses. Only AdventureWorks shows them with true examples. Until another benchmark shows them too, leave-one-database-out cannot learn them, and a rule written for them would be tuned to one database. Role names are the one large cause that several databases share; no feature for them was tried here. Recall stays at 0.80 and 0.82.
 
 ## Sealed holdout
 
@@ -270,7 +335,7 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 - Distance-to-closest-record share at most 0.6, on tables with at least 100 held-out rows.
 - Pagila under 60 s with one seed.
 
-`pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`.
+`pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`. The weekly full run ([CI](#ci)) runs all five with three seeds.
 
 ### Current numbers
 
@@ -288,7 +353,7 @@ Pagila takes 2.2 s a seed, well under its 60 s target. 54 of AdventureWorks' col
 
 AdventureWorks misses in two tables. A per-seed trace on 2026-12-02 found them:
 
-- **`sales.currencyrate`, every seed.** The table has 13,532 rows. 0.37% to 0.41% of its synthetic rows equal a fitted row whose combination of `currencyratedate`, `averagerate`, `endofdayrate` and `modifieddate` fewer than 5 source rows hold. No held-out row does, so the bound is 0.14%. The excess is small, 0.002 to 0.003, but steady across seeds, and 2,706 held-out rows make the comparison sound. All four columns are drawn from their empirical marginals. Each pair is almost perfectly rank-correlated: the two rates, and the two dates. So the copula lands near real pairs, and some rows land on whole real rows. That reading comes from the code and is not tested. This is the copying the bar exists to catch. It is reported, not tuned away.
+- **`sales.currencyrate`, every seed.** The table has 13,532 rows. 0.37% to 0.41% of its synthetic rows equal a fitted row whose combination of `currencyratedate`, `averagerate`, `endofdayrate` and `modifieddate` fewer than 5 source rows hold. No held-out row does, so the bound is 0.14%. The excess is small, 0.002 to 0.003, but steady across seeds. Issue #52 traced it: every copy is a USD-to-USD row, and the generator re-makes held-out rows of that kind as often as fitted ones, so this is not memorisation. See [Rare copies in `sales.currencyrate`](#rare-copies-in-salescurrencyrate). It is reported, not tuned away.
 - **`production.productmodelillustration`, seed 1 only.** It has 7 rows, 1 held out, and one compared column, `modifieddate`. With one held-out row the Wilson bound is 0.79; 6 of 7 synthetic rows copy a rare date, a rate of 0.86. This is the small-table effect that the distance share already excludes below 100 held-out rows. The rare-copy bar has no such minimum. Adding one is left to a later pass-bar version, not this release. Seed 1's excess in the table, 0.064, comes from this table.
 
 CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on PostgreSQL. Both databases pass. The Northwind figures are identical to the SQLite copy's seed 0, so the engine does not change the result.
@@ -298,10 +363,44 @@ CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on Postg
 | Chinook | SQLite | 0.971 | 0.913 | 0.685 | 1.0 | -0.008 | 0.516 | 0.516 | 0.4 | pass |
 | Northwind | PostgreSQL | 0.883 | 0.938 | 0.872 | 1.0 | -0.017 | 1.0 | 0.538 | 0.3 | pass |
 
-CI runs only seed 0, so Northwind's seed 1 miss does not show there. CI's `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. Pagila's measurements are not uploaded; the release run above measures them.
+The job on each push runs only seed 0, so Northwind's seed 1 miss does not show there. Its `pytest -m benchmark` step ran Chinook, TPC-H, Northwind and Pagila with three seeds each, with no crash and no integrity violation. The weekly full run ([CI](#ci)) measures all five with three seeds and uploads the report. Its first run reproduced the release run above: AdventureWorks misses rare-copy in every seed, and Northwind in seed 1.
 
 Under version "1", Chinook and Northwind missed exact-copy in every seed, and Northwind also missed the distance share. Ticket 104's amendment explains why those misses measured table shape, not copying.
 - **Exact-copy misses:** a column-by-column shuffle, which cannot copy a row, scored the same exact-copy rates.
 - **Distance-share misses:** all of them came from tables with 18 or fewer held-out rows. There, over ten seeds, the share ranged from 0 to 1.
 
 Northwind's remaining miss is `customers` (`contact_title`, `region`, `country`; 18 held-out rows). There the copula reproduces rare fitted combinations more often than held-out rows match them: 0.548 against 0.394 on average over ten seeds, over the bound in 4 of 10. Two of Northwind's columns have unsupported types and are not generated.
+
+### Rare copies in `sales.currencyrate`
+
+Issue #52 traced this miss on 2026-12-03. `scripts/rare_copy_diagnostic.py` generates the table on its own, ten seeds per variant, and prints aggregates only. It reads `CurrencyRate.csv` from the pinned AdventureWorks archive in the benchmark cache. It leaves out the two currency foreign keys, which the copula never models. With the 0.1.0 generator it scores 0.31% to 0.48%, around the release run's 0.37% to 0.41%. The random streams differ because the table is generated alone.
+
+**The cause is not the one the code suggested.** The copies do not come from the two dates landing together: only 0.5% of synthetic rows have equal dates, against 92% of source rows. Every copy, in every seed checked, is a USD-to-USD row. The table holds one rate per currency and day: 12 currencies on each of 1,097 days, and two more on 184 of them. The 1,097 USD-to-USD rows all have both rates at 1.0000 and the same `modifieddate`, one load timestamp. They differ only in their date, so each is a unique combination, and so is every other row in the table. A copy needs three atoms at once:
+
+- both rates at 1.0000: 6% of synthetic rows, because the rates' rank correlation of 0.998 keeps them together (0.7% with independent marginals);
+- `modifieddate` at the load timestamp: 8% of rows, about independent of the rates, so 0.6% of rows carry both;
+- an exact source date: 90% of rows, and 80% of days have a fitted USD-to-USD row.
+
+Together these give about 0.4%, as measured.
+
+**It is not memorisation.** Per row, the generator re-makes held-out USD-to-USD rows about as often as fitted ones: 0.0044 copies per held-out row against 0.0050 per fitted row. Over ten seeds that is 118 copies of held-out rows where equal rates predict 134, 1.4 standard deviations apart. The generator has learnt the pattern every USD-to-USD row follows, not the fitted rows. The natural rate cannot show this. Each held-out row is a different currency-and-day cell from every fitted row, so no held-out row equals a fitted one. The natural rate is 0 by construction, and the bound is the Wilson interval's width alone. Any generator that keeps the identity rate and the load timestamp re-makes fitted cells.
+
+The options issue #52 proposed, ten seeds each (2,706 held-out rows, bound 0.142%):
+
+| Variant | Rare-copy rate, mean (range) | Over bound | Median pair | Min pair | Min column | Copies per fitted row | Copies per held-out row |
+|---|---|---|---|---|---|---|---|
+| Gaussian copula (0.1.0) | 0.397% (0.310% to 0.480%) | 10 of 10 | 0.991 | 0.972 | 0.990 | 0.00496 | 0.00436 |
+| Independent marginals | 0.045% (0.022% to 0.067%) | 0 of 10 | 0.961 | 0.503 | 0.989 | 0.00056 | 0.00052 |
+| Copula, correlation capped at 0.95 | 0.176% (0.126% to 0.192%) | 9 of 10 | 0.982 | 0.970 | 0.990 | 0.00220 | 0.00200 |
+| Copula, correlation capped at 0.9 | 0.158% (0.118% to 0.207%) | 6 of 10 | 0.981 | 0.947 | 0.990 | 0.00198 | 0.00155 |
+| Copula, correlation capped at 0.8 | 0.098% (0.059% to 0.163%) | 1 of 10 | 0.971 | 0.894 | 0.989 | 0.00123 | 0.00137 |
+| Copula, smoothed marginals | 0.000% (0.000% to 0.000%) | 0 of 10 | 0.991 | 0.972 | 0.957 | 0.00000 | 0.00000 |
+
+Pair and column figures are this table's, means over seeds.
+
+- **Capping the copula's correlation** lowers the rate but misses in some seed at every cap tried. At 0.8 it still misses 1 in 10, and the table's weakest pair falls from 0.972 to 0.894.
+- **Independent marginals** pass, but they break the rates' pair (0.503), and they are the baseline the copula must beat.
+- **Smoothed marginals** pass only because timestamps move off midnight. Each synthetic row is still as close to a real row; it just no longer equals one. The weakest column falls from 0.990 to 0.957, and every date-time column in every database would gain times of day it never had.
+- **Rejecting generated rows equal to a rare fitted row** was not built. It would pass by construction, for the same reason as smoothing: it changes the test's input, not what the generator learnt.
+
+**The generator is unchanged.** Every option that passes either breaks a correlation the copula exists to keep or defeats the equality test without moving rows away from the source. None of them is a privacy gain. The 0.1.0 figures stand, and the miss stays reported. The fix belongs in the measure: when a table's rows are cells of a grid, held-out rows cannot estimate the natural rate. Comparing copies per fitted row with copies per held-out row, as the table above does, tests what the bar means to test. That changes ticket 104's measure and ticket 106's bar, so it needs its own decision first.
