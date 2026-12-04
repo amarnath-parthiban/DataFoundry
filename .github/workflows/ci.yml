@@ -41,8 +41,18 @@ jobs:
           --health-cmd "pg_isready -U datafoundry"
           --health-interval 5s
           --health-retries 10
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-retries 10
     env:
       DATAFOUNDRY_TEST_DATABASE_URL: postgresql+psycopg://datafoundry:ci-only@127.0.0.1:5432/postgres
+      DATAFOUNDRY_TEST_MYSQL_URL: mysql://root:ci-only@127.0.0.1:3306/mysql
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0

@@ -306,7 +306,8 @@ def _run(
             run_id=uuid4(),  # no AnalysisRun: the blueprint is the ground truth
             password_of=password_of,
             config=GenerationConfig(seed=seed, generator=generator),
-            data_path=data_path,
+            target=str(data_path),
+            record_path=data_path.with_suffix(".json"),
             trace_id=trace_id,
         )
     except IntegrityError as error:

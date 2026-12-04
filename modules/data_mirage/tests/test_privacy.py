@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from data_mirage.domain import privacy
@@ -115,6 +115,9 @@ def test_distance_to_closest_record_tells_memorizing_from_fresh_rows() -> None:
     copied = audit(source, memorized, _CONFIG)
     assert copied.tables[0].exact_copy_rate == 1
     assert copied.tables[0].dcr_share == 1
+    # At a share of 1 the Wilson interval over n = 500 compared rows is n / (n + 1.96²) to 1.
+    interval = (copied.tables[0].dcr_share_low, copied.tables[0].dcr_share_high)
+    assert interval == pytest.approx((500 / (500 + 1.96**2), 1), abs=1e-6)
     assert copied.tables[0].membership_auc == 1  # every fitted row is copied, no held-out row
     assert {w.kind for w in copied.warnings} == {"exact_copy", "dcr_share"}
 
@@ -126,6 +129,23 @@ def test_distance_to_closest_record_tells_memorizing_from_fresh_rows() -> None:
     assert high is not None
     assert low < 0.5 < high
     assert new.warnings == ()
+
+
+@settings(max_examples=40, deadline=None)
+@given(data=st.data())
+def test_the_distance_share_sits_inside_its_interval(data: st.DataObject) -> None:
+    rows = data.draw(st.integers(2, 60))
+    fitted = range(
+        data.draw(st.integers((rows + 1) // 2, rows - 1))
+    )  # at least as many as held out
+    real = _normal(rows, data.draw(st.integers(0, 100)))
+    fake = _generated(_normal(data.draw(st.integers(1, 60)), 101), _NUMBERS, fitted)
+    (table,) = audit({"s.t": SourceTable(rows, real)}, fake, _CONFIG).tables
+    low, share, high = table.dcr_share_low, table.dcr_share, table.dcr_share_high
+    assert low is not None
+    assert share is not None
+    assert high is not None
+    assert 0 <= low <= share <= high <= 1
 
 
 def test_the_membership_attack_finds_a_planted_leak() -> None:
@@ -155,6 +175,7 @@ def test_no_holdout_means_no_distance_share() -> None:
     real = _normal(10, 0)
     risk = audit({"s.t": SourceTable(10, real)}, _generated(real, _NUMBERS, range(10)), _CONFIG)
     assert risk.tables[0].dcr_share is None
+    assert (risk.tables[0].dcr_share_low, risk.tables[0].dcr_share_high) == (None, None)
     assert risk.tables[0].membership_auc is None
     assert risk.tables[0].reference_rows == 0
 

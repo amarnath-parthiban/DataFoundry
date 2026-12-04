@@ -273,6 +273,9 @@
     // Records written before ticket 104's amendment have no rare-copy rates or held-out count.
     const measured = t.rare_copy_rate != null;
     const fewHeld = t.held_out_rows != null && t.held_out_rows < minHeld;
+    // Records written before issue #66 have no interval.
+    const dcr = percent(t.dcr_share) + (t.dcr_share_low != null
+      ? ` (${percent(t.dcr_share_low)}–${percent(t.dcr_share_high)})` : "");
     return row([
       td(short(t.table)),
       td(percent(t.exact_copy_rate), measured || t.exact_copy_rate === 0 ? "num" : "num bad"),
@@ -280,7 +283,7 @@
         measured && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
       td(measured ? `${percent(t.natural_rare_copy_rate)} (bound ${percent(t.rare_copy_bound)})` : "—",
         "num"),
-      td(fewHeld ? `${percent(t.dcr_share)}, too few held-out rows` : percent(t.dcr_share),
+      td(fewHeld ? `${dcr}, too few held-out rows` : dcr,
         !fewHeld && t.dcr_share > 0.6 ? "num bad" : "num"),
       // Absent from records written before issue 59 and from tables without held-out rows. With
       // few held-out rows the bootstrap interval is too narrow; with one, it is a point.

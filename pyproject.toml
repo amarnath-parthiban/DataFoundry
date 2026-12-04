@@ -105,6 +105,7 @@ testpaths = [
 addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]
 markers = [
     "postgres: needs a live PostgreSQL at DATAFOUNDRY_TEST_DATABASE_URL",
+    "mysql: needs a live MySQL or MariaDB at DATAFOUNDRY_TEST_MYSQL_URL",
     "benchmark: evaluation run on benchmark databases; excluded by default",
 ]
 

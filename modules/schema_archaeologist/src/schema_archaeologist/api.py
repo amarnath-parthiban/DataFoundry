@@ -2,7 +2,7 @@
 
 from sqlalchemy import create_engine
 
-from schema_archaeologist.application.analysis import analyze, get_claims, get_run
+from schema_archaeologist.application.analysis import analyze, get_claims, get_run, list_runs
 from schema_archaeologist.application.catalog import (
     Adapters,
     SnapshotResult,
@@ -10,6 +10,8 @@ from schema_archaeologist.application.catalog import (
     diff_snapshots,
     get_snapshot,
     get_source,
+    list_snapshots,
+    list_sources,
     take_snapshot,
 )
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
@@ -34,12 +36,13 @@ from schema_archaeologist.evaluation.harness import (
     engine_parity,
     evaluate,
     evaluate_holdout,
+    file_parity,
     write_evaluation,
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres
+from schema_archaeologist.infrastructure.catalog_reader import SourceSchemaReader
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
-from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 from schema_archaeologist.infrastructure.report import (
     write_diff,
     write_html_report,
@@ -59,13 +62,13 @@ from schema_archaeologist.infrastructure.tables import metadata
 
 
 def connect(database_url: str) -> Adapters:
-    """The default adapters: PostgreSQL app state at `database_url`, reflection for sources."""
+    """The default adapters: PostgreSQL app state at `database_url`, each source kind's reader."""
     engine = create_engine(database_url)
     model, model_sha256 = load_model()
     return Adapters(
         sources=PostgresDataSourceRepository(engine),
         snapshots=PostgresSnapshotRepository(engine),
-        reader=SqlAlchemySchemaReader(),
+        reader=SourceSchemaReader(),
         probe=DuckDbDataProbe(),
         runs=PostgresRunRepository(engine),
         verdicts=PostgresVerdictRepository(engine),
@@ -80,7 +83,7 @@ def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None
     return Adapters(
         sources=InMemoryDataSourceRepository(),
         snapshots=InMemorySnapshotRepository(),
-        reader=reader or SqlAlchemySchemaReader(),
+        reader=reader or SourceSchemaReader(),
         probe=probe or DuckDbDataProbe(),
         runs=InMemoryRunRepository(),
         verdicts=InMemoryVerdictRepository(),
@@ -123,11 +126,15 @@ __all__ = [
     "engine_parity",
     "evaluate",
     "evaluate_holdout",
+    "file_parity",
     "get_claims",
     "get_run",
     "get_snapshot",
     "get_source",
     "in_memory",
+    "list_runs",
+    "list_snapshots",
+    "list_sources",
     "load_benchmark",
     "load_model",
     "metadata",

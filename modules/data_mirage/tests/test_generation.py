@@ -248,23 +248,44 @@ def test_a_binary_key_gets_unique_bytes() -> None:
 @given(
     counts=st.lists(st.integers(0, 6), min_size=1, max_size=12),
     nulls=st.integers(0, 3),
+    others=st.integers(1, 4),
     seed=st.integers(0, 2**32),
 )
-def test_any_children_per_parent_keeps_integrity(counts: list[int], nulls: int, seed: int) -> None:
+def test_any_children_per_parent_keeps_integrity(
+    counts: list[int], nulls: int, others: int, seed: int
+) -> None:
     parents = len(counts)
     owners: list[object] = [p for p, k in enumerate(counts, start=1) for _ in range(k)]
     owners += [None] * nulls
+    # A second parent, as a fact's second dimension: its counts must be kept too (issue 56).
+    seconds: list[object] = [None if i % 5 == 4 else 1 + i * i % others for i in range(len(owners))]
     blueprint = Blueprint(
         tables=(
             _table("s.parent", ("id", "integer", False)),
-            _table("s.child", ("id", "integer", False), ("parent_id", "integer", True)),
+            _table("s.other", ("id", "integer", False)),
+            _table(
+                "s.child",
+                ("id", "integer", False),
+                ("parent_id", "integer", True),
+                ("other_id", "integer", True),
+            ),
         ),
-        keys=(Key(table="s.parent", columns=("id",), primary=True),),
-        relationships=(_fk("s.child", ("parent_id",), "s.parent", ("id",)),),
+        keys=(
+            Key(table="s.parent", columns=("id",), primary=True),
+            Key(table="s.other", columns=("id",), primary=True),
+        ),
+        relationships=(
+            _fk("s.child", ("parent_id",), "s.parent", ("id",)),
+            _fk("s.child", ("other_id",), "s.other", ("id",)),
+        ),
     )
     source = {
         "s.parent": SourceTable(parents, {"id": list(range(1, parents + 1))}),
-        "s.child": SourceTable(len(owners), {"id": list(range(len(owners))), "parent_id": owners}),
+        "s.other": SourceTable(others, {"id": list(range(1, others + 1))}),
+        "s.child": SourceTable(
+            len(owners),
+            {"id": list(range(len(owners))), "parent_id": owners, "other_id": seconds},
+        ),
     }
     generated = generate(blueprint, source, GenerationConfig(seed=seed))
     tables = {t.name: t for t in generated.tables}
@@ -272,8 +293,57 @@ def test_any_children_per_parent_keeps_integrity(counts: list[int], nulls: int, 
     assert all(
         c.violations == 0 for c in check_integrity(tables, generated.keys, generated.relationships)
     )
-    given_ = Counter(v for v in tables["s.child"].columns["parent_id"] if v is not None)
-    assert sorted(given_.get(p, 0) for p in tables["s.parent"].columns["id"]) == sorted(counts)
+    for column, parent, source_counts in (
+        ("parent_id", "s.parent", counts),
+        ("other_id", "s.other", [seconds.count(p) for p in range(1, others + 1)]),
+    ):
+        given_ = Counter(v for v in tables["s.child"].columns[column] if v is not None)
+        assert sorted(given_.get(p, 0) for p in tables[parent].columns["id"]) == sorted(
+            source_counts
+        )
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_a_junction_keeps_each_parents_children_per_parent(seed: int) -> None:
+    # Every order has two tags, and tag popularity is skewed: drawn uniformly, it flattens.
+    per_tag = [20, 12, 8, 6, 4, 3, 3, 2, 1, 1]
+    tags = [t for t, k in enumerate(per_tag, start=1) for _ in range(k)]
+    orders = list(range(1, 31))
+    links = sorted([*zip(orders, tags[:30], strict=True), *zip(orders, tags[30:], strict=True)])
+    blueprint = Blueprint(
+        tables=(
+            _table("s.orders", ("id", "integer", False)),
+            _table("s.tag", ("id", "integer", False)),
+            _table("s.tag_link", ("order_id", "integer", False), ("tag_id", "integer", False)),
+        ),
+        keys=(
+            Key(table="s.orders", columns=("id",), primary=True),
+            Key(table="s.tag", columns=("id",), primary=True),
+            Key(table="s.tag_link", columns=("order_id", "tag_id"), primary=True),
+        ),
+        relationships=(
+            _fk("s.tag_link", ("order_id",), "s.orders", ("id",)),
+            _fk("s.tag_link", ("tag_id",), "s.tag", ("id",)),
+        ),
+    )
+    source = {
+        "s.orders": SourceTable(30, {"id": list(range(1, 31))}),
+        "s.tag": SourceTable(len(per_tag), {"id": list(range(1, len(per_tag) + 1))}),
+        "s.tag_link": SourceTable(
+            len(links), {"order_id": [o for o, _ in links], "tag_id": [t for _, t in links]}
+        ),
+    }
+    assert len(set(links)) == len(links)
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    tables = {t.name: t for t in generated.tables}
+    assert all(
+        c.violations == 0 for c in check_integrity(tables, generated.keys, generated.relationships)
+    )
+    scores = {
+        r.relationship: r.score for r in measure("gaussian_copula", source, generated).relationships
+    }
+    assert scores["s.tag_link (order_id) -> s.orders (id)"] == 1
+    assert scores["s.tag_link (tag_id) -> s.tag (id)"] >= 0.8
 
 
 def test_a_copy_of_the_source_scores_one_everywhere() -> None:
@@ -340,3 +410,45 @@ def test_without_the_sdv_extra_the_sdv_generator_is_refused(
     monkeypatch.setitem(sys.modules, "data_mirage.infrastructure.sdv_generator", None)
     with pytest.raises(GenerationError, match="uv sync --extra sdv"):
         generator_for("sdv")
+
+
+def test_a_cycle_of_nullable_foreign_keys_generates() -> None:
+    # Departments and employees reference each other's keys through nullable columns.
+    blueprint = Blueprint(
+        tables=(
+            _table("s.dept", ("id", "integer", False), ("manager_id", "integer", True)),
+            _table("s.emp", ("id", "integer", False), ("dept_id", "integer", True)),
+        ),
+        keys=(
+            Key(table="s.dept", columns=("id",), primary=True),
+            Key(table="s.emp", columns=("id",), primary=True),
+        ),
+        relationships=(
+            _fk("s.dept", ("manager_id",), "s.emp", ("id",)),
+            _fk("s.emp", ("dept_id",), "s.dept", ("id",)),
+        ),
+    )
+    source = {
+        "s.dept": SourceTable(2, {"id": [1, 2], "manager_id": [1, None]}),
+        "s.emp": SourceTable(3, {"id": [1, 2, 3], "dept_id": [1, 1, None]}),
+    }
+    generated = generate(blueprint, source, GenerationConfig())
+    tables = {t.name: t for t in generated.tables}
+    checks = check_integrity(tables, generated.keys, generated.relationships)
+    assert len(checks) == 4
+    assert all(c.violations == 0 for c in checks)
+
+
+def test_a_ring_of_not_null_key_columns_refuses() -> None:
+    # Each table's key is a foreign key to the other's, so no column can start the copying.
+    blueprint = Blueprint(
+        tables=(_table("s.a", ("id", "integer", False)), _table("s.b", ("id", "integer", False))),
+        keys=(
+            Key(table="s.a", columns=("id",), primary=True),
+            Key(table="s.b", columns=("id",), primary=True),
+        ),
+        relationships=(_fk("s.a", ("id",), "s.b", ("id",)), _fk("s.b", ("id",), "s.a", ("id",))),
+    )
+    source = {"s.a": SourceTable(2, {"id": [1, 2]}), "s.b": SourceTable(2, {"id": [1, 2]})}
+    with pytest.raises(GenerationError, match=r"in a cycle: s\.a \(id\) -> s\.b \(id\)"):
+        generate(blueprint, source, GenerationConfig())

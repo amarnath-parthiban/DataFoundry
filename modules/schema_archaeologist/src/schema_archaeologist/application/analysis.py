@@ -350,3 +350,8 @@ def get_run(adapters: Adapters, run_id: UUID) -> AnalysisRun:
 def get_claims(adapters: Adapters, run_id: UUID) -> list[Claim]:
     get_run(adapters, run_id)
     return adapters.runs.claims(run_id)
+
+
+def list_runs(adapters: Adapters) -> list[AnalysisRun]:
+    """Every run, newest first."""
+    return adapters.runs.list()
