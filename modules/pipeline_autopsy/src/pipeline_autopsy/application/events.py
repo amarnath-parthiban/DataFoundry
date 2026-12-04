@@ -4,3 +4,6 @@ Events carry ids, counts and timings only: never a value and never an `errorMess
 """
 
 INGEST_COMPLETED = "ingest.completed"
+INVESTIGATION_STARTED = "investigation.started"
+INVESTIGATION_COMPLETED = "investigation.completed"
+INVESTIGATION_FAILED = "investigation.failed"

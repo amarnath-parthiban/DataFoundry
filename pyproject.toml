@@ -152,6 +152,8 @@ forbidden_modules = [
     "data_mirage.evaluation",
     "pipeline_autopsy.ingestion",
     "pipeline_autopsy.reconstruction",
+    "pipeline_autopsy.anomaly_detection",
+    "pipeline_autopsy.root_cause",
     "pipeline_autopsy.application",
     "pipeline_autopsy.infrastructure",
     "pipeline_autopsy.evaluation",
@@ -215,6 +217,8 @@ layers = [
     "pipeline_autopsy.evaluation",
     "pipeline_autopsy.infrastructure",
     "pipeline_autopsy.application",
+    "pipeline_autopsy.root_cause",
+    "pipeline_autopsy.anomaly_detection",
     "pipeline_autopsy.reconstruction",
     "pipeline_autopsy.ingestion",
 ]
@@ -225,6 +229,8 @@ type = "forbidden"
 source_modules = [
     "pipeline_autopsy.ingestion",
     "pipeline_autopsy.reconstruction",
+    "pipeline_autopsy.anomaly_detection",
+    "pipeline_autopsy.root_cause",
     "pipeline_autopsy.application",
 ]
 forbidden_modules = ["sqlalchemy", "duckdb", "typer", "fastapi", "jinja2", "schema_archaeologist"]

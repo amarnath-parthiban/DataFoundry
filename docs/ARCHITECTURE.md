@@ -23,10 +23,12 @@ modules/data_mirage/
     evaluation/                    the benchmark harness and its pass bar (ticket 106)
 modules/pipeline_autopsy/
   src/pipeline_autopsy/
-    api.py                         simulate, ingest, get_workflow_run; imports Schema Archaeologist only through its api
+    api.py                         simulate, ingest, investigate and their getters; imports Schema Archaeologist only through its api
     ingestion/                     OpenLineage RunEvent models, the EventSource port and its JSONL adapter
     reconstruction/                a WorkflowRun's job runs and LineageEdges, rebuilt from its events
-    application/                   the ingest use case, its ports and events
+    anomaly_detection/             one detector per failure class against the healthy runs (ticket 210)
+    root_cause/                    Suspects ranked over the lineage, with Evidence (tickets 205, 210)
+    application/                   the ingest and investigate use cases, their ports and events
     infrastructure/                PostgreSQL and in-memory repositories
     evaluation/                    the simulated Chinook pipeline and its Failure scenarios (ticket 206)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
@@ -40,7 +42,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 `pyproject.toml` holds import-linter contracts, and CI fails when one breaks:
 
-1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `infrastructure`, `application`, `reconstruction`, `ingestion`; the last three import no framework and no other module.
+1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `infrastructure`, `application`, `root_cause`, `anomaly_detection`, `reconstruction`, `ingestion`; the last five import no framework and no other module.
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
 3. **The app uses the APIs:** `datafoundry_cli` imports only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
 4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)).
@@ -101,6 +103,7 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir>
 - **Events** ([ticket 204](../.wayfinder/204-pa-event-ingestion.md)): each Job emits START and COMPLETE or FAIL with schema, row counts, file counts and per-column null, distinct and orphan counts. They hold statistics, never row values. A killed Job has no terminal event.
 - **Reading** (`read_workflow_run`): every line must validate, or the file is rejected whole. Exact duplicates are dropped and counted, events are ordered by `eventTime`, and the job runs and LineageEdges are rebuilt from them.
 - **Ingest** (`autopsy ingest <file>`, [ticket 209](../.wayfinder/209-pa-interface-persistence.md)): the same reading, then one transaction stores the WorkflowRun in `workflow_run` and each event, as received, in `execution_event`. A file whose WorkflowRun is already stored is refused, so events are never stored twice. Job runs and LineageEdges are never stored; they are rebuilt from the events. `ingest.completed` carries ids and counts; an `errorMessage` is stored but never logged.
+- **Investigate** (`autopsy investigate <workflow-run-id>`, [ticket 210](../.wayfinder/210-pa-ranking-method.md)): the healthy runs are the Workflow's COMPLETE runs that started earlier; with fewer than 5 it refuses. Each job run and each source dataset is a node. Detectors compare the failed run with the healthy runs: a robust z (median and MAD, with a floor per unit) on start offsets, row counts, null rates and distinct ratios; orphan counts and key maxima only above the healthy maximum; and binary checks for a schema diff, an absent input or fewer files than any healthy run read, and a FAIL or unfinished Job. A node whose anomalous upstream node deviated earlier is explained, and its score is multiplied by 0.2. Every node is stored as a ranked Suspect with Evidence citing ExecutionEvent ids, in `investigation` with the config and algorithm version; the CLI prints the top 3 at a score of at least 0.3, or "No anomaly found". `investigation.started`, `.completed` and `.failed` carry ids, counts and a duration.
 
 ## State
 

@@ -1,13 +1,14 @@
 """PostgreSQL and in-memory repositories. None offers update or delete (rule 10)."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Engine, select
 
-from pipeline_autopsy.application.ports import StoredWorkflowRun
-from pipeline_autopsy.infrastructure.tables import execution_event, workflow_run
+from pipeline_autopsy.application.ports import Investigation, StoredWorkflowRun
+from pipeline_autopsy.infrastructure.tables import execution_event, investigation, workflow_run
 from pipeline_autopsy.ingestion.openlineage import RunEvent
 
 
@@ -40,6 +41,20 @@ class PostgresWorkflowRunRepository:
             (workflow_run.c.namespace == namespace)
             & (workflow_run.c.openlineage_run_id == openlineage_run_id)
         )
+
+    def history(self, namespace: str, before: datetime) -> tuple[StoredWorkflowRun, ...]:
+        query = (
+            select(workflow_run)
+            .where(
+                (workflow_run.c.namespace == namespace)
+                & (workflow_run.c.state == "COMPLETE")
+                & (workflow_run.c.started_at < before)
+            )
+            .order_by(workflow_run.c.started_at)
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(StoredWorkflowRun.model_validate(dict(row)) for row in rows)
 
     def events(self, run_id: UUID) -> tuple[RunEvent, ...]:
         query = (
@@ -81,5 +96,73 @@ class InMemoryWorkflowRunRepository:
                 return run
         return None
 
+    def history(self, namespace: str, before: datetime) -> tuple[StoredWorkflowRun, ...]:
+        earlier = [
+            run
+            for run in self._runs.values()
+            if run.namespace == namespace and run.state == "COMPLETE" and run.started_at < before
+        ]
+        return tuple(sorted(earlier, key=lambda run: run.started_at))
+
     def events(self, run_id: UUID) -> tuple[RunEvent, ...]:
         return self._events.get(run_id, ())
+
+
+RESULTS_SCHEMA_VERSION = 1
+
+
+def _investigation_row(found: Investigation) -> dict[str, Any]:
+    return {
+        "id": found.id,
+        "workflow_run_id": found.workflow_run_id,
+        "healthy_run_ids": [str(run_id) for run_id in found.healthy_run_ids],
+        "created_at": found.created_at,
+        "trace_id": found.trace_id,
+        "algorithm_version": found.algorithm_version,
+        "config": found.config.model_dump(mode="json"),
+        "results": {
+            "schema_version": RESULTS_SCHEMA_VERSION,
+            "suspects": [suspect.model_dump(mode="json") for suspect in found.suspects],
+        },
+    }
+
+
+def _investigation(row: dict[str, Any]) -> Investigation:
+    results = row["results"]
+    if results.get("schema_version") != RESULTS_SCHEMA_VERSION:
+        raise ValueError(
+            f"Investigation {row['id']} has results schema version "
+            f"{results.get('schema_version')}; this version reads {RESULTS_SCHEMA_VERSION}."
+        )
+    fields = {key: value for key, value in row.items() if key != "results"}
+    return Investigation.model_validate({**fields, "suspects": results["suspects"]})
+
+
+class PostgresInvestigationRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, found: Investigation) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(investigation.insert().values(**_investigation_row(found)))
+
+    def get(self, investigation_id: UUID) -> Investigation | None:
+        query = select(investigation).where(investigation.c.id == investigation_id)
+        with self._engine.connect() as connection:
+            row = connection.execute(query).mappings().first()
+        return None if row is None else _investigation(dict(row))
+
+
+class InMemoryInvestigationRepository:
+    def __init__(self) -> None:
+        # Stored as rows, so a round trip through JSON is tested as the PostgreSQL one is.
+        self._rows: dict[UUID, dict[str, Any]] = {}
+
+    def add(self, found: Investigation) -> None:
+        if found.id in self._rows:
+            raise ValueError(f"Investigation {found.id} already exists.")
+        self._rows[found.id] = _investigation_row(found)
+
+    def get(self, investigation_id: UUID) -> Investigation | None:
+        row = self._rows.get(investigation_id)
+        return None if row is None else _investigation(row)
