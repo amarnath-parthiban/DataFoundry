@@ -89,7 +89,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 - One dirty variant per database.
 - Each has a recorded orphaned subset and one violated declaration, every injection at a 1–5% rate and at most 5% of the column's non-null rows.
 - The violated declaration is reported as a Finding.
-- Every dirty-data miss is an injected Relationship, and the orphaned-values Findings are scored against the orphaned set.
+- Every dirty-data miss is an injected Relationship, the orphaned-values Findings are scored against the orphaned set, and the dead-column Findings against the injected column.
 - Relationship recall under dirt is reported beside clean recall. Its value is not checked: it is a measurement, not a guard.
 
 ## Adjusting it

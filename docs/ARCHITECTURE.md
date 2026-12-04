@@ -57,7 +57,7 @@ source add ──> snapshot take ──> analyze ──────────�
 - **Scoring:** a scoring model (logistic regression coefficients in a JSON file) turns each candidate's features into a confidence. Every score keeps its per-feature contributions as Evidence.
 - **Selection:** joint selection keeps the best-supported Keys and Relationships above the thresholds in `RunConfig`, and records each one's rivals and why they lost.
 - **Reconciliation:** declared Keys and Relationships are checked against the data, and claims are marked as matching a declaration or not.
-- **Findings:** orphaned values, violated declarations and tables with no Key.
+- **Findings:** orphaned values, violated declarations, tables with no Key, and dead columns (always null, or one value in every row).
 - **Persist:** the run and everything it found are inserted in one transaction at the end. A failed run is recorded with its error and no results.
 
 ## Generating a SyntheticDataset

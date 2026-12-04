@@ -364,17 +364,21 @@
     for (const id of ["dirty-legend", "dirty-chart", "dirty-table"]) $(id).hidden = true;
   } else {
     const o = data.pooled_orphan_findings;
+    const dc = data.pooled_dead_column_findings;
     const reported = data.dirty.filter((d) => d.violated_declaration_found).length;
     $("dirty-lede").textContent =
       "Each database's dirty variant has orphaned values in 1–5% of the rows under a recorded " +
-      "subset of its true Relationships, and one declaration that the data violates. The fold model " +
+      "subset of its true Relationships, one declaration that the data violates, and one column " +
+      "outside every true Key and Relationship overwritten with a single value. The fold model " +
       "that scored the clean copy scores it. Orphaned-values Findings, pooled: precision " +
       `${precision(o)}, recall ${fixed(o.recall)} (${o.true_positives} of ${o.true_positives + o.false_negatives}). ` +
+      `Dead-column Findings, pooled: precision ${precision(dc)}, recall ${fixed(dc.recall)} ` +
+      `(${dc.true_positives} of ${dc.true_positives + dc.false_negatives}; ${dc.neutral} already dead on the clean copy, neutral). ` +
       `Violated declarations reported: ${reported} of ${data.dirty.length}.`;
     legend("dirty-legend", DIRTY, true);
     table(
       "dirty-table",
-      ["Database", "Orphaned", "Violated declaration", "Dirty precision", "Dirty recall", "Orphaned-values Findings", "Violation reported"],
+      ["Database", "Orphaned", "Violated declaration", "Dirty precision", "Dirty recall", "Orphaned-values Findings", "Dead-column Findings", "Violation reported"],
       [
         ...data.dirty.map((d) => {
           const v = d.manifest.violated;
@@ -383,17 +387,19 @@
             cells: [label(d.database), String(d.manifest.orphaned.length),
               el("span", { class: "subject" }, v ? `${describe(v.relationship)}, ${v.rows} of ${count(v.non_null)} rows` : "none"),
               precision(d.relationships), fixed(d.relationships.recall),
-              `${precision(d.orphan_findings)} / ${fixed(d.orphan_findings.recall)}`, found],
+              `${precision(d.orphan_findings)} / ${fixed(d.orphan_findings.recall)}`,
+              `${precision(d.dead_column_findings)} / ${fixed(d.dead_column_findings.recall)}`, found],
           };
         }),
         {
           pooled: true,
           cells: ["Pooled", String(data.dirty.reduce((a, d) => a + d.manifest.orphaned.length, 0)), "",
             precision(data.pooled_dirty_relationships), fixed(data.pooled_dirty_relationships.recall),
-            `${precision(o)} / ${fixed(o.recall)}`, `${reported} of ${data.dirty.length}`],
+            `${precision(o)} / ${fixed(o.recall)}`, `${precision(dc)} / ${fixed(dc.recall)}`,
+            `${reported} of ${data.dirty.length}`],
         },
       ],
-      [1, 3, 4, 5],
+      [1, 3, 4, 5, 6],
     );
   }
   function drawDirty() {

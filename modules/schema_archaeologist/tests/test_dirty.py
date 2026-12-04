@@ -10,7 +10,10 @@ import psycopg
 import pytest
 from sqlalchemy.engine import make_url
 
+from schema_archaeologist.domain.claims import Finding
 from schema_archaeologist.domain.features import KEY_FEATURES, RELATIONSHIP_FEATURES
+from schema_archaeologist.domain.findings import dead_columns
+from schema_archaeologist.domain.profiles import AssetProfile, ColumnProfile
 from schema_archaeologist.domain.sources import new_data_source
 from schema_archaeologist.domain.structure import DeclaredRelationship
 from schema_archaeologist.evaluation import benchmarks, dirty, harness, postgres, training
@@ -133,6 +136,40 @@ def test_the_ablation_drops_every_feature_once(
     assert without.ablation == ()
 
 
+def _profile(asset: str, column: str, rows: int, distinct: int) -> AssetProfile:
+    profile = ColumnProfile(
+        asset=asset,
+        column=column,
+        null_count=0,
+        distinct_count=distinct,
+        min_value=None,
+        max_value=None,
+        min_length=None,
+        max_length=None,
+        mean_length=None,
+    )
+    return AssetProfile(asset=asset, row_count=rows, columns=(profile,))
+
+
+def test_a_dead_column_already_dead_on_the_clean_copy_is_neutral() -> None:
+    def found(*profiles: AssetProfile) -> list[Finding]:
+        return dead_columns(profiles)
+
+    killed = dirty.DeadColumn(asset="s.t", column="a", rows=50)
+    manifest = dirty.DirtyManifest(seed=8, orphaned=(), violated=None, dead=killed)
+    natural, other = _profile("s.n", "x", 50, 1), _profile("s.o", "y", 50, 1)
+    variant = found(_profile("s.t", "a", 50, 1), natural, other)
+    score = harness.dead_column_score(variant, [natural, _profile("s.o", "y", 50, 9)], manifest)
+    assert (score.true_positives, score.false_positives, score.false_negatives, score.neutral) == (
+        1,
+        1,  # s.o (y) became dead without being injected
+        0,
+        1,
+    )
+    missed = harness.dead_column_score(found(natural), [natural], manifest)
+    assert (missed.true_positives, missed.false_negatives, missed.neutral) == (0, 1, 1)
+
+
 _SHOP = """
     CREATE SCHEMA s;
     CREATE TABLE s.teacher (teacher_id integer, name text);
@@ -190,7 +227,7 @@ def _orphans(url: str, r: DeclaredRelationship) -> int:
 
 
 @pytest.mark.postgres
-def test_a_dirty_variant_has_the_recorded_orphans_and_one_violated_declaration(
+def test_a_dirty_variant_has_the_recorded_orphans_one_violated_declaration_and_a_dead_column(
     clean: tuple[benchmarks.Benchmark, PreparedDatabase, str], postgres_url: str
 ) -> None:
     benchmark, prepared, name = clean
@@ -207,6 +244,15 @@ def test_a_dirty_variant_has_the_recorded_orphans_and_one_violated_declaration(
         assert 1 <= injection.rows <= 0.05 * injection.non_null
         assert _orphans(dirty_url, injection.relationship) == injection.rows
         assert _orphans(clean_url, injection.relationship) == 0  # the stripped copy is untouched
+    # s.student (student_id) is the one column outside the true Keys and Relationships with 20
+    # rows; s.teacher (name) has 10.
+    assert manifest.dead == dirty.DeadColumn(asset="s.student", column="student_id", rows=200)
+    for url, values in ((dirty_url, 1), (clean_url, 200)):
+        with psycopg.connect(url) as connection:
+            found = connection.execute(
+                "SELECT count(student_id), count(DISTINCT student_id) FROM s.student"
+            ).fetchone()
+        assert found == (200, values)
 
     structure = SqlAlchemySchemaReader().read(variant.prepared.source, variant.prepared.password)
     assert structure.relationships == (manifest.violated.relationship,)

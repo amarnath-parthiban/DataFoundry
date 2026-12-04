@@ -234,7 +234,7 @@ def _reconcile_and_derive(
             structure,
             key_checks,
             containments,
-            {a.asset: a.row_count for a in inference.asset_profiles},
+            inference.asset_profiles,
         )
         step.count_out = len(findings)
     return findings

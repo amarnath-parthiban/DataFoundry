@@ -88,6 +88,7 @@ FindingKind = Literal[
     "declared_key_violated",
     "declared_relationship_violated",
     "asset_without_key",
+    "dead_column",
 ]
 
 
