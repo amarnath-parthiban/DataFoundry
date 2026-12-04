@@ -640,10 +640,15 @@ def _temporal_codec(
     kinds: set[type], present: Sequence[object]
 ) -> tuple[Callable[[object], float], Callable[[float], object]] | None:
     if kinds <= {date}:
-        return (
-            lambda v: float(v.toordinal()),
-            lambda x: date.fromordinal(round(x)),
-        )
+        days: dict[int, date] = {}  # one object per day, so a large column stays small (issue 65)
+
+        def day(x: float) -> object:
+            ordinal = round(x)
+            if ordinal not in days:
+                days[ordinal] = date.fromordinal(ordinal)
+            return days[ordinal]
+
+        return lambda v: float(v.toordinal()), day
     if kinds <= {datetime}:
         aware = all(v.tzinfo is not None for v in present)  # type: ignore[attr-defined]
 

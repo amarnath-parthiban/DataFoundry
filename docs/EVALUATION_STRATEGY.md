@@ -442,3 +442,37 @@ Pair and column figures are this table's, means over seeds.
 - **Rejecting generated rows equal to a rare fitted row** was not built. It would pass by construction, for the same reason as smoothing: it changes the test's input, not what the generator learnt.
 
 **The generator is unchanged.** Every option that passes either breaks a correlation the copula exists to keep or defeats the equality test without moving rows away from the source. None of them is a privacy gain. The 0.1.0 figures stand, and the miss stays reported. The fix belongs in the measure: when a table's rows are cells of a grid, held-out rows cannot estimate the natural rate. Comparing copies per fitted row with copies per held-out row, as the table above does, tests what the bar means to test. That changes ticket 104's measure and ticket 106's bar, so it needs its own decision first.
+
+### Larger sources (issue 65)
+
+Generation still holds a source's values in memory, with the same algorithms and the same output: decided 2026-12-04, over fitting from DuckDB aggregates and samples, which would change every score. Four changes cut the memory:
+
+- The reader shares one object per repeated value, keyed by type and text, so equal-but-different values such as `Decimal("1.0")` and `Decimal("1.00")` never merge.
+- The baseline is generated and measured before the copula, so the two copies are never held together.
+- Generated dates share one object per day.
+- The privacy audit matches whole rows as numpy values, with one sort of the source rows, instead of a Python `bytes` object per row.
+
+On Chinook and TPC-H SF0.01, seeds 0 and 1, the record and the SHA-256 of the SQLite output are identical to `main` at `c86ad41`.
+
+Every generation records each phase's time, as `phase_ms`, in `generation.completed` and in each seed of `mirage_evaluation.json`, so the weekly full run publishes them for all five benchmarks. `scripts/mirage_latency.py` generates TPC-H at a larger scale factor with one seed through the evaluation harness. It writes each phase's time, the process's peak memory and the seed's measurements to `reports/mirage/latency/`. It runs locally, never in CI, and exits 1 when the run breaks integrity or passes the memory limit.
+
+**Memory limit: TPC-H SF1, one seed, peaks under 9 GB**, with zero integrity violations, as at SF0.01. Measured on Windows on 2026-12-04 ([SF0.1](../reports/mirage/latency/tpch-sf0.1.json), [SF1](../reports/mirage/latency/tpch-sf1.json)):
+
+| Phase | SF0.1, s | SF1, s |
+|---|---|---|
+| Read | 5.9 | 81.9 |
+| Baseline (generate and measure) | 44.3 | 543.1 |
+| Generate | 13.3 | 178.0 |
+| Fidelity | 33.1 | 395.8 |
+| Integrity | 0.6 | 8.8 |
+| Privacy | 8.6 | 68.5 |
+| Charts | 12.8 | 152.5 |
+| Write | 7.0 | 69.7 |
+| Total | 125.8 | 1,499.9 |
+| Rows | 866,602 | 8,661,245 |
+| Peak working set | 1,144 MB | 8,329 MB |
+
+- **Before:** `main` peaked at 1,635 MB on SF0.1, in 132.6 s, and grew about 1.6 KB a row, so SF1 would need about 14 GB. That figure is extrapolated; SF1 was not run on `main`.
+- **Where the time goes:** measuring both generators' fidelity takes about half the run. Sharing repeated values more than doubles the read, which is still under 6% of the run.
+- **Where the memory goes:** memory still grows with the rows. The peak is in the privacy audit, which holds the largest table's modelled columns as numbers for the source and the copy and sorts the source's rows. Fidelity comes close. Columns held as numpy arrays rather than Python objects would cut further, but that rewrites most of `domain/`.
+- **Pass bar at SF1:** seed 0 meets every bar except rare copies, by 0.00013. At SF1 a table holds up to 1.2 million held-out rows, so the Wilson bound sits almost on the natural rate. The generator is unchanged, so this is not a regression of this change. It is reported, not tuned away.

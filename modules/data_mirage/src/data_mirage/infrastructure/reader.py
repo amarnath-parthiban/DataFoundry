@@ -13,6 +13,7 @@ from source_access import attach_read_only, identifier, table
 
 # DuckDB hands TIMESTAMP WITH TIME ZONE to Python only with pytz; read it as UTC instead.
 _AS_UTC = "TIMESTAMP WITH TIME ZONE"
+_CHUNK = 100_000  # rows fetched at a time
 
 
 class DuckDbValueReader:
@@ -48,8 +49,13 @@ class DuckDbValueSession:
             for n in names
         )
         # Sorted on every column so the row order, and so the output, never depends on the source.
-        fetched = self._connection.execute(
-            f"SELECT {selected} FROM {source} ORDER BY ALL"
-        ).fetchall()
-        columns = list(zip(*fetched, strict=True)) if fetched else [() for _ in names]
+        cursor = self._connection.execute(f"SELECT {selected} FROM {source} ORDER BY ALL")
+        columns: list[list[object]] = [[] for _ in names]
+        # Repeated values share one object, so a large table fits in memory (issue 65). The key
+        # keeps the type and text, so values that only compare equal (1 and 1.0, or Decimal 1.0
+        # and 1.00) are never merged.
+        seen: list[dict[tuple[type, str], object]] = [{} for _ in names]
+        while chunk := cursor.fetchmany(_CHUNK):
+            for values, column, known in zip(zip(*chunk, strict=True), columns, seen, strict=True):
+                column.extend([known.setdefault((type(v), str(v)), v) for v in values])
         return SourceTable(rows=rows, columns=dict(zip(names, columns, strict=True)))

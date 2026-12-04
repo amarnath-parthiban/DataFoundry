@@ -67,6 +67,7 @@ class PassBar(_Frozen):
 class SeedResult(_Frozen):
     seed: int
     seconds: float
+    phase_ms: dict[str, int] = Field(default_factory=dict)  # empty when the run failed (issue 65)
     # Measurements; None when the run failed before them or nothing was measurable.
     integrity_violations: int | None = None
     median_column_fidelity: float | None = None
@@ -333,7 +334,8 @@ def _run(
             failures=("error",),
             missed=("generation",),
         )
-    return assess(made.dataset, time.perf_counter() - started, bar, name)
+    assessed = assess(made.dataset, time.perf_counter() - started, bar, name)
+    return assessed.model_copy(update={"phase_ms": made.phase_ms})
 
 
 def _median(values: Sequence[float]) -> float | None:

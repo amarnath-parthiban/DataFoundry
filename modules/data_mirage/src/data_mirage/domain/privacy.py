@@ -45,6 +45,7 @@ _AUDIT = 6  # random stream purpose, after generation's
 _SAMPLE = 2000
 _RESAMPLES = 1000  # bootstrap draws for the attack's interval
 _CHUNK = 256
+_BLOCK = 1 << 20  # generated rows looked up at a time
 _DIGITS = 6
 
 
@@ -59,40 +60,45 @@ def audit(
         names = tuple(n for n, m in summary.columns.items() if m in _MEASURED and n in real.columns)
         if not names or not real.rows or not fake.rows:
             continue
-        encoded = [_encode(real.columns[n], fake.columns[n]) for n in names]
-        a = np.column_stack([e[0] for e in encoded])
-        b = np.column_stack([e[1] for e in encoded])
-        numeric = [e[2] for e in encoded]
+        a, b = np.empty((real.rows, len(names))), np.empty((fake.rows, len(names)))
+        numeric = []
+        for j, name in enumerate(names):
+            a[:, j], b[:, j], is_number = _encode(real.columns[name], fake.columns[name])
+            numeric.append(is_number)
 
         rng = np.random.default_rng([config.seed, index, _AUDIT])
         fitted = np.asarray(generated.fitted[summary.name], dtype=int)
         held = np.setdiff1d(np.arange(real.rows), fitted)
+        combo_of, counts, match = _match(a, b)
         size = min(len(held), _SAMPLE)
         compared = b[rng.choice(fake.rows, min(fake.rows, _SAMPLE), replace=False)]
         share = dcr_low = dcr_high = None
         attack: tuple[float | None, ...] = (None, None, None)
         if size:
-            members = a[rng.choice(fitted, size, replace=False)]
-            others = a[rng.choice(held, size, replace=False)]
-            to_fitted, member_gap = _nearest(compared, members, numeric)
-            to_held, other_gap = _nearest(compared, others, numeric)
+            members = rng.choice(fitted, size, replace=False)
+            others = rng.choice(held, size, replace=False)
+            to_fitted, member_gap = _nearest(compared, a[members], numeric)
+            to_held, other_gap = _nearest(compared, a[others], numeric)
             closer = np.sum(to_fitted < to_held) + 0.5 * np.sum(to_fitted == to_held)
             share = round(float(closer) / len(compared), _DIGITS)
             # Binomial over the compared rows: it leaves out the spread from sampling the
             # reference rows, so it understates the share's sampling error.
             dcr_low, dcr_high = (round(v, _DIGITS) for v in _wilson(share, len(compared)))
             # An exact copy anywhere counts, not only among the compared generated rows.
-            made = set(_rows(b))
+            hit = np.zeros(len(counts), dtype=bool)
+            hit[match[match >= 0]] = True
             for rows, gap in ((members, member_gap), (others, other_gap)):
-                gap[[r in made for r in _rows(rows)]] = 0.0
+                gap[hit[combo_of[rows]]] = 0.0
             pick = rng.integers(size, size=(2, _RESAMPLES, size))
             low, high = np.percentile(_auc(member_gap[pick[0]], other_gap[pick[1]]), [2.5, 97.5])
             attack = tuple(
                 round(float(v), _DIGITS) for v in (_auc(member_gap, other_gap), low, high)
             )
 
-        copies = round(_copy_rate(a, b), _DIGITS)
-        rare_copy, natural = _rare_copy_rates(a, b, fitted, held, config.rare_label_min_rows)
+        copies, rare_copy, natural = _copy_rates(
+            combo_of, counts, match, fitted, held, config.rare_label_min_rows
+        )
+        copies = round(copies, _DIGITS)
         bound = _wilson(natural, len(held))[1]
         rare = {
             n: _rare(real.columns[n], fake.columns[n], config.rare_label_min_rows)
@@ -154,28 +160,44 @@ def _encode(real: Sequence[object], fake: Sequence[object]) -> tuple[np.ndarray,
     return code(real), code(fake), False
 
 
-def _rows(m: np.ndarray) -> list[bytes]:
-    return [r.tobytes() for r in np.where(np.isnan(m), np.inf, m)]
+def _rows(m: np.ndarray) -> np.ndarray:
+    """Each row as one opaque value, equal only when the bytes are, so whole rows compare
+    without a Python object per row (issue 65)."""
+    filled = np.ascontiguousarray(np.where(np.isnan(m), np.inf, m))
+    return filled.view(np.dtype((np.void, filled.dtype.itemsize * filled.shape[1]))).ravel()
 
 
-def _copy_rate(real: np.ndarray, fake: np.ndarray) -> float:
-    seen = set(_rows(real))
-    return sum(r in seen for r in _rows(fake)) / len(fake)
+def _match(real: np.ndarray, fake: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Each source row's combination of values, each combination's source row count, and the
+    combination each generated row equals (-1 for none). One sort of the source rows and a
+    lookup per block of generated rows, so a large table needs no Python object per row."""
+    combos, combo_of, counts = np.unique(_rows(real), return_inverse=True, return_counts=True)
+    match = np.empty(len(fake), dtype=np.int64)
+    for start in range(0, len(fake), _BLOCK):
+        made = _rows(fake[start : start + _BLOCK])
+        at = np.minimum(np.searchsorted(combos, made), len(combos) - 1)
+        match[start : start + len(made)] = np.where(combos[at] == made, at, -1)
+    return combo_of, counts, match
 
 
-def _rare_copy_rates(
-    real: np.ndarray, fake: np.ndarray, fitted: np.ndarray, held: np.ndarray, k: int
-) -> tuple[float, float]:
-    """The share of generated rows, then of held-out rows, equal to a fitted row whose
-    combination of values fewer than k source rows hold. The second is what fresh rows from
-    the source's own distribution score."""
-    keys = _rows(real)
-    counts = Counter(keys)
-    rare_fitted = {keys[i] for i in fitted if counts[keys[i]] < k}
-    made = _rows(fake)
-    rare_copy = sum(r in rare_fitted for r in made) / len(made)
-    natural = sum(keys[i] in rare_fitted for i in held) / len(held) if len(held) else 0.0
-    return rare_copy, natural
+def _copy_rates(
+    combo_of: np.ndarray,
+    counts: np.ndarray,
+    match: np.ndarray,
+    fitted: np.ndarray,
+    held: np.ndarray,
+    k: int,
+) -> tuple[float, float, float]:
+    """The share of generated rows equal to some source row; then the share of generated rows,
+    and of held-out rows, equal to a fitted row whose combination of values fewer than k
+    source rows hold. The last is what fresh rows from the source's own distribution score."""
+    rare_fitted = np.zeros(len(counts), dtype=bool)
+    rare_fitted[combo_of[fitted]] = True
+    rare_fitted &= counts < k
+    copied = match >= 0
+    rare_copy = float(np.mean(copied & rare_fitted[np.maximum(match, 0)]))
+    natural = float(np.mean(rare_fitted[combo_of[held]])) if len(held) else 0.0
+    return float(np.mean(copied)), rare_copy, natural
 
 
 def _wilson(p: float, n: int, z: float = 1.96) -> tuple[float, float]:

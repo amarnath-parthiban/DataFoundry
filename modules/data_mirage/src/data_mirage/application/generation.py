@@ -39,6 +39,7 @@ class Generation:
     dataset: SyntheticDataset
     target: str  # a path, or a PostgreSQL URL without a password
     record_path: Path
+    phase_ms: dict[str, int]  # each phase's duration, in the order they ran (issue 65)
 
 
 def generate_dataset(
@@ -71,23 +72,39 @@ def generate_dataset(
             "seed": config.seed,
         },
     )
-    started = time.perf_counter()
+    started = last = time.perf_counter()
+    phase_ms: dict[str, int] = {}
+
+    def lap(phase: str) -> None:
+        nonlocal last
+        now = time.perf_counter()
+        phase_ms[phase] = round((now - last) * 1000)
+        last = now
+
     try:
         source, blueprint = catalog.load(run_id)
         writer.check(target, source)  # before the slow part
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}
-        generated = generator(blueprint, data, config)
-        baseline = config.model_copy(update={"generator": "independent_marginals"})
-        fidelity = measure(config.generator, data, generated)
+        lap("read")
         # The baseline is always the built-in one (ticket 105), fitted and measured only; its
-        # rows are never written (ticket 103).
+        # rows are never written (ticket 103). It goes first, so its rows are gone before the
+        # copy's are made (issue 65).
+        baseline = config.model_copy(update={"generator": "independent_marginals"})
         baseline_fidelity = measure(baseline.generator, data, generate(blueprint, data, baseline))
+        lap("baseline")
+        generated = generator(blueprint, data, config)
+        lap("generate")
+        fidelity = measure(config.generator, data, generated)
+        lap("fidelity")
         checks = check_integrity(
             {t.name: t for t in generated.tables}, generated.keys, generated.relationships
         )
+        lap("integrity")
         privacy_risk = audit(data, generated, config)  # reported, never blocking (ticket 104)
+        lap("privacy")
         charts = chart(data, generated, config)
+        lap("charts")
         broken = [c for c in checks if c.violations]
         if broken:
             raise IntegrityError(
@@ -103,6 +120,7 @@ def generate_dataset(
             generated.keys,
             generated.relationships,
         )
+        lap("write")
         dataset = SyntheticDataset(
             id=dataset_id,
             analysis_run_id=run_id,
@@ -123,6 +141,7 @@ def generate_dataset(
         )
         writer.write_record(record_path, dataset)
         datasets.add(dataset)  # last, so a stored record always has its file (ticket 108)
+        lap("record")
     except Exception as error:
         logger.warning(
             "Generation failed",
@@ -143,6 +162,7 @@ def generate_dataset(
             "row_count": sum(t.rows for t in generated.summaries),
             "privacy_warning_count": len(dataset.privacy_risk.warnings),
             "duration_ms": round((time.perf_counter() - started) * 1000),
+            "phase_ms": phase_ms,
         },
     )
-    return Generation(dataset=dataset, target=target, record_path=record_path)
+    return Generation(dataset=dataset, target=target, record_path=record_path, phase_ms=phase_ms)
