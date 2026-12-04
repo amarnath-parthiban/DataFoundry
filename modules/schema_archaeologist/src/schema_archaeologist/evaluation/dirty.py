@@ -315,8 +315,11 @@ def _build(benchmark: Benchmark, url: URL, seed: int) -> DirtyManifest:
             broken = _inject(
                 connection, violated[0], violated[1], columns[_place(violated[0])], seed
             )
-            _declare(connection, violated[0])
+        # Before the declaration: its NOT VALID foreign key rechecks rows this transaction
+        # changed, so an update to the orphans' table would fail on them.
         dead = _kill(connection, benchmark, seed)
+        if violated:
+            _declare(connection, violated[0])
         connection.commit()
     return DirtyManifest(seed=seed, orphaned=tuple(injected), violated=broken, dead=dead)
 
