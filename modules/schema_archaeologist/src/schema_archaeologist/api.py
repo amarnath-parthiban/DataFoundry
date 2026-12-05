@@ -2,7 +2,13 @@
 
 from sqlalchemy import create_engine
 
-from schema_archaeologist.application.analysis import analyze, get_claims, get_run, list_runs
+from schema_archaeologist.application.analysis import (
+    analyze,
+    get_claims,
+    get_roles,
+    get_run,
+    list_runs,
+)
 from schema_archaeologist.application.catalog import (
     Adapters,
     SnapshotResult,
@@ -18,7 +24,14 @@ from schema_archaeologist.application.export import export_run
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
 from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
 from schema_archaeologist.application.verdicts import record_verdict
-from schema_archaeologist.domain.claims import Claim, Finding, InferredKey, InferredRelationship
+from schema_archaeologist.domain.claims import (
+    AssetRole,
+    Claim,
+    Finding,
+    InferredKey,
+    InferredRelationship,
+    InferredRole,
+)
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.export import Export, ExportFormat, render
 from schema_archaeologist.domain.profiles import ColumnProfile
@@ -105,6 +118,7 @@ __all__ = [
     "SEALED_HOLDOUT",
     "Adapters",
     "AnalysisRun",
+    "AssetRole",
     "CatalogError",
     "Claim",
     "ColumnProfile",
@@ -118,6 +132,7 @@ __all__ = [
     "HoldoutReport",
     "InferredKey",
     "InferredRelationship",
+    "InferredRole",
     "Parity",
     "RunConfig",
     "RunDiff",
@@ -141,6 +156,7 @@ __all__ = [
     "export_run",
     "file_parity",
     "get_claims",
+    "get_roles",
     "get_run",
     "get_snapshot",
     "get_source",

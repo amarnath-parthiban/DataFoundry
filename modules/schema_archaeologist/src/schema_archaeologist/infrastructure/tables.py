@@ -92,6 +92,7 @@ claim = Table(
     Column("matches_declared", Boolean),
     Column("evidence", JSONB, nullable=False),
     Index("ix_claim_source_subject_key", "data_source_id", "subject_key"),
+    CheckConstraint("kind IN ('key', 'relationship', 'finding', 'role')", name="ck_claim_kind"),
 )
 
 verdict = Table(

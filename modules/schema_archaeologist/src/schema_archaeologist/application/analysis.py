@@ -19,7 +19,7 @@ from schema_archaeologist.application.catalog import Adapters
 from schema_archaeologist.application.ports import ProbeSession
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
-from schema_archaeologist.domain.claims import Claim, Finding
+from schema_archaeologist.domain.claims import AssetRole, Claim, Finding, InferredRole
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.features import (
     FeatureContext,
@@ -34,6 +34,7 @@ from schema_archaeologist.domain.profiles import (
     InclusionCandidate,
     KeyCheck,
 )
+from schema_archaeologist.domain.roles import label_roles
 from schema_archaeologist.domain.runs import AnalysisRun, PhaseTiming, RunConfig, RunMetadata
 from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, ScoringModel, score
 from schema_archaeologist.domain.selection import Selection, select
@@ -240,6 +241,17 @@ def _reconcile_and_derive(
     return findings
 
 
+def _label_roles(
+    selection: Selection, structure: SnapshotStructure, inference: Inference, phases: Phases
+) -> list[InferredRole]:
+    with phases.phase("label roles", count_in=len(candidates.tables(structure))) as step:
+        roles = label_roles(
+            structure, inference.asset_profiles, selection.keys, selection.relationships
+        )
+        step.count_out = len(roles)
+    return roles
+
+
 def analyze(
     adapters: Adapters,
     source: DataSource,
@@ -306,6 +318,7 @@ def analyze(
             findings = _reconcile_and_derive(
                 probe, selection, snapshot.structure, inference, phases
             )
+        roles = _label_roles(selection, snapshot.structure, inference, phases)
     except Exception as error:
         failed = record(error=error)
         adapters.runs.add(failed, [])
@@ -322,7 +335,7 @@ def analyze(
 
     asset_profiles = inference.asset_profiles
     profiles: list[ColumnProfile] = [c for a in asset_profiles for c in a.columns]
-    claims: list[Claim] = [*selection.keys, *selection.relationships, *findings]
+    claims: list[Claim] = [*selection.keys, *selection.relationships, *findings, *roles]
     run = record(row_counts={a.asset: a.row_count for a in asset_profiles})
     with phases.phase("persist", count_in=len(profiles) + len(claims)) as step:
         adapters.runs.add(run, profiles, claims, data_source_id=source.id)
@@ -335,6 +348,7 @@ def analyze(
             "key_count": len(selection.keys),
             "relationship_count": len(selection.relationships),
             "finding_count": len(findings),
+            "role_count": len(roles),
         },
     )
     return run
@@ -355,3 +369,8 @@ def get_claims(adapters: Adapters, run_id: UUID) -> list[Claim]:
 def list_runs(adapters: Adapters) -> list[AnalysisRun]:
     """Every run, newest first."""
     return adapters.runs.list()
+
+
+def get_roles(adapters: Adapters, run_id: UUID) -> dict[str, AssetRole]:
+    """Each table's role in a run, by qualified name (ticket 016)."""
+    return {c.asset: c.role for c in get_claims(adapters, run_id) if isinstance(c, InferredRole)}

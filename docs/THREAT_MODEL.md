@@ -67,6 +67,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Column profiles hold counts, lengths, and each column's minimum and maximum value. The minimum and maximum are real values from the source and are stored in app state.
 - Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
 - When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
+- Role claims (ticket 016) hold structural features of their table (Key width, reference counts, row-count share, column counts by type) and its row count, never a source value. Their message names assets, never values.
 
 ### Synthetic data (Data Mirage)
 
@@ -127,7 +128,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 ### Reports
 
-- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
+- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. A role claim adds its table's structural features and a message naming assets, never a value. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
 - `datafoundry run diff` writes `diff.json` and `diff.html` to `~/.datafoundry/reports/<old-run-id>-<new-run-id>/` (or `--out`). They hold the two runs' changed claims with their Evidence and Verdicts, including Verdict notes, and the same kind of names and counts as `run.json`. `diff.html` runs no script and its Content-Security-Policy (`default-src 'none'`) allows none; every value is HTML-escaped.
 - `datafoundry autopsy report` writes `investigation.json` and `investigation.html` to `~/.datafoundry/reports/<investigation-id>/` (or `--out`); `autopsy eval` writes `autopsy_evaluation.json` and `autopsy_evaluation.html` to a new directory. They hold node ids (Workflow namespaces, Job and dataset names), job states, ExecutionEvent ids, column names from schema diffs, and statistics from the events: row and file counts, null and distinct shares, orphan counts and numeric columns' maxima. They never hold a row value or an OpenLineage `errorMessage`: that is stored as received in `execution_event` and never logged or shown. Both pages run no script, their Content-Security-Policy (`default-src 'none'`) allows none, and every value is HTML-escaped; a test puts `<script>` into an Evidence detail.
 - `scripts/evaluate_holdout.py` writes a holdout's report, `reports/v<version>/holdout.json` for the sealed holdout and `reports/v<version>/ctu_financial.json` for the retired one, which a release commits and publishes. They hold metrics and every missed Key and Relationship by name: the asset and column names of each miss. Publishing them is part of scoring a holdout once; they hold no row value.
@@ -155,7 +156,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`).
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code
@@ -164,7 +165,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 ### Benchmark downloads
 
-`eval` downloads benchmark files the first time it needs them. They are data, not trusted code.
+`eval` downloads benchmark files the first time it needs them. They are data, not trusted code. A benchmark's `ground_truth.json`, `undeclared_but_valid.json` and `roles.json` are different: they ship in the package and are trusted like its code, so a change to them is reviewed like a code change.
 
 - Each file is fetched over https only, from the URL in its benchmark's `source.json`, and must match the sha256 pinned there. A redirect to anything but https is refused. A file with no pin, or a different hash, is refused. Each file is cached in its own directory under `~/.datafoundry/benchmarks/downloads/` and is never executed.
 - The real control is the pin: it names a file someone read before pinning it. On top of that, PostgreSQL dumps go through a tripwire, not a parser or a sandbox. It refuses SQL that reaches outside the benchmark's own database: `COPY` to or from a program, a server file or `STDOUT`; file and large-object functions; roles, databases and tablespaces; `ALTER SYSTEM`; foreign servers and languages; and extensions other than `uuid-ossp` and `tablefunc`.

@@ -116,3 +116,4 @@ The synthetic SQLite files are never committed.
 - A release never retrains to improve a number it reports. A model is fit once, in step 4.
 - The pass bar is reported as it is. A release that misses it says so on its first line.
 - Stored rows are not migrated. After the first tagged release, readers accept every older `schema_version` ([ticket 010](../.wayfinder/010-persistence.md)).
+- Rolling the app database back past migration `0005` after any `analyze` needs a fresh app database: code before `0005` cannot read the stored role claims, and immutability (CLAUDE.md rule 10) forbids deleting them.
