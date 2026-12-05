@@ -1,6 +1,6 @@
 import sys
 from collections import Counter
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import numpy as np
@@ -10,6 +10,7 @@ from hypothesis import strategies as st
 
 from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import (
+    ORDER_MIN_ROWS,
     Generated,
     GenerationError,
     _Marginal,
@@ -362,6 +363,8 @@ def test_a_copy_of_the_source_scores_one_everywhere() -> None:
     scores = [m.score for m in fidelity.columns] + [m.score for m in fidelity.pairs]
     scores += [m.score for m in fidelity.relationships]
     scores += [m.score for m in fidelity.cross_pairs]
+    assert fidelity.seasonality
+    scores += [s for m in fidelity.seasonality for s in (m.weekday_score, m.month_score)]
     assert scores
     assert fidelity.cross_pairs
     assert all(s == 1 for s in scores)
@@ -584,3 +587,250 @@ def test_running_out_of_values_costs_a_few_columns_of_draws() -> None:
 def test_a_value_the_draws_rarely_reach_is_still_found(seed: int) -> None:
     marginal = _two_values(0.9995, [])
     assert set(_without_repeats([0] * 1000, marginal, np.random.default_rng(seed))) == {0, 1}
+
+
+TRIPS = Blueprint(
+    tables=(
+        _table("s.city", ("id", "integer", False), ("founded", "temporal", False)),
+        _table(
+            "s.trip",
+            ("id", "integer", False),
+            ("city_id", "integer", False),
+            ("booked", "temporal", False),
+            ("left", "temporal", True),
+            ("back", "temporal", True),
+            ("fare", "decimal", False),
+        ),
+    ),
+    keys=(
+        Key(table="s.city", columns=("id",), primary=True),
+        Key(table="s.trip", columns=("id",), primary=True),
+    ),
+    relationships=(_fk("s.trip", ("city_id",), "s.city", ("id",)),),
+)
+
+
+def _trips(rows: int = 120) -> dict[str, SourceTable]:
+    """Booked, then left (null in every seventh row), then back; every city founded before."""
+    rng = np.random.default_rng(7)
+    booked = [date(2024, 1, 1) + timedelta(days=int(d)) for d in rng.integers(0, 365, rows)]
+    left = [
+        None if i % 7 == 0 else b + timedelta(days=int(d))
+        for i, (b, d) in enumerate(zip(booked, rng.integers(0, 30, rows), strict=True))
+    ]
+    back = [
+        None if v is None else v + timedelta(days=int(d))
+        for v, d in zip(left, rng.integers(1, 15, rows), strict=True)
+    ]
+    return {
+        "s.city": SourceTable(
+            5, {"id": [1, 2, 3, 4, 5], "founded": [date(2023, 1, 1 + i) for i in range(5)]}
+        ),
+        "s.trip": SourceTable(
+            rows,
+            {
+                "id": list(range(rows)),
+                "city_id": [1 + i % 5 for i in range(rows)],
+                "booked": booked,
+                "left": left,
+                "back": back,
+                "fare": [Decimal(f"{(i * 37) % 500}.50") for i in range(rows)],
+            },
+        ),
+    }
+
+
+def _orders(
+    generator: str, seed: int, source: dict[str, SourceTable]
+) -> dict[tuple[str | None, str, str], float | None]:
+    config = GenerationConfig.model_validate({"seed": seed, "generator": generator})
+    fidelity = measure(config.generator, source, generate(TRIPS, source, config))
+    assert fidelity.date_orders is not None
+    return {(o.relationship, *o.columns): o.violation_rate for o in fidelity.date_orders}
+
+
+WITHIN = [(None, "booked", "left"), (None, "booked", "back"), (None, "left", "back")]
+ACROSS = [
+    ("s.trip (city_id) -> s.city (id)", "founded", column) for column in ("booked", "left", "back")
+]
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_dates_ordered_in_every_fitted_row_stay_ordered_in_every_row(seed: int) -> None:
+    source = _trips()
+    generated = generate(TRIPS, source, GenerationConfig(seed=seed))
+    trip = next(t for t in generated.tables if t.name == "s.trip").columns
+    for first, then in [(a, b) for _, a, b in WITHIN]:
+        pairs = [(a, b) for a, b in zip(trip[first], trip[then], strict=True) if a and b]
+        assert pairs
+        assert all(a <= b for a, b in pairs)  # type: ignore[operator]
+    assert any(v is None for v in trip["left"])  # nulls stay
+    orders = _orders("gaussian_copula", seed, source)
+    assert list(orders) == WITHIN + ACROSS
+    assert all(orders[o] == 0 for o in WITHIN)
+
+
+def test_the_baseline_and_a_childs_dates_are_measured_not_ordered() -> None:
+    # The baseline stays independent marginals, and a child's dates are not drawn after its
+    # parent's (issue 62): both show in the record as violation rates.
+    source = _trips()
+    baseline = _orders("independent_marginals", 0, source)
+    assert all(baseline[o] is not None for o in WITHIN + ACROSS)
+    assert any(baseline[o] for o in WITHIN)
+    # Cities are founded in 2023 and trips booked in 2024, so even unordered draws keep these.
+    assert all(_orders("gaussian_copula", 0, source)[o] == 0 for o in ACROSS)
+
+
+def test_held_out_rows_never_decide_an_order() -> None:
+    source = _trips()
+    fitted = set(generate(TRIPS, source, GenerationConfig()).fitted["s.trip"])
+    held_out = next(
+        i for i in range(120) if i not in fitted and source["s.trip"].columns["left"][i]
+    )
+    fitted_row = next(i for i in sorted(fitted) if source["s.trip"].columns["left"][i])
+
+    def broken(row: int) -> dict[str, SourceTable]:
+        columns = {name: list(v) for name, v in source["s.trip"].columns.items()}
+        columns["left"][row] = date(2023, 12, 1)  # before every booking, after every founding
+        return {**source, "s.trip": SourceTable(120, columns)}
+
+    assert _orders("gaussian_copula", 0, broken(held_out))[(None, "booked", "left")] == 0
+    assert (None, "booked", "left") not in _orders("gaussian_copula", 0, broken(fitted_row))
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    rows=st.lists(
+        st.tuples(
+            st.one_of(st.none(), st.integers(0, 10**8)), st.one_of(st.none(), st.integers(0, 10**7))
+        ),
+        min_size=2,
+        max_size=40,
+    ),
+    seed=st.integers(0, 2**32),
+)
+def test_an_ordered_datetime_pair_holds_in_every_generated_row(
+    rows: list[tuple[int | None, int | None]], seed: int
+) -> None:
+    start = [
+        None if s is None else datetime(2020, 1, 1, tzinfo=UTC) + timedelta(seconds=s)
+        for s, _ in rows
+    ]
+    end = [
+        None if s is None or g is None else v + timedelta(seconds=g)  # type: ignore[operator]
+        for (s, g), v in zip(rows, start, strict=True)
+    ]
+    blueprint = Blueprint(
+        tables=(
+            _table(
+                "s.t", ("id", "integer", False), ("a", "temporal", True), ("b", "temporal", True)
+            ),
+        ),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(len(rows), {"id": list(range(len(rows))), "a": start, "b": end})}
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    if sum(end[i] is not None for i in generated.fitted["s.t"]) < ORDER_MIN_ROWS:
+        return  # too few fitted rows to call the pair ordered
+    made = generated.tables[0].columns
+    assert all(a <= b for a, b in zip(made["a"], made["b"], strict=True) if a and b)  # type: ignore[operator]
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_a_unique_column_drawn_after_a_start_stays_unique(seed: int) -> None:
+    # Every row starts on one day; the ends differ, ten days apart (issues 53 and 62).
+    start: list[object] = [date(2024, 1, 1)] * 100
+    end: list[object] = [date(2024, 1, 1) + timedelta(days=10 * i) for i in range(100)]
+    blueprint = Blueprint(
+        tables=(
+            _table(
+                "s.t", ("id", "integer", False), ("a", "temporal", False), ("b", "temporal", False)
+            ),
+        ),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(100, {"id": list(range(100)), "a": start, "b": end})}
+    config = GenerationConfig(seed=seed, holdout_share=0)
+    generated = generate(blueprint, source, config)
+    made = generated.tables[0].columns["b"]
+    assert len(set(made)) == len(made)
+    fidelity = measure(config.generator, source, generated)
+    assert fidelity.unique_columns is not None
+    assert [(u.column, u.kept) for u in fidelity.unique_columns] == [("b", True)]
+    assert fidelity.date_orders is not None
+    assert [(o.columns, o.violation_rate) for o in fidelity.date_orders] == [(("a", "b"), 0)]
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_gap_is_read_among_the_gaps_of_its_starts_weekday(seed: int) -> None:
+    # Orders on Mondays ship that week, orders on Fridays the next week: never on a weekend.
+    monday, friday = date(2024, 1, 1), date(2024, 1, 5)
+    start: list[object] = [*[monday] * 60, *[friday] * 60]
+    end: list[object] = [
+        *(monday + timedelta(days=i % 5) for i in range(60)),
+        *(friday + timedelta(days=3 + i % 5) for i in range(60)),
+    ]
+    blueprint = Blueprint(
+        tables=(
+            _table(
+                "s.t", ("id", "integer", False), ("a", "temporal", False), ("b", "temporal", False)
+            ),
+        ),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(120, {"id": list(range(120)), "a": start, "b": end})}
+    made = generate(blueprint, source, GenerationConfig(seed=seed)).tables[0].columns
+    shipped = [b for a, b in zip(made["a"], made["b"], strict=True) if a in (monday, friday)]
+    assert len(shipped) > 100
+    assert all(b.weekday() < 5 for b in shipped)  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_column_whose_start_is_null_keeps_its_own_values_there(seed: int) -> None:
+    # Rows with a start end 1 to 3 days after it, in 2020; rows without one end in 2024.
+    start: list[object] = [*(date(2020, 1, 1 + i % 28) for i in range(80)), *[None] * 40]
+    end: list[object] = [
+        *(s + timedelta(days=1 + i % 3) for i, s in enumerate(start[:80])),  # type: ignore[operator]
+        *(date(2024, 6, 1 + i % 28) for i in range(40)),
+    ]
+    blueprint = Blueprint(
+        tables=(
+            _table(
+                "s.t", ("id", "integer", False), ("a", "temporal", True), ("b", "temporal", False)
+            ),
+        ),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(120, {"id": list(range(120)), "a": start, "b": end})}
+    made = generate(blueprint, source, GenerationConfig(seed=seed)).tables[0].columns
+    pairs = list(zip(made["a"], made["b"], strict=True))
+    assert all(b is not None and b.year == 2024 for a, b in pairs if a is None)  # type: ignore[attr-defined]
+    assert all(1 <= (b - a).days <= 3 for a, b in pairs if a is not None)  # type: ignore[operator]
+
+
+def test_orders_in_a_cycle_through_nulls_still_generate() -> None:
+    # a <= b, b <= c and c <= a, each over rows where the third is null.
+    d = [date(2024, 1, day) for day in range(1, 7)]
+    columns: dict[str, list[object]] = {
+        "id": list(range(6)),
+        "a": [d[0], d[1], None, None, d[4], d[5]],
+        "b": [d[2], d[3], d[0], d[1], None, None],
+        "c": [None, None, d[2], d[3], d[0], d[1]],
+    }
+    blueprint = Blueprint(
+        tables=(
+            _table(
+                "s.t",
+                ("id", "integer", False),
+                ("a", "temporal", True),
+                ("b", "temporal", True),
+                ("c", "temporal", True),
+            ),
+        ),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(6, columns)}
+    config = GenerationConfig(holdout_share=0)
+    fidelity = measure(config.generator, source, generate(blueprint, source, config))
+    assert fidelity.date_orders is not None
+    assert [o.columns for o in fidelity.date_orders] == [("a", "b"), ("c", "a"), ("b", "c")]

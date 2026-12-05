@@ -443,6 +443,24 @@ Pair and column figures are this table's, means over seeds.
 
 **The generator is unchanged.** Every option that passes either breaks a correlation the copula exists to keep or defeats the equality test without moving rows away from the source. None of them is a privacy gain. The 0.1.0 figures stand, and the miss stays reported. The fix belongs in the measure: when a table's rows are cells of a grid, held-out rows cannot estimate the natural rate. Comparing copies per fitted row with copies per held-out row, as the table above does, tests what the bar means to test. That changes ticket 104's measure and ticket 106's bar, so it needs its own decision first.
 
+### Date order and seasonality (issue 62)
+
+Measured on 2026-12-05 with seeds 0, 1 and 2, without a PostgreSQL server: Chinook and TPC-H SF0.01 from their SQLite files, Northwind from a SQLite copy, Pagila and AdventureWorks parsed from their dump files with guessed types. "Before" is main at `bef87ab`. Seasonality is the lowest score over the date columns with at least 100 source rows. The record and the page hold every pair and column; `mirage_evaluation.json` does not.
+
+| Database | Ordered pairs within a table | Worst violation, before | After | Pairs across a Relationship (measured only) | Weekday, before | Weekday, after | Month, before | Month, after |
+|---|---|---|---|---|---|---|---|---|
+| Chinook | 1 | 0 | 0 | 0 | 0.908 to 0.942 | unchanged | 0.920 to 0.939 | unchanged |
+| TPC-H SF0.01 | 1 | 0.19 | 0 | 3, at about 0.48 | 0.989 to 0.990 | unchanged | 0.984 to 0.991 | unchanged |
+| Northwind | 3 | 0.48 to 0.54 | 0 | 6, at 0 | 0.854 to 0.887 | 0.870 to 0.920 | 0.923 to 0.939 | 0.922 to 0.960 |
+| Pagila | 1 | 0 | 0 | 14 to 16, at 0 | 0.991 to 0.994 | within 0.001 | 0.992 to 0.996 | within 0.001 |
+| AdventureWorks | 38 | 0.53 to 0.67 | 0 | 119 to 124, up to 0.91 | 0.856 to 0.875 | 0.833 to 0.856 | 0.854 to 0.899 | 0.400 to 0.490 |
+
+- **Fidelity:** Northwind's median pair fidelity rises from 0.925–0.947 to 0.950–0.967. TPC-H and Pagila move by under 0.001, and AdventureWorks falls from 0.984–0.986 to 0.980–0.983. Chinook's seed 1 falls from 0.940 to 0.909 over 8 Employee rows; its mean over seeds 0 to 6 is unchanged.
+- **AdventureWorks misses the tolerance on 4 columns.** `humanresources.employee.hiredate` is drawn after `birthdate`, decades earlier, so its months spread evenly where the source's cluster in December to February. `production.billofmaterials.enddate` (0.77 to 0.79), `production.product.modifieddate` and `purchasing.productvendor.modifieddate` (0.83 to 0.84) lose month shares, likely the same way. A gap that spreads wider than the column itself carries little of the column's calendar.
+- **Privacy, four databases:** the exact-copy rate, the rare-copy excess and the warnings are unchanged; the distance shares move by under 0.015.
+- **Privacy, AdventureWorks:** `purchasing.purchaseorderheader` gains an exact-copy warning on every seed. Its rare-copy rate rises from 0.2% to 6.8–7.4%, against a bound of 3.2–4.0%, and the largest excess on seeds 0 and 2 from 0.002–0.003 to 0.036–0.040. AdventureWorks already missed the rare-copy bar through `sales.currencyrate`, so its pass or miss does not change. Ship and modified dates follow the order date by fixed gaps in the source, so a copied order date now brings the whole row's dates with it. As for `sales.currencyrate`, this is a pattern, not memorisation: over seeds 0 to 4, the copy re-makes 0.079 rows per held-out row against 0.093 per fitted row (0.003 each before). `production.workorder` copies more too (exact 3.4% to 27%), still under its bound.
+- **Tried and not shipped:** drawing an ordered column from its own marginal and adding a gap only where it falls before its start. That keeps AdventureWorks' privacy figures and lifts its lowest month score to 0.76–0.81, but costs Northwind 0.02 to 0.04 of median column fidelity. Choosing per pair, by whether the gaps spread less than the column, is future work.
+
 ### Larger sources (issue 65)
 
 Generation still holds a source's values in memory, with the same algorithms and the same output: decided 2026-12-04, over fitting from DuckDB aggregates and samples, which would change every score. Four changes cut the memory:

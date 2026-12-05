@@ -1,3 +1,5 @@
+from datetime import UTC, date, datetime, timedelta, timezone
+
 import numpy as np
 import pytest
 from hypothesis import given, settings
@@ -68,6 +70,34 @@ def test_known_distances() -> None:
     assert pairs[("x", "y")].score == pytest.approx(0)  # Spearman +1 in the source, -1 here
     assert pairs[("c", "d")].metric == "contingency_similarity"
     assert pairs[("c", "d")].score == pytest.approx(0.75)
+
+
+def test_known_seasonality_and_date_order() -> None:
+    # Mondays, three in January and one in February, each followed by a Tuesday (issue 62).
+    mondays = [date(2024, 1, 1), date(2024, 1, 8), date(2024, 1, 15), date(2024, 2, 5)]
+    late = datetime(2024, 1, 2, 2, tzinfo=timezone(timedelta(hours=5)))  # Monday 21:00 UTC
+    source = {
+        "s.t": SourceTable(
+            4,
+            {"d": mondays, "e": [d + timedelta(days=1) for d in mondays], "t": [late] * 4},
+        )
+    }
+    tuesdays: list[object] = [date(2024, 1, 2 + 7 * i) for i in range(4)]
+    copy = _copy(
+        {
+            "d": tuesdays,
+            "e": [date(2024, 1, 1), *(date(2024, 1, 10 + 7 * i) for i in range(3))],
+            "t": [datetime(2024, 1, 1, 21, tzinfo=UTC)] * 4,
+        },
+        {"d": "marginal", "e": "marginal", "t": "marginal"},
+    )
+    fidelity = measure("gaussian_copula", source, copy)
+    assert fidelity.seasonality is not None
+    seasons = {s.column: (s.weekday_score, s.month_score) for s in fidelity.seasonality}
+    assert seasons["d"] == pytest.approx((0, 0.75))  # Tuesdays for Mondays; all in January
+    assert seasons["t"] == (1, 1)  # days are UTC days
+    assert fidelity.date_orders is not None
+    assert [(o.columns, o.violation_rate) for o in fidelity.date_orders] == [(("d", "e"), 0.25)]
 
 
 def test_cross_pairs_join_each_child_row_to_its_parent() -> None:

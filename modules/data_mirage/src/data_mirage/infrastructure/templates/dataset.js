@@ -167,6 +167,32 @@
   fill("unique", unique.map((u) => row([td(short(u.table)), td(u.column), kept(u.kept),
     kept(baseUnique.get(keyOf(u.table, u.column)))])));
 
+  // Records written before issue 62 have neither date order nor seasonality.
+  const orderOf = (o) => keyOf(o.relationship || o.table, ...o.columns);
+  const orders = copula.date_orders || [];
+  const baseOrders = new Map((baseline.date_orders || []).map((o) => [orderOf(o), o.violation_rate]));
+  const rate = (value) => (value === null || value === undefined
+    ? td("—", "num muted") : td(percent(value), value > 0 ? "num bad" : "num"));
+  const unordered = orders.filter((o) => o.violation_rate > 0).length;
+  document.getElementById("order-summary").textContent = copula.date_orders == null
+    ? "This record was written before date order was measured."
+    : orders.length
+      ? `${plural(orders.length, "ordered pair")}, ${integer(unordered)} broken by the copy.`
+      : "No two date columns are ordered in every fitted source row.";
+  fill("orders", orders.map((o) => row([td(shortText(o.relationship || o.table)), td(o.columns[0]),
+    td(o.columns[1]), rate(o.violation_rate), rate(baseOrders.get(orderOf(o)))])));
+
+  const seasons = copula.seasonality || [];
+  const baseSeasons = new Map((baseline.seasonality || []).map((s) => [keyOf(s.table, s.column), s]));
+  document.getElementById("seasonality-summary").textContent = copula.seasonality == null
+    ? "This record was written before seasonality was measured."
+    : seasons.length ? "" : "No modelled date column.";
+  fill("seasonality", seasons.map((s) => {
+    const b = baseSeasons.get(keyOf(s.table, s.column));
+    return row([td(short(s.table)), td(s.column), score(s.weekday_score), score(b && b.weekday_score),
+      score(s.month_score), score(b && b.month_score)]);
+  }));
+
   // A columns × columns grid. `value(a, b)` is a number or undefined; strength in [0, 1]
   // and sign pick the color.
   function heatmap(caption, columns, value) {
