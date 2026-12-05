@@ -70,8 +70,23 @@ class WorkflowRun:
     namespace: str  # the Workflow
     run_id: UUID
     state: str
+    started_at: datetime  # its earliest eventTime
     job_runs: tuple[JobRun, ...]
     edges: tuple[LineageEdge, ...]
+    event_times: dict[UUID, datetime]  # every ExecutionEvent's eventTime, by id
+
+    def ancestors(self, node: NodeId) -> set[NodeId]:
+        """Every node upstream of `node` along LineageEdges."""
+        upstream: dict[NodeId, set[NodeId]] = {}
+        for edge in self.edges:
+            upstream.setdefault(edge.downstream, set()).add(edge.upstream)
+        found: set[NodeId] = set()
+        stack = [node]
+        while stack:
+            for parent in upstream.get(stack.pop(), set()) - found:
+                found.add(parent)
+                stack.append(parent)
+        return found
 
     def order(self) -> tuple[NodeId, ...]:
         """Every node, upstream first."""
@@ -115,8 +130,10 @@ def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
         namespace=namespaces.pop(),
         run_id=parent,
         state=_state(own),
+        started_at=min(event.eventTime for event in events),
         job_runs=job_runs,
         edges=tuple(edges),
+        event_times={event.event_id: event.eventTime for event in events},
     )
     try:
         run.order()

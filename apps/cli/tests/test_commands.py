@@ -483,7 +483,7 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
     ]
 
 
-def test_autopsy_simulate_then_ingest_and_neither_repeats(
+def test_autopsy_simulate_ingest_and_investigate(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     lines = [(i, (i - 1) // 2 + 1, i % 5 + 1, 0.99, 1) for i in range(1, 41)]
@@ -523,10 +523,30 @@ def test_autopsy_simulate_then_ingest_and_neither_repeats(
 
     assert main.run(["autopsy", "ingest", str(out / "failing.jsonl")]) == 0
     printed = capsys.readouterr()
-    uuid.UUID(printed.out.strip())
+    failing = str(uuid.UUID(printed.out.strip()))
     assert "FAIL" in printed.err
     assert main.run(["autopsy", "ingest", str(out / "failing.jsonl")]) == 1
     assert "already stored" in capsys.readouterr().err
     logged = "".join(p.read_text("utf-8") for p in (tmp_path / "logs").glob("*-autopsy-ingest-*"))
     assert '"event": "ingest.completed"' in logged
     assert "connection reset" not in logged  # the job-error scenario's errorMessage
+
+    assert main.run(["autopsy", "investigate", failing]) == 1
+    assert "at least 5 healthy runs" in capsys.readouterr().err
+    healthy = []
+    for path in sorted(out.glob("healthy-*.jsonl")):
+        assert main.run(["autopsy", "ingest", str(path)]) == 0
+        healthy.append(capsys.readouterr().out.strip())
+    assert main.run(["autopsy", "investigate", failing]) == 0
+    printed = capsys.readouterr()
+    uuid.UUID(printed.out.strip())
+    assert "7 healthy runs compared" in printed.err
+    assert "1. job:build_revenue_report  job_error  score 1.00" in printed.err
+    assert main.run(["autopsy", "investigate", healthy[-1]]) == 0
+    assert "No anomaly found." in capsys.readouterr().err
+    assert main.run(["autopsy", "investigate", "not-an-id"]) == 2
+    logged = "".join(
+        p.read_text("utf-8") for p in (tmp_path / "logs").glob("*-autopsy-investigate-*")
+    )
+    assert '"event": "investigation.completed"' in logged
+    assert "connection reset" not in logged

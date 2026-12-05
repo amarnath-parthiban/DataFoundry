@@ -1,6 +1,7 @@
 import pytest
 
 from pipeline_autopsy import api
+from pipeline_autopsy.evaluation.simulator import run_pipeline
 
 
 def small_chinook() -> api.Chinook:
@@ -27,3 +28,10 @@ def small_chinook() -> api.Chinook:
 @pytest.fixture
 def chinook() -> api.Chinook:
     return small_chinook()
+
+
+@pytest.fixture(scope="session")
+def healthy() -> list[api.WorkflowRun]:
+    """The small pipeline's seven healthy runs, days 1 to 7 of seed 0."""
+    data = small_chinook()
+    return [api.reconstruct(tuple(run_pipeline(data, day=day, seed=0))) for day in range(1, 8)]

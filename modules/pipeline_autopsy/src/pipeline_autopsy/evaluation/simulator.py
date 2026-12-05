@@ -23,13 +23,15 @@ import tempfile
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Literal, Self
+from typing import Any, Self
 
 import duckdb
 from pydantic import BaseModel, ConfigDict, Field
 
+from pipeline_autopsy.anomaly_detection.detectors import FailureClass
 from pipeline_autopsy.ingestion.openlineage import RUN_EVENT_SCHEMA, RunEvent, dump_event
 from pipeline_autopsy.reconstruction.workflow import NodeId, dataset_node, job_node
 
@@ -41,10 +43,6 @@ PRODUCER = "urn:datafoundry:pipeline-autopsy:simulator:1"
 FILES_PER_BATCH = 4
 HEALTHY_RUNS = 7
 _EPOCH = datetime(2026, 1, 1, 2, 0, tzinfo=UTC)
-
-FailureClass = Literal[
-    "late_input", "row_count_drop", "schema_change", "broken_references", "null_shift", "job_error"
-]
 
 # Only the columns the Jobs use: no names, emails or addresses reach the landing files.
 _SOURCE = {
@@ -570,9 +568,13 @@ def _schema(connection: duckdb.DuckDBPyConnection, table: str) -> dict[str, Any]
     return _facet("SchemaDatasetFacet", fields=fields)
 
 
+def _numeric(value: object) -> bool:
+    return isinstance(value, int | float | Decimal) and not isinstance(value, bool)
+
+
 def _column_metrics(connection: duckdb.DuckDBPyConnection, job: _Job) -> dict[str, Any]:
     columns = [str(row[0]) for row in connection.execute(f"DESCRIBE {job.output}").fetchall()]
-    metrics: dict[str, dict[str, int]] = {}
+    metrics: dict[str, dict[str, float]] = {}
     for column in columns:
         quoted = '"' + column.replace('"', '""') + '"'
         row = connection.execute(
@@ -580,6 +582,10 @@ def _column_metrics(connection: duckdb.DuckDBPyConnection, job: _Job) -> dict[st
         ).fetchone()
         assert row is not None
         metrics[column] = {"nullCount": int(row[0]), "distinctCount": int(row[1])}
+        bounds = connection.execute(f"SELECT min({quoted}), max({quoted}) FROM {job.output}")
+        low, high = bounds.fetchone() or (None, None)
+        if _numeric(low) and _numeric(high):
+            metrics[column] |= {"min": float(low), "max": float(high)}
     for column, query in job.orphans.items():
         # orphanCount is our own addition to the column metrics (ticket 210).
         metrics.setdefault(column, {})["orphanCount"] = _scalar(connection, query)

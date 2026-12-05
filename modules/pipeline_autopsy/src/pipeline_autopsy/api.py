@@ -5,9 +5,16 @@ from uuid import UUID
 
 from sqlalchemy import create_engine
 
+from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig, Observation
 from pipeline_autopsy.application.ingest import IngestError
 from pipeline_autopsy.application.ingest import ingest as _ingest
-from pipeline_autopsy.application.ports import Store, StoredWorkflowRun, WorkflowRunRepository
+from pipeline_autopsy.application.investigate import investigate as _investigate
+from pipeline_autopsy.application.ports import (
+    Investigation,
+    Store,
+    StoredWorkflowRun,
+    WorkflowRunRepository,
+)
 from pipeline_autopsy.evaluation.simulator import (
     Chinook,
     Scenario,
@@ -17,7 +24,9 @@ from pipeline_autopsy.evaluation.simulator import (
 )
 from pipeline_autopsy.evaluation.simulator import simulate as _simulate
 from pipeline_autopsy.infrastructure.repositories import (
+    InMemoryInvestigationRepository,
     InMemoryWorkflowRunRepository,
+    PostgresInvestigationRepository,
     PostgresWorkflowRunRepository,
 )
 from pipeline_autopsy.infrastructure.tables import metadata
@@ -30,18 +39,25 @@ from pipeline_autopsy.reconstruction.workflow import (
     WorkflowRun,
     reconstruct,
 )
+from pipeline_autopsy.root_cause.ranking import Evidence, InvestigationError, Suspect
 from schema_archaeologist import api as sa
 
 
 def connect(database_url: str) -> Store:
     """Pipeline Autopsy's state in the PostgreSQL app database at `database_url`."""
     engine = create_engine(database_url)
-    return Store(workflow_runs=PostgresWorkflowRunRepository(engine))
+    return Store(
+        workflow_runs=PostgresWorkflowRunRepository(engine),
+        investigations=PostgresInvestigationRepository(engine),
+    )
 
 
 def in_memory() -> Store:
     """Pipeline Autopsy's state in memory, for evaluation and tests."""
-    return Store(workflow_runs=InMemoryWorkflowRunRepository())
+    return Store(
+        workflow_runs=InMemoryWorkflowRunRepository(),
+        investigations=InMemoryInvestigationRepository(),
+    )
 
 
 def chinook() -> Chinook:
@@ -82,29 +98,54 @@ def get_workflow_run(store: Store, run_id: UUID) -> tuple[StoredWorkflowRun, Wor
     return stored, reconstruct(store.workflow_runs.events(run_id))
 
 
+def investigate(
+    store: Store, run_id: UUID, *, trace_id: str, config: InvestigationConfig | None = None
+) -> Investigation:
+    """Rank a stored WorkflowRun's nodes against the Workflow's earlier COMPLETE runs, and
+    store the Investigation. Raises InvestigationError with fewer than 5 healthy runs."""
+    return _investigate(
+        run_id, store.workflow_runs, store.investigations, trace_id=trace_id, config=config
+    )
+
+
+def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
+    found = store.investigations.get(investigation_id)
+    if found is None:
+        raise LookupError(f"No Investigation {investigation_id}.")
+    return found
+
+
 __all__ = [
     "Chinook",
     "EventBatch",
     "EventParseError",
     "EventSource",
+    "Evidence",
     "IngestError",
+    "Investigation",
+    "InvestigationConfig",
+    "InvestigationError",
     "JobRun",
     "JsonlEventSource",
     "LineageEdge",
+    "Observation",
     "ReconstructionError",
     "RunEvent",
     "Scenario",
     "ScenarioManifest",
     "Store",
     "StoredWorkflowRun",
+    "Suspect",
     "Truth",
     "WorkflowRun",
     "WorkflowRunRepository",
     "chinook",
     "connect",
+    "get_investigation",
     "get_workflow_run",
     "in_memory",
     "ingest",
+    "investigate",
     "load_scenarios",
     "metadata",
     "read_workflow_run",

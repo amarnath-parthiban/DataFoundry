@@ -61,6 +61,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("dataset", "list"): "dataset list",
     ("autopsy", "simulate"): "autopsy simulate",
     ("autopsy", "ingest"): "autopsy ingest",
+    ("autopsy", "investigate"): "autopsy investigate",
 }
 
 
@@ -635,6 +636,31 @@ def autopsy_ingest(
         err=True,
     )
     typer.echo(run.id)
+
+
+@autopsy_app.command("investigate")
+def autopsy_investigate(
+    workflow_run_id: Annotated[str, typer.Argument(help="A stored WorkflowRun's ID.")],
+) -> None:
+    """Rank the WorkflowRun's lineage nodes as Suspects against the Workflow's earlier COMPLETE
+    runs (at least 5), and store the Investigation. Prints its ID, and the top 3 to stderr."""
+    found = autopsy.investigate(
+        autopsy_store(),
+        _uuid(workflow_run_id, "WorkflowRun"),
+        trace_id=logs.trace_id_var.get(),
+    )
+    counted = found.counted()
+    typer.echo(f"{len(found.healthy_run_ids)} healthy runs compared", err=True)
+    if not counted:
+        typer.echo("No anomaly found.", err=True)
+    for suspect in counted[:3]:
+        strongest = suspect.evidence.observations[0]
+        typer.echo(
+            f"{suspect.rank}. {suspect.node}  {suspect.failure_class}  score {suspect.score:.2f}"
+            f"  ({strongest.metric})",
+            err=True,
+        )
+    typer.echo(found.id)
 
 
 _PRIVACY_WARNINGS = {

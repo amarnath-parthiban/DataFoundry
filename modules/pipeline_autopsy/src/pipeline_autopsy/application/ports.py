@@ -8,7 +8,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig
 from pipeline_autopsy.ingestion.openlineage import RunEvent
+from pipeline_autopsy.root_cause.ranking import Suspect, above
 
 
 class StoredWorkflowRun(BaseModel):
@@ -29,6 +31,25 @@ class StoredWorkflowRun(BaseModel):
     trace_id: str
 
 
+class Investigation(BaseModel):
+    """One ranking of a WorkflowRun's lineage nodes against its healthy runs (tickets 205, 210)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    workflow_run_id: UUID
+    healthy_run_ids: tuple[UUID, ...]
+    created_at: datetime
+    trace_id: str
+    algorithm_version: str
+    config: InvestigationConfig
+    suspects: tuple[Suspect, ...]  # every node, ranked, those under the threshold included
+
+    def counted(self) -> tuple[Suspect, ...]:
+        """The Suspects at or above the threshold; none means "no anomaly found"."""
+        return tuple(above(self.suspects, self.config))
+
+
 class WorkflowRunRepository(Protocol):
     def add(
         self, run: StoredWorkflowRun, events: Sequence[RunEvent], raw: Sequence[dict[str, Any]]
@@ -40,9 +61,19 @@ class WorkflowRunRepository(Protocol):
 
     def find(self, namespace: str, openlineage_run_id: UUID) -> StoredWorkflowRun | None: ...
 
+    def history(self, namespace: str, before: datetime) -> tuple[StoredWorkflowRun, ...]:
+        """The Workflow's COMPLETE runs that started before `before`, earliest first."""
+        ...
+
     def events(self, run_id: UUID) -> tuple[RunEvent, ...]:
         """The stored ExecutionEvents, in `eventTime` order."""
         ...
+
+
+class InvestigationRepository(Protocol):
+    def add(self, investigation: Investigation) -> None: ...
+
+    def get(self, investigation_id: UUID) -> Investigation | None: ...
 
 
 @dataclass(frozen=True)
@@ -50,3 +81,4 @@ class Store:
     """Pipeline Autopsy's app state."""
 
     workflow_runs: WorkflowRunRepository
+    investigations: InvestigationRepository
