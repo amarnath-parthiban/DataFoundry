@@ -87,7 +87,7 @@ A database with known ground truth that evaluation runs inference on, blind, aft
 _Avoid_: Test database, dataset, fixture
 
 **Dirty variant**:
-A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, one declaration it violates, and one dead column. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
+A copy of a stripped benchmark with orphaned values injected under a recorded subset of its true Relationships, one declaration it violates, one dead column, and one fault of each other Finding kind where the benchmark allows it. It measures how inference and Findings hold up under dirt; its manifest records what was injected.
 _Avoid_: Corrupted copy, noisy benchmark
 
 **SyntheticDataset**:

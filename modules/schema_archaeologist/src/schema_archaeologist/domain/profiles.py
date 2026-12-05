@@ -93,3 +93,49 @@ class KeyCheck(_Frozen):
     @property
     def is_unique(self) -> bool:
         return self.rows_with_null == 0 and self.distinct_count == self.row_count
+
+
+class AttributeAgreement(_Frozen):
+    """How often a child column equals a parent column on the rows its Relationship joins."""
+
+    dependent_asset: str
+    dependent_column: str
+    referenced_asset: str
+    referenced_column: str
+    joined_rows: int  # joined rows where both values are present
+    equal_rows: int
+
+
+class HistoryCheck(_Frozen):
+    """Overlaps and gaps between one entity's consecutive intervals: counts only."""
+
+    asset: str
+    entity: str
+    start: str
+    end: str
+    interval_count: int  # rows with an entity, a start and an end
+    entity_count: int
+    overlap_count: int  # intervals that start before the previous one ends
+    gap_count: int  # intervals that start more than a day after the previous one ends
+
+
+class Dependency(_Frozen):
+    """An approximate functional dependency: how many rows sit in a determinant group whose
+    dependent column holds more than one value."""
+
+    asset: str
+    determinant: str
+    dependent: str
+    row_count: int  # rows where the determinant is not null
+    determinant_distinct: int
+    dependent_distinct: int
+    violating_rows: int
+
+
+class DataChecks(_Frozen):
+    """What the Findings that need a second look at the data are derived from."""
+
+    parent_key_checks: tuple[KeyCheck, ...] = ()
+    agreements: tuple[AttributeAgreement, ...] = ()
+    histories: tuple[HistoryCheck, ...] = ()
+    dependencies: tuple[Dependency, ...] = ()

@@ -18,8 +18,11 @@ import duckdb
 
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
+    AttributeAgreement,
     ColumnProfile,
     Containment,
+    Dependency,
+    HistoryCheck,
     InclusionCandidate,
     KeyCheck,
     Scalar,
@@ -41,6 +44,9 @@ _NATIVE_TYPES = (
 # Ordered natively, but the min and max come back as text: DuckDB needs pytz to hand a
 # TIMESTAMP WITH TIME ZONE to Python, and ISO 8601 text keeps its order.
 _TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
+
+
+_DEPENDENCY_SAMPLE = 200_000  # rows per dependency check
 
 
 def _scalar(value: object) -> Scalar:
@@ -229,6 +235,112 @@ class DuckDbProbeSession:
             rows_with_null=row[1],
             distinct_count=row[2],
         )
+
+    def attribute_agreement(
+        self, candidate: InclusionCandidate, pairs: Sequence[tuple[str, str]]
+    ) -> list[AttributeAgreement]:
+        started = time.perf_counter()
+        child = self._local(candidate.dependent_asset)
+        parent = self._local(candidate.referenced_asset)
+        join = " AND ".join(
+            f"c.{_identifier(d)} = p.{_identifier(r)}"
+            for d, r in zip(candidate.dependent_columns, candidate.referenced_columns, strict=True)
+        )
+        parts = []
+        for c, p in pairs:
+            both = f"c.{_identifier(c)} IS NOT NULL AND p.{_identifier(p)} IS NOT NULL"
+            equal = f"c.{_identifier(c)} = p.{_identifier(p)}"
+            parts += [
+                f"count(*) FILTER (WHERE {both})",
+                f"count(*) FILTER (WHERE {both} AND {equal})",
+            ]
+        try:
+            row = self._connection.execute(
+                f"SELECT {', '.join(parts)} FROM {child} c JOIN {parent} p ON {join}"
+            ).fetchone()
+        except duckdb.Error:  # a pair of types DuckDB cannot compare: no claim about them
+            return []
+        assert row is not None
+        self._log_batch("attribute agreement", len(pairs), started)
+        return [
+            AttributeAgreement(
+                dependent_asset=candidate.dependent_asset,
+                dependent_column=c,
+                referenced_asset=candidate.referenced_asset,
+                referenced_column=p,
+                joined_rows=row[2 * i],
+                equal_rows=row[2 * i + 1],
+            )
+            for i, (c, p) in enumerate(pairs)
+        ]
+
+    def history_check(self, asset: str, entity: str, start: str, end: str) -> HistoryCheck | None:
+        """Each interval against the latest end among its entity's earlier intervals."""
+        e, s, n = _identifier(entity), _identifier(start), _identifier(end)
+        try:
+            row = self._connection.execute(
+                "SELECT count(*), count(DISTINCT e), count(*) FILTER (WHERE s < prev_end),"
+                " count(*) FILTER (WHERE s > prev_end + INTERVAL 1 DAY) FROM ("
+                f"SELECT {e} AS e, {s} AS s, max({n}) OVER (PARTITION BY {e} ORDER BY {s}, {n}"
+                " ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_end"
+                f" FROM {self._local(asset)}"
+                f" WHERE {e} IS NOT NULL AND {s} IS NOT NULL AND {n} IS NOT NULL)"
+            ).fetchone()
+        except duckdb.Error:
+            return None
+        assert row is not None
+        return HistoryCheck(
+            asset=asset,
+            entity=entity,
+            start=start,
+            end=end,
+            interval_count=row[0],
+            entity_count=row[1],
+            overlap_count=row[2],
+            gap_count=row[3],
+        )
+
+    def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
+        """For each `(asset, determinant, dependent)`: the rows outside each determinant
+        group's most common dependent value (the g3 error of the dependency). A pair that
+        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, with a
+        fixed seed, so the counts are the sample's."""
+        started = time.perf_counter()
+        found = []
+        for asset, determinant, dependent in pairs:
+            a, b = _identifier(determinant), _identifier(dependent)
+            # shortcut: a sample can hide a violation, so a large table may report a dependency
+            # that the whole table breaks; check the whole table when a Finding matters.
+            sample = (
+                f"(SELECT * FROM {self._local(asset)}"
+                f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8))"
+            )
+            try:
+                row = self._connection.execute(
+                    f"WITH g AS (SELECT {a} AS a, {b} AS b, count(*) AS c FROM {sample}"
+                    f" WHERE {a} IS NOT NULL GROUP BY {a}, {b}),"
+                    " h AS (SELECT a, sum(c) AS c, max(c) AS m FROM g GROUP BY a)"
+                    " SELECT sum(c), count(*), sum(c) - sum(m), (SELECT count(DISTINCT b) FROM g)"
+                    " FROM h"
+                ).fetchone()
+            except duckdb.Error:  # only the pair is lost, not the run
+                continue
+            assert row is not None
+            if row[0] is None:
+                continue
+            found.append(
+                Dependency(
+                    asset=asset,
+                    determinant=determinant,
+                    dependent=dependent,
+                    row_count=int(row[0]),
+                    determinant_distinct=row[1],
+                    dependent_distinct=row[3],
+                    violating_rows=int(row[2]),
+                )
+            )
+        self._log_batch("dependencies", len(pairs), started)
+        return found
 
     def _log_batch(self, kind: str, size: int, started: float) -> None:
         logger.debug(

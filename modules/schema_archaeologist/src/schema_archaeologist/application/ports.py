@@ -9,8 +9,11 @@ from uuid import UUID
 from schema_archaeologist.domain.claims import Claim
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
+    AttributeAgreement,
     ColumnProfile,
     Containment,
+    Dependency,
+    HistoryCheck,
     InclusionCandidate,
     KeyCheck,
 )
@@ -41,6 +44,20 @@ class ProbeSession(Protocol):
         ...
 
     def key_check(self, asset: str, columns: tuple[str, ...]) -> KeyCheck: ...
+
+    def attribute_agreement(
+        self, candidate: InclusionCandidate, pairs: Sequence[tuple[str, str]]
+    ) -> list[AttributeAgreement]:
+        """Counts of joined rows where each (child, parent) column pair is present and equal."""
+        ...
+
+    def history_check(self, asset: str, entity: str, start: str, end: str) -> HistoryCheck | None:
+        """Counts only; None when the columns cannot be compared."""
+        ...
+
+    def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
+        """The approximate-dependency counts of each `(asset, determinant, dependent)`."""
+        ...
 
 
 class DataProbe(Protocol):

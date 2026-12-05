@@ -88,6 +88,12 @@ On PostgreSQL, each benchmark also gets a dirty variant (ticket 008): a copy of 
   - The rows are chosen by an md5 order of their physical position and the seed.
 - **The violated declaration:** after its orphans, the violated Relationship is declared again, as a foreign key `NOT VALID` with a unique constraint on its referenced column. It is the variant's only declaration, so reconciliation has one declared Relationship that the data breaks. Inference stays blind to it.
 - **The dead column** (issue #39): one column outside every true Key and Relationship, with at least 20 non-null rows and two values, is overwritten with one of its values in every row. Columns are tried in an order seeded by the database's name; one that a CHECK constraint or its type refuses is skipped. User triggers are off for the update, so Pagila's `last_update` does not change with it.
+- **The issue #39 faults** (variant version 3). Each is recorded in the manifest and is skipped when the benchmark has nothing to carry it:
+  - **Suspicious declared link:** a foreign key `NOT VALID` from a free integer column onto a true single-column integer Key of another table (declared unique too), chosen so that fewer than half the column's distinct values match.
+  - **Duplicated attribute:** a repeating non-key text or integer column of a parent is copied into a new child column `datafoundry_duplicate` through a true Relationship that the orphan and violation draws left alone.
+  - **History:** a new table `datafoundry_history (entity, valid_from, valid_to)` in the schema of the first true Key, with 30 entities of three back-to-back intervals, one moved to overlap and one moved to leave a gap. It is the only injection that works on a benchmark of any shape.
+  - **Denormalized columns:** a new column `datafoundry_dependent`, a hash of a repeating free column that has at least 4 values, reduced to half as many values.
+  - Free columns are outside every true Key and Relationship, as for the dead column; the new `datafoundry_` columns are never drawn.
 - **The manifest:** what was injected (each Relationship, its rate, its non-null rows, its changed rows and its orphan values) is stored in the variant database's comment and copied into the report.
 
 The variant is scored by the fold model that scored its clean copy, so it too is never scored by a model trained on it. Findings are derived as `analyze` derives them. The report then gives, per database and pooled:
@@ -95,6 +101,7 @@ The variant is scored by the fold model that scored its clean copy, so it too is
 - Relationship precision and recall under dirt, beside clean recall.
 - Orphaned-values Findings precision and recall, against the orphaned set.
 - Dead-column Findings precision and recall, against the injected column. A column that is dead on the clean copy too is neutral: the benchmarks have dead columns that nobody injected, such as Pagila's all-null `original_language_id` and TPC-H's `o_shippriority`, always 0.
+- Precision and recall of each issue #39 kind (suspicious declared link, duplicated attribute, history gap or overlap, denormalized columns; `finding_kinds` and `pooled_finding_kinds`), against its injected fault. A Finding that the clean copy has too, and that is not the injected one, is neutral: the benchmarks have natural duplicates (Chinook's invoice billing address) and dependencies. A denormalization is matched by its determinant, since the columns it lists depend on what else the table holds. The report page shows them in a second table.
 - Whether the violated declaration was reported as a `declared_relationship_violated` Finding.
 - The misses, where a missed injected Relationship is classed as dirty data.
 

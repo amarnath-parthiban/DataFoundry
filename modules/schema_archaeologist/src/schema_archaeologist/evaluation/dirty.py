@@ -35,12 +35,17 @@ from schema_archaeologist.evaluation.benchmarks import Benchmark, BenchmarkError
 from schema_archaeologist.evaluation.postgres import _admin, _conninfo, _without_password
 
 # Changing how a variant is built or drawn changes this, so existing variants are rebuilt.
-DIRTY_VERSION = "2"
+DIRTY_VERSION = "3"
 SEED = 8
 _COMPLETE = "datafoundry dirty variant: "
 _RATES = (0.01, 0.02, 0.03, 0.04, 0.05)
 _INTEGER = {"smallint", "integer", "bigint"}
+_COPYABLE = ("smallint", "integer", "bigint", "text", "character varying")
 _MIN_ROWS = 20
+# What the issue #39 injections add. Their `datafoundry_` prefix keeps later draws off them.
+_DUPLICATE = "datafoundry_duplicate"
+_DEPENDENT = "datafoundry_dependent"
+_HISTORY = "datafoundry_history"
 
 
 class _Frozen(BaseModel):
@@ -61,12 +66,48 @@ class DeadColumn(_Frozen):
     rows: int  # every one now holds the same value
 
 
+class SuspiciousLink(_Frozen):
+    relationship: (
+        DeclaredRelationship  # declared NOT VALID, with fewer than half its values matched
+    )
+    dependent_distinct: int
+    missing_distinct: int
+
+
+class DuplicatedAttribute(_Frozen):
+    relationship: DeclaredRelationship  # child -> parent, a true Relationship
+    parent_column: str
+    child_column: str  # added; equals parent_column on every joined row
+    rows: int  # joined rows
+
+
+class History(_Frozen):
+    asset: str  # a new table
+    entity: str
+    start: str
+    end: str
+    rows: int
+    overlaps: int  # intervals moved to start before their predecessor ends
+    gaps: int  # intervals moved to start over a day after their predecessor ends
+
+
+class Denormalized(_Frozen):
+    asset: str
+    determinant: str
+    dependent: str  # added; a function of the determinant with fewer values
+    rows: int  # non-null determinants
+
+
 class DirtyManifest(_Frozen):
     version: str = DIRTY_VERSION
     seed: int
     orphaned: tuple[Injection, ...]
     violated: Injection | None  # declared again, NOT VALID, so the declaration is violated
     dead: DeadColumn | None
+    suspicious: SuspiciousLink | None = None
+    duplicated: DuplicatedAttribute | None = None
+    history: History | None = None
+    denormalized: Denormalized | None = None
 
 
 @dataclass(frozen=True)
@@ -254,9 +295,15 @@ def _declare(connection: psycopg.Connection, relationship: DeclaredRelationship)
     )
 
 
-def _kill(connection: psycopg.Connection, benchmark: Benchmark, seed: int) -> DeadColumn | None:
-    """Overwrite one column outside every true Key and Relationship with one of its values, the
-    first that qualifies in a seeded order."""
+def _free_places(
+    connection: psycopg.Connection,
+    benchmark: Benchmark,
+    seed: int,
+    tag: str,
+    types: tuple[str, ...] | None = None,
+) -> list[tuple[str, str]]:
+    """Columns outside every true Key and Relationship (of the given information_schema data
+    types), in an order seeded by the database's name and the tag."""
     truth = benchmark.ground_truth
     used = (
         {(k.asset, c) for k in truth.keys for c in k.columns}
@@ -267,14 +314,24 @@ def _kill(connection: psycopg.Connection, benchmark: Benchmark, seed: int) -> De
     places = [
         (asset, name)
         for asset in assets
-        for (name,) in connection.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_schema = %s"
-            " AND table_name = %s AND is_generated = 'NEVER' ORDER BY ordinal_position",
+        for (name, data_type) in connection.execute(
+            "SELECT column_name, data_type FROM information_schema.columns"
+            " WHERE table_schema = %s AND table_name = %s AND is_generated = 'NEVER'"
+            " ORDER BY ordinal_position",
             asset.split(".", 1),
         ).fetchall()
         if (asset, name) not in used
+        and not name.startswith("datafoundry_")
+        and (types is None or data_type in types)
     ]
-    random.Random(f"{seed}:{benchmark.name}:dead").shuffle(places)  # noqa: S311 - reproducible
+    random.Random(f"{seed}:{benchmark.name}:{tag}").shuffle(places)  # noqa: S311 - reproducible
+    return places
+
+
+def _kill(connection: psycopg.Connection, benchmark: Benchmark, seed: int) -> DeadColumn | None:
+    """Overwrite one column outside every true Key and Relationship with one of its values, the
+    first that qualifies in a seeded order."""
+    places = _free_places(connection, benchmark, seed, "dead")
     count = "SELECT count(*), count({c}), count(DISTINCT {c}) FROM {t}"
     for asset, name in places:
         c, t = sql.Identifier(name), _table(asset)
@@ -305,6 +362,228 @@ def _kill(connection: psycopg.Connection, benchmark: Benchmark, seed: int) -> De
     return None
 
 
+def _stats(connection: psycopg.Connection, asset: str, column: str) -> tuple[int, int]:
+    found = connection.execute(
+        sql.SQL("SELECT count({c}), count(DISTINCT {c}) FROM {t}").format(
+            c=sql.Identifier(column), t=_table(asset)
+        )
+    ).fetchone()
+    assert found is not None
+    return found[0], found[1]
+
+
+def _column_type(connection: psycopg.Connection, asset: str, column: str) -> str:
+    schema, _, table = asset.partition(".")
+    found = connection.execute(
+        "SELECT format_type(atttypid, atttypmod) FROM pg_attribute"
+        " WHERE attrelid = to_regclass(%s) AND attname = %s",
+        (f'"{schema}"."{table}"', column),
+    ).fetchone()
+    assert found is not None
+    return str(found[0])
+
+
+def _add_column(
+    connection: psycopg.Connection, asset: str, column: str, type_name: str, fill: sql.Composed
+) -> None:
+    """Add a column and fill it with one UPDATE; user triggers (Pagila's last_update) are off."""
+    t = _table(asset)
+    connection.execute(
+        sql.SQL("ALTER TABLE {t} ADD COLUMN {c} {ty}").format(
+            t=t, c=sql.Identifier(column), ty=sql.SQL(type_name)
+        )
+    )
+    connection.execute(sql.SQL("ALTER TABLE {t} DISABLE TRIGGER USER").format(t=t))
+    connection.execute(fill)
+    connection.execute(sql.SQL("ALTER TABLE {t} ENABLE TRIGGER USER").format(t=t))
+
+
+def _duplicate(
+    connection: psycopg.Connection,
+    benchmark: Benchmark,
+    seed: int,
+    skip: set[tuple[str, str]],
+) -> DuplicatedAttribute | None:
+    """Copy a repeating non-key column of a parent into its child through a true Relationship
+    that the other injections left alone: the child column then always equals the parent's."""
+    truth = benchmark.ground_truth
+    links = [
+        r
+        for r in sorted(
+            truth.relationships,
+            key=lambda r: (r.from_asset, r.from_columns, r.to_asset, r.to_columns),
+        )
+        if len(r.from_columns) == 1 and r.from_asset != r.to_asset and _place(r) not in skip
+    ]
+    random.Random(f"{seed}:{benchmark.name}:dup").shuffle(links)  # noqa: S311 - reproducible
+    free = _free_places(connection, benchmark, seed, "dup", _COPYABLE)
+    for r in links:
+        parents = [name for asset, name in free if asset == r.to_asset]
+        for parent in parents:
+            non_null, distinct = _stats(connection, r.to_asset, parent)
+            if non_null < _MIN_ROWS or not 2 <= distinct <= non_null // 2:
+                continue
+            fill = sql.SQL(
+                "UPDATE {ct} AS c SET {d} = p.{pc} FROM {pt} AS p WHERE c.{fk} = p.{pk}"
+            ).format(
+                ct=_table(r.from_asset),
+                d=sql.Identifier(_DUPLICATE),
+                pc=sql.Identifier(parent),
+                pt=_table(r.to_asset),
+                fk=sql.Identifier(r.from_columns[0]),
+                pk=sql.Identifier(r.to_columns[0]),
+            )
+            found = None
+            try:
+                with connection.transaction():
+                    _add_column(
+                        connection,
+                        r.from_asset,
+                        _DUPLICATE,
+                        _column_type(connection, r.to_asset, parent),
+                        fill,
+                    )
+                    joined, varied = _stats(connection, r.from_asset, _DUPLICATE)
+                    if joined < _MIN_ROWS or varied < 2:
+                        raise psycopg.Rollback
+                    found = DuplicatedAttribute(
+                        relationship=r, parent_column=parent, child_column=_DUPLICATE, rows=joined
+                    )
+            except psycopg.Error:
+                continue
+            if found:
+                return found
+    return None
+
+
+def _denormalize(
+    connection: psycopg.Connection, benchmark: Benchmark, seed: int
+) -> Denormalized | None:
+    """Add a column that is a function of a repeating non-key column and has fewer values: an
+    exact functional dependency, as in a city and its state."""
+    for asset, name in _free_places(connection, benchmark, seed, "dep", _COPYABLE):
+        non_null, distinct = _stats(connection, asset, name)
+        if non_null < _MIN_ROWS or not 4 <= distinct <= non_null // 2:
+            continue
+        fill = sql.SQL(
+            "UPDATE {t} SET {d} = ((hashtext({a}::text)::bigint & 2147483647) % {k})::text"
+            " WHERE {a} IS NOT NULL"
+        ).format(
+            t=_table(asset),
+            d=sql.Identifier(_DEPENDENT),
+            a=sql.Identifier(name),
+            k=sql.Literal(distinct // 2),
+        )
+        found = None
+        try:
+            with connection.transaction():
+                _add_column(connection, asset, _DEPENDENT, "text", fill)
+                if _stats(connection, asset, _DEPENDENT)[1] < 2:
+                    raise psycopg.Rollback
+                found = Denormalized(
+                    asset=asset, determinant=name, dependent=_DEPENDENT, rows=non_null
+                )
+        except psycopg.Error:
+            continue
+        if found:
+            return found
+    return None
+
+
+def _history(connection: psycopg.Connection, benchmark: Benchmark) -> History | None:
+    """A new `(entity, start, end)` table: 30 entities with three back-to-back intervals each,
+    one interval moved to overlap its predecessor and one moved to leave a gap."""
+    assets = sorted({k.asset for k in benchmark.ground_truth.keys})
+    if not assets:
+        return None
+    asset = f"{assets[0].split('.', 1)[0]}.{_HISTORY}"
+    connection.execute(
+        sql.SQL("CREATE TABLE {t} (entity text, valid_from date, valid_to date)").format(
+            t=_table(asset)
+        )
+    )
+    connection.execute(
+        sql.SQL(
+            "INSERT INTO {t} SELECT 'E' || lpad(e::text, 2, '0'),"
+            " DATE '2000-01-01' + k * 100 + shift, DATE '2000-01-01' + (k + 1) * 100"
+            " FROM generate_series(1, 30) e, generate_series(0, 2) k,"
+            " LATERAL (SELECT CASE WHEN e = 1 AND k = 1 THEN -10"
+            " WHEN e = 2 AND k = 2 THEN 30 ELSE 0 END AS shift) s"
+        ).format(t=_table(asset))
+    )
+    return History(
+        asset=asset,
+        entity="entity",
+        start="valid_from",
+        end="valid_to",
+        rows=90,
+        overlaps=1,
+        gaps=1,
+    )
+
+
+def _suspect(
+    connection: psycopg.Connection, benchmark: Benchmark, seed: int
+) -> SuspiciousLink | None:
+    """A foreign key `NOT VALID`, from an integer column outside every true Key and
+    Relationship onto a true single-column integer Key of another table, that fewer than half
+    of the column's distinct values match. The Key side is declared unique too."""
+    keys = [k for k in benchmark.ground_truth.keys if len(k.columns) == 1]
+    parents = [
+        (k.asset, k.columns[0])
+        for k in keys
+        if _column_type(connection, k.asset, k.columns[0]).split("(")[0] in _INTEGER
+    ]
+    random.Random(f"{seed}:{benchmark.name}:link").shuffle(parents)  # noqa: S311 - reproducible
+    for asset, name in _free_places(connection, benchmark, seed, "link", tuple(_INTEGER)):
+        non_null, _ = _stats(connection, asset, name)
+        if non_null < _MIN_ROWS:
+            continue
+        for parent_asset, parent_column in parents:
+            if parent_asset == asset:
+                continue
+            found = connection.execute(
+                sql.SQL(
+                    "SELECT count(DISTINCT d.{c}), count(DISTINCT CASE WHEN r.{k} IS NULL"
+                    " THEN d.{c} END) FROM {t} d LEFT JOIN {pt} r ON r.{k} = d.{c}"
+                    " WHERE d.{c} IS NOT NULL"
+                ).format(
+                    c=sql.Identifier(name),
+                    k=sql.Identifier(parent_column),
+                    t=_table(asset),
+                    pt=_table(parent_asset),
+                )
+            ).fetchone()
+            if found is None or found[0] < 2 or found[1] * 2 <= found[0]:
+                continue
+            relationship = DeclaredRelationship(
+                from_asset=asset,
+                from_columns=(name,),
+                to_asset=parent_asset,
+                to_columns=(parent_column,),
+            )
+            connection.execute(
+                sql.SQL(
+                    "ALTER TABLE {pt} ADD CONSTRAINT datafoundry_dirty_suspect_key UNIQUE ({k})"
+                ).format(pt=_table(parent_asset), k=sql.Identifier(parent_column))
+            )
+            connection.execute(
+                sql.SQL(
+                    "ALTER TABLE {t} ADD CONSTRAINT datafoundry_dirty_suspect FOREIGN KEY ({c})"
+                    " REFERENCES {pt} ({k}) NOT VALID"
+                ).format(
+                    t=_table(asset),
+                    c=sql.Identifier(name),
+                    pt=_table(parent_asset),
+                    k=sql.Identifier(parent_column),
+                )
+            )
+            return SuspiciousLink(
+                relationship=relationship, dependent_distinct=found[0], missing_distinct=found[1]
+            )
+    return None
+
+
 def _build(benchmark: Benchmark, url: URL, seed: int) -> DirtyManifest:
     with psycopg.connect(_conninfo(url), autocommit=False) as connection:
         columns = _columns(connection, benchmark)
@@ -318,10 +597,24 @@ def _build(benchmark: Benchmark, url: URL, seed: int) -> DirtyManifest:
         # Before the declaration: its NOT VALID foreign key rechecks rows this transaction
         # changed, so an update to the orphans' table would fail on them.
         dead = _kill(connection, benchmark, seed)
+        skip = {_place(r) for r, _ in orphaned} | ({_place(violated[0])} if violated else set())
+        duplicated = _duplicate(connection, benchmark, seed, skip)
+        denormalized = _denormalize(connection, benchmark, seed)
+        history = _history(connection, benchmark)
         if violated:
             _declare(connection, violated[0])
+        suspicious = _suspect(connection, benchmark, seed)
         connection.commit()
-    return DirtyManifest(seed=seed, orphaned=tuple(injected), violated=broken, dead=dead)
+    return DirtyManifest(
+        seed=seed,
+        orphaned=tuple(injected),
+        violated=broken,
+        dead=dead,
+        suspicious=suspicious,
+        duplicated=duplicated,
+        history=history,
+        denormalized=denormalized,
+    )
 
 
 def _place(relationship: DeclaredRelationship) -> tuple[str, str]:

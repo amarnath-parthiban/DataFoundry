@@ -50,6 +50,7 @@ class Collected:
     sha256: str
     structure: SnapshotStructure
     inference: Inference
+    prepared: PreparedDatabase | None = None  # for the Findings that read the data again
     keys: list[Example] = field(default_factory=list)
     relationships: list[Example] = field(default_factory=list)
     declared_key_checks: list[KeyCheck] = field(default_factory=list)
@@ -81,6 +82,7 @@ def collect(benchmark: Benchmark, database: PreparedDatabase, config: RunConfig)
         sha256=database.sha256,
         structure=structure,
         inference=inference,
+        prepared=database,
         declared_key_checks=key_checks,
         declared_containments=containments,
     )
