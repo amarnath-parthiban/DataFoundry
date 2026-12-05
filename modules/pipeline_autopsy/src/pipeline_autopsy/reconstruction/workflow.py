@@ -5,7 +5,7 @@ Nothing here is stored; it is recomputed from the raw events (ticket 209).
 
 from dataclasses import dataclass
 from datetime import datetime
-from graphlib import TopologicalSorter
+from graphlib import CycleError, TopologicalSorter
 from typing import Any
 from uuid import UUID
 
@@ -86,6 +86,8 @@ class WorkflowRun:
 def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
     """Events in `eventTime` order, as `EventSource.read` gives them."""
     parents = {event.parent_run_id for event in events} - {None}
+    if not parents:  # only the WorkflowRun's own events: it ended before any Job started
+        parents = {event.run.runId for event in events}
     if len(parents) != 1:
         raise ReconstructionError(
             f"Expected events of one WorkflowRun, found {len(parents)} parent runs."
@@ -109,13 +111,20 @@ def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
         | {LineageEdge(run.node, dataset.node) for run in job_runs for dataset in run.outputs},
         key=lambda edge: (edge.upstream, edge.downstream),
     )
-    return WorkflowRun(
+    run = WorkflowRun(
         namespace=namespaces.pop(),
         run_id=parent,
         state=_state(own),
         job_runs=job_runs,
         edges=tuple(edges),
     )
+    try:
+        run.order()
+    except CycleError:
+        raise ReconstructionError(
+            "The lineage has a cycle: a Job reads a dataset that it, or a Job after it, writes."
+        ) from None
+    return run
 
 
 def _state(events: list[RunEvent]) -> str:

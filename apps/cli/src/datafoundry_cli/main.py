@@ -608,8 +608,10 @@ def autopsy_simulate(
     one OpenLineage JSONL file per WorkflowRun and truth.json, and prints the failing run's path.
 
     Downloads Chinook on first use."""
-    if out.exists() and any(out.iterdir()):
-        raise FileExistsError(f"{out} is not empty; runs are never overwritten.")
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise FileExistsError(
+            f"{out} exists and is not an empty directory; runs are never overwritten."
+        )
     truth = autopsy.simulate(scenario, magnitude=magnitude, seed=seed, out=out)
     typer.echo(
         f"{truth.scenario}: {truth.failure_class} at {truth.node}, magnitude {truth.magnitude},"

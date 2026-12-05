@@ -87,7 +87,7 @@ class RunEvent(_Model):
     def error_message(self) -> str | None:
         """`errorMessage` is stored as received but never logged (ticket 209)."""
         facet = self.run.facets.get("errorMessage")
-        return None if facet is None else str(facet.get("message", ""))
+        return str(facet.get("message", "")) if isinstance(facet, dict) else None
 
 
 class _ParentRun(_Model):

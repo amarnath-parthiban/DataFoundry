@@ -15,6 +15,7 @@ injected failure changes the data or the Job; what happens downstream is whateve
 """
 
 import csv
+import hashlib
 import math
 import random
 import sqlite3
@@ -287,10 +288,14 @@ class _Run:
         self.injection = injection
         self.scratch = scratch
         self.events: list[RunEvent] = []
+        # Run ids differ per injection, so two scenarios' failing runs never share an id; the
+        # draws stay on `rng`, so the data and timing noise is the same as the healthy run's.
+        digest = hashlib.sha256(repr(injection).encode()).digest()[:16]
+        self.salt = 0 if injection is None else int.from_bytes(digest)
         self.parent = self._uuid()
 
     def _uuid(self) -> uuid.UUID:
-        return uuid.UUID(int=self.rng.getrandbits(128), version=4)
+        return uuid.UUID(int=self.rng.getrandbits(128) ^ self.salt, version=4)
 
     def run(self) -> list[RunEvent]:
         landed = self._land()
