@@ -6,6 +6,7 @@ from hypothesis import strategies as st
 from data_mirage.domain import privacy
 from data_mirage.domain.generation import Generated, generate
 from data_mirage.domain.model import (
+    RARE_COPY_MIN_HELD_OUT_ROWS,
     Blueprint,
     Column,
     Family,
@@ -90,11 +91,31 @@ def test_the_distance_share_needs_enough_held_out_rows() -> None:
     assert table.dcr_share is not None
     assert table.dcr_share > 0.6  # 10 of the 40 fitted rows are sampled, so not 1
     assert "dcr_share" not in {w.kind for w in risk.warnings}  # 10 < 100 held-out rows
-    assert "exact_copy" in {w.kind for w in risk.warnings}  # every unique fitted row copied
-    strict = GenerationConfig(dcr_min_held_out_rows=10)
-    assert "dcr_share" in {
+    # Every unique fitted row is copied, but 10 < 125 held-out rows: not judged.
+    assert "exact_copy" not in {w.kind for w in risk.warnings}
+    strict = GenerationConfig(dcr_min_held_out_rows=10, rare_copy_min_held_out_rows=10)
+    assert {"dcr_share", "exact_copy"} <= {
         w.kind for w in audit({"s.t": SourceTable(50, real)}, memorized, strict).warnings
     }
+
+
+def test_the_rare_copy_minimum_is_where_a_zero_rates_bound_falls_below_the_tolerance() -> None:
+    n = RARE_COPY_MIN_HELD_OUT_ROWS
+    assert all(privacy._wilson(0.0, m)[1] >= 0.03 for m in range(1, n))
+    assert privacy._wilson(0.0, n)[1] < 0.03
+    assert GenerationConfig().rare_copy_min_held_out_rows == n
+
+
+@pytest.mark.parametrize("held", [RARE_COPY_MIN_HELD_OUT_ROWS - 1, RARE_COPY_MIN_HELD_OUT_ROWS])
+def test_the_rare_copy_rate_warns_only_with_enough_held_out_rows(held: int) -> None:
+    fitted = 4 * held
+    values: list[object] = list(range(fitted + held))  # every row unique, so rare
+    memorized = _generated({"x": values[:fitted]}, {"x": "marginal"}, range(fitted))
+    risk = audit({"s.t": SourceTable(fitted + held, {"x": values})}, memorized, _CONFIG)
+    (table,) = risk.tables
+    assert (table.held_out_rows, table.rare_copy_rate, table.natural_rare_copy_rate) == (held, 1, 0)
+    warned = "exact_copy" in {w.kind for w in risk.warnings}
+    assert warned == (held >= RARE_COPY_MIN_HELD_OUT_ROWS)
 
 
 def _normal(rows: int, seed: int) -> dict[str, list[object]]:

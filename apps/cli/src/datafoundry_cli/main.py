@@ -517,6 +517,14 @@ def generate(
         " not a privacy guarantee or proof of anonymity.",
         err=True,
     )
+    minimum = generation.dataset.config.rare_copy_min_held_out_rows
+    unjudged = [
+        t.table
+        for t in generation.dataset.privacy_risk.tables
+        if t.held_out_rows is not None and t.held_out_rows < minimum
+    ]
+    if unjudged:
+        typer.echo(f"Copying not judged (too few held-out rows): {', '.join(unjudged)}.", err=True)
     typer.echo(f"Inspect it with `datafoundry dataset report {generation.dataset.id}`.", err=True)
 
 
@@ -602,10 +610,16 @@ def dataset_eval(
     for database in report.databases:
         missed = sorted({m for run in database.seeds for m in run.missed})
         seconds = database.summary.get("seconds")
+        # No table reached the held-out minimum, so the rare-copy bar judged nothing.
+        unjudged = any(
+            run.error_class is None and run.max_assessed_rare_copy_excess is None
+            for run in database.seeds
+        )
         typer.echo(
             f"{'pass' if database.passed else 'MISS'}  {database.database}"
             f" ({len(database.seeds)} seeds, mean {seconds.mean if seconds else 0:.1f} s)"
-            + (f": missed {', '.join(missed)}" if missed else ""),
+            + (f": missed {', '.join(missed)}" if missed else "")
+            + ("; rare-copy not judged (too few held-out rows)" if unjudged else ""),
             err=True,
         )
     typer.echo(mirage.write_mirage_evaluation(report, directory))
