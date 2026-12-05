@@ -513,3 +513,7 @@ def test_autopsy_simulate_writes_the_runs_and_refuses_to_overwrite(
     assert capsys.readouterr().out.strip() == str(out / "failing.jsonl")
     assert len(list(out.glob("healthy-*.jsonl"))) == 7
     assert main.run(argv) == 1
+    (tmp_path / "file").write_text("", encoding="utf-8")
+    argv[-1] = str(tmp_path / "file")
+    assert main.run(argv) == 1
+    assert "not an empty directory" in capsys.readouterr().err
