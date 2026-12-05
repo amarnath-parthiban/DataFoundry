@@ -64,7 +64,9 @@ EXPECTED: dict[str, Any] = {
     # `analyze` on stripped TPC-H SF0.01 with the shipped model, trained on all five benchmarks.
     "e2e_keys": 7,
     "e2e_relationships": 10,
-    "e2e_findings": 2,  # with the dead column orders.o_shippriority, always 0 in TPC-H
+    # no Key on one table, the dead column orders.o_shippriority (always 0), and five denormalized
+    # column groups (issue #39)
+    "e2e_findings": 7,
     "e2e_model_kind": "trained",
     # `eval`: one leave-one-database-out fold per database. Every benchmark on PostgreSQL;
     # Chinook and TPC-H on SQLite when no PostgreSQL URL is given.

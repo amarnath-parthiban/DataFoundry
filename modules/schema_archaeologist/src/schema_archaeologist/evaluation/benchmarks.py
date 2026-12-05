@@ -16,7 +16,7 @@ import sqlite3
 import tempfile
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
@@ -204,7 +204,7 @@ class PreparedDatabase:
     of the preparation version and the pinned source hashes it was built from."""
 
     source: DataSource
-    password: str | None
+    password: str | None = field(repr=False)
     sha256: str
     engine: str
 

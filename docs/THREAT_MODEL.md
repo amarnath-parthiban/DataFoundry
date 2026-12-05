@@ -68,6 +68,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
 - When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
 - Role claims (ticket 016) hold structural features of their table (Key width, reference counts, row-count share, column counts by type) and its row count, never a source value. Their message names assets, never values.
+- The four Finding kinds of issue #39 (suspicious declared links, duplicated attributes, history gaps and overlaps, denormalized columns) keep only counts and shares in Evidence, and only asset and column names and counts in their messages.
 
 ### Synthetic data (Data Mirage)
 

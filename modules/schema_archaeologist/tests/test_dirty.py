@@ -1,7 +1,7 @@
 """Dirty variants: which Relationships get orphans, how they are injected on PostgreSQL, and how
 the harness scores them; and the feature ablation."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -18,7 +18,7 @@ from schema_archaeologist.domain.sources import new_data_source
 from schema_archaeologist.domain.structure import DeclaredRelationship
 from schema_archaeologist.evaluation import benchmarks, dirty, harness, postgres, training
 from schema_archaeologist.evaluation.benchmarks import GroundTruth, PreparedDatabase, TrueKey
-from schema_archaeologist.evaluation.metrics import relationship_id
+from schema_archaeologist.evaluation.metrics import Score, relationship_id
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
 
@@ -170,6 +170,61 @@ def test_a_dead_column_already_dead_on_the_clean_copy_is_neutral() -> None:
     assert (missed.true_positives, missed.false_negatives, missed.neutral) == (0, 1, 1)
 
 
+def _finding(kind: str, asset: str, columns: tuple[str, ...], **more: object) -> Finding:
+    return Finding.model_validate(
+        {
+            "id": uuid4(),
+            "finding": kind,
+            "asset": asset,
+            "columns": columns,
+            "confidence": 1.0,
+            "evidence": {},
+            "message": "m",
+        }
+        | more
+    )
+
+
+def test_each_new_finding_kind_is_scored_against_its_injected_fault_with_natural_ones_neutral() -> (
+    None
+):
+    manifest = dirty.DirtyManifest(
+        seed=8,
+        orphaned=(),
+        violated=None,
+        dead=None,
+        history=dirty.History(
+            asset="s.h", entity="e", start="a", end="b", rows=90, overlaps=1, gaps=1
+        ),
+        denormalized=dirty.Denormalized(asset="s.t", determinant="city", dependent="d", rows=50),
+    )
+    natural = _finding("history_gap_or_overlap", "s.old", ("e", "a", "b"))
+    clean = [natural, _finding("denormalized_columns", "s.t", ("city", "state"))]
+    variant = [
+        natural,
+        _finding("history_gap_or_overlap", "s.h", ("e", "a", "b")),
+        _finding("denormalized_columns", "s.t", ("city", "d", "state")),  # the same determinant
+        _finding("denormalized_columns", "s.u", ("zip", "x")),  # new, not injected
+    ]
+    scores = harness.finding_kind_scores(variant, clean, manifest)
+
+    assert counts_of(scores, "history_gap_or_overlap") == (1, 0, 0, 1)
+    assert counts_of(scores, "denormalized_columns") == (1, 1, 0, 0)
+    assert counts_of(scores, "duplicated_attribute") == (
+        0,
+        0,
+        0,
+        0,
+    )  # nothing injected, nothing found
+    missed = harness.finding_kind_scores([], clean, manifest)
+    assert counts_of(missed, "history_gap_or_overlap") == (0, 0, 1, 0)
+
+
+def counts_of(scores: dict[str, Score], kind: str) -> tuple[int, int, int, int]:
+    s = scores[kind]
+    return s.true_positives, s.false_positives, s.false_negatives, s.neutral
+
+
 _SHOP = """
     CREATE SCHEMA s;
     CREATE TABLE s.teacher (teacher_id integer, name text);
@@ -184,9 +239,56 @@ _SHOP = """
 """
 
 
+_WIDE = """
+    CREATE SCHEMA w;
+    CREATE TABLE w.region (region_id integer, region_name text, country text);
+    CREATE TABLE w.site (site_id integer, region_id integer, visits integer, rank integer);
+    CREATE TABLE w.bridge (site_id integer, region_id integer);
+    INSERT INTO w.region SELECT i, 'r' || i, 'k' || (i % 5) FROM generate_series(1, 60) i;
+    INSERT INTO w.site SELECT i, 1 + i % 60, 1000 + i % 7, 2000 + i % 13
+        FROM generate_series(1, 200) i;
+    INSERT INTO w.bridge SELECT i, 1 + i % 60 FROM generate_series(1, 200) i;
+"""
+
+
+def _wide_benchmark(name: str) -> benchmarks.Benchmark:
+    """Two parents' worth of free columns: the draw can take a suspicious link, a duplicate and a
+    dependency whichever one the dead column takes."""
+    truth = GroundTruth(
+        database=name,
+        keys=(
+            TrueKey(asset="w.region", columns=("region_id",)),
+            TrueKey(asset="w.site", columns=("site_id",)),
+            TrueKey(asset="w.bridge", columns=("site_id", "region_id")),
+        ),
+        relationships=(
+            _link("w.site", "region_id", "w.region", "region_id"),
+            _link("w.bridge", "region_id", "w.region", "region_id"),  # in a Key: left alone
+        ),
+    )
+    return benchmarks.load_benchmark("tpch").model_copy(
+        update={
+            "name": name,
+            "ground_truth": truth,
+            "undeclared_but_valid": benchmarks.UndeclaredButValid(),
+        }
+    )
+
+
 @pytest.fixture
 def clean(postgres_url: str) -> Iterator[tuple[benchmarks.Benchmark, PreparedDatabase, str]]:
     """A stripped benchmark database of our own, and the dirty variant's name to drop after."""
+    yield from _clean(postgres_url, _SHOP, _benchmark)
+
+
+@pytest.fixture
+def wide(postgres_url: str) -> Iterator[tuple[benchmarks.Benchmark, PreparedDatabase, str]]:
+    yield from _clean(postgres_url, _WIDE, _wide_benchmark)
+
+
+def _clean(
+    postgres_url: str, script: str, make: Callable[[str], benchmarks.Benchmark]
+) -> Iterator[tuple[benchmarks.Benchmark, PreparedDatabase, str]]:
     server = make_url(postgres_url)
     name = f"t{uuid4().hex[:10]}"
     database = f"datafoundry_test_{name}"
@@ -194,7 +296,7 @@ def clean(postgres_url: str) -> Iterator[tuple[benchmarks.Benchmark, PreparedDat
         admin.execute(f'CREATE DATABASE "{database}"'.encode())
     url = server.set(database=database)
     with psycopg.connect(postgres._conninfo(url), autocommit=True) as connection:
-        connection.execute(_SHOP.encode())
+        connection.execute(script.encode())
     source = new_data_source(
         id=uuid4(),
         name=name,
@@ -208,7 +310,7 @@ def clean(postgres_url: str) -> Iterator[tuple[benchmarks.Benchmark, PreparedDat
     )
     variant = f"datafoundry_bench_{name}_dirty_{dirty.identity(prepared)[:12]}"
     try:
-        yield _benchmark(name), prepared, variant
+        yield make(name), prepared, variant
     finally:
         with psycopg.connect(postgres._conninfo(server), autocommit=True) as admin:
             for drop in (variant, database):
@@ -247,6 +349,17 @@ def test_a_dirty_variant_has_the_recorded_orphans_one_violated_declaration_and_a
     # s.student (student_id) is the one column outside the true Keys and Relationships with 20
     # rows; s.teacher (name) has 10.
     assert manifest.dead == dirty.DeadColumn(asset="s.student", column="student_id", rows=200)
+    # No other free column has 20 rows, so the shop has no duplicate, dependency or odd link.
+    assert (manifest.suspicious, manifest.duplicated, manifest.denormalized) == (None, None, None)
+    assert manifest.history == dirty.History(
+        asset="s.datafoundry_history",
+        entity="entity",
+        start="valid_from",
+        end="valid_to",
+        rows=90,
+        overlaps=1,
+        gaps=1,
+    )
     for url, values in ((dirty_url, 1), (clean_url, 200)):
         with psycopg.connect(url) as connection:
             found = connection.execute(
@@ -261,3 +374,44 @@ def test_a_dirty_variant_has_the_recorded_orphans_one_violated_declaration_and_a
     ]
     again = dirty.prepare_dirty(benchmark, prepared, postgres_url)
     assert again.manifest == manifest  # built once, then read back from the comment
+
+
+@pytest.mark.postgres
+def test_a_dirty_variant_holds_each_issue_39_fault_that_it_recorded(
+    wide: tuple[benchmarks.Benchmark, PreparedDatabase, str], postgres_url: str
+) -> None:
+    benchmark, prepared, name = wide
+    manifest = dirty.prepare_dirty(benchmark, prepared, postgres_url).manifest
+    # The dead column takes one of four free columns, so at least two of the three kinds remain.
+    found = [m for m in (manifest.suspicious, manifest.duplicated, manifest.denormalized) if m]
+    assert len(found) >= 2
+    assert manifest.history is not None
+    url = postgres._conninfo(make_url(postgres_url).set(database=name))
+
+    def one(query: str) -> tuple[int, ...]:
+        with psycopg.connect(url) as connection:
+            row = connection.execute(query.encode()).fetchone()
+        assert row is not None
+        return tuple(row)
+
+    h = manifest.history
+    assert one(f"SELECT count(*) FROM {h.asset}") == (h.rows,)  # noqa: S608
+    if d := manifest.duplicated:
+        r = d.relationship
+        unequal = (
+            f"SELECT count(*) FROM {r.from_asset} c JOIN {r.to_asset} p"  # noqa: S608
+            f" ON c.{r.from_columns[0]} = p.{r.to_columns[0]}"
+            f" WHERE c.{d.child_column} IS DISTINCT FROM p.{d.parent_column}"
+        )
+        assert one(unequal) == (0,)
+    if n := manifest.denormalized:
+        pairs = (
+            f"SELECT count(*) FROM (SELECT DISTINCT {n.determinant}, {n.dependent} FROM {n.asset})"  # noqa: S608
+        )
+        groups = f"SELECT count(DISTINCT {n.determinant}) FROM {n.asset}"  # noqa: S608
+        assert one(pairs) == one(groups)
+    if s := manifest.suspicious:
+        assert s.missing_distinct * 2 > s.dependent_distinct
+        variant = dirty.prepare_dirty(benchmark, prepared, postgres_url).prepared
+        structure = SqlAlchemySchemaReader().read(variant.source, variant.password)
+        assert s.relationship in structure.relationships
