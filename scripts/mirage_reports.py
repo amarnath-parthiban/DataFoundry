@@ -5,7 +5,8 @@
 Needs DATAFOUNDRY_BENCHMARK_DATABASE_URL (a PostgreSQL maintenance database URL). Uses
 in-memory app state. Writes into <out>, which must not exist:
 
-    mirage_evaluation.json   five benchmarks, seeds 0, 1 and 2, against the pass bar
+    mirage_evaluation.json   five benchmarks, seeds 0, 1 and 2, against the pass bar and,
+                             once, its version "2" (issue #51)
     pagila/round_trip.txt    the round-trip demo's comparison (ticket 107)
     pagila/dataset/          dataset.json and dataset.html for the synthetic copy
     pagila/source/           run.json and run.html for stripped Pagila
@@ -37,7 +38,13 @@ def main() -> int:
     server_url = os.environ["DATAFOUNDRY_BENCHMARK_DATABASE_URL"]
 
     report = mirage.evaluate_benchmarks(
-        sa.benchmark_names(), seeds=SEEDS, trace_id=uuid.uuid4().hex, server_url=server_url
+        sa.benchmark_names(),
+        seeds=SEEDS,
+        trace_id=uuid.uuid4().hex,
+        server_url=server_url,
+        # Issue #51: the first release under pass bar version "3" reports version "2" beside it.
+        # Drop this after that release.
+        compared_bar=mirage.PASS_BAR_V2,
     )
     print(mirage.write_mirage_evaluation(report, out))
     for database in report.databases:
@@ -45,6 +52,13 @@ def main() -> int:
         seconds = [run.seconds for run in database.seeds]
         state = "pass" if database.passed else "MISS"
         print(f"{state}  {database.database}: seconds {seconds}; missed {missed or 'none'}")
+        if report.compared_bar is not None:
+            before = sorted({bar for run in database.seeds for bar in run.compared_missed or ()})
+            state = "pass" if database.compared_passed else "MISS"
+            print(
+                f"      under version {report.compared_bar.version}: {state}; "
+                f"missed {before or 'none'}"
+            )
 
     with tempfile.TemporaryDirectory(prefix="datafoundry-mirage-release-") as scratch:
         demo = Path(scratch) / DEMO

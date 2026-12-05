@@ -347,7 +347,7 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 - Zero orphans and zero Key violations.
 - Median column fidelity at least 0.85, and median pair fidelity at least 0.90.
 - The copula beats the independent-marginals baseline on median pair fidelity.
-- Version "2" (ticket 106, amended 2026-12-01): no table's rare-copy rate is above the 95% Wilson upper bound of its natural rare-copy rate. Version "1" required an exact-copy rate of 0.
+- Version "2" (ticket 106, amended 2026-12-01): no table's rare-copy rate is above the 95% Wilson upper bound of its natural rare-copy rate. Version "1" required an exact-copy rate of 0. Version "3" (amended 2026-12-05, issue #51), the current one, judges this only on tables with at least 125 held-out rows, the fewest at which the bound of a natural rate of 0 is below 0.03. The first release under version "3" reports version "2"'s verdict beside it.
 - Distance-to-closest-record share at most 0.6, on tables with at least 100 held-out rows.
 - Pagila under 60 s with one seed.
 
@@ -370,7 +370,7 @@ Pagila takes 2.2 s a seed, well under its 60 s target. 54 of AdventureWorks' col
 AdventureWorks misses in two tables. A per-seed trace on 2026-12-02 found them:
 
 - **`sales.currencyrate`, every seed.** The table has 13,532 rows. 0.37% to 0.41% of its synthetic rows equal a fitted row whose combination of `currencyratedate`, `averagerate`, `endofdayrate` and `modifieddate` fewer than 5 source rows hold. No held-out row does, so the bound is 0.14%. The excess is small, 0.002 to 0.003, but steady across seeds. Issue #52 traced it: every copy is a USD-to-USD row, and the generator re-makes held-out rows of that kind as often as fitted ones, so this is not memorisation. See [Rare copies in `sales.currencyrate`](#rare-copies-in-salescurrencyrate). It is reported, not tuned away.
-- **`production.productmodelillustration`, seed 1 only.** It has 7 rows, 1 held out, and one compared column, `modifieddate`. With one held-out row the Wilson bound is 0.79; 6 of 7 synthetic rows copy a rare date, a rate of 0.86. This is the small-table effect that the distance share already excludes below 100 held-out rows. The rare-copy bar has no such minimum. Adding one is left to a later pass-bar version, not this release. Seed 1's excess in the table, 0.064, comes from this table.
+- **`production.productmodelillustration`, seed 1 only.** It has 7 rows, 1 held out, and one compared column, `modifieddate`. With one held-out row the Wilson bound is 0.79; 6 of 7 synthetic rows copy a rare date, a rate of 0.86. This is the small-table effect that the distance share already excludes below 100 held-out rows. The rare-copy bar has no such minimum. Adding one is left to a later pass-bar version, not this release; version "3" adds it (issue #51). Seed 1's excess in the table, 0.064, comes from this table.
 
 CI's benchmark job on 2026-12-02 ran version "2" with seed 0, Northwind on PostgreSQL. Both databases pass. The Northwind figures are identical to the SQLite copy's seed 0, so the engine does not change the result.
 
