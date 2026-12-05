@@ -412,7 +412,6 @@ def test_a_dirty_variant_holds_each_issue_39_fault_that_it_recorded(
         assert one(pairs) == one(groups)
     if s := manifest.suspicious:
         assert s.missing_distinct * 2 > s.dependent_distinct
-        structure = SqlAlchemySchemaReader().read(
-            dirty.prepare_dirty(benchmark, prepared, postgres_url).prepared.source, None
-        )
+        variant = dirty.prepare_dirty(benchmark, prepared, postgres_url).prepared
+        structure = SqlAlchemySchemaReader().read(variant.source, variant.password)
         assert s.relationship in structure.relationships
