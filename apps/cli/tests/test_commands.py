@@ -25,6 +25,8 @@ def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
     monkeypatch.setattr(main, "adapters", lambda: adapters)
     datasets = mirage.in_memory()
     monkeypatch.setattr(main, "datasets", lambda: datasets)
+    store = autopsy.in_memory()
+    monkeypatch.setattr(main, "autopsy_store", lambda: store)
     monkeypatch.setenv("DATAFOUNDRY_LOG_DIR", str(tmp_path / "logs"))
     return adapters
 
@@ -481,7 +483,7 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
     ]
 
 
-def test_autopsy_simulate_writes_the_runs_and_refuses_to_overwrite(
+def test_autopsy_simulate_then_ingest_and_neither_repeats(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     lines = [(i, (i - 1) // 2 + 1, i % 5 + 1, 0.99, 1) for i in range(1, 41)]
@@ -517,3 +519,14 @@ def test_autopsy_simulate_writes_the_runs_and_refuses_to_overwrite(
     argv[-1] = str(tmp_path / "file")
     assert main.run(argv) == 1
     assert "not an empty directory" in capsys.readouterr().err
+    capsys.readouterr()
+
+    assert main.run(["autopsy", "ingest", str(out / "failing.jsonl")]) == 0
+    printed = capsys.readouterr()
+    uuid.UUID(printed.out.strip())
+    assert "FAIL" in printed.err
+    assert main.run(["autopsy", "ingest", str(out / "failing.jsonl")]) == 1
+    assert "already stored" in capsys.readouterr().err
+    logged = "".join(p.read_text("utf-8") for p in (tmp_path / "logs").glob("*-autopsy-ingest-*"))
+    assert '"event": "ingest.completed"' in logged
+    assert "connection reset" not in logged  # the job-error scenario's errorMessage

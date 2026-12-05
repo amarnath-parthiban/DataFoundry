@@ -23,12 +23,14 @@ modules/data_mirage/
     evaluation/                    the benchmark harness and its pass bar (ticket 106)
 modules/pipeline_autopsy/
   src/pipeline_autopsy/
-    api.py                         simulate, read_workflow_run; imports Schema Archaeologist only through its api
+    api.py                         simulate, ingest, get_workflow_run; imports Schema Archaeologist only through its api
     ingestion/                     OpenLineage RunEvent models, the EventSource port and its JSONL adapter
     reconstruction/                a WorkflowRun's job runs and LineageEdges, rebuilt from its events
+    application/                   the ingest use case, its ports and events
+    infrastructure/                PostgreSQL and in-memory repositories
     evaluation/                    the simulated Chinook pipeline and its Failure scenarios (ticket 206)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
-migrations/                        Alembic revisions for the app database (0001-0003)
+migrations/                        Alembic revisions for the app database (0001-0004)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
@@ -38,7 +40,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 `pyproject.toml` holds import-linter contracts, and CI fails when one breaks:
 
-1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `reconstruction`, `ingestion`.
+1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `infrastructure`, `application`, `reconstruction`, `ingestion`; the last three import no framework and no other module.
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
 3. **The app uses the APIs:** `datafoundry_cli` imports only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
 4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)).
@@ -98,11 +100,12 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir>
 - **Failure scenarios** ([ticket 206](../.wayfinder/206-pa-evaluation.md)): 18 in `evaluation/scenarios.json`, six failure classes at three nodes each. The injection changes the data or the Job; what happens downstream is whatever the SQL does.
 - **Events** ([ticket 204](../.wayfinder/204-pa-event-ingestion.md)): each Job emits START and COMPLETE or FAIL with schema, row counts, file counts and per-column null, distinct and orphan counts. They hold statistics, never row values. A killed Job has no terminal event.
 - **Reading** (`read_workflow_run`): every line must validate, or the file is rejected whole. Exact duplicates are dropped and counted, events are ordered by `eventTime`, and the job runs and LineageEdges are rebuilt from them.
+- **Ingest** (`autopsy ingest <file>`, [ticket 209](../.wayfinder/209-pa-interface-persistence.md)): the same reading, then one transaction stores the WorkflowRun in `workflow_run` and each event, as received, in `execution_event`. A file whose WorkflowRun is already stored is refused, so events are never stored twice. Job runs and LineageEdges are never stored; they are rebuilt from the events. `ingest.completed` carries ids and counts; an `errorMessage` is stored but never logged.
 
 ## State
 
-- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has eight tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`, and Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
-- **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims, Verdicts and SyntheticDatasets. Repositories offer no update or delete.
+- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has thirteen tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`; Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2); and Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `narration` and `model_invocation` (migration 0004). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
+- **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims, Verdicts, SyntheticDatasets and all five of Pipeline Autopsy's tables. Repositories offer no update or delete.
 - **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets' SQLite files, Parquet folders and JSON records under `datasets/`.
 - **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite. The one database DataFoundry writes data into is a SyntheticDataset's new PostgreSQL output, which it creates itself.
 
