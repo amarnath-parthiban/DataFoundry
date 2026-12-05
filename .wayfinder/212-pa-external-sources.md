@@ -2,7 +2,7 @@
 id: "212"
 title: Events from external pipelines (Dagster, Airflow)
 labels: [wayfinder:grilling]
-status: open
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: ["201", "204"]
@@ -42,4 +42,13 @@ A real pipeline has no ground truth. The simulator stays the benchmark. A record
 
 ## Resolution
 
-Not decided yet.
+Option 1, chosen by the maintainer on 2026-12-05. No dependency is added.
+
+- **Reading files.** `JsonlEventSource` stays the only adapter: it already reads any OpenLineage 2-0-x RunEvent. `datafoundry autopsy split <file> --out <dir>` turns a file of many runs (Airflow's file transport with `append` on) into one file per WorkflowRun. It groups lines by the `parent` facet's runId, or the event's own runId when it has none. It keeps each line as received and checks every line before it writes anything. It never overwrites a file.
+- **Thin Investigations say they are thin.** `blind_detectors` lists the failure classes whose detector had nothing to compare. For a statistic, that means no measure in the failing run with at least `min_healthy_runs` healthy values. For a schema, it means no schema facet in both the failing run and a healthy run. `job_error` is blind only when there is no job run. The Investigation stores the list as `blind` in its `results`. Investigations stored before this read as `None`, meaning not recorded. Results schema version 1 is unchanged, and no migration is needed. `investigate` prints the list, and the report shows it. The ranking and algorithm version 2 are unchanged.
+- **Evaluation.** The simulator stays the benchmark, and its Investigations have no blind detector. A hand-built fixture in the shape Airflow's provider documents is a test, not a score. A DAG run whose task runs carry a `parent` facet must reconstruct, and must name `row_count_drop`, `broken_references` and `null_shift` as blind.
+- **Known limits.**
+  - The fixture is not a recording from a real Airflow run: recording one needs an Airflow install, which is not a dependency here. Replace it with a recording when one is available.
+  - A retried task makes two job runs of one Job in a DAG run, and `reconstruct` refuses that.
+  - The provider facts are checked against its docs (provider 2.x, on 2026-12-05): the `[openlineage] transport` key, the file transport's `log_file_path` and `append`, and the parent facet on task events. The job-name format and the retry runId are not checked.
+- Options 2 (a Dagster event-log adapter) and 3 (a live pull) stay open, for when a user needs them.
