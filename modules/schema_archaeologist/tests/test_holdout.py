@@ -1,11 +1,15 @@
 """The sealed holdout: a pinned local dump, kept apart from `eval`, scored once."""
 
 import shutil
+import subprocess
+import sys
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
 
 from schema_archaeologist.domain.scoring import ScoringModel
+from schema_archaeologist.domain.structure import DeclaredRelationship
 from schema_archaeologist.evaluation import benchmarks, harness
 from schema_archaeologist.evaluation.benchmarks import BenchmarkError, LocalDumpSource
 from schema_archaeologist.infrastructure.models import load_model
@@ -27,8 +31,45 @@ def _holdout(school: tuple[benchmarks.Benchmark, Path], cache: Path) -> benchmar
     return school[0].model_copy(update={"source": source})
 
 
-def test_the_holdout_is_not_a_benchmark_eval_can_list() -> None:
-    assert "ctu_financial" not in benchmarks.benchmark_names()
+def test_no_holdout_is_a_benchmark_eval_can_list() -> None:
+    holdouts = {benchmarks.SEALED_HOLDOUT, *benchmarks.RETIRED_HOLDOUTS}
+    assert holdouts == {"musicbrainz", "ctu_financial"}
+    assert benchmarks.SEALED_HOLDOUT not in benchmarks.RETIRED_HOLDOUTS
+    assert not holdouts & set(benchmarks.benchmark_names())
+
+
+def test_the_sealed_holdout_keeps_its_answers_out_of_the_repository() -> None:
+    package = files("schema_archaeologist.evaluation") / "holdout" / benchmarks.SEALED_HOLDOUT
+    assert not (package / "ground_truth.json").is_file()
+
+
+def test_a_holdout_without_committed_answers_derives_them_from_its_pinned_dump(
+    tmp_path: Path, school: tuple[benchmarks.Benchmark, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    holdout = _holdout(school, tmp_path / "cache")
+    package = tmp_path / "package" / "holdout" / "school"
+    package.mkdir(parents=True)
+    (package / "source.json").write_text(holdout.source.model_dump_json(), encoding="utf-8")
+    (package / "undeclared_but_valid.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(benchmarks, "files", lambda _: tmp_path / "package")
+    monkeypatch.setenv("DATAFOUNDRY_BENCHMARK_DIR", str(tmp_path / "cache"))
+    loaded = benchmarks.load_benchmark("school", holdout=True)
+    assert loaded.ground_truth == school[0].ground_truth
+
+
+@pytest.mark.parametrize("script", ["dump_holdout.py", "evaluate_holdout.py"])
+def test_the_holdout_scripts_take_a_holdout_by_name(script: str, tmp_path: Path) -> None:
+    path = Path(__file__).parents[3] / "scripts" / script
+    done = subprocess.run(  # noqa: S603 - this interpreter and a repository script
+        [sys.executable, str(path), "nope", str(tmp_path / "out.json")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 2
+    assert "musicbrainz" in done.stdout
+    assert "ctu_financial" in done.stdout
+    assert not (tmp_path / "out.json").exists()
 
 
 def test_a_local_dump_is_refused_unless_it_matches_its_pin(
@@ -53,6 +94,25 @@ def test_the_holdout_is_scored_by_a_model_not_trained_on_it(
     assert report.result.database == "school"
     assert report.result.keys.recall > 0
     assert report.calibration.count > 0
+    # Misses carry the benchmarks' failure classes, from the structure and the claims only.
+    composite = DeclaredRelationship(
+        from_asset="main.enrolment",
+        from_columns=("student_id", "course_id"),
+        to_asset="main.course",
+        to_columns=("course_id", "teacher_id"),
+    )
+    truth = holdout.ground_truth
+    unfound = holdout.model_copy(
+        update={
+            "ground_truth": truth.model_copy(
+                update={"relationships": (*truth.relationships, composite)}
+            )
+        }
+    )
+    misses = harness.evaluate_holdout(unfound, model, sha256, trace_id="a" * 32).result.misses
+    assert ("relationship", "false negative", "composite missed") in {
+        (m.claim, m.error, m.failure_class) for m in misses
+    }
     trained = ScoringModel.model_validate(
         {
             **model.model_dump(),

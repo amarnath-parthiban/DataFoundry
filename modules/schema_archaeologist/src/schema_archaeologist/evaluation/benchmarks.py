@@ -29,9 +29,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import DeclaredRelationship, SnapshotStructure
 from schema_archaeologist.evaluation.strip import strip_sqlite
+from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 from source_access import ALIAS, attach_read_only, identifier, literal, table
 
 GROUND_TRUTH_SCHEMA_VERSION: Literal[1] = 1
+# Ticket 015: one holdout is sealed at a time. A holdout retires after the first scored
+# evaluation that materially influences model or system changes, and stays an unsealed reference.
+SEALED_HOLDOUT = "musicbrainz"
+RETIRED_HOLDOUTS = ("ctu_financial",)
 
 
 class _Frozen(BaseModel):
@@ -73,7 +78,7 @@ class TpchSource(_Frozen):
 
 class LocalDumpSource(_Frozen):
     """A SQLite file with its declarations, dumped once by a script and pinned by sha256. It
-    lives in `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/` and is never downloaded or committed."""
+    lives in `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/`, and is never fetched by `eval` or committed."""
 
     kind: Literal["local_dump"]
     filename: str
@@ -81,6 +86,8 @@ class LocalDumpSource(_Frozen):
     size: int
     origin: str  # where it was dumped from, and when
     license: str
+    # The downloads it was built from, if any, each pinned as it was fetched (ticket 015).
+    files: tuple[PinnedFile, ...] = ()
 
 
 Source = Annotated[
@@ -133,7 +140,7 @@ def benchmark_names() -> list[str]:
 
 
 def load_benchmark(name: str, *, holdout: bool = False) -> Benchmark:
-    """A benchmark, or with `holdout` the sealed holdout (ticket 008), which lives apart in
+    """A benchmark, or with `holdout` a holdout (tickets 008 and 015), which lives apart in
     `evaluation/holdout/` so that `eval` never lists, trains on or scores it."""
     root = (
         files("schema_archaeologist.evaluation") / ("holdout" if holdout else "benchmarks") / name
@@ -142,11 +149,18 @@ def load_benchmark(name: str, *, holdout: bool = False) -> Benchmark:
     def read(filename: str) -> object:
         return json.loads((root / filename).read_text(encoding="utf-8"))
 
+    source = read("source.json")
+    if (root / "ground_truth.json").is_file():
+        truth = read("ground_truth.json")
+    else:
+        # A sealed holdout keeps its answers out of the repository (ticket 015): they are
+        # derived from its pinned dump's declarations when it is scored.
+        truth = declared_truth(name, local_dump(LocalDumpSource.model_validate(source)))
     return Benchmark.model_validate(
         {
             "name": name,
-            "source": read("source.json"),
-            "ground_truth": read("ground_truth.json"),
+            "source": source,
+            "ground_truth": truth,
             "undeclared_but_valid": read("undeclared_but_valid.json"),
         }
     )
@@ -331,6 +345,12 @@ def local_dump(source: LocalDumpSource, cache: Path | None = None) -> Path:
     if (seen := sha256_of(path)) != source.sha256:
         raise BenchmarkError(f"{path} has sha256 {seen}, expected {source.sha256}.")
     return path
+
+
+def declared_truth(database: str, path: Path) -> GroundTruth:
+    """Ground truth from a SQLite file that still has its declarations."""
+    source = PreparedDatabase.sqlite(database, path).source
+    return derive_ground_truth(database, SqlAlchemySchemaReader().read(source, None))
 
 
 def derive_ground_truth(database: str, structure: SnapshotStructure) -> GroundTruth:

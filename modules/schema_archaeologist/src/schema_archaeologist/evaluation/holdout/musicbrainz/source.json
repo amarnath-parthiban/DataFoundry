@@ -1,0 +1,52 @@
+{
+  "kind": "local_dump",
+  "filename": "musicbrainz-20261205.db",
+  "sha256": "48d6d2c0d4f4a4ea20092ccced71f096c14c83835d8980b7d9dd0b59a97f5bfb",
+  "size": 2400387072,
+  "origin": "MetaBrainz's MusicBrainz sample data dump 20261201-000001 (TIMESTAMP 2026-12-01 00:00:02.3146+00, schema sequence 31), with the schema scripts of metabrainz/musicbrainz-server v-2026-09-21.0 (c93f815cbfe10f1c5ba0b752a8ef878a15ee68df); downloaded 2026-12-05 and built into SQLite by scripts/dump_holdout.py",
+  "license": "MusicBrainz data: see https://musicbrainz.org/doc/About/Data_License and the archive's COPYING file. Schema scripts: GPL-2.0, metabrainz/musicbrainz-server. Neither is redistributed.",
+  "files": [
+    {
+      "url": "https://data.metabrainz.org/pub/musicbrainz/data/sample/20261201-000001/mbdump-sample.tar.xz",
+      "filename": "mbdump-sample.tar.xz",
+      "sha256": "6d8d19356acb727a38e9f3e45d107d49f153c177f05b34d7e8e4893e11a730eb",
+      "size": 361737140,
+      "role": "archive"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/metabrainz/musicbrainz-server/c93f815cbfe10f1c5ba0b752a8ef878a15ee68df/admin/sql/CreateTables.sql",
+      "filename": "CreateTables.sql",
+      "sha256": "92d1981a0d4f5032bca1565d27fafa8a0eac4d11b7f34feab71bfde8a00ecb13",
+      "size": 174858,
+      "role": "script"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/metabrainz/musicbrainz-server/c93f815cbfe10f1c5ba0b752a8ef878a15ee68df/admin/sql/CreatePrimaryKeys.sql",
+      "filename": "CreatePrimaryKeys.sql",
+      "sha256": "7875b55ebab0e99326bfc2ed6d12289e912a137e67d8c3f4269cbb16e021016e",
+      "size": 32507,
+      "role": "script"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/metabrainz/musicbrainz-server/c93f815cbfe10f1c5ba0b752a8ef878a15ee68df/admin/sql/CreateConstraints.sql",
+      "filename": "CreateConstraints.sql",
+      "sha256": "12ab81186b805e86790cdb0ed4b53ce604e305528d63a07d1ea188093695bbcd",
+      "size": 38086,
+      "role": "script"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/metabrainz/musicbrainz-server/c93f815cbfe10f1c5ba0b752a8ef878a15ee68df/admin/sql/CreateFKConstraints.sql",
+      "filename": "CreateFKConstraints.sql",
+      "sha256": "c26fe5064af462526f9c9035e526a93d8b79800b8aa8ff116ad26855c1fe540c",
+      "size": 101012,
+      "role": "script"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/metabrainz/musicbrainz-server/c93f815cbfe10f1c5ba0b752a8ef878a15ee68df/admin/sql/CreateIndexes.sql",
+      "filename": "CreateIndexes.sql",
+      "sha256": "80d47424217936583e48a7a27ca2b4d83e3419a0aa056b0c416b28ce228d7da2",
+      "size": 45337,
+      "role": "script"
+    }
+  ]
+}
