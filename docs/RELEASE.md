@@ -7,7 +7,8 @@ A release is a tag on `main` plus the artifacts that let anyone check its number
 Under `reports/v<version>/`, which GitHub Pages serves (ticket 014):
 
 - `evaluation.json` and `evaluation.html`: the leave-one-database-out evaluation of all five benchmarks on PostgreSQL, with dirty variants and the ablation.
-- `holdout.json`: the one evaluation of the sealed CTU Financial holdout, with the shipped model.
+- `holdout.json`: the one evaluation of the sealed holdout, with the shipped model. Up to 0.2.0 that was CTU Financial; from the next release that changes the model it is MusicBrainz ([ticket 015](../.wayfinder/015-holdout-rotation.md)).
+- `ctu_financial.json`: CTU Financial, retired, scored the same way as an unsealed reference.
 - `latency.json`: TPC-H SF1 analyzed on SQLite and on PostgreSQL, with each phase's time and the row counts. The TPC-H fold model scores it.
 - `pagila-clean/` and `pagila-dirty/`: `run.json` and `run.html` for stripped Pagila and its dirty variant. Both are scored by the Pagila fold model, so their confidences match the held-out Pagila numbers.
 - `demo.gif`: the README's demo (ticket 009, steps 3 and 6), recorded from the clean Pagila report and the evaluation page.
@@ -47,13 +48,16 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
    uv run python scripts/latency.py reports/v<version>/latency.json
    ```
 
-8. Evaluate the sealed CTU Financial holdout, once, with the shipped model. Do this only at a release, and never look at the holdout before it. If its number disappoints, it is still the number: publish it, and do not change the model for this release because of it.
+8. Evaluate the sealed holdout, once, with the shipped model. The sealed holdout is the one `SEALED_HOLDOUT` in `evaluation/benchmarks.py` names: MusicBrainz, sealed on 2026-12-05 ([ticket 015](../.wayfinder/015-holdout-rotation.md)). Do this only at a release, and never look at the holdout before it. If its number disappoints, it is still the number: publish it, and do not change the model for this release because of it. Then score CTU Financial, retired, as a reference.
 
    ```sh
-   uv run python scripts/evaluate_holdout.py reports/v<version>/holdout.json
+   uv run python scripts/evaluate_holdout.py musicbrainz reports/v<version>/holdout.json
+   uv run python scripts/evaluate_holdout.py ctu_financial reports/v<version>/ctu_financial.json
    ```
 
-   The holdout is dumped once, before the first release that evaluates it. CTU serves Financial only from its public MariaDB server, so the maintainer runs `scripts/dump_holdout.py` with the published guest password in `CTU_RELATIONAL_PASSWORD`. The script writes a SQLite file with the source's declarations to `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/`, and the holdout's pin and derived ground truth to `evaluation/holdout/ctu_financial/`. It prints no table or column name. It refuses to run a second time. The file is never committed: a later release needs the same file, matched by its sha256.
+   **When a holdout retires:** after the first scored evaluation that materially influences model or system changes. If this release's holdout score leads to a change, move the holdout from `SEALED_HOLDOUT` to `RETIRED_HOLDOUTS`, record why in a wayfinder ticket, and seal a new holdout before the next release that changes the model. A retired holdout stays an unsealed reference: it is scored the same way, but never reported as a holdout result.
+
+   A holdout is dumped once, before the first release that evaluates it, with `scripts/dump_holdout.py <name>`. The script writes a SQLite file with the source's declarations to `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/`, and the holdout's pin to `evaluation/holdout/<name>/source.json`. It prints no table or column name. It never writes a holdout's package data twice. The file is never committed: a later release needs the same file, matched by its sha256. For MusicBrainz it downloads MetaBrainz's sample dump and the musicbrainz-server schema scripts, pinned in `source.json`, into `holdout/musicbrainz-downloads/`, and writes no ground truth: that is derived from the file's declarations when the holdout is scored. Once pinned, running it again rebuilds the file from the pinned downloads, fetching any that are missing, and refuses any download or result that does not match its pin: that is how another machine gets the same file (on 2026-12-05 a rebuild gave the pinned sha256). Copying the file works too. For CTU Financial, a second run is refused. CTU Financial was dumped on 2026-11-30 from CTU's public MariaDB server, with the published guest password in `CTU_RELATIONAL_PASSWORD`, and its ground truth is committed in `evaluation/holdout/ctu_financial/`.
 9. Update the "Current numbers" in `docs/EVALUATION_STRATEGY.md`, the `EXPECTED` guards in `scripts/verify.py` that moved, and the README's links to the release's pages.
 10. Run `uv run python scripts/verify.py` against PostgreSQL. Every check must pass.
 11. Open a pull request, let CI pass, and squash-merge it.

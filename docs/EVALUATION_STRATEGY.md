@@ -275,7 +275,9 @@ The bar needs 121 of the 142 true Relationships, 8 more than now, and 102 of the
 
 ## Sealed holdout
 
-CTU's Financial database is the sealed holdout (ticket 008). It lives in `evaluation/holdout/`, apart from the benchmarks, so `eval` never lists, trains on or scores it. It is dumped once from CTU's MariaDB server and pinned by the dump's sha256 (`scripts/dump_holdout.py`). At a release it is scored once by the shipped model, on SQLite (`scripts/evaluate_holdout.py`), and reported apart. Its undeclared-but-valid list stays empty, because reviewing it would mean examining it. See [RELEASE.md](RELEASE.md).
+Holdouts live in `evaluation/holdout/`, apart from the benchmarks, so `eval` never lists, trains on or scores them. Each is dumped once and pinned by the dump's sha256 (`scripts/dump_holdout.py <name>`). At a release the sealed one is scored once by the shipped model, on SQLite (`scripts/evaluate_holdout.py <name> <out>`), and reported apart. Undeclared-but-valid lists stay empty, because reviewing one would mean examining the holdout. Misses carry the benchmarks' failure classes, assigned from the structure and the claims only. See [RELEASE.md](RELEASE.md).
+
+**Rotation** ([ticket 015](../.wayfinder/015-holdout-rotation.md)): a holdout retires after the first scored evaluation that materially influences model or system changes. CTU's Financial database was the sealed holdout from ticket 008 to 0.2.0. Its 0.1.0 score informed the 0.2.0 model work, so 0.2.0's perfect score cannot be told apart from adaptation, and it is retired: an unsealed reference, still scored at each release but not a holdout result. Adding it to the leave-one-database-out benchmarks would retrain the model, and is left for later. **MusicBrainz**, from MetaBrainz's sample data dump, is the sealed holdout from 2026-12-05. Its ground truth is derived from its declarations when it is scored, and is never committed.
 
 **0.1.0, evaluated once on 2026-11-30** ([holdout.json](../reports/v0.1.0/holdout.json)), with the shipped model, trained on all five benchmarks:
 
@@ -286,7 +288,7 @@ CTU's Financial database is the sealed holdout (ticket 008). It lives in `evalua
 | Naming-convention baseline | | | 0.73 |
 | Containment-only baseline | | | 0.22 |
 
-ECE is 0.050 over 66 candidates. The three missed Relationships are unclassified. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
+ECE is 0.050 over 66 candidates. The three missed Relationships are `unclassified`, because none of the benchmarks' classes applies (ticket 015): each is single-column, the holdout has no injected orphans, and each child column has exactly its parent key's name. Whether each was never a candidate or was scored under the threshold cannot be told from the stored report, which keeps no candidate scores. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
 
 **0.2.0, evaluated once on 2026-11-30** ([holdout.json](../reports/v0.2.0/holdout.json)), with the shipped model, trained on all five benchmarks:
 

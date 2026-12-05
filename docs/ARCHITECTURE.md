@@ -12,7 +12,7 @@ modules/schema_archaeologist/
     domain/                        pure logic: candidates, features, scoring, selection, Findings, diff, export
     application/                   use cases (analysis, catalog, report, verdicts, export), ports, events
     infrastructure/                SQLAlchemy reflection, DuckDB probe, repositories, report pages, shadow database
-    evaluation/                    benchmarks, PostgreSQL loading, dirty variants, training, harness
+    evaluation/                    benchmarks and holdouts, PostgreSQL loading, dirty variants, training, harness
     scoring_models/                the shipped model, the fold models and the hand-set prior
 modules/data_mirage/
   src/data_mirage/
