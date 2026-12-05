@@ -90,6 +90,10 @@ FindingKind = Literal[
     "declared_relationship_violated",
     "asset_without_key",
     "dead_column",
+    "suspicious_declared_link",
+    "duplicated_attribute",
+    "history_gap_or_overlap",
+    "denormalized_columns",
 ]
 
 

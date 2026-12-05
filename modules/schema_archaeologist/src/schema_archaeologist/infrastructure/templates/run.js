@@ -81,6 +81,10 @@
     declared_relationship_violated: "A declared Relationship is violated",
     asset_without_key: "A table without a Key",
     dead_column: "A dead column",
+    suspicious_declared_link: "A suspicious declared link",
+    duplicated_attribute: "A duplicated attribute",
+    history_gap_or_overlap: "A history with gaps or overlaps",
+    denormalized_columns: "Denormalized columns",
   };
   const OBSERVATION_LABELS = {
     dependent_distinct: "Distinct dependent values",
@@ -89,6 +93,18 @@
     rows_with_null: "Rows with a null",
     distinct_count: "Distinct values",
     null_count: "Nulls",
+    low_containment: "Low containment (1 if so)",
+    type_mismatch: "Type mismatch (1 if so)",
+    parent_repeated_rows: "Parent rows that repeat a value",
+    joined_rows: "Joined rows",
+    equal_rows: "Joined rows with equal values",
+    interval_count: "Intervals",
+    entity_count: "Entities",
+    overlap_count: "Overlapping intervals",
+    gap_count: "Intervals after a gap",
+    determinant_distinct: "Distinct determinant values",
+    dependent_count: "Columns it fixes",
+    violating_rows: "Rows outside the dependency",
   };
 
   function verdictWord(v) { return v.decision === "accept" ? "Accepted" : "Rejected"; }

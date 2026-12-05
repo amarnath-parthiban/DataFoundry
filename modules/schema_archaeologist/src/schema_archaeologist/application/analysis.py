@@ -26,11 +26,17 @@ from schema_archaeologist.domain.features import (
     key_features,
     relationship_features,
 )
-from schema_archaeologist.domain.findings import derive_findings
+from schema_archaeologist.domain.findings import (
+    agreement_pairs,
+    dependency_candidates,
+    derive_findings,
+    history_candidates,
+)
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
     ColumnProfile,
     Containment,
+    DataChecks,
     InclusionCandidate,
     KeyCheck,
 )
@@ -209,6 +215,38 @@ def check_declared(
     return key_checks, list(containments)
 
 
+def gather_checks(
+    probe: ProbeSession,
+    selection: Selection,
+    structure: SnapshotStructure,
+    asset_profiles: list[AssetProfile],
+) -> DataChecks:
+    """The second look at the data that duplicated attributes, suspicious declared links,
+    histories and denormalized columns need. Counts only."""
+    parents = {(r.to_asset, r.to_columns) for r in structure.relationships}
+    histories = [probe.history_check(*c) for c in history_candidates(structure, asset_profiles)]
+    return DataChecks(
+        parent_key_checks=tuple(probe.key_check(a, c) for a, c in sorted(parents)),
+        agreements=tuple(
+            a
+            for link, pairs in agreement_pairs(selection, structure, asset_profiles)
+            for a in probe.attribute_agreement(
+                InclusionCandidate(
+                    dependent_asset=link.dependent_asset,
+                    dependent_columns=link.dependent_columns,
+                    referenced_asset=link.referenced_asset,
+                    referenced_columns=link.referenced_columns,
+                ),
+                pairs,
+            )
+        ),
+        histories=tuple(h for h in histories if h is not None),
+        dependencies=tuple(
+            probe.dependencies(dependency_candidates(selection, structure, asset_profiles))
+        ),
+    )
+
+
 def _reconcile_and_derive(
     probe: ProbeSession,
     selection: Selection,
@@ -235,6 +273,7 @@ def _reconcile_and_derive(
             key_checks,
             containments,
             inference.asset_profiles,
+            gather_checks(probe, selection, structure, inference.asset_profiles),
         )
         step.count_out = len(findings)
     return findings

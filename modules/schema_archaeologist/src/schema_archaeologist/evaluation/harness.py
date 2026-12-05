@@ -28,6 +28,7 @@ from schema_archaeologist.application.analysis import (
     Phases,
     Scored,
     algorithm_version,
+    gather_checks,
     score_inference,
 )
 from schema_archaeologist.domain import candidates
@@ -60,6 +61,7 @@ from schema_archaeologist.evaluation.metrics import (
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres, prepare_sqlite_copy
 from schema_archaeologist.infrastructure.models import load_model
+from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.report import write_evaluation_page
 
 logger = logging.getLogger(__name__)
@@ -140,6 +142,8 @@ class DirtyResult(_Frozen):
     orphan_findings: Score  # orphaned-values Findings against the orphaned set
     # Dead-column Findings against the injected one; one also on the clean copy is neutral.
     dead_column_findings: Score
+    # The issue #39 kinds, each against its injected fault; the same neutral rule.
+    finding_kinds: dict[str, Score] = {}
     violated_declaration_found: bool
     misses: tuple[Miss, ...]
 
@@ -176,6 +180,7 @@ class EvaluationReport(_Frozen):
     pooled_dirty_relationships: Score | None = None
     pooled_orphan_findings: Score | None = None
     pooled_dead_column_findings: Score | None = None
+    pooled_finding_kinds: dict[str, Score] = {}
     ablation: tuple[AblationRow, ...] = ()
 
 
@@ -427,6 +432,86 @@ def dead_column_score(
     )
 
 
+def _findings(collected: training.Collected, selection: Selection) -> list[Finding]:
+    """Findings as `analyze` derives them, including those that read the data again."""
+    profiles = collected.inference.asset_profiles
+    assert collected.prepared is not None
+    with DuckDbDataProbe().open(collected.prepared.source, collected.prepared.password) as probe:
+        checks = gather_checks(probe, selection, collected.structure, profiles)
+    return derive_findings(
+        selection,
+        collected.structure,
+        collected.declared_key_checks,
+        collected.declared_containments,
+        profiles,
+        checks,
+    )
+
+
+FINDING_KINDS = (
+    "suspicious_declared_link",
+    "duplicated_attribute",
+    "history_gap_or_overlap",
+    "denormalized_columns",
+)
+_Identity = tuple[str, tuple[str, ...], str | None, tuple[str, ...]]
+
+
+def _identity(f: Finding) -> _Identity:
+    """What a Finding is about, as the injected fault names it. A denormalization is named by
+    its determinant: the columns it fixes depend on what else the table holds."""
+    columns = f.columns[:1] if f.finding == "denormalized_columns" else f.columns
+    return f.asset, columns, f.referenced_asset, f.referenced_columns
+
+
+def _injected(manifest: DirtyManifest) -> dict[str, _Identity | None]:
+    s, d, h, n = manifest.suspicious, manifest.duplicated, manifest.history, manifest.denormalized
+    return {
+        "suspicious_declared_link": (
+            (
+                s.relationship.from_asset,
+                s.relationship.from_columns,
+                s.relationship.to_asset,
+                s.relationship.to_columns,
+            )
+            if s
+            else None
+        ),
+        "duplicated_attribute": (
+            (
+                d.relationship.from_asset,
+                (d.child_column,),
+                d.relationship.to_asset,
+                (d.parent_column,),
+            )
+            if d
+            else None
+        ),
+        "history_gap_or_overlap": (h.asset, (h.entity, h.start, h.end), None, ()) if h else None,
+        "denormalized_columns": (n.asset, (n.determinant,), None, ()) if n else None,
+    }
+
+
+def finding_kind_scores(
+    findings: Sequence[Finding], clean_findings: Sequence[Finding], manifest: DirtyManifest
+) -> dict[str, Score]:
+    """Per issue #39 kind, its Findings on the variant against the injected fault. A Finding
+    that the clean copy has too, and that is not the injected one, is neutral: the benchmarks
+    have duplicated attributes, histories and dependencies that nobody labelled."""
+    scores = {}
+    for kind, fault in _injected(manifest).items():
+        found = {_identity(f) for f in findings if f.finding == kind}
+        natural = {_identity(f) for f in clean_findings if f.finding == kind}
+        injected = {fault} if fault else set()
+        scores[kind] = Score(
+            true_positives=len(found & injected),
+            false_positives=len(found - injected - natural),
+            false_negatives=len(injected - found),
+            neutral=len((found - injected) & natural),
+        )
+    return scores
+
+
 def _dirty_result(
     benchmark: Benchmark,
     variant: DirtyDatabase,
@@ -437,13 +522,8 @@ def _dirty_result(
     phases: Phases,
 ) -> DirtyResult:
     scored, selection = _score_and_select(collected, model, config, phases)
-    findings = derive_findings(
-        selection,
-        collected.structure,
-        collected.declared_key_checks,
-        collected.declared_containments,
-        collected.inference.asset_profiles,
-    )
+    findings = _findings(collected, selection)
+    clean_findings = _findings(clean, _score_and_select(clean, model, config, phases)[1])
     links, false_positives, false_negatives = score_relationships(
         _selected_links(selection), benchmark.ground_truth, benchmark.undeclared_but_valid
     )
@@ -470,6 +550,7 @@ def _dirty_result(
             false_negatives=len(orphaned - reported),
         ),
         dead_column_findings=dead_column_score(findings, clean.inference.asset_profiles, manifest),
+        finding_kinds=finding_kind_scores(findings, clean_findings, manifest),
         violated_declaration_found=("declared_relationship_violated", violated) in about,
         misses=tuple(
             _link_misses(
@@ -631,6 +712,10 @@ def evaluate_prepared(
                 "dead_column_findings_recall": dirty_result.dead_column_findings.recall,
                 "dead_column_findings_precision": dirty_result.dead_column_findings.precision,
                 "violated_declaration_found": dirty_result.violated_declaration_found,
+            } | {
+                f"{kind}_{measure}": getattr(score, measure)
+                for kind, score in dirty_result.finding_kinds.items()
+                for measure in ("recall", "precision")
             }
         log.info(
             "Fold %s: Relationship F1 %.2f, Key recall %.2f",
@@ -674,6 +759,11 @@ def evaluate_prepared(
         pooled_dirty_relationships=_pooled([d.relationships for d in dirty_results]),
         pooled_orphan_findings=_pooled([d.orphan_findings for d in dirty_results]),
         pooled_dead_column_findings=_pooled([d.dead_column_findings for d in dirty_results]),
+        pooled_finding_kinds={
+            kind: pooled
+            for kind in FINDING_KINDS
+            if (pooled := _pooled([d.finding_kinds[kind] for d in dirty_results]))
+        },
         ablation=(
             _ablation(benchmarks, collected, config, pooled_links.f1, calibration.ece)
             if ablation
