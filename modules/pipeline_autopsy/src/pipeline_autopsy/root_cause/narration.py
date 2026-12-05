@@ -9,7 +9,6 @@ number its Suspect's Evidence does not hold. The ranking never changes.
 """
 
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -17,6 +16,11 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from ai import SENTENCE as _SENTENCE
+from ai import matches as _matches
+from ai import numbers_in as _numbers_in
+from ai import quoted_numbers as _quoted
+from ai import shown as _number
 from pipeline_autopsy.reconstruction.workflow import NodeId
 from pipeline_autopsy.root_cause.ranking import Suspect
 
@@ -24,9 +28,6 @@ PROMPT_VERSION = "2"
 TOP = 3
 _OBSERVATIONS = 3  # per Suspect, strongest first
 MAX_SENTENCE = 200  # characters per sentence field; the schema caps it too, so it cannot run on
-# One sentence, with no control characters: the text is printed to terminals, where escapes
-# could act. It must end a sentence, so a sentence cut off at MAX_SENTENCE is rejected.
-_SENTENCE = r"^[^\x00-\x1f\x7f-\x9f]*[.!?][\"')]*$"
 
 NarrationFailure = Literal[
     "invalid_json", "unknown_citation", "number_mismatch", "contradicts_ranking", "timeout"
@@ -263,34 +264,6 @@ def check(prompt: NarrationPrompt, response: str | None) -> NarrationCheck:
             )
         )
     return NarrationCheck(tuple(statements), leading_cause=leading)
-
-
-# A number not glued to a word or a dot: "e12" and "v1.2" are names, not numbers.
-_NUMBER = re.compile(r"(?<![\w.])-?(\d+(?:\.\d+)?)(%?)")
-_THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}\b)")
-
-
-def _quoted(text: str) -> list[tuple[str, bool]]:
-    return [(m.group(1), m.group(2) == "%") for m in _NUMBER.finditer(_THOUSANDS.sub("", text))]
-
-
-def _numbers_in(text: str) -> tuple[float, ...]:
-    return tuple(float(quoted) for quoted, _ in _quoted(text))
-
-
-def _matches(quoted: str, percent: bool, allowed: Sequence[float]) -> bool:
-    """The quoted number is an allowed one, rounded to as many decimals as it is written with
-    (and times 100 if it is a percentage). Signs are ignored: "dropped 7.1" quotes -7.1."""
-    decimals = len(quoted.partition(".")[2])
-    value = float(quoted)
-    scale = 100.0 if percent else 1.0
-    return any(abs(round(abs(v) * scale, decimals) - value) < 1e-9 for v in allowed)
-
-
-def _number(value: float | None) -> float | int | None:
-    if value is None:
-        return None
-    return int(value) if float(value).is_integer() else round(value, 2)
 
 
 def _without_none(values: dict[str, Any]) -> dict[str, Any]:

@@ -1,28 +1,22 @@
-"""Narration of an Investigation's top Suspects: the prompt, the checks on the model's answer,
-the `narrate` use case and the Ollama adapter (ticket 208). No model is called: answers are
-scripted, and the adapter talks to a local stand-in server."""
+"""Narration of an Investigation's top Suspects: the prompt, the checks on the model's answer
+and the `narrate` use case (ticket 208). No model is called: answers are scripted. The Ollama
+adapter and the shared number checks are tested in `packages/ai`."""
 
 import json
 import logging
-import threading
-from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from hypothesis import given
-from hypothesis import strategies as st
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
 
 from pipeline_autopsy import api
 from pipeline_autopsy.evaluation.narration import evaluate_narration
 from pipeline_autopsy.evaluation.simulator import Injection, load_scenarios, run_pipeline
-from pipeline_autopsy.infrastructure.ollama import OllamaNarrator
-from pipeline_autopsy.root_cause.narration import NarrationPrompt, _matches, build_prompt, check
+from pipeline_autopsy.root_cause.narration import NarrationPrompt, build_prompt, check
 from pipeline_autopsy.root_cause.ranking import above, rank
 
 ALEMBIC_INI = Path(__file__).parents[3] / "alembic.ini"
@@ -95,18 +89,6 @@ def test_quoted_numbers_must_be_in_the_suspects_evidence(prompt: NarrationPrompt
     rejected = check(prompt, faithful(prompt, text="Its row count fell by 4321.5."))
     assert (rejected.failure, rejected.valid) == ("number_mismatch", False)
     assert "4321.5" in str(rejected.rejection_reason)
-
-
-@given(
-    value=st.floats(min_value=-1e6, max_value=1e6, allow_nan=False),
-    decimals=st.integers(min_value=0, max_value=2),
-)
-def test_any_evidence_number_quoted_at_fewer_decimals_matches(value: float, decimals: int) -> None:
-    shown = round(value, 2)  # as the prompt shows it
-    quoted = f"{abs(round(shown, decimals)):.{decimals}f}"
-
-    assert _matches(quoted, False, (shown,))
-    assert not _matches(f"{abs(shown) + 1.5:.1f}", False, (shown,))
 
 
 @pytest.mark.parametrize(
@@ -258,79 +240,6 @@ def test_the_holdout_uses_its_own_seeds_and_magnitudes(chinook: api.Chinook) -> 
     assert report.holdout
     assert {case.seed for case in report.cases} == {301, 302, 303}
     assert {case.magnitude_name for case in report.cases} == {"holdout-low", "holdout-high"}
-
-
-# The Ollama adapter, against a stand-in server on a free local port.
-
-
-class _Ollama(BaseHTTPRequestHandler):
-    reply: ClassVar[dict[str, Any]] = {}
-    digest = "d1"
-    bodies: ClassVar[list[dict[str, Any]]] = []
-
-    def do_GET(self) -> None:
-        self._send({"models": [{"name": "qwen3:8b", "digest": type(self).digest}]})
-
-    def do_POST(self) -> None:
-        length = int(self.headers["Content-Length"])
-        type(self).bodies.append(json.loads(self.rfile.read(length)))
-        self._send(type(self).reply)
-
-    def _send(self, body: dict[str, Any]) -> None:
-        data = json.dumps(body).encode()
-        self.send_response(200)
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def log_message(self, format: str, *args: Any) -> None:
-        pass
-
-
-@pytest.fixture
-def ollama() -> Iterator[str]:
-    server = HTTPServer(("127.0.0.1", 0), _Ollama)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_port}"
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
-def test_the_adapter_asks_the_pinned_model_at_temperature_0(
-    ollama: str, prompt: NarrationPrompt
-) -> None:
-    _Ollama.digest = "d1"
-    _Ollama.reply = {"message": {"content": "{}"}, "prompt_eval_count": 9, "eval_count": 3}
-    _Ollama.bodies = []
-
-    reply = OllamaNarrator("qwen3:8b", url=ollama, pinned={"qwen3:8b": "d1"}).answer(prompt)
-
-    assert (reply.text, reply.digest, reply.prompt_tokens, reply.response_tokens) == (
-        "{}",
-        "d1",
-        9,
-        3,
-    )
-    (body,) = _Ollama.bodies
-    assert (body["options"]["temperature"], body["think"], body["stream"]) == (0.0, False, False)
-    assert body["format"] == prompt.schema()
-
-
-def test_the_adapter_refuses_an_unpinned_or_changed_model_and_a_dead_server(
-    ollama: str, prompt: NarrationPrompt
-) -> None:
-    _Ollama.digest = "changed"
-    with pytest.raises(api.ModelUnavailableError, match="not a pinned model"):
-        OllamaNarrator("llama3:70b", url=ollama, pinned={"qwen3:8b": "d1"})
-    with pytest.raises(api.ModelUnavailableError, match="pinned digest"):
-        OllamaNarrator("qwen3:8b", url=ollama, pinned={"qwen3:8b": "d1"}).answer(prompt)
-    with pytest.raises(api.ModelUnavailableError, match="not reachable"):
-        OllamaNarrator("qwen3:8b", url="http://127.0.0.1:9", pinned={"qwen3:8b": "d1"}).answer(
-            prompt
-        )
 
 
 @pytest.mark.postgres

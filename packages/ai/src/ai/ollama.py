@@ -1,4 +1,4 @@
-"""The NarrationModel adapter for a local Ollama server (rule 8, ticket 208).
+"""The adapter for a local Ollama server (rule 8, ticket 208).
 
 Only the standard library is used. The model is pinned by digest: the server's copy must be the
 one named here, or nothing is asked. Requests go only to the configured local URL.
@@ -10,23 +10,23 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from pipeline_autopsy.application.ports import ModelReply, ModelUnavailableError
-from pipeline_autopsy.root_cause.narration import NarrationPrompt
+from ai import ModelReply, ModelUnavailableError, Prompt
 
 DEFAULT_URL = "http://127.0.0.1:11434"
-# Chosen by the two-model evaluation in docs/AI_ENGINEERING.md; a new pin needs a new run.
+# Chosen by the evaluations in docs/AI_ENGINEERING.md; a new pin needs a new run of each.
 PINNED = {
     "qwen3:8b": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
     "gemma3:12b": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
 }
 DEFAULT_MODEL = "qwen3:8b"
-# Above the longest answer the schema allows (3 statements of 2 sentences of at most 200
-# characters, about 400 tokens), so it only stops a runaway answer sooner; that one fails to parse.
+# Above the longest answer either module's schema allows (Pipeline Autopsy's: 3 statements of 2
+# sentences of at most 200 characters, about 400 tokens), so it only stops a runaway answer
+# sooner; that one fails to parse.
 MAX_TOKENS = 512
 
 
 class OllamaNarrator:
-    """Asks one pinned model at temperature 0 with the Answer schema as the response format."""
+    """Asks one pinned model at temperature 0 with the prompt's schema as the response format."""
 
     temperature = 0.0
 
@@ -49,7 +49,7 @@ class OllamaNarrator:
         self._timeout_s = timeout_s
         self._checked = False
 
-    def answer(self, prompt: NarrationPrompt) -> ModelReply:
+    def answer(self, prompt: Prompt) -> ModelReply:
         self._check_pin()
         body = {
             "model": self.model,
