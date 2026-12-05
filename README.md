@@ -14,7 +14,7 @@ Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their s
 
 The second module, **Data Mirage**, generates a synthetic relational copy of a source from one of its AnalysisRuns. It fits a Gaussian copula per table, keeps every Key and Relationship intact, and measures fidelity against an independent-marginals baseline and privacy risk against a 20% holdout. It shows its results as aggregates only, never rows. Its evaluation runs the five benchmarks through generation with three seeds each.
 
-Next is Pipeline Autopsy (root-cause ranking for pipeline failures), a stretch goal.
+The third module, **Pipeline Autopsy**, is in progress. It ranks the lineage nodes of a failed pipeline run by how likely each is the root cause, from OpenLineage events, against the pipeline's earlier healthy runs. Each Suspect carries Evidence that cites the events it rests on. The ranker is deterministic and needs no LLM; the LLM narration is not built yet.
 
 ## Quick start
 
@@ -125,6 +125,26 @@ uv run python scripts/demo_mirage.py ~/mirage-demo/pagila           # or: ~/mira
 On seed 0, every inferred Relationship comes back from the synthetic copy for Chinook (9), TPC-H (10) and Pagila (18). Pagila's copy also gains one that the source run did not select: `store(manager_staff_id) -> staff(staff_id)`. The two stores' manager IDs are unique in the source, but no Key covers that column. Generation drew both as 1, and the column, no longer unique, then scored as a foreign key. See the [evaluation strategy](docs/EVALUATION_STRATEGY.md).
 
 Data Mirage 0.1.0 misses its pass bar on 2 of 5 databases, both on the rare-copy rate: AdventureWorks in every seed, and Northwind in one of three. Its [evaluation](https://amarnath-parthiban.github.io/DataFoundry/mirage/v0.1.0/mirage_evaluation.json), [synthetic Pagila page](https://amarnath-parthiban.github.io/DataFoundry/mirage/v0.1.0/pagila/dataset/dataset.html) and [round trip](https://amarnath-parthiban.github.io/DataFoundry/mirage/v0.1.0/pagila/round_trip.txt) are served from [`reports/mirage/`](reports/mirage/).
+
+### Pipeline Autopsy
+
+Pipeline Autopsy works on a simulated Chinook pipeline: four ingest Jobs, a sales join and a revenue report, with 18 Failure scenarios to inject. Investigations need no LLM:
+
+```sh
+uv run datafoundry autopsy simulate --scenario late-input-invoices --out ~/autopsy/runs  # 7 healthy runs and the failing one, as OpenLineage JSONL
+uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl   # stores a WorkflowRun; prints its ID (repeat for each file)
+uv run datafoundry autopsy investigate <workflow-run-id>           # ranks Suspects against the earlier healthy runs; prints the top 3
+uv run datafoundry autopsy report <investigation-id>               # writes investigation.json and investigation.html
+uv run datafoundry autopsy eval                                    # 108 cases and 15 healthy controls; writes autopsy_evaluation.json and .html
+```
+
+`ingest`, `investigate` and `report` use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0004). `simulate` and `eval` need none. The worked example runs all of it in memory:
+
+```sh
+uv run python scripts/demo_autopsy.py ~/autopsy-demo
+```
+
+Most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the benchmark seeds the ranker scores AC@1 1.00 with no false positives on healthy controls. It misses one line of its pass bar: in this simulator, blaming the earliest anomaly also scores 1.00 ([#122](https://github.com/amarnath-parthiban/DataFoundry/issues/122)).
 
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 
