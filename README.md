@@ -147,6 +147,28 @@ uv run python scripts/demo_autopsy.py ~/autopsy-demo
 
 Most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the benchmark seeds the ranker scores AC@1 1.00 with no false positives on healthy controls, and passes its bar. Three scenarios start an ingest Job hours late while the Jobs downstream run on schedule, so the symptom's event comes first. Blaming the earliest anomaly by event time scores AC@1 0.86, and blaming the symptom 0.24 ([ticket 211](.wayfinder/211-pa-symptom-first-cases.md)).
 
+#### Events from Airflow
+
+Any OpenLineage producer can be investigated the same way: ingest one JSONL file per WorkflowRun. To get one from Airflow, point its OpenLineage provider at the file transport (`[openlineage]` section, or the `AIRFLOW__OPENLINEAGE__TRANSPORT` environment variable):
+
+```ini
+[openlineage]
+namespace = airflow
+transport = {"type": "file", "log_file_path": "/var/log/openlineage/events.jsonl", "append": true}
+```
+
+With `append` on, every event goes to one file, one per line. Split it into one file per DAG run, then ingest each:
+
+```sh
+uv run datafoundry autopsy split /var/log/openlineage/events.jsonl --out ~/autopsy/airflow
+```
+
+Limits ([ticket 212](.wayfinder/212-pa-external-sources.md)):
+
+- Most Airflow operators emit no row counts or column statistics. Without them, the row-count, null and orphan detectors have nothing to compare. `investigate` and the report name every failure class whose detector had no input, so a thin Investigation says it is thin.
+- A task that retries runs twice in one DAG run, and `ingest` refuses such a run.
+- This was tested on a hand-built file in the shape the provider documents, not on a recording from a real Airflow run.
+
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 
 Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never rotated or deleted, and they contain asset and column names. Delete the directory to remove them. See the [threat model](docs/THREAT_MODEL.md).

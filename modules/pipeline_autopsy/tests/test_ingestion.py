@@ -8,6 +8,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from pipeline_autopsy import api
+from pipeline_autopsy.anomaly_detection.detectors import blind_detectors
 from pipeline_autopsy.evaluation.simulator import LANDING, Injection, run_pipeline
 from pipeline_autopsy.ingestion.openlineage import OutputDataset, dump_event, parse_event
 from pipeline_autopsy.ingestion.source import batch
@@ -185,3 +186,24 @@ def test_a_cycle_in_the_lineage_is_refused(chinook: api.Chinook) -> None:
 
     with pytest.raises(api.ReconstructionError, match="cycle"):
         api.reconstruct(tuple(events))
+
+
+def test_an_airflow_dag_run_reconstructs_and_says_which_detectors_are_blind() -> None:
+    # Hand-built in the shape Airflow's OpenLineage provider emits (ticket 212), not recorded:
+    # a DAG run with task runs whose `parent` facet names it, and no statistics facets.
+    path = Path(__file__).parent / "fixtures" / "airflow_dag_run.jsonl"
+    run = api.reconstruct(api.JsonlEventSource(path).read().events)
+
+    assert (run.namespace, run.state) == ("airflow", "COMPLETE")
+    assert [job.name for job in run.job_runs] == [
+        "daily_sales.extract_orders",
+        "daily_sales.load_sales",
+    ]
+    assert run.ancestors("dataset:bigquery/analytics.sales.daily") >= {
+        "job:daily_sales.extract_orders",
+        "dataset:postgres://shop-db:5432/shop.public.orders",
+    }
+    blind = blind_detectors(run, [run] * 5, api.InvestigationConfig())
+    assert blind == ("row_count_drop", "broken_references", "null_shift")
+    # Start offsets need 5 healthy values; a schema diff needs only the last healthy run.
+    assert blind_detectors(run, [run] * 4, api.InvestigationConfig()) == ("late_input", *blind)

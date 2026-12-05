@@ -61,6 +61,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("dataset", "list"): "dataset list",
     ("autopsy", "simulate"): "autopsy simulate",
     ("autopsy", "ingest"): "autopsy ingest",
+    ("autopsy", "split"): "autopsy split",
     ("autopsy", "investigate"): "autopsy investigate",
     ("autopsy", "eval"): "autopsy eval",
     ("autopsy", "report"): "autopsy report",
@@ -650,6 +651,17 @@ def autopsy_ingest(
     typer.echo(run.id)
 
 
+@autopsy_app.command("split")
+def autopsy_split(
+    file: Annotated[Path, typer.Argument(help="OpenLineage RunEvents of many runs, as JSONL.")],
+    out: Annotated[Path, typer.Option(help="Folder for one JSONL file per WorkflowRun.")],
+) -> None:
+    """Split a file that holds many WorkflowRuns, such as Airflow's OpenLineage file transport
+    writes, into one file per run to `ingest`. Prints each file's path; overwrites nothing."""
+    for path in autopsy.split_by_workflow_run(file, out):
+        typer.echo(path)
+
+
 @autopsy_app.command("investigate")
 def autopsy_investigate(
     workflow_run_id: Annotated[str, typer.Argument(help="A stored WorkflowRun's ID.")],
@@ -663,6 +675,8 @@ def autopsy_investigate(
     )
     counted = found.counted()
     typer.echo(f"{len(found.healthy_run_ids)} healthy runs compared", err=True)
+    if found.blind:
+        typer.echo(f"No input to compare for: {', '.join(found.blind)}", err=True)
     if not counted:
         typer.echo("No anomaly found.", err=True)
     for suspect in counted[:3]:
