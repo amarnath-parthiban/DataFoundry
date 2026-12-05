@@ -17,6 +17,9 @@ DATASET_SCHEMA_VERSION: Literal[1] = 1
 # is below a tolerance of 0.03, so that chance alone rarely crosses it (ticket 104, amended
 # 2026-12-05). test_privacy.py checks the derivation.
 RARE_COPY_MIN_HELD_OUT_ROWS = 125
+# The most rows one run generates unless `--max-rows` says otherwise (issue #57): about 10 GB of
+# memory at roughly 1 KB a row, above TPC-H SF1's 8.7 million rows (issue 65).
+MAX_ROWS = 10_000_000
 
 # Schema Archaeologist's type families, by reflected type name.
 Family = Literal[
@@ -133,6 +136,8 @@ class GenerationConfig(_Frozen):
     # have scale 1 and no rules.
     scale: float = Field(default=1, gt=0, allow_inf_nan=False)
     table_rules: dict[str, TableRule] = {}
+    # Generation is refused when the scaled row counts add up to more than this.
+    max_rows: int = Field(default=MAX_ROWS, ge=1)
 
 
 class TextClass(_Frozen):

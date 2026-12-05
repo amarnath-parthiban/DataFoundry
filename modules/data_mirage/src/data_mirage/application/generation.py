@@ -4,6 +4,7 @@ Events carry IDs, counts and timings only, never values (ADR 0008).
 """
 
 import logging
+import math
 import time
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
@@ -26,6 +27,7 @@ from data_mirage.domain.generation import (
     GenerationError,
     IntegrityError,
     generate,
+    scale_of,
     table_rules,
 )
 from data_mirage.domain.integrity import check_integrity
@@ -96,6 +98,12 @@ def generate_dataset(
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}
         lap("read")
+        planned = sum(t.rows * scale_of(config, name) for name, t in data.items())
+        if not math.isfinite(planned) or planned > config.max_rows:
+            raise GenerationError(
+                f"The copy would have about {planned:,.0f} rows, over the limit of"
+                f" {config.max_rows:,}; lower --scale or raise --max-rows."
+            )
         # The baseline is always the built-in one (ticket 105), fitted and measured only; its
         # rows are never written (ticket 103). It goes first, so its rows are gone before the
         # copy's are made (issue 65).

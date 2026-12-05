@@ -379,14 +379,21 @@ def test_a_scaled_copy_records_its_scale_and_each_tables_rule(tmp_path: Path) ->
     rules = generate("again.db", scale=2).dataset.config.table_rules
     assert (rules["main.product"].rule, rules["main.product"].reason) == ("scale", "no_role")
 
-    for scale, keep, message in (
-        (0, (), "positive number"),
-        (float("nan"), (), "positive number"),
-        (2, ["main.nope"], "main.nope"),
+    # The source has 255 rows: 510 at scale 2.
+    for options, message in (
+        ({"scale": 0}, "positive number"),
+        ({"scale": -2}, "positive number"),
+        ({"scale": float("nan")}, "positive number"),
+        ({"scale": float("inf")}, "positive number"),
+        ({"scale": 1e308}, "about inf rows"),  # finite, but rows times it is not
+        ({"scale": 2, "max_rows": 509}, "about 510 rows, over the limit of 509"),
+        ({"max_rows": 0}, "at least 1"),
+        ({"scale": 2, "keep": ["main.nope"]}, "main.nope"),
     ):
         with pytest.raises(api.GenerationError, match=message):
-            generate("never.db", scale=scale, keep=keep)
-    assert not (tmp_path / "never.db").exists()
+            generate("never.db", **options)
+    assert not list(tmp_path.glob("never*"))
+    assert generate("limit.db", scale=2, max_rows=510).dataset.config.max_rows == 510
 
 
 @pytest.mark.postgres

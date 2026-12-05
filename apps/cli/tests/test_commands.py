@@ -433,6 +433,8 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     )
     assert main.run(["generate", run_id, "--keep", "main.nope"]) == 1
     assert "main.nope" in capsys.readouterr().err
+    assert main.run(["generate", run_id, "--scale", "2", "--max-rows", "10"]) == 1
+    assert "raise --max-rows" in capsys.readouterr().err
 
     reports = tmp_path / "reports"
     assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0

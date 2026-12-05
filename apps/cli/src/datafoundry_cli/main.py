@@ -499,6 +499,14 @@ def generate(
             " name (schema.table); repeat it.",
         ),
     ] = None,
+    max_rows: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            help="Refuse to generate more rows than this in all; each takes about 1 KB of"
+            " memory while generating.",
+        ),
+    ] = mirage.MAX_ROWS,
 ) -> None:
     """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
@@ -522,6 +530,7 @@ def generate(
         out_format=out_format,
         scale=scale,
         keep=keep or (),
+        max_rows=max_rows,
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
