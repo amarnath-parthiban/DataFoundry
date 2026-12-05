@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Literal, Self
 from uuid import UUID
 
-from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel, ConfigDict
 
 from pipeline_autopsy.anomaly_detection.detectors import (
@@ -32,6 +31,7 @@ from pipeline_autopsy.evaluation.simulator import (
 )
 from pipeline_autopsy.reconstruction.workflow import NodeId, WorkflowRun, reconstruct
 from pipeline_autopsy.root_cause.ranking import ALGORITHM_VERSION, Suspect, above, rank
+from report_kit import environment
 
 SEEDS = (0, 1, 2)
 HOLDOUT_SEEDS = (101, 102, 103, 104, 105)
@@ -378,10 +378,7 @@ def _missed(
     return tuple(missed)
 
 
-_environment = Environment(
-    loader=PackageLoader("pipeline_autopsy", "evaluation/templates"),
-    autoescape=select_autoescape(["html", "j2"]),
-)
+_environment = environment("pipeline_autopsy", "evaluation/templates")
 
 
 def write_autopsy_evaluation(report: AutopsyEvaluation, directory: Path) -> tuple[Path, Path]:

@@ -7,39 +7,34 @@
 <meta name="generator" content="DataFoundry Pipeline Autopsy">
 <title>Pipeline Autopsy evaluation{{ " (holdout)" if report.holdout }}</title>
 <style>
-:root { color-scheme: light dark; --ink: #1d2433; --muted: #5b6475; --line: #d6dae2; --pass: #1f7a4d; --miss: #b3261e; --bg: #ffffff; --band: #f4f6f9; }
-@media (prefers-color-scheme: dark) { :root { --ink: #e6e9ef; --muted: #a3abba; --line: #3a4150; --pass: #5fd19a; --miss: #ff8a80; --bg: #161a22; --band: #1e232d; } }
-body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-header, main { max-width: 72rem; margin: 0 auto; padding: 1.5rem; }
-header { border-bottom: 1px solid var(--line); }
-h1 { margin: 0.2rem 0; font-size: 1.6rem; }
-h2 { font-size: 1.15rem; margin: 2rem 0 0.6rem; }
-.product, .meta { color: var(--muted); margin: 0; }
-.verdict { font-weight: 700; }
-.pass { color: var(--pass); }
-.miss { color: var(--miss); }
-.table-wrap { overflow-x: auto; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-thead th { background: var(--band); font-weight: 600; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; }
-ul { padding-left: 1.2rem; }
+{{ kit_css | safe }}
+.masthead h1.pass { color: var(--good); }
+.masthead h1.miss { color: var(--critical); }
+.missed { margin: 0; padding: 12px 16px 12px 36px; max-width: 80ch; background: var(--surface); border: 1px solid var(--critical); border-radius: 6px; }
 </style>
 </head>
 <body>
 {%- set m = report.metrics %}
 {%- set bar = report.pass_bar %}
-<header>
-  <p class="product">Pipeline Autopsy evaluation{{ ", sealed holdout" if report.holdout }}</p>
-  <h1 class="verdict {{ 'pass' if report.passed else 'miss' }}">{{ "Passes" if report.passed else "Misses" }} pass bar v{{ bar.version }}</h1>
+{%- import "kit.html.j2" as kit %}
+{%- set sections = [("missed-title", "Missed")] if report.missed else [] %}
+{{ kit.topbar("Pipeline Autopsy", "Evaluation" ~ (", sealed holdout" if report.holdout else ""), sections + [
+  ("metrics-title", "Metrics"),
+  ("baselines-title", "Baselines"),
+  ("classes-title", "By failure class"),
+  ("misses-title", "Misses"),
+  ("cases-title", "Cases (" ~ (report.cases | length) ~ ")"),
+  ("controls-title", "Healthy controls (" ~ (report.controls | length) ~ ")"),
+], "autopsy_evaluation.json") }}
+<div class="masthead">
+  <h1 class="{{ 'pass' if report.passed else 'miss' }}">{{ "Passes" if report.passed else "Misses" }} pass bar v{{ bar.version }}</h1>
   <p class="meta">{{ report.cases | length }} cases and {{ report.controls | length }} healthy controls; seeds {{ report.seeds | join(", ") }}; magnitudes {% for name, value in report.magnitudes.items() %}{{ name }} {{ value }}{{ ", " if not loop.last }}{% endfor %}. Scenario manifest v{{ report.manifest_version }}, algorithm v{{ report.algorithm_version }}, created {{ report.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
-</header>
-<main>
+</div>
+<main id="main">
   {%- if report.missed %}
   <section aria-labelledby="missed-title">
     <h2 id="missed-title">Missed</h2>
-    <ul>{% for line in report.missed %}<li>{{ line }}</li>{% endfor %}</ul>
+    <ul class="missed">{% for line in report.missed %}<li>{{ line }}</li>{% endfor %}</ul>
   </section>
   {%- endif %}
 
@@ -114,5 +109,6 @@ ul { padding-left: 1.2rem; }
     </table></div>
   </section>
 </main>
+{{ kit.footer("Pipeline Autopsy") }}
 </body>
 </html>

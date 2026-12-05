@@ -8,15 +8,11 @@ graph is an inline SVG laid out here, one column per depth.
 from dataclasses import dataclass
 from pathlib import Path
 
-from jinja2 import Environment, PackageLoader, select_autoescape
-
 from pipeline_autopsy.application.report import InvestigationReport, ReportNode
 from pipeline_autopsy.reconstruction.workflow import NodeId
+from report_kit import environment
 
-_environment = Environment(
-    loader=PackageLoader("pipeline_autopsy", "infrastructure/templates"),
-    autoescape=select_autoescape(["html", "j2"]),
-)
+_environment = environment("pipeline_autopsy", "infrastructure/templates")
 
 _BOX_W, _BOX_H, _GAP_X, _GAP_Y, _PAD = 190, 44, 60, 18, 12
 

@@ -7,6 +7,7 @@ members = [
     "datafoundry-cli",
     "datafoundry-data-mirage",
     "datafoundry-pipeline-autopsy",
+    "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
     "datafoundry-source-access",
     "datafoundry-workspace",
@@ -292,6 +293,7 @@ name = "datafoundry-data-mirage"
 version = "0.1.0"
 source = { editable = "modules/data_mirage" }
 dependencies = [
+    { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "datafoundry-source-access" },
     { name = "duckdb" },
@@ -309,6 +311,7 @@ sdv = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },
     { name = "duckdb", specifier = ">=1.4,<2" },
@@ -326,6 +329,7 @@ name = "datafoundry-pipeline-autopsy"
 version = "0.0.0"
 source = { editable = "modules/pipeline_autopsy" }
 dependencies = [
+    { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "duckdb" },
     { name = "jinja2" },
@@ -335,6 +339,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "duckdb", specifier = ">=1.4,<2" },
     { name = "jinja2", specifier = ">=3.1" },
@@ -343,10 +348,22 @@ requires-dist = [
 ]
 
 [[package]]
+name = "datafoundry-report-kit"
+version = "0.1.0"
+source = { editable = "packages/report_kit" }
+dependencies = [
+    { name = "jinja2" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "jinja2", specifier = ">=3.1" }]
+
+[[package]]
 name = "datafoundry-schema-archaeologist"
 version = "0.2.0"
 source = { editable = "modules/schema_archaeologist" }
 dependencies = [
+    { name = "datafoundry-report-kit" },
     { name = "datafoundry-source-access" },
     { name = "duckdb" },
     { name = "jinja2" },
@@ -358,6 +375,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },
     { name = "duckdb", specifier = ">=1.4,<2" },
     { name = "jinja2", specifier = ">=3.1" },
@@ -390,6 +408,7 @@ dependencies = [
     { name = "datafoundry-cli" },
     { name = "datafoundry-data-mirage" },
     { name = "datafoundry-pipeline-autopsy" },
+    { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "datafoundry-source-access" },
 ]
@@ -420,6 +439,7 @@ requires-dist = [
     { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
     { name = "datafoundry-data-mirage", extras = ["sdv"], marker = "extra == 'sdv'", editable = "modules/data_mirage" },
     { name = "datafoundry-pipeline-autopsy", editable = "modules/pipeline_autopsy" },
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },
 ]

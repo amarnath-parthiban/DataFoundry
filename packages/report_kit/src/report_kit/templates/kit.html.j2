@@ -1,0 +1,29 @@
+{#- The chrome every report page shares. Every link stays on the page or names a file beside it. -#}
+
+{% macro topbar(module, page, sections, data_file=none) -%}
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>{{ module }}</span><span class="sep" aria-hidden="true">/</span><span class="here">{{ page }}</span></p>
+    {%- if data_file %}
+    <a class="data-link" href="{{ data_file }}" type="application/json">Open the data <span class="mono">{{ data_file }}</span></a>
+    {%- endif %}
+  </div>
+  {%- if sections %}
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      {%- for target, label in sections %}
+      <li><a href="#{{ target }}">{{ label }}</a></li>
+      {%- endfor %}
+    </ul>
+  </nav>
+  {%- endif %}
+</header>
+{%- endmacro %}
+
+{% macro footer(module) -%}
+<footer class="page-foot">
+  <p>Written by DataFoundry {{ module }}. The page is one self-contained file and loads nothing from the network.</p>
+  <a href="#top">Back to top</a>
+</footer>
+{%- endmacro %}

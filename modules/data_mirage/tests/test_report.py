@@ -98,7 +98,9 @@ def test_html_is_offline_and_untrusted_names_cannot_escape_the_data(
     assert all(a.get("nonce") == nonce for a in scripts if a.get("type") != "application/json")
     assert not [a for t, a in page.tags if t == "img"]
     for _, attrs in page.tags:
-        for name in ("src", "href"):
-            assert not attrs.get(name), f"{name}={attrs.get(name)}"
+        assert not attrs.get("src"), f"src={attrs.get('src')}"
+        href = attrs.get("href") or ""
+        # Links stay on the page, or open the record beside it.
+        assert not href or href.startswith("#") or href == "dataset.json", f"href={href}"
     assert "gold" in text  # a label in at least k source rows may show in a chart
     assert "vip" not in text  # a label in one source row may not

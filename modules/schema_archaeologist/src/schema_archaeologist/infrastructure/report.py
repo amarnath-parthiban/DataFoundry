@@ -9,17 +9,13 @@ import secrets
 from importlib.resources import files
 from pathlib import Path
 
-from jinja2 import Environment, PackageLoader, select_autoescape
-
+from report_kit import environment
 from schema_archaeologist.application.report import RunDiff, RunReport
 
 CYTOSCAPE = "cytoscape-3.35.0.min.js"
 
 _TEMPLATES = files("schema_archaeologist") / "infrastructure" / "templates"
-_environment = Environment(
-    loader=PackageLoader("schema_archaeologist", "infrastructure/templates"),
-    autoescape=select_autoescape(["html", "j2"]),
-)
+_environment = environment("schema_archaeologist", "infrastructure/templates")
 
 
 def _json(report: RunReport) -> str:

@@ -89,9 +89,10 @@ def test_html_is_offline_and_untrusted_names_cannot_escape_the_data(
     assert all(a.get("nonce") == nonce for a in scripts if a.get("type") != "application/json")
     assert not [a for t, a in page.tags if t == "img"]
     for _, attrs in page.tags:
-        for name in ("src", "href"):
-            value = attrs.get(name) or ""
-            assert not value or value.startswith("#"), f"{name}={value}"
+        assert not attrs.get("src"), f"src={attrs.get('src')}"
+        href = attrs.get("href") or ""
+        # Links stay on the page, or open the run's JSON beside it.
+        assert not href or href.startswith("#") or href == "run.json", f"href={href}"
     assert "url(http" not in text
 
 

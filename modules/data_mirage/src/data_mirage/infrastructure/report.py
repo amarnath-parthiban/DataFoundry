@@ -9,15 +9,11 @@ import secrets
 from importlib.resources import files
 from pathlib import Path
 
-from jinja2 import Environment, PackageLoader, select_autoescape
-
 from data_mirage.domain.model import SyntheticDataset
+from report_kit import environment
 
 _TEMPLATES = files("data_mirage") / "infrastructure" / "templates"
-_environment = Environment(
-    loader=PackageLoader("data_mirage", "infrastructure/templates"),
-    autoescape=select_autoescape(["html", "j2"]),
-)
+_environment = environment("data_mirage", "infrastructure/templates")
 
 
 def _json(dataset: SyntheticDataset) -> str:
