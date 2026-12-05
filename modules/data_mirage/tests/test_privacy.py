@@ -91,8 +91,10 @@ def test_the_distance_share_needs_enough_held_out_rows() -> None:
     assert table.dcr_share is not None
     assert table.dcr_share > 0.6  # 10 of the 40 fitted rows are sampled, so not 1
     assert "dcr_share" not in {w.kind for w in risk.warnings}  # 10 < 100 held-out rows
-    strict = GenerationConfig(dcr_min_held_out_rows=10)
-    assert "dcr_share" in {
+    # Every unique fitted row is copied, but 10 < 125 held-out rows: not judged.
+    assert "exact_copy" not in {w.kind for w in risk.warnings}
+    strict = GenerationConfig(dcr_min_held_out_rows=10, rare_copy_min_held_out_rows=10)
+    assert {"dcr_share", "exact_copy"} <= {
         w.kind for w in audit({"s.t": SourceTable(50, real)}, memorized, strict).warnings
     }
 

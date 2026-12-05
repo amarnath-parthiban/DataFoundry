@@ -106,7 +106,7 @@ A warning shows in three cases:
 - The distance share is above 0.6 on a table with at least 100 held-out rows.
 - A rare label carries over.
 
-On a smaller table the rate or share is shown, marked "too few held-out rows". Warnings never block the run; `generate` prints them. Ticket 104's amendments of 2026-12-01 and 2026-12-05 have the evidence for these rules.
+On a smaller table the dataset page shows the rate or share, marked "too few held-out rows", and `generate` names the tables whose copying it did not judge. Warnings never block the run; `generate` prints them. Ticket 104's amendments of 2026-12-01 and 2026-12-05 have the evidence for these rules.
 
 These are risk measurements, not a privacy guarantee or proof of anonymity. Their limits:
 

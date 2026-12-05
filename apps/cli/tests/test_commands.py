@@ -277,6 +277,61 @@ def test_dataset_eval_refuses_unknown_benchmarks_and_an_existing_directory(
     assert "already exists" in capsys.readouterr().err
 
 
+def test_dataset_eval_says_when_the_rare_copy_bar_judged_no_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def database(name: str, assessed: float | None) -> dict[str, Any]:
+        seed = {"seed": 0, "seconds": 1.0, "max_assessed_rare_copy_excess": assessed}
+        return {
+            "database": name,
+            "engine": "sqlite",
+            "source_sha256": "0" * 64,
+            "tables": 1,
+            "keys": 0,
+            "relationships": 0,
+            "seeds": [seed],
+            "summary": {},
+            "passed": True,
+        }
+
+    report = mirage.MirageEvaluation.model_validate(
+        {
+            "data_mirage_version": "0",
+            "config": {},
+            "pass_bar": {},
+            "trace_id": "e" * 32,
+            "started_at": datetime.now(UTC),
+            "databases": [database("chinook", None), database("tpch", -0.1)],
+        }
+    )
+    monkeypatch.setattr(mirage, "evaluate_benchmarks", lambda *_, **__: report)
+    out = tmp_path / "evaluation"
+    args = ["dataset", "eval", "--benchmark", "chinook", "--benchmark", "tpch", "--out", str(out)]
+    assert main.run(args) == 0
+    err = capsys.readouterr().err
+    (chinook,) = [line for line in err.splitlines() if "chinook" in line]
+    (tpch,) = [line for line in err.splitlines() if "tpch" in line]
+    assert "rare-copy not judged (too few held-out rows)" in chinook
+    assert "not judged" not in tpch
+
+
+def test_generate_names_the_tables_too_small_to_judge_copying(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "visits.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE visit (visit_id INTEGER PRIMARY KEY, day INTEGER)")
+        connection.executemany("INSERT INTO visit VALUES (?, ?)", [(i, i % 20) for i in range(50)])
+    connection.close()
+    main.run(["source", "add", "visits", f"sqlite:///{path.as_posix()}"])
+    main.run(["snapshot", "take", "visits"])
+    main.run(["analyze", "visits"])
+    run_id = capsys.readouterr().out.split()[-2]
+    assert main.run(["generate", run_id, "--out", str(tmp_path / "copy.sqlite")]) == 0
+    # 10 held-out rows, under the minimum of 125, so the copy check is skipped and says so.
+    assert "Copying not judged (too few held-out rows): main.visit." in capsys.readouterr().err
+
+
 def test_verdicts_are_recorded_logged_and_reported(
     music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
