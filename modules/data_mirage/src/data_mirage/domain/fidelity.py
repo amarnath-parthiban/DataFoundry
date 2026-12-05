@@ -13,12 +13,12 @@ import numpy as np
 from scipy.stats import rankdata
 
 from data_mirage.domain.generation import (
-    UNIQUE_MIN_ROWS,
     Generated,
     as_numbers,
     fully_distinct,
     key_tuples,
     parent_rows,
+    unique_rule,
 )
 from data_mirage.domain.model import (
     ColumnFidelity,
@@ -56,7 +56,7 @@ def measure(
         for name, method in summary.columns.items():
             if method not in _MEASURED or name not in real:
                 continue
-            if fully_distinct(real[name], UNIQUE_MIN_ROWS):
+            if unique_rule(method, [real[name][i] for i in generated.fitted[summary.name]]):
                 kept = fully_distinct(fake[name])
                 unique.append(UniqueColumn(table=summary.name, column=name, kept=kept))
             encoded = (as_numbers(real[name]), as_numbers(fake[name]))

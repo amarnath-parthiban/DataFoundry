@@ -3,12 +3,19 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 
+import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from data_mirage.domain.fidelity import measure
-from data_mirage.domain.generation import Generated, GenerationError, generate
+from data_mirage.domain.generation import (
+    Generated,
+    GenerationError,
+    _Marginal,
+    _without_repeats,
+    generate,
+)
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
     Blueprint,
@@ -515,20 +522,65 @@ def test_a_unique_column_stays_unique_while_its_range_has_room(
         assert len(set(made)) == len(made)
 
 
-def test_a_unique_column_whose_distribution_runs_out_keeps_repeats() -> None:
-    # Half the rows are held out, so the fitted labels cover only half the rows to generate.
-    labels = [f"label {i}" for i in range(10)]
-    blueprint = Blueprint(
-        tables=(_table("s.t", ("id", "integer", False), ("label", "text", False)),),
+def _unique_table(family: Family = "integer") -> Blueprint:
+    return Blueprint(
+        tables=(_table("s.t", ("id", "integer", False), ("x", family, False)),),
         keys=(Key(table="s.t", columns=("id",), primary=True),),
     )
-    source = {"s.t": SourceTable(10, {"id": list(range(10)), "label": labels})}
-    config = GenerationConfig(holdout_share=0.5, rare_label_min_rows=1)
-    generated = generate(blueprint, source, config)
-    made = generated.tables[0].columns["label"]
-    assert len(made) == 10
-    assert len(set(made)) == 5  # every fitted label, then repeats
+
+
+def test_a_unique_column_whose_distribution_runs_out_keeps_repeats() -> None:
+    # Two values for twenty rows: a not-null column whose source rows are mostly null.
+    column: list[object] = [1, 2, *[None] * 18]
+    source = {"s.t": SourceTable(20, {"id": list(range(20)), "x": column})}
+    config = GenerationConfig(holdout_share=0)
+    generated = generate(_unique_table(), source, config)
+    assert set(generated.tables[0].columns["x"]) == {1, 2}
     fidelity = measure(config.generator, source, generated)
     assert fidelity.unique_columns is not None
     assert [u.kept for u in fidelity.unique_columns] == [False]
     assert fidelity.uniqueness_preserved == 0
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_dense_range_comes_out_as_a_permutation_of_itself(seed: int) -> None:
+    column: list[object] = list(range(1, 201))
+    source = {"s.t": SourceTable(200, {"id": list(range(200)), "x": column})}
+    generated = generate(_unique_table(), source, GenerationConfig(seed=seed, holdout_share=0))
+    assert sorted(generated.tables[0].columns["x"]) == column  # type: ignore[type-var]
+
+
+def test_a_unique_label_column_is_left_to_its_draws() -> None:
+    # Unique labels survive only with rare labels allowed; made unique, each would be copied.
+    column: list[object] = [f"label {i}" for i in range(10)]
+    source = {"s.t": SourceTable(10, {"id": list(range(10)), "x": column})}
+    config = GenerationConfig(rare_label_min_rows=1)
+    generated = generate(_unique_table("text"), source, config)
+    assert generated.summaries[0].columns["x"] == "categorical"
+    assert measure(config.generator, source, generated).unique_columns == ()
+
+
+def _two_values(at: float, calls: list[int]) -> _Marginal:
+    """A marginal of 0 below `at` and 1 from it, noting how many values each read asks for."""
+
+    def invert(u: np.ndarray) -> list[object]:
+        calls.append(len(u))
+        return [int(x >= at) for x in u.tolist()]
+
+    return _Marginal("marginal", 0.0, lambda v: 0.0, invert)
+
+
+def test_running_out_of_values_costs_a_few_columns_of_draws() -> None:
+    rows = 10_000
+    calls: list[int] = []
+    marginal = _two_values(0.5, calls)
+    made = _without_repeats([0, 1, *[0] * (rows - 2)], marginal, np.random.default_rng(0))
+    assert set(made) == {0, 1}
+    assert max(calls) <= rows
+    assert sum(calls) <= 6 * rows
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_a_value_the_draws_rarely_reach_is_still_found(seed: int) -> None:
+    marginal = _two_values(0.9995, [])
+    assert set(_without_repeats([0] * 1000, marginal, np.random.default_rng(seed))) == {0, 1}

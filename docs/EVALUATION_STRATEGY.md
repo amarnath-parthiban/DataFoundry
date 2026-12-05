@@ -340,7 +340,7 @@ Pagila's gain is `store(manager_staff_id) -> staff(staff_id)`, at confidence 0.7
 - **On the copy**, the column is no longer unique, so the same candidate scores 0.774 and is selected.
 - **Control:** on a copy of the stripped synthetic file with `manager_staff_id` set back to (1, 2), nothing from the column is selected.
 
-So Data Mirage kept a column unique only when the AnalysisRun had a Key on it, as ticket 101 decided, and the demo exited 1 on Pagila because of this gain. Issue 53 amends ticket 101: a modelled column whose non-null source values all differ, over at least two of them, is generated as unique. No PostgreSQL server was at hand to repeat the run above, so it was repeated on a SQLite copy of Pagila's dump with guessed types, which reproduces the gain on seed 0 before the change. After it, seeds 0 to 2 each keep 18 of 18 Relationships and gain none.
+So Data Mirage kept a column unique only when the AnalysisRun had a Key on it, as ticket 101 decided, and the demo exited 1 on Pagila because of this gain. Issue 53 amends ticket 101: a number, date, time or boolean column whose non-null fitted values all differ, over at least two of them, is generated as unique. The run above was not repeated on PostgreSQL; it was repeated on a SQLite copy of Pagila's dump with guessed types, which reproduces the gain on seed 0 before the change. After it, seeds 0 to 2 each keep 18 of 18 Relationships and gain none.
 
 The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A database passes only when every seed passes. A missed bar is reported, not tuned away.
 

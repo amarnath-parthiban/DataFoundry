@@ -180,8 +180,9 @@ class RelationshipFidelity(_Frozen):
 
 
 class UniqueColumn(_Frozen):
-    """A modelled column whose non-null source values all differ, over at least two of them,
-    and whether the copy's non-null values all differ too (issue 53)."""
+    """A number, date, time or boolean column whose non-null fitted values all differ, over at
+    least two of them, so it is generated as unique; and whether the copy's non-null values all
+    differ too (issue 53)."""
 
     table: str
     column: str
@@ -196,8 +197,8 @@ class Fidelity(_Frozen):
     pairs: tuple[PairFidelity, ...]
     relationships: tuple[RelationshipFidelity, ...]
     cross_pairs: tuple[CrossPairFidelity, ...] = ()  # absent from records before issue 55
-    # Issue 53: the source-unique columns, and the share of them the copy keeps unique (None
-    # without any). Both None in records written before it.
+    # Issue 53: the columns generated as unique, and the share of them the copy keeps unique
+    # (None without any). Both None in records written before it.
     unique_columns: tuple[UniqueColumn, ...] | None = None
     uniqueness_preserved: float | None = Field(default=None, ge=0, le=1)
 
