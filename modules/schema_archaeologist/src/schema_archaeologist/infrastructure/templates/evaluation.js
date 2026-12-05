@@ -352,6 +352,31 @@
     t.append(body);
   })();
 
+  // ---- Roles ------------------------------------------------------------------------
+  (function roleTables() {
+    const pooled = data.pooled_roles || {};
+    const methods = Object.keys(pooled);
+    if (!methods.length) { $("roles-section").hidden = true; return; }
+    const roles = Object.keys(pooled[methods[0]]);
+    const labelled = (s) => s.true_positives + s.false_negatives;
+    const rows = roles.map((role) => ({ cells: [
+      role, count(labelled(pooled[methods[0]][role])),
+      ...methods.flatMap((m) => [precision(pooled[m][role]), fixed(pooled[m][role].recall)]),
+    ] }));
+    const right = (m) => roles.reduce((n, r) => n + pooled[m][r].true_positives, 0);
+    const total = roles.reduce((n, r) => n + labelled(pooled[methods[0]][r]), 0);
+    rows.push({ pooled: true, cells: [
+      "All tables, labelled right", count(total),
+      ...methods.flatMap((m) => [`${count(right(m))} of ${count(total)}`, ""]),
+    ] });
+    const head = ["Role", "Tables", ...methods.flatMap((m) => [`${m}: precision`, `${m}: recall`])];
+    table("role-table", head, rows, head.map((_, i) => i).filter((i) => i > 0));
+    const misses = data.databases.flatMap((d) => (d.role_misses || []).map((m) => ({ cells: [
+      m.asset, label(d.database), m.expected, m.predicted || "none",
+    ] })));
+    table("role-miss-table", ["Table", "Database", "Labelled", "Rules said"], misses, []);
+  })();
+
   // ---- Dirty variants ---------------------------------------------------------------
   const describe = (r) => `${r.from_asset} (${r.from_columns.join(", ")}) -> ${r.to_asset} (${r.to_columns.join(", ")})`;
   const clean = Object.fromEntries(data.databases.map((d) => [d.database, d.relationships]));

@@ -109,3 +109,13 @@ def test_vendored_cytoscape_is_the_pinned_file() -> None:
     vendored = files("schema_archaeologist") / "infrastructure" / "templates" / "vendor"
     data = (vendored / CYTOSCAPE).read_bytes()
     assert hashlib.sha256(data).hexdigest() == CYTOSCAPE_SHA256
+
+
+def test_each_table_has_a_role_whose_evidence_holds_no_source_value(report: api.RunReport) -> None:
+    roles = [c for c in report.claims if isinstance(c, api.InferredRole)]
+
+    assert sorted(r.asset for r in roles) == sorted(report.run.metadata.row_counts)
+    for role in roles:
+        assert set(role.evidence.observations) == {"row_count"}
+        assert all(isinstance(v, float) for v in role.evidence.features.values())
+        assert "c1" not in role.message

@@ -46,6 +46,9 @@ _NATIVE_TYPES = (
 _TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
 
 
+_DEPENDENCY_SAMPLE = 200_000  # rows per dependency check
+
+
 def _scalar(value: object) -> Scalar:
     """A JSON-safe form of a DuckDB result value."""
     match value:
@@ -299,18 +302,29 @@ class DuckDbProbeSession:
 
     def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
         """For each `(asset, determinant, dependent)`: the rows outside each determinant
-        group's most common dependent value (the g3 error of the dependency)."""
+        group's most common dependent value (the g3 error of the dependency). A pair that
+        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, with a
+        fixed seed, so the counts are the sample's."""
         started = time.perf_counter()
         found = []
         for asset, determinant, dependent in pairs:
             a, b = _identifier(determinant), _identifier(dependent)
-            row = self._connection.execute(
-                f"WITH g AS (SELECT {a} AS a, {b} AS b, count(*) AS c FROM {self._local(asset)}"
-                f" WHERE {a} IS NOT NULL GROUP BY {a}, {b}),"
-                " h AS (SELECT a, sum(c) AS c, max(c) AS m FROM g GROUP BY a)"
-                " SELECT sum(c), count(*), sum(c) - sum(m), (SELECT count(DISTINCT b) FROM g)"
-                " FROM h"
-            ).fetchone()
+            # shortcut: a sample can hide a violation, so a large table may report a dependency
+            # that the whole table breaks; check the whole table when a Finding matters.
+            sample = (
+                f"(SELECT * FROM {self._local(asset)}"
+                f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8))"
+            )
+            try:
+                row = self._connection.execute(
+                    f"WITH g AS (SELECT {a} AS a, {b} AS b, count(*) AS c FROM {sample}"
+                    f" WHERE {a} IS NOT NULL GROUP BY {a}, {b}),"
+                    " h AS (SELECT a, sum(c) AS c, max(c) AS m FROM g GROUP BY a)"
+                    " SELECT sum(c), count(*), sum(c) - sum(m), (SELECT count(DISTINCT b) FROM g)"
+                    " FROM h"
+                ).fetchone()
+            except duckdb.Error:  # only the pair is lost, not the run
+                continue
             assert row is not None
             if row[0] is None:
                 continue

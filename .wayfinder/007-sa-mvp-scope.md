@@ -16,7 +16,7 @@ Which inferences does the MVP make (keys, foreign keys, entity types, suspicious
 
 Grilled 2026-11-28. Input: [Prior art for relationship inference](003-fk-inference-prior-art.md).
 
-- **Inferences:** the MVP infers Keys, Relationships and Findings only. Labelling a data asset's role (lookup, junction, fact) is out of scope for this map: the benchmark has no ground truth for it.
+- **Inferences:** the MVP infers Keys, Relationships and Findings only. Labelling a data asset's role (lookup, junction, fact) is out of scope for this map: the benchmark has no ground truth for it. (Amended 2026-12-05 by [ticket 016](016-sa-asset-roles.md): roles are labelled by rules, with ground truth for each benchmark.)
 - **Width:** inferred Keys have at most 3 columns. Inferred Relationships are single-column, plus composite ones only where the referenced Key (declared or inferred) is composite. The width cap is configuration recorded on the AnalysisRun.
 - **Approximate inclusion:** a candidate Relationship needs a containment ratio of at least 0.9 (configurable) (amended by [ADR 0005](../docs/adr/0005-inference-beyond-minimal-keys-and-literal-names.md), accepted by the maintainer 2026-11-30: a candidate with a single missing value also holds, at a ratio of at least 0.5; the containment-only baseline keeps the plain 0.9). The ratio is a scoring feature. When it is below 1.0, the missing values raise an orphaned-values Finding.
 - **Confidence scoring:** logistic regression over named features, with Platt-style probability output. Candidate features include containment, name similarity, distribution score, value-length difference, table-size ratio, cardinality and data-type match.

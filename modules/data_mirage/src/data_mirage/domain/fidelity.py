@@ -12,7 +12,14 @@ from typing import Literal
 import numpy as np
 from scipy.stats import rankdata
 
-from data_mirage.domain.generation import Generated, as_numbers, key_tuples, parent_rows
+from data_mirage.domain.generation import (
+    Generated,
+    as_numbers,
+    fully_distinct,
+    key_tuples,
+    parent_rows,
+    unique_rule,
+)
 from data_mirage.domain.model import (
     ColumnFidelity,
     CrossPairFidelity,
@@ -22,6 +29,7 @@ from data_mirage.domain.model import (
     Relationship,
     RelationshipFidelity,
     SourceTable,
+    UniqueColumn,
 )
 
 _MEASURED = {"marginal", "categorical"}
@@ -39,6 +47,7 @@ def measure(
     columns: list[ColumnFidelity] = []
     pairs: list[PairFidelity] = []
     measured: dict[str, tuple[dict[str, _Numbers], dict[str, _Labels]]] = {}
+    unique: list[UniqueColumn] = []
     for summary in generated.summaries:
         real, fake = source[summary.name].columns, tables[summary.name]
         numbers: dict[str, _Numbers] = {}
@@ -47,6 +56,9 @@ def measure(
         for name, method in summary.columns.items():
             if method not in _MEASURED or name not in real:
                 continue
+            if unique_rule(method, [real[name][i] for i in generated.fitted[summary.name]]):
+                kept = fully_distinct(fake[name])
+                unique.append(UniqueColumn(table=summary.name, column=name, kept=kept))
             encoded = (as_numbers(real[name]), as_numbers(fake[name]))
             if method == "marginal" and encoded[0] is not None and encoded[1] is not None:
                 numbers[name] = (encoded[0], encoded[1])
@@ -72,6 +84,10 @@ def measure(
         relationships=tuple(relationships),
         cross_pairs=tuple(
             p for r in generated.relationships for p in _cross_pairs(r, source, tables, measured)
+        ),
+        unique_columns=tuple(unique),
+        uniqueness_preserved=(
+            round(sum(u.kept for u in unique) / len(unique), _DIGITS) if unique else None
         ),
     )
 

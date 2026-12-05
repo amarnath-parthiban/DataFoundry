@@ -170,10 +170,10 @@ _SETUP = """
     CREATE TABLE region (region_id INTEGER PRIMARY KEY, country TEXT, name TEXT);
     CREATE TABLE site (
         site_id INTEGER PRIMARY KEY, region_id INTEGER REFERENCES region (region_id),
-        country TEXT, city TEXT, state TEXT);
+        country TEXT, city TEXT, "sta""te; x" TEXT);
     CREATE TABLE note (note_id INTEGER PRIMARY KEY, ref INTEGER REFERENCES region (region_id));
     CREATE TABLE stay (
-        stay_id INTEGER PRIMARY KEY, site_id INTEGER, valid_from DATE, valid_to DATE);
+        stay_id INTEGER PRIMARY KEY, site_id INTEGER, "valid""; from" DATE, "valid""; to" DATE);
 """
 
 
@@ -225,14 +225,14 @@ def test_each_kind_is_found_in_a_database_that_has_it(tmp_path: Path) -> None:
         for f in of("duplicated_attribute")
     )
     assert [(f.asset, f.columns) for f in of("history_gap_or_overlap")] == [
-        ("main.stay", ("site_id", "valid_from", "valid_to"))
+        ("main.stay", ("site_id", 'valid"; from', 'valid"; to'))
     ]
     assert [
         (f.evidence.observations["overlap_count"], f.evidence.observations["gap_count"])
         for f in of("history_gap_or_overlap")
     ] == [(1, 1)]
     assert any(
-        f.asset == "main.site" and f.columns[0] == "city" and "state" in f.columns
+        f.asset == "main.site" and f.columns[0] == "city" and 'sta"te; x' in f.columns
         for f in of("denormalized_columns")
     )
     # Counts and shares only: no source value (such as "k1", "c3" or "s2") in a message.

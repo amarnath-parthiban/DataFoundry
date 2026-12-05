@@ -67,6 +67,8 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Column profiles hold counts, lengths, and each column's minimum and maximum value. The minimum and maximum are real values from the source and are stored in app state.
 - Findings will keep at most 10 sample values each, and never whole rows. There is no redaction option.
 - When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
+- Role claims (ticket 016) hold structural features of their table (Key width, reference counts, row-count share, column counts by type) and its row count, never a source value. Their message names assets, never values.
+- The four Finding kinds of issue #39 (suspicious declared links, duplicated attributes, history gaps and overlaps, denormalized columns) keep only counts and shares in Evidence, and only asset and column names and counts in their messages.
 
 ### Synthetic data (Data Mirage)
 
@@ -74,7 +76,8 @@ Data Mirage reads every row of a source's supported columns into memory, through
 
 - per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
 - per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
-- per table, the Spearman correlations between its numeric and date columns.
+- per table, the Spearman correlations between its numeric and date columns;
+- the names of the number, date, time and boolean columns whose fitted values all differ, which are generated as unique, and for each whether the copy kept it unique (issue 53): a name and a yes or no, never a value.
 
 So the record holds common category labels and rounded ranges of the source: handle it like the source's own summary statistics. Fitted parameters are never stored.
 
@@ -82,6 +85,7 @@ A SyntheticDataset's data, in whichever format, is not anonymous, and nothing pr
 
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
+- unique number, date, time and boolean columns kept unique (issue 53): a column whose fitted values all differ has its repeated draws drawn again. One that fills a dense range, such as consecutive integers, comes out as nearly the whole range in a new order, in effect a permutation of its values;
 - the source's row counts and children-per-parent counts;
 - fresh key values (sequential integers, random UUIDs, random letters) and built-in text instead of high-cardinality text: fake emails and URLs on example.com, names from built-in lists, placeholder Latin, and phones and postal codes in a shape (digits and letters masked) that at least 5 source rows share, with fresh characters.
 
@@ -115,6 +119,7 @@ These are risk measurements, not a privacy guarantee or proof of anonymity. Thei
 - A table whose rows are cells of a grid, such as one row per currency and day, has a natural rare-copy rate of 0 by construction, because no held-out cell can equal a fitted one. A generator that learns a pattern a whole group of rows shares then re-makes fitted cells and warns, even though it re-makes held-out cells as often. AdventureWorks' `sales.currencyrate` does this ([EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md#rare-copies-in-salescurrencyrate)).
 - A copy of a combination that 5 or more source rows share is not counted. A combination that common does not single out one record, but it can still reveal a combination of attributes.
 - Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.
+- How much of a column's set of source values the copy covers is not measured. Every measure above compares rows, so a unique column over a dense range, which the copy reproduces almost in full, goes unseen.
 - The membership-inference AUC is one simple attack, not the strongest one. An AUC near 0.5 means this attack finds no signal: a stronger attack, such as a shadow model, or an attacker with other data about a person might still find one. An AUC above 0.5 means fitted rows sit measurably nearer the generated rows, so the copy reveals something about which records were in the source. It does not say which rows, how many people are exposed, or what an attacker learns about them. For example, if one fitted row in eight has an exact copy, the AUC is about 0.56. The interval covers the sampling of the compared rows, not the choice of holdout. With few held-out rows a bootstrap interval is too narrow, and with one it is a single point, so the page marks the AUC "too few held-out rows" below 100, as it does the distance share. Exact copies count against every generated row, but other distances use only the same 2,000 sampled generated rows as the distance share, so near-copies in a larger table are partly missed.
 - No linkage test is run.
 
@@ -124,9 +129,10 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 ### Reports
 
-- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
+- `datafoundry report` writes `~/.datafoundry/reports/<run-id>/run.json` and `run.html` (or `--out`). They hold asset and column names, each column's minimum and maximum value, and the counts behind each claim. A role claim adds its table's structural features and a message naming assets, never a value. They hold no password and no URL. `run.html` embeds the whole of `run.json`, so share it only where you would share the JSON.
 - `datafoundry run diff` writes `diff.json` and `diff.html` to `~/.datafoundry/reports/<old-run-id>-<new-run-id>/` (or `--out`). They hold the two runs' changed claims with their Evidence and Verdicts, including Verdict notes, and the same kind of names and counts as `run.json`. `diff.html` runs no script and its Content-Security-Policy (`default-src 'none'`) allows none; every value is HTML-escaped.
 - `datafoundry autopsy report` writes `investigation.json` and `investigation.html` to `~/.datafoundry/reports/<investigation-id>/` (or `--out`); `autopsy eval` writes `autopsy_evaluation.json` and `autopsy_evaluation.html` to a new directory. They hold node ids (Workflow namespaces, Job and dataset names), job states, ExecutionEvent ids, column names from schema diffs, and statistics from the events: row and file counts, null and distinct shares, orphan counts and numeric columns' maxima. They never hold a row value or an OpenLineage `errorMessage`: that is stored as received in `execution_event` and never logged or shown. Both pages run no script, their Content-Security-Policy (`default-src 'none'`) allows none, and every value is HTML-escaped; a test puts `<script>` into an Evidence detail.
+- `scripts/evaluate_holdout.py` writes a holdout's report, `reports/v<version>/holdout.json` for the sealed holdout and `reports/v<version>/ctu_financial.json` for the retired one, which a release commits and publishes. They hold metrics and every missed Key and Relationship by name: the asset and column names of each miss. Publishing them is part of scoring a holdout once; they hold no row value.
 - `datafoundry autopsy split` copies the lines of an OpenLineage file, as received, into one file per WorkflowRun in `--out`. A copied line may hold an `errorMessage`, so the split files need the same care as the file they came from. Each file is named by a runId that has already been parsed as a UUID, so an event cannot choose a path. Every line is validated before any file is written, and an existing file is never overwritten.
 - Every report page shares the chrome from `packages/report_kit` (ADR 0012): a top bar, a skip link and a footer, with no script. Its links go only to anchors on the page and to the JSON file written beside it, so it adds no fetch and no way out of the page's folder. Tests hold the run and dataset pages to that.
 - `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
@@ -151,7 +157,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`).
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code
@@ -160,17 +166,19 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 ### Benchmark downloads
 
-`eval` downloads benchmark files the first time it needs them. They are data, not trusted code.
+`eval` downloads benchmark files the first time it needs them. They are data, not trusted code. A benchmark's `ground_truth.json`, `undeclared_but_valid.json` and `roles.json` are different: they ship in the package and are trusted like its code, so a change to them is reviewed like a code change.
 
-- Each file is fetched over https only, from the URL in its benchmark's `source.json`, and must match the sha256 pinned there. A file with no pin, or a different hash, is refused. Each file is cached in its own directory under `~/.datafoundry/benchmarks/downloads/` and is never executed.
+- Each file is fetched over https only, from the URL in its benchmark's `source.json`, and must match the sha256 pinned there. A redirect to anything but https is refused. A file with no pin, or a different hash, is refused. Each file is cached in its own directory under `~/.datafoundry/benchmarks/downloads/` and is never executed.
 - The real control is the pin: it names a file someone read before pinning it. On top of that, PostgreSQL dumps go through a tripwire, not a parser or a sandbox. It refuses SQL that reaches outside the benchmark's own database: `COPY` to or from a program, a server file or `STDOUT`; file and large-object functions; roles, databases and tablespaces; `ALTER SYSTEM`; foreign servers and languages; and extensions other than `uuid-ossp` and `tablefunc`.
 - Ownership and privilege statements and psql meta-commands are dropped. The one exception is `\copy`, which may read only a file unpacked from the benchmark's own pinned archive. Archives unpack only plain files, by base name, into a work directory.
 - Each PostgreSQL benchmark gets its own database, `datafoundry_bench_<name>_<hash>`, on the server in `DATAFOUNDRY_BENCHMARK_DATABASE_URL`. Use a disposable server or the test server, not one that holds data you care about: the role needs `CREATEDB`, and an incomplete benchmark database is dropped and rebuilt. Each also gets a dirty variant, `datafoundry_bench_<name>_dirty_<hash>`, copied from it with `CREATE DATABASE ... TEMPLATE` and then changed. No other database is touched.
 - The benchmark password reaches DuckDB through a temporary in-memory secret, and the DataSource URL of a benchmark database carries no password.
-- The sealed holdout is read once from CTU's public MariaDB server by `scripts/dump_holdout.py`, through DuckDB's `mysql` extension (downloaded on first use like the others), read-only. The published guest password comes from `CTU_RELATIONAL_PASSWORD` and reaches DuckDB in a temporary secret; it is never printed or stored. The connection may be unencrypted, so the dump is trusted only through the pin taken on that one run, and the file is treated like any other benchmark download.
+- The sealed holdout, MusicBrainz (ticket 015), is downloaded once by `scripts/dump_holdout.py musicbrainz` over https: MetaBrainz's sample dump from `data.metabrainz.org`, and five schema scripts of musicbrainz-server from `raw.githubusercontent.com` at a pinned commit. A redirect to anything but https is refused. The files go into their own directory, `holdout/musicbrainz-downloads/`, and each file's sha256 is recorded in the holdout's `source.json` on that run, so the pin vouches for what was downloaded then, not that anyone read it. The pins are enforced from then on: a rerun rebuilds the file from the pinned downloads, and deletes and refuses any download, new or reused, that does not match its pin, and refuses a rebuilt file that does not match the file's pin. The schema scripts are parsed, never run. A script is refused if it holds anything but schema declarations (tables, indexes, constraints, sequences, types and comments); any line starting with a psql meta-command other than `\set ON_ERROR_STOP`; SQL the splitter does not read (`$$`, `/*`, a backslash outside quotes, or an escaped quote in an `E'...'` string); or anything the tripwire above refuses. The archive is read as a stream and never unpacked to disk, so its member names cannot write outside the cache. Only regular files are read, a row may be at most 64 MiB, and the archive may unpack to at most 20 GB. Its rows reach SQLite only as bound parameters, every identifier is quoted, and only a numeric size from a column's type reaches the SQLite DDL. Errors name no table or column, so a failed build does not show the holdout's structure.
+- The retired holdout, CTU Financial, was read once from CTU's public MariaDB server by `scripts/dump_holdout.py`, through DuckDB's `mysql` extension (downloaded on first use like the others), read-only. The published guest password comes from `CTU_RELATIONAL_PASSWORD` and reaches DuckDB in a temporary secret; it is never printed or stored. The connection may be unencrypted, so the dump is trusted only through the pin taken on that one run, and the file is treated like any other benchmark download.
 
 ## Not covered
 
 - Encryption at rest of the app database, logs or reports. Use full-disk encryption.
 - Several users or a network-exposed service. There is no authentication because nothing listens on a port.
 - A malicious SQLite, DuckDB, Parquet or CSV file that targets a parser bug. DataFoundry relies on the SQLite library bundled with Python and on DuckDB's own readers.
+- A malicious `.tar.xz` archive that targets a bug in Python's `tarfile` or `lzma` modules, which read the MusicBrainz holdout's archive. The caps above bound what it unpacks to, not the parsers themselves.

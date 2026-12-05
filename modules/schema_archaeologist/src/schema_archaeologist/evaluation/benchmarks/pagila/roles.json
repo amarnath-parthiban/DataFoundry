@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "asset": "public.actor",
+      "role": "entity",
+      "justification": "An actor is a person with a first and last name, linked to films through film_actor."
+    },
+    {
+      "asset": "public.address",
+      "role": "entity",
+      "justification": "Each row is the postal address of one customer, staff member or store, with street, district, postal code and phone."
+    },
+    {
+      "asset": "public.category",
+      "role": "lookup",
+      "justification": "A short list of film categories, a Key and a name, that film_category references."
+    },
+    {
+      "asset": "public.city",
+      "role": "lookup",
+      "justification": "A geographic list of cities, each in a country, that addresses reference."
+    },
+    {
+      "asset": "public.country",
+      "role": "lookup",
+      "justification": "A geographic list of countries, a Key and a name, that cities reference."
+    },
+    {
+      "asset": "public.customer",
+      "role": "entity",
+      "justification": "A customer is a person with a name, email, address and home store, who rents films."
+    },
+    {
+      "asset": "public.film",
+      "role": "entity",
+      "justification": "A film is the catalogue's central object, with title, description, rating, length and rental terms."
+    },
+    {
+      "asset": "public.film_actor",
+      "role": "junction",
+      "justification": "Its Key is (actor_id, film_id) and its only other column is last_update: it pairs actors with films."
+    },
+    {
+      "asset": "public.film_category",
+      "role": "junction",
+      "justification": "Its Key is (film_id, category_id) and its only other column is last_update: it pairs films with categories."
+    },
+    {
+      "asset": "public.inventory",
+      "role": "entity",
+      "justification": "Each row is one physical copy of a film held at a store, with its own Key, that rentals reference."
+    },
+    {
+      "asset": "public.language",
+      "role": "lookup",
+      "justification": "A short list of languages, a Key and a name, that films reference."
+    },
+    {
+      "asset": "public.payment",
+      "role": "fact",
+      "justification": "Each row is one payment by a customer for a rental, with an amount and a payment date."
+    },
+    {
+      "asset": "public.rental",
+      "role": "fact",
+      "justification": "Each row is one rental of an inventory item by a customer, with rental and return dates."
+    },
+    {
+      "asset": "public.staff",
+      "role": "entity",
+      "justification": "A staff member is a person with a name, address, store and login, who handles rentals."
+    },
+    {
+      "asset": "public.store",
+      "role": "entity",
+      "justification": "A store is a business location with a manager and an address, that holds inventory and customers."
+    }
+  ]
+}

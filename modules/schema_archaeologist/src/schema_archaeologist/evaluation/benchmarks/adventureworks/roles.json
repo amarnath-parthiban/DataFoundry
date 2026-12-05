@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "asset": "humanresources.department",
+      "role": "lookup",
+      "justification": "A short list of departments, each a name and group name, that department history references."
+    },
+    {
+      "asset": "humanresources.employee",
+      "role": "entity",
+      "justification": "An employee is a person (a subtype of person) with job title, hire date, pay frequency and leave balances."
+    },
+    {
+      "asset": "humanresources.employeedepartmenthistory",
+      "role": "history",
+      "justification": "Its Key pairs an employee with a start date (with department and shift), and each row has an end date: one period of an employee's department assignment."
+    },
+    {
+      "asset": "humanresources.employeepayhistory",
+      "role": "history",
+      "justification": "Its Key is (employee, rate change date): each row is one version of an employee's pay rate."
+    },
+    {
+      "asset": "humanresources.jobcandidate",
+      "role": "entity",
+      "justification": "Each row is one job applicant's resume, with its own Key and an optional link to the employee hired."
+    },
+    {
+      "asset": "humanresources.shift",
+      "role": "lookup",
+      "justification": "A list of three work shifts, each a name with start and end times, that department history references."
+    },
+    {
+      "asset": "person.address",
+      "role": "entity",
+      "justification": "Each row is one postal address with street, city, postal code and state, used by business entities and orders."
+    },
+    {
+      "asset": "person.addresstype",
+      "role": "lookup",
+      "justification": "A short list of address types (billing, home, shipping and so on), a Key and a name."
+    },
+    {
+      "asset": "person.businessentity",
+      "role": "entity",
+      "justification": "The root of the person, store and vendor hierarchy: each row is one business entity's identity."
+    },
+    {
+      "asset": "person.businessentityaddress",
+      "role": "junction",
+      "justification": "Its Key is (business entity, address, address type): it pairs business entities with their addresses."
+    },
+    {
+      "asset": "person.businessentitycontact",
+      "role": "junction",
+      "justification": "Its Key is (business entity, person, contact type): it pairs stores and vendors with their contact people."
+    },
+    {
+      "asset": "person.contacttype",
+      "role": "lookup",
+      "justification": "A list of contact types (the roles of contact people), a Key and a name."
+    },
+    {
+      "asset": "person.countryregion",
+      "role": "lookup",
+      "justification": "A list of countries and regions keyed by ISO code, with a name."
+    },
+    {
+      "asset": "person.emailaddress",
+      "role": "entity",
+      "justification": "Each row is one email address of a person, numbered within the person: a dependent record of person, not a code list, pairing, event or version."
+    },
+    {
+      "asset": "person.password",
+      "role": "entity",
+      "justification": "One row per person with the password hash and salt: a one-to-one extension of person."
+    },
+    {
+      "asset": "person.person",
+      "role": "entity",
+      "justification": "A person is a human being (employee, customer or contact) with names, title and contact preferences."
+    },
+    {
+      "asset": "person.personphone",
+      "role": "entity",
+      "justification": "Each row is one phone number of a person, with its type: a dependent record of person, as its Key holds the number itself."
+    },
+    {
+      "asset": "person.phonenumbertype",
+      "role": "lookup",
+      "justification": "A short list of phone number types (cell, home, work), a Key and a name."
+    },
+    {
+      "asset": "person.stateprovince",
+      "role": "lookup",
+      "justification": "A list of states and provinces with codes, each in a country and sales territory, that addresses and tax rates reference."
+    },
+    {
+      "asset": "production.billofmaterials",
+      "role": "junction",
+      "justification": "Each row pairs an assembly product with a component product and the quantity it needs: a many-to-many between products, behind a surrogate Key."
+    },
+    {
+      "asset": "production.culture",
+      "role": "lookup",
+      "justification": "A short list of languages (cultures), keyed by code, that product descriptions are written in."
+    },
+    {
+      "asset": "production.document",
+      "role": "entity",
+      "justification": "Each row is one product maintenance document with title, owner, status, revision and file."
+    },
+    {
+      "asset": "production.illustration",
+      "role": "entity",
+      "justification": "Each row is one bicycle assembly diagram, stored as XML, that product models use."
+    },
+    {
+      "asset": "production.location",
+      "role": "lookup",
+      "justification": "A short list of inventory and manufacturing locations, with cost rate and availability, that inventory and routing reference."
+    },
+    {
+      "asset": "production.product",
+      "role": "entity",
+      "justification": "A product is the catalogue's central object, with number, colour, cost, list price, size, weight and model."
+    },
+    {
+      "asset": "production.productcategory",
+      "role": "lookup",
+      "justification": "Four product categories, a Key and a name, that subcategories reference."
+    },
+    {
+      "asset": "production.productcosthistory",
+      "role": "history",
+      "justification": "Its Key is (product, start date) and each row has an end date: one version of a product's standard cost."
+    },
+    {
+      "asset": "production.productdescription",
+      "role": "entity",
+      "justification": "Each row is one product description text, in some culture, that product models use."
+    },
+    {
+      "asset": "production.productdocument",
+      "role": "junction",
+      "justification": "Its Key is (product, document): it pairs products with their maintenance documents."
+    },
+    {
+      "asset": "production.productinventory",
+      "role": "junction",
+      "justification": "Its Key is (product, location): each row pairs a product with a location, and its shelf, bin and quantity describe that pairing."
+    },
+    {
+      "asset": "production.productlistpricehistory",
+      "role": "history",
+      "justification": "Its Key is (product, start date) and each row has an end date: one version of a product's list price."
+    },
+    {
+      "asset": "production.productmodel",
+      "role": "entity",
+      "justification": "A product model groups products, with a name, catalogue description and manufacturing instructions."
+    },
+    {
+      "asset": "production.productmodelillustration",
+      "role": "junction",
+      "justification": "Its Key is (product model, illustration): it pairs product models with illustrations."
+    },
+    {
+      "asset": "production.productmodelproductdescriptionculture",
+      "role": "junction",
+      "justification": "Its Key is (product model, description, culture): it pairs product models with descriptions in each language."
+    },
+    {
+      "asset": "production.productphoto",
+      "role": "entity",
+      "justification": "Each row is one product image, a thumbnail and a large photo."
+    },
+    {
+      "asset": "production.productproductphoto",
+      "role": "junction",
+      "justification": "Its Key is (product, photo), with a primary flag: it pairs products with photos."
+    },
+    {
+      "asset": "production.productreview",
+      "role": "fact",
+      "justification": "Each row is one review a customer submitted for a product on a date, with a rating and comments."
+    },
+    {
+      "asset": "production.productsubcategory",
+      "role": "lookup",
+      "justification": "A list of product subcategories, each a name in a category, that products reference."
+    },
+    {
+      "asset": "production.scrapreason",
+      "role": "lookup",
+      "justification": "A short list of manufacturing failure reasons, a Key and a name, that work orders reference."
+    },
+    {
+      "asset": "production.transactionhistory",
+      "role": "fact",
+      "justification": "Despite the name, each row is one inventory transaction (purchase, sale or work order) with a date, type, quantity and cost."
+    },
+    {
+      "asset": "production.transactionhistoryarchive",
+      "role": "fact",
+      "justification": "Older rows of transactionhistory: each row is one inventory transaction with a date, type, quantity and cost."
+    },
+    {
+      "asset": "production.unitmeasure",
+      "role": "lookup",
+      "justification": "A list of units of measure keyed by code, with a name."
+    },
+    {
+      "asset": "production.workorder",
+      "role": "fact",
+      "justification": "Each row is one manufacturing work order for a product, with quantities, scrap and start, end and due dates."
+    },
+    {
+      "asset": "production.workorderrouting",
+      "role": "fact",
+      "justification": "Each row is one operation of a work order at a location, with planned and actual dates, hours and costs: a line of the work order."
+    },
+    {
+      "asset": "purchasing.productvendor",
+      "role": "junction",
+      "justification": "Its Key is (product, vendor): it pairs products with the vendors that supply them, and its lead time and prices describe that pairing."
+    },
+    {
+      "asset": "purchasing.purchaseorderdetail",
+      "role": "fact",
+      "justification": "Each row is one line of a purchase order: a product with due date, quantities and unit price."
+    },
+    {
+      "asset": "purchasing.purchaseorderheader",
+      "role": "fact",
+      "justification": "Each row is one purchase order to a vendor, with order and ship dates, status and totals."
+    },
+    {
+      "asset": "purchasing.shipmethod",
+      "role": "lookup",
+      "justification": "A short list of shipping methods, each a name with base and per-weight rates, that orders reference."
+    },
+    {
+      "asset": "purchasing.vendor",
+      "role": "entity",
+      "justification": "A vendor is a company (a business entity) with an account number, credit rating and preferred status."
+    },
+    {
+      "asset": "sales.countryregioncurrency",
+      "role": "junction",
+      "justification": "Its Key is (country, currency) and its only other column is modifieddate: it pairs countries with the currencies they use."
+    },
+    {
+      "asset": "sales.creditcard",
+      "role": "entity",
+      "justification": "Each row is one customer credit card, with card type, number and expiry."
+    },
+    {
+      "asset": "sales.currency",
+      "role": "lookup",
+      "justification": "A list of currencies keyed by ISO code, with a name."
+    },
+    {
+      "asset": "sales.currencyrate",
+      "role": "history",
+      "justification": "Each row is the exchange rate between two currencies on one date: successive versions of a rate, behind a surrogate Key."
+    },
+    {
+      "asset": "sales.customer",
+      "role": "entity",
+      "justification": "A customer is a person or a store with an account number and a sales territory."
+    },
+    {
+      "asset": "sales.personcreditcard",
+      "role": "junction",
+      "justification": "Its Key is (person, credit card): it pairs people with their credit cards."
+    },
+    {
+      "asset": "sales.salesorderdetail",
+      "role": "fact",
+      "justification": "Each row is one line of a sales order: a product with quantity, special offer, unit price and discount."
+    },
+    {
+      "asset": "sales.salesorderheader",
+      "role": "fact",
+      "justification": "Each row is one sales order, with order, due and ship dates, customer, addresses and totals."
+    },
+    {
+      "asset": "sales.salesorderheadersalesreason",
+      "role": "junction",
+      "justification": "Its Key is (sales order, sales reason) and its only other column is modifieddate: it pairs orders with the reasons given for them."
+    },
+    {
+      "asset": "sales.salesperson",
+      "role": "entity",
+      "justification": "A salesperson is an employee (a subtype) with a territory, quota, bonus and commission."
+    },
+    {
+      "asset": "sales.salespersonquotahistory",
+      "role": "history",
+      "justification": "Its Key is (salesperson, quota date): each row is one version of a salesperson's quota."
+    },
+    {
+      "asset": "sales.salesreason",
+      "role": "lookup",
+      "justification": "A short list of reasons customers give for an order, a Key, name and reason type."
+    },
+    {
+      "asset": "sales.salestaxrate",
+      "role": "lookup",
+      "justification": "A list of tax rates per state or province, each a type, rate and name: reference data that orders are taxed by."
+    },
+    {
+      "asset": "sales.salesterritory",
+      "role": "lookup",
+      "justification": "A short list of sales territories, each a name, country and group, that customers, orders and salespeople reference; its year-to-date totals summarise them."
+    },
+    {
+      "asset": "sales.salesterritoryhistory",
+      "role": "history",
+      "justification": "Its Key is (salesperson, start date, territory) and each row has an end date: one period of a salesperson's territory assignment."
+    },
+    {
+      "asset": "sales.shoppingcartitem",
+      "role": "fact",
+      "justification": "Each row is one product a shopper put in an online shopping cart, with a quantity and the date it was added."
+    },
+    {
+      "asset": "sales.specialoffer",
+      "role": "entity",
+      "justification": "Each row is one promotion with its own discount, type, category, dates and quantity limits, offered on products."
+    },
+    {
+      "asset": "sales.specialofferproduct",
+      "role": "junction",
+      "justification": "Its Key is (special offer, product): it pairs promotions with the products they apply to."
+    },
+    {
+      "asset": "sales.store",
+      "role": "entity",
+      "justification": "A store is a reseller customer (a business entity) with a name, salesperson and survey demographics."
+    }
+  ]
+}

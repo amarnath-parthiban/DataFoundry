@@ -46,6 +46,10 @@ _Avoid_: Join, link, foreign key (when origin is unknown)
 Something suspicious that deserves a human's attention, such as an orphaned value or a declared relationship the data contradicts. An inferred relationship is not a finding.
 _Avoid_: Issue, alert, anomaly (as the general term)
 
+**Role**:
+What a table is for, inferred by an analysis run, exactly one per table: a lookup (a list of codes that rows are classified by), a junction (pairs the tables its Key references), a fact (each row is an event or transaction, or a line of one), a history table (each row is a version of another table's attribute over time) or an entity (a business object with its own identity). A kind of claim; no source declares one.
+_Avoid_: Table type, purpose, classification
+
 **Dead column**:
 A column that is null in every row, or holds one value in every row of at least two. A kind of finding.
 _Avoid_: Empty column, constant column
@@ -59,11 +63,11 @@ The share of a candidate relationship's distinct, non-null dependent values that
 _Avoid_: Inclusion score, overlap
 
 **Claim**:
-An inferred key, inferred relationship or finding produced by an analysis run: the thing evidence supports and a verdict judges. Declared keys and relationships are not claims; they belong to the schema snapshot.
+An inferred key, inferred relationship, role or finding produced by an analysis run: the thing evidence supports and a verdict judges. Declared keys and relationships are not claims; they belong to the schema snapshot.
 _Avoid_: Result, prediction, inference
 
 **Evidence**:
-An observable fact that supports or weakens an inferred claim (an inferred relationship, an inferred key, or a finding) or a suspect. For a claim, it includes the rival candidates the claim beat, with why they lost.
+An observable fact that supports or weakens an inferred claim (an inferred relationship, an inferred key, a role, or a finding) or a suspect. For a claim, it includes the rival candidates the claim beat, with why they lost.
 _Avoid_: Reason, justification
 
 **Verdict**:
@@ -79,7 +83,7 @@ The trained, versioned weights an analysis run uses to turn a candidate's featur
 _Avoid_: Classifier, weights, ML model
 
 **Benchmark**:
-A database with known ground truth that evaluation runs inference on, blind, after stripping its declared keys and foreign keys. Its ground truth is the declared Keys and Relationships; its undeclared-but-valid list holds Relationships it does not declare but that hold, each with a justification, and predicting one is neutral.
+A database with known ground truth that evaluation runs inference on, blind, after stripping its declared keys and foreign keys. Its ground truth is the declared Keys and Relationships; its undeclared-but-valid list holds Relationships it does not declare but that hold, each with a justification, and predicting one is neutral. Each of its tables also has a labelled role, with a justification.
 _Avoid_: Test database, dataset, fixture
 
 **Dirty variant**:
@@ -95,7 +99,7 @@ The shape Data Mirage infers for a text column it does not model (too many disti
 _Avoid_: Semantic type, column type
 
 **Fidelity**:
-How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs). Never one overall score, and not evidence of privacy.
+How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs), and the share of the columns generated as unique that stay unique (uniqueness preservation). Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:

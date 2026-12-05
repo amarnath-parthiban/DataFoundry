@@ -37,6 +37,13 @@ def test_each_database_is_scored_by_a_model_not_trained_on_it(
     pooled = report.databases[0].relationships + report.databases[1].relationships
     assert report.pooled_relationships == pooled
     assert all(d.latency_ms > 0 for d in report.databases)
+    # TPC-H's eight labelled tables are scored by each role method; school has no labels.
+    assert set(report.pooled_roles) == set(harness.ROLE_METHODS)
+    for method in harness.ROLE_METHODS:
+        scores = report.databases[0].roles[method].values()
+        assert sum(s.true_positives + s.false_negatives for s in scores) == 8
+        assert report.pooled_roles[method] == report.databases[0].roles[method]
+    assert len(report.databases[0].role_misses) <= 8
     events = [getattr(r, "event", None) for r in caplog.records]
     assert events.count("eval.fold.completed") == 2
     assert events.count("eval.completed") == 1

@@ -36,7 +36,9 @@ from schema_archaeologist.domain.types import type_family
 MIN_ROWS = 20  # fewer rows say too little for a duplicate, a history or a dependency
 LOW_CONTAINMENT = 0.5  # a declared link below this holds for fewer than half its values
 MAX_AGREEMENT_PAIRS = 50  # column pairs checked per Relationship
-MAX_DEPENDENCY_CHECKS = 400  # shortcut: a cap per run, not a search; raise it with a sampler
+MAX_DEPENDENCY_CHECKS = (
+    400  # shortcut: a cap per run, not a search; each check samples large tables
+)
 MAX_DEPENDENCY_ERROR = 0.01  # share of rows outside each group's most common dependent value
 
 _START_WORDS = frozenset({"start", "begin", "from", "effective", "since"})

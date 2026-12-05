@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "asset": "main.Album",
+      "role": "entity",
+      "justification": "An album is a catalogue object with its own identity, by one artist, holding tracks."
+    },
+    {
+      "asset": "main.Artist",
+      "role": "entity",
+      "justification": "An artist is a catalogue object that albums belong to, and the list grows with the catalogue: not a code list."
+    },
+    {
+      "asset": "main.Customer",
+      "role": "entity",
+      "justification": "A customer is a person with contact details and a support representative, who is billed on invoices."
+    },
+    {
+      "asset": "main.Employee",
+      "role": "entity",
+      "justification": "An employee is a person with hire date, address and manager (ReportsTo), who supports customers."
+    },
+    {
+      "asset": "main.Genre",
+      "role": "lookup",
+      "justification": "A short closed list of music genres, a Key and a name, that tracks are classified by."
+    },
+    {
+      "asset": "main.Invoice",
+      "role": "fact",
+      "justification": "Each row is one sale to a customer, with an invoice date, billing address and total."
+    },
+    {
+      "asset": "main.InvoiceLine",
+      "role": "fact",
+      "justification": "Each row is one line of an invoice: a track sold at a unit price and quantity."
+    },
+    {
+      "asset": "main.MediaType",
+      "role": "lookup",
+      "justification": "A closed list of file formats, a Key and a name, that tracks are classified by."
+    },
+    {
+      "asset": "main.Playlist",
+      "role": "entity",
+      "justification": "A playlist is a named collection that users curate, linked to its tracks through PlaylistTrack: user content, not a code list that classifies rows."
+    },
+    {
+      "asset": "main.PlaylistTrack",
+      "role": "junction",
+      "justification": "Its Key is (PlaylistId, TrackId) and it has no other column: it pairs playlists with tracks."
+    },
+    {
+      "asset": "main.Track",
+      "role": "entity",
+      "justification": "A track is the catalogue's central object, sold on invoice lines and listed on playlists."
+    }
+  ]
+}
