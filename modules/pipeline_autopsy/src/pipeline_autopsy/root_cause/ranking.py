@@ -1,10 +1,11 @@
-"""Rank every node of a failed WorkflowRun as a Suspect (tickets 205, 210).
+"""Rank every node of a failed WorkflowRun as a Suspect (tickets 205, 210, 211).
 
 A node's raw score is its strongest observation's. A node is explained, and keeps its score times
 the discount, when an anomalous node upstream of it along LineageEdges started deviating earlier;
-at a fan-in each anomalous branch keeps its own root. Ties go to the earlier first deviation,
-then to the more upstream node. Nothing here is fitted: the config and algorithm version are
-recorded with the Investigation.
+at a fan-in each anomalous branch keeps its own root. A deviation starts at its onset: a late
+start, from the time the Job was due, even if its START event comes after a symptom downstream.
+Ties go to the earlier first deviation, then to the more upstream node. Nothing here is fitted:
+the config and algorithm version are recorded with the Investigation.
 """
 
 from collections.abc import Sequence
@@ -22,7 +23,7 @@ from pipeline_autopsy.anomaly_detection.detectors import (
 )
 from pipeline_autopsy.reconstruction.workflow import NodeId, WorkflowRun
 
-ALGORITHM_VERSION = "1"
+ALGORITHM_VERSION = "2"  # 2: a deviation begins at its onset, not when observed (ticket 211)
 
 
 class InvestigationError(ValueError):
@@ -63,7 +64,7 @@ class Suspect(BaseModel):
     failure_class: FailureClass | None  # of its strongest observation; None without any
     score: float = Field(ge=0, le=1)
     raw_score: float = Field(ge=0, le=1)  # before the discount
-    first_seen: datetime | None  # its earliest anomalous observation
+    first_seen: datetime | None  # the earliest onset of its anomalous observations
     evidence: Evidence
 
 
@@ -84,12 +85,12 @@ def rank(
     nodes = sorted([*jobs, *sources], key=order.__getitem__)
 
     def strongest(node: NodeId) -> list[Observation]:
-        return sorted(observations.get(node, []), key=lambda o: (-o.score, o.observed_at))
+        return sorted(observations.get(node, []), key=lambda o: (-o.score, o.onset))
 
     raw = {node: max((o.score for o in observations.get(node, [])), default=0.0) for node in nodes}
     seen = {
         node: min(
-            (o.observed_at for o in observations.get(node, []) if o.score >= config.threshold),
+            (o.onset for o in observations.get(node, []) if o.score >= config.threshold),
             default=None,
         )
         for node in nodes
@@ -97,7 +98,7 @@ def rank(
     suspects = []
     for node in nodes:
         mine = strongest(node)
-        since = seen[node] or min((o.observed_at for o in mine), default=None)
+        since = seen[node] or min((o.onset for o in mine), default=None)
         explained_by = tuple(
             other
             for other in sorted(failing.ancestors(node) & set(nodes), key=order.__getitem__)

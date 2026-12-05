@@ -66,7 +66,7 @@ A rejected answer is still stored: the ModelInvocation keeps the raw answer and 
 
 ## Evaluation (rule 6)
 
-`datafoundry autopsy narrate-eval --model <name> [--out <dir>]` narrates every benchmark case of ticket 206 with one model and writes `narration_evaluation.json`: 18 Failure scenarios × 2 magnitudes × seeds 0-2, 108 cases. Each case is ranked in memory, with no app database.
+`datafoundry autopsy narrate-eval --model <name> [--out <dir>]` narrates every benchmark case of ticket 206 with one model and writes `narration_evaluation.json`: 21 Failure scenarios × 2 magnitudes × seeds 0-2, 126 cases (108 before manifest version 2, [ticket 211](../.wayfinder/211-pa-symptom-first-cases.md)). Each case is ranked in memory, with no app database.
 
 - **Validity:** the share of answers that pass every check.
 - **Agreement:** the share whose `leading_cause` is the ranker's top Suspect. An answer that does not parse counts as disagreeing. Because the schema limits `leading_cause` to the top Suspects, agreement is close to validity in practice.
@@ -77,7 +77,7 @@ It runs locally, not in CI, because it needs Ollama and a GPU. Run it once per r
 
 ### Model choice (2026-12-05)
 
-Prompt version 1, Ollama 0.40.21, an RTX 4070 Ti SUPER (16 GB):
+On the 108 cases of scenario manifest version 1. Prompt version 1, Ollama 0.40.21, an RTX 4070 Ti SUPER (16 GB):
 
 | Model | Validity | Agreement | Median latency | Failures | Bar |
 |---|---|---|---|---|---|
@@ -85,6 +85,10 @@ Prompt version 1, Ollama 0.40.21, an RTX 4070 Ti SUPER (16 GB):
 | `gemma3:12b` | 0.61 (66/108) | 0.61 | 2.27 s | 42 `invalid_json` | miss |
 
 Every failure of both models was `string_pattern_mismatch` on a statement's text: the statement did not end a sentence (it was cut off at the length cap or left unfinished), or it held a control character. No answer contradicted the ranking, cited a foreign event or misquoted a number. `qwen3:8b` is the default.
+
+### On scenario manifest version 2 (2026-12-05)
+
+`qwen3:8b`, with the same prompt and pin, on the 126 cases of manifest version 2 ([ticket 211](../.wayfinder/211-pa-symptom-first-cases.md)): validity 0.94 (118/126), agreement 0.94, median 1.11 s, 8 `invalid_json`. **It misses the bar.** All 18 new `late_start` cases were valid. The 8 failures are among the original scenarios, whose failing runs now have other run ids, and so other event aliases and slightly other prompts. There they scored 100/108, against 103/108 before. The margin was one case, and noise of this size moves it. The report is in `reports/autopsy/narration-manifest-v2/`. Narration stays optional and its failures are stored as failed, so nothing shows an unchecked answer. Raising validity is a follow-up, not a change made by retuning on these cases.
 
 **Limits of this result:**
 

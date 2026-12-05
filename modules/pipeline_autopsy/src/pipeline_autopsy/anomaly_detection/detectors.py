@@ -14,7 +14,7 @@ import math
 import statistics
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -67,7 +67,14 @@ class Observation(BaseModel):
     score: float = Field(ge=0, le=1)
     detail: str | None = None
     event_ids: tuple[UUID, ...] = Field(min_length=1)
-    observed_at: datetime
+    observed_at: datetime  # the eventTime of the event that shows it
+    # When the deviation began, if earlier: a late start deviates from the time the Job was
+    # due, not from the time it started (ticket 211). None: when it was observed.
+    began_at: datetime | None = None
+
+    @property
+    def onset(self) -> datetime:
+        return self.began_at or self.observed_at
 
 
 @dataclass(frozen=True)
@@ -150,7 +157,11 @@ def _robust(
         score = 1.0  # fewer files than any healthy run read: a partly absent input, as binary
     if score == 0:
         return None
+    began_at = None
+    if measure.unit == "seconds" and z > 0:  # late: it was already late at the usual time
+        began_at = measure.at - timedelta(seconds=measure.value - median)
     return Observation(
+        began_at=began_at,
         detector=measure.detector,
         metric=measure.metric,
         subject=measure.subject,

@@ -128,7 +128,7 @@ Data Mirage 0.1.0 misses its pass bar on 2 of 5 databases, both on the rare-copy
 
 ### Pipeline Autopsy
 
-Pipeline Autopsy works on a simulated Chinook pipeline: four ingest Jobs, a sales join and a revenue report, with 18 Failure scenarios to inject. Investigations need no LLM:
+Pipeline Autopsy works on a simulated Chinook pipeline: four ingest Jobs, a sales join and a revenue report, with 21 Failure scenarios to inject. Investigations need no LLM:
 
 ```sh
 uv run datafoundry autopsy simulate --scenario late-input-invoices --out ~/autopsy/runs  # 7 healthy runs and the failing one, as OpenLineage JSONL
@@ -136,7 +136,7 @@ uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl   # stores a W
 uv run datafoundry autopsy investigate <workflow-run-id>           # ranks Suspects against the earlier healthy runs; prints the top 3
 uv run datafoundry autopsy report <investigation-id>               # writes investigation.json and investigation.html
 uv run datafoundry autopsy narrate <investigation-id>              # optional: Ollama (qwen3:8b) explains the top 3
-uv run datafoundry autopsy eval                                    # 108 cases and 15 healthy controls; writes autopsy_evaluation.json and .html
+uv run datafoundry autopsy eval                                    # 126 cases and 15 healthy controls; writes autopsy_evaluation.json and .html
 ```
 
 `ingest`, `investigate` and `report` use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0004). `simulate` and `eval` need none. The worked example runs all of it in memory:
@@ -145,7 +145,7 @@ uv run datafoundry autopsy eval                                    # 108 cases a
 uv run python scripts/demo_autopsy.py ~/autopsy-demo
 ```
 
-Most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the benchmark seeds the ranker scores AC@1 1.00 with no false positives on healthy controls. It misses one line of its pass bar: in this simulator, blaming the earliest anomaly also scores 1.00 ([#122](https://github.com/amarnath-parthiban/DataFoundry/issues/122)).
+Most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the benchmark seeds the ranker scores AC@1 1.00 with no false positives on healthy controls, and passes its bar. Three scenarios start an ingest Job hours late while the Jobs downstream run on schedule, so the symptom's event comes first. Blaming the earliest anomaly by event time scores AC@1 0.86, and blaming the symptom 0.24 ([ticket 211](.wayfinder/211-pa-symptom-first-cases.md)).
 
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 

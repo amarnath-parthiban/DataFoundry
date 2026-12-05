@@ -2,6 +2,7 @@
 
 import sqlite3
 from collections import Counter
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +25,15 @@ def _output(run: api.WorkflowRun, name: str, facet: str) -> Any:
     return _job(run, name).outputs[0].io_facets[facet]
 
 
-def test_the_manifest_has_each_class_at_three_nodes() -> None:
+def test_the_manifest_has_each_class_at_three_nodes_and_three_late_starts() -> None:
     manifest = api.load_scenarios()
+    plain = [s for s in manifest.scenarios if s.mode is None]
+    late = [s for s in manifest.scenarios if s.mode == "late_start"]
 
-    assert len(manifest.scenarios) == 18
-    assert set(Counter(s.failure_class for s in manifest.scenarios).values()) == {3}
-    assert len({s.id for s in manifest.scenarios}) == 18
+    assert (manifest.version, len(plain), len(late)) == (2, 18, 3)
+    assert set(Counter(s.failure_class for s in plain).values()) == {3}
+    assert {s.failure_class for s in late} == {"late_input"}
+    assert len({s.id for s in manifest.scenarios}) == 21
     assert manifest.magnitude("mild") == 0.25
     assert manifest.magnitude("0.4") == 0.4
     with pytest.raises(ValueError, match="outside"):
@@ -67,6 +71,24 @@ def test_late_input_reads_fewer_files(chinook: api.Chinook) -> None:
 
     (landing,) = _job(run, "ingest_invoices").inputs
     assert landing.io_facets["inputStatistics"]["fileCount"] == 1
+
+
+def test_a_late_start_shows_its_symptom_downstream_first(chinook: api.Chinook) -> None:
+    late = api.load_scenarios().get("late-start-invoices").inject(0.25, seed=0)
+    healthy = _run(chinook)
+    run = _run(chinook, late)
+
+    ingest, join = _job(run, "ingest_invoices"), _job(run, "join_sales")
+    assert join.ended_at is not None
+    assert ingest.started_at is not None
+    assert join.ended_at < ingest.started_at  # the symptom's event comes first
+    assert ingest.started_at - run.started_at >= timedelta(hours=1)
+    (landing,) = ingest.inputs
+    assert landing.io_facets["inputStatistics"]["fileCount"] == 4  # every file, only later
+    assert ingest.state == join.state == run.state == "COMPLETE"
+    sales = _job(healthy, "join_sales").ended_at
+    assert sales is not None
+    assert abs(join.ended_at - sales) < timedelta(minutes=30)
 
 
 def test_a_schema_change_fails_the_job_downstream(chinook: api.Chinook) -> None:

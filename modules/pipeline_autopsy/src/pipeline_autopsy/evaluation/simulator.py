@@ -26,7 +26,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from importlib.resources import files
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Literal, Self
 
 import duckdb
 from pydantic import BaseModel, ConfigDict, Field
@@ -42,6 +42,7 @@ WAREHOUSE = "duckdb://autopsy"
 PRODUCER = "urn:datafoundry:pipeline-autopsy:simulator:1"
 FILES_PER_BATCH = 4
 HEALTHY_RUNS = 7
+LATE_START_HOURS = 4  # a late_start's delay at magnitude 1
 _EPOCH = datetime(2026, 1, 1, 2, 0, tzinfo=UTC)
 
 # Only the columns the Jobs use: no names, emails or addresses reach the landing files.
@@ -77,6 +78,12 @@ class Scenario(BaseModel):
     id: str
     failure_class: FailureClass
     node: NodeId
+    # "late_start": the Job starts hours late and the Jobs downstream, on their schedule, read
+    # its output empty, so a symptom deviates before its cause (ticket 211).
+    mode: Literal["late_start"] | None = None
+
+    def inject(self, magnitude: float, seed: int) -> "Injection":
+        return Injection(self.failure_class, self.node, magnitude, seed, self.mode)
 
 
 class ScenarioManifest(BaseModel):
@@ -135,6 +142,7 @@ class Injection:
     node: NodeId
     magnitude: float
     seed: int
+    mode: str | None = None
 
     def hits(self, job: str) -> bool:
         return self.node == job_node(job)
@@ -178,7 +186,7 @@ def simulate(
 ) -> Truth:
     """Write `healthy-NN.jsonl` for each healthy run, `failing.jsonl` and `truth.json` to `out`."""
     out.mkdir(parents=True, exist_ok=True)
-    injection = Injection(scenario.failure_class, scenario.node, magnitude, seed)
+    injection = scenario.inject(magnitude, seed)
     healthy = []
     for day in range(1, HEALTHY_RUNS + 1):
         name = f"healthy-{day:02d}.jsonl"
@@ -305,10 +313,20 @@ class _Run:
                 connection.execute(f"CREATE SCHEMA {schema}")
             ends: dict[str, datetime] = {}
             states: dict[str, str] = {}
+            late: list[tuple[_Job, datetime]] = []
             for job in _JOBS:
                 if any(states.get(name) != "COMPLETE" for name in job.upstream):
                     continue  # a Job runs only after its upstream Jobs complete
+                if self._starts_late(job):
+                    late.append((job, self._schedule_empty(connection, job, landed, ends)))
+                    states[job.name] = "COMPLETE"  # as the schedule assumes; it runs below
+                    continue
                 states[job.name] = self._job(connection, job, landed, ends)
+            for job, due in late:  # its files arrive; it loads them, too late for the schedule
+                assert self.injection is not None
+                delay = timedelta(hours=LATE_START_HOURS * self.injection.magnitude)
+                connection.execute(f"DROP TABLE {job.output}")
+                states[job.name] = self._job(connection, job, landed, ends, ready=due + delay)
         finally:
             connection.close()
         end = max(ends.values()) + timedelta(seconds=5)
@@ -359,6 +377,35 @@ class _Run:
             landed[name] = (paths, table)
         return landed
 
+    def _starts_late(self, job: _Job) -> bool:
+        injection = self.injection
+        return (
+            injection is not None
+            and injection.mode == "late_start"
+            and injection.failure_class == "late_input"
+            and injection.hits(job.name)
+        )
+
+    def _schedule_empty(
+        self,
+        connection: duckdb.DuckDBPyConnection,
+        job: _Job,
+        landed: dict[str, tuple[list[Path], Table]],
+        ends: dict[str, datetime],
+    ) -> datetime:
+        """The late Job's output as the Jobs downstream find it on their schedule: the
+        warehouse's table, truncated at the start of the day. Its due time is returned; the
+        schedule assumes it ended a usual while after that."""
+        (name,) = job.inputs
+        paths, _ = landed[name]
+        connection.execute(
+            f"CREATE TABLE {job.output} AS SELECT * FROM read_csv(?, header = true) LIMIT 0",
+            [[str(path) for path in paths]],
+        )
+        due = self.start + timedelta(seconds=round(self.rng.uniform(20, 120)))
+        ends[job.name] = due + timedelta(seconds=round(self.rng.uniform(20, 60)))
+        return due
+
     def _schema_change(self, name: str, table: Table) -> Table:
         injection = self.injection
         if (
@@ -383,8 +430,11 @@ class _Run:
         job: _Job,
         landed: dict[str, tuple[list[Path], Table]],
         ends: dict[str, datetime],
+        *,
+        ready: datetime | None = None,
     ) -> str:
-        ready = max((ends[name] for name in job.upstream), default=self.start)
+        if ready is None:
+            ready = max((ends[name] for name in job.upstream), default=self.start)
         started = ready + timedelta(seconds=round(self.rng.uniform(20, 120)))
         run_id = self._uuid()
         inputs = [self._input(name) for name in job.inputs]
@@ -450,6 +500,7 @@ class _Run:
         if (
             injection is not None
             and injection.failure_class == "late_input"
+            and injection.mode is None  # a late start loads every file, only later
             and injection.hits(job.name)
         ):
             missing = min(len(paths), math.ceil(injection.magnitude * len(paths)))

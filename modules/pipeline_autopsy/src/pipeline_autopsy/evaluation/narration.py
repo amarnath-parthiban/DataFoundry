@@ -1,5 +1,5 @@
 """The Narration evaluation (ticket 208, rule 6): narrate the top Suspects of every benchmark
-case of ticket 206 (18 Failure scenarios x 2 magnitudes x 3 seeds = 108) with one model.
+case of ticket 206 (21 Failure scenarios x 2 magnitudes x 3 seeds = 126) with one model.
 
 Validity is the share of answers that pass every check; agreement is the share whose leading
 cause is the ranker's top Suspect. It runs locally, never in CI: it needs Ollama and a GPU.
@@ -20,7 +20,6 @@ from pipeline_autopsy.evaluation.harness import SEEDS
 from pipeline_autopsy.evaluation.simulator import (
     HEALTHY_RUNS,
     Chinook,
-    Injection,
     ScenarioManifest,
     run_pipeline,
 )
@@ -103,7 +102,7 @@ def evaluate_narration(
             if scenarios is not None and scenario.id not in scenarios:
                 continue
             for name, magnitude in manifest.magnitudes.items():
-                injection = Injection(scenario.failure_class, scenario.node, magnitude, seed)
+                injection = scenario.inject(magnitude, seed)
                 failing = reconstruct(
                     tuple(
                         run_pipeline(chinook, day=HEALTHY_RUNS + 1, seed=seed, injection=injection)
