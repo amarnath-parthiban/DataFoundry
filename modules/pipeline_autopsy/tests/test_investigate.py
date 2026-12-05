@@ -139,6 +139,7 @@ def _investigates(store: api.Store, chinook: api.Chinook, tmp_path: Path, *, see
         "job_error",
     )
     assert (found.algorithm_version, found.config) == ("2", CONFIG)
+    assert found.blind == ()  # the simulator emits every facet a detector reads
     assert api.get_investigation(store, found.id) == found
     with pytest.raises(LookupError):
         api.get_investigation(store, failing.id)

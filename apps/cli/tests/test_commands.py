@@ -533,6 +533,29 @@ class _Down:
         raise autopsy.ModelUnavailableError("Ollama is not reachable at http://127.0.0.1:11434.")
 
 
+def test_autopsy_split_writes_one_file_per_workflow_run(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(autopsy, "chinook", _tiny_chinook)
+    runs = tmp_path / "runs"
+    assert (
+        main.run(["autopsy", "simulate", "--scenario", "job-error-report", "--out", str(runs)]) == 0
+    )
+    files = sorted(runs.glob("*.jsonl"))
+    combined = tmp_path / "openlineage.jsonl"
+    combined.write_bytes(b"".join(p.read_bytes() for p in files))
+    capsys.readouterr()
+
+    out = tmp_path / "split"
+    assert main.run(["autopsy", "split", str(combined), "--out", str(out)]) == 0
+    written = capsys.readouterr().out.split()
+    assert len(written) == len(files) == 8
+    # Lines are kept as received; a "\r" before "\n" is dropped.
+    original = sorted(p.read_bytes().replace(b"\r\n", b"\n") for p in files)
+    assert sorted(Path(p).read_bytes() for p in written) == original
+    assert main.run(["autopsy", "split", str(combined), "--out", str(out)]) == 1  # never overwrites
+
+
 def test_autopsy_simulate_ingest_and_investigate(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

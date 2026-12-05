@@ -29,6 +29,7 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 ## Decisions so far
 
+- [Events from external pipelines](212-pa-external-sources.md) (after the MVP, #77): any OpenLineage producer by file, with no dependency; `autopsy split` makes one file per WorkflowRun from Airflow's file transport; an Investigation records `blind`, the failure classes whose detector had no input; a hand-built Airflow-shaped fixture is a test, not a score; Dagster and live pulls wait for a user.
 - [Symptom-first Failure scenarios](211-pa-symptom-first-cases.md) (after the MVP, #122): three `late_start` scenarios whose symptom's event comes before its cause's; manifest version 2, 126 cases; a deviation begins at its onset, so a late start dates from when the Job was due (algorithm version 2); the earliest-anomaly baseline stays by `eventTime`; pass bar version 1 unchanged.
 - [Pipeline Autopsy interface and persistence](209-pa-interface-persistence.md): `datafoundry autopsy` with `simulate`, `ingest`, `investigate`, `narrate`, `report` and `eval`; migration `0004` with five trigger-immutable tables; no row values, `errorMessage` never logged; six new log events; the brief's worked example as the demo; OpenTelemetry deferred; ADR 0009.
 - [The LLM's role](208-pa-llm-role.md): optional Ollama Narration of the top 3 Suspects, never re-ranking; validated JSON whose citations and numbers must match the Investigation; a separate command, so ranking works without it; immutable Narration plus ModelInvocation records; local evaluation with validity and agreement ≥ 0.95; model chosen by a 2-model run; `AI_ENGINEERING.md` when it lands.
@@ -44,7 +45,6 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 ## Not yet specified
 
 - Nothing left in the MVP. Every MVP ticket is closed.
-- [Events from external pipelines](212-pa-external-sources.md) (#77): open, drafted with options and a recommendation; nothing is built and no dependency is added until it is decided.
 
 ## Out of scope
 

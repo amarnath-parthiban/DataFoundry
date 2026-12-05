@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig
+from pipeline_autopsy.anomaly_detection.detectors import FailureClass, InvestigationConfig
 from pipeline_autopsy.ingestion.openlineage import RunEvent
 from pipeline_autopsy.root_cause.narration import NarrationPrompt, NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Suspect, above
@@ -45,6 +45,9 @@ class Investigation(BaseModel):
     algorithm_version: str
     config: InvestigationConfig
     suspects: tuple[Suspect, ...]  # every node, ranked, those under the threshold included
+    # Failure classes whose detector had nothing to compare (ticket 212); None when stored
+    # before this was recorded.
+    blind: tuple[FailureClass, ...] | None = None
 
     def counted(self) -> tuple[Suspect, ...]:
         """The Suspects at or above the threshold; none means "no anomaly found"."""

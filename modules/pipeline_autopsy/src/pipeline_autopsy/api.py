@@ -57,7 +57,12 @@ from pipeline_autopsy.infrastructure.repositories import (
 )
 from pipeline_autopsy.infrastructure.tables import metadata
 from pipeline_autopsy.ingestion.openlineage import EventParseError, RunEvent
-from pipeline_autopsy.ingestion.source import EventBatch, EventSource, JsonlEventSource
+from pipeline_autopsy.ingestion.source import (
+    EventBatch,
+    EventSource,
+    JsonlEventSource,
+    split_by_workflow_run,
+)
 from pipeline_autopsy.reconstruction.workflow import (
     JobRun,
     LineageEdge,
@@ -251,6 +256,7 @@ __all__ = [
     "read_workflow_run",
     "reconstruct",
     "simulate",
+    "split_by_workflow_run",
     "write_autopsy_evaluation",
     "write_investigation_report",
     "write_narration_evaluation",

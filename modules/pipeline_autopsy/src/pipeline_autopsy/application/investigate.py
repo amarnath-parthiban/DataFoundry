@@ -6,7 +6,7 @@ import time
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig
+from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig, blind_detectors
 from pipeline_autopsy.application import events
 from pipeline_autopsy.application.ports import (
     Investigation,
@@ -42,11 +42,9 @@ def investigate(
     started = time.perf_counter()
     try:
         healthy = workflow_runs.history(stored.namespace, stored.started_at)
-        suspects = rank(
-            reconstruct(workflow_runs.events(run_id)),
-            [reconstruct(workflow_runs.events(run.id)) for run in healthy],
-            config,
-        )
+        failing = reconstruct(workflow_runs.events(run_id))
+        baseline = [reconstruct(workflow_runs.events(run.id)) for run in healthy]
+        suspects = rank(failing, baseline, config)
     except (InvestigationError, ReconstructionError) as error:
         logger.warning(
             "Investigation of WorkflowRun %s failed",
@@ -63,6 +61,7 @@ def investigate(
         algorithm_version=ALGORITHM_VERSION,
         config=config,
         suspects=suspects,
+        blind=blind_detectors(failing, baseline, config),
     )
     investigations.add(investigation)
     logger.info(

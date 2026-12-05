@@ -15,7 +15,7 @@ import statistics
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -130,6 +130,28 @@ def detect(
         if observation is not None:
             add(job.node, observation)
     return found
+
+
+def blind_detectors(
+    failing: WorkflowRun, healthy: Sequence[WorkflowRun], config: InvestigationConfig
+) -> tuple[FailureClass, ...]:
+    """The failure classes whose detector had nothing to compare (ticket 212): no measure in the
+    failing run with enough healthy values, or for schemas, no schema facet seen in both. A real
+    pipeline without statistics facets leaves row counts, nulls and orphans unseen."""
+    counts: dict[_Key, int] = {}
+    for run in healthy:
+        for key in _measures(run):
+            counts[key] = counts.get(key, 0) + 1
+    seen: set[FailureClass] = {
+        measure.detector
+        for key, measure in _measures(failing).items()
+        if counts.get(key, 0) >= config.min_healthy_runs
+    }
+    if set(_schemas(failing)) & {key for run in healthy for key in _schemas(run)}:
+        seen.add("schema_change")
+    if failing.job_runs:
+        seen.add("job_error")
+    return tuple(c for c in get_args(FailureClass) if c not in seen)
 
 
 def _robust(

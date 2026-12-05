@@ -40,6 +40,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   <p class="product">Pipeline Autopsy investigation</p>
   <h1>{% if counted %}{{ counted[0].node }} ranks first{% else %}No anomaly found{% endif %}</h1>
   <p class="meta">WorkflowRun <span class="mono">{{ run.id }}</span> of <span class="mono">{{ run.namespace }}</span>, {{ run.state }}, started {{ run.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. Compared with {{ inv.healthy_run_ids | length }} healthy runs. Investigation <span class="mono">{{ inv.id }}</span>, algorithm v{{ inv.algorithm_version }}, created {{ inv.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+  {% if inv.blind %}<p class="meta">No input to compare for: {{ inv.blind | join(", ") | replace("_", " ") }}. These failure classes could not be found in this run, so its ranking is thinner than it looks.</p>{% endif %}
 </header>
 <main>
   <section aria-labelledby="graph-title">
