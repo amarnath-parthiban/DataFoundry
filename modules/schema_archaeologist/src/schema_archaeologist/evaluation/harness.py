@@ -116,7 +116,7 @@ class DatabaseResult(_Frozen):
     baselines: dict[str, Score]
     misses: tuple[Miss, ...]
     fold_model_version: str
-    # Per method in ROLE_METHODS, per role (ticket 015).
+    # Per method in ROLE_METHODS, per role (ticket 016).
     roles: dict[str, dict[str, Score]] = {}
     role_misses: tuple[RoleMiss, ...] = ()
 
@@ -266,7 +266,7 @@ _LOOKUP_WORDS = ("type", "categor", "status", "code", "reason", "country", "curr
 
 
 def name_roles(structure: SnapshotStructure) -> dict[str, AssetRole]:
-    """The name-only baseline (ticket 015): `history` in the name, then two other tables' names
+    """The name-only baseline (ticket 016): `history` in the name, then two other tables' names
     in it (a junction), then a word for a transaction, then a word for a code list; otherwise
     an entity."""
     names = {
@@ -484,6 +484,26 @@ def _similarity(scored: Scored) -> dict[RelationshipId, float]:
     return {_link_id(s): s.score.features["name_similarity"] for s in scored.relationships}
 
 
+def _key_misses(false_positives: set[KeyId], false_negatives: set[KeyId]) -> list[Miss]:
+    return [
+        Miss(
+            claim="key",
+            error="false positive",
+            subject=_describe_key(k),
+            failure_class="unclassified",
+        )
+        for k in sorted(false_positives, key=_describe_key)
+    ] + [
+        Miss(
+            claim="key",
+            error="false negative",
+            subject=_describe_key(k),
+            failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
+        )
+        for k in sorted(false_negatives, key=_describe_key)
+    ]
+
+
 def _link_misses(
     false_positives: set[RelationshipId],
     false_negatives: set[RelationshipId],
@@ -670,23 +690,7 @@ def evaluate_prepared(
             _selected_links(selection), truth, neutral
         )
         pairs += _pairs(scored, benchmark)
-        misses = [
-            Miss(
-                claim="key",
-                error="false positive",
-                subject=_describe_key(k),
-                failure_class="unclassified",
-            )
-            for k in sorted(key_fp, key=_describe_key)
-        ] + [
-            Miss(
-                claim="key",
-                error="false negative",
-                subject=_describe_key(k),
-                failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
-            )
-            for k in sorted(key_fn, key=_describe_key)
-        ]
+        misses = _key_misses(key_fp, key_fn)
         misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
         baselines = {
             "naming convention": score_relationships(naming_baseline(held_out), truth, neutral)[0],
@@ -818,23 +822,8 @@ def evaluate_holdout(
         [key_id(k.asset, k.columns) for k in selection.keys], truth.keys
     )
     links, link_fp, link_fn = score_relationships(_selected_links(selection), truth, neutral)
-    misses = [
-        Miss(
-            claim="key",
-            error="false positive",
-            subject=_describe_key(k),
-            failure_class="unclassified",
-        )
-        for k in sorted(key_fp, key=_describe_key)
-    ] + [
-        Miss(
-            claim="key",
-            error="false negative",
-            subject=_describe_key(k),
-            failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
-        )
-        for k in sorted(key_fn, key=_describe_key)
-    ]
+    # The benchmarks' classes, from the structure and the claims only (ticket 015).
+    misses = _key_misses(key_fp, key_fn)
     misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
     result = DatabaseResult(
         database=benchmark.name,

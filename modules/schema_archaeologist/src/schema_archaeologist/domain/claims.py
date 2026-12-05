@@ -122,7 +122,7 @@ ROLES: tuple[AssetRole, ...] = ("lookup", "junction", "fact", "history", "entity
 
 
 class InferredRole(_Frozen):
-    """A data asset's role (ticket 015). No source declares one, so it never matches."""
+    """A data asset's role (ticket 016). No source declares one, so it never matches."""
 
     kind: Literal["role"] = "role"
     id: UUID

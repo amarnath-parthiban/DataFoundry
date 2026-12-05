@@ -12,7 +12,7 @@ modules/schema_archaeologist/
     domain/                        pure logic: candidates, features, scoring, selection, Findings, diff, export
     application/                   use cases (analysis, catalog, report, verdicts, export), ports, events
     infrastructure/                SQLAlchemy reflection, DuckDB probe, repositories, report pages, shadow database
-    evaluation/                    benchmarks, PostgreSQL loading, dirty variants, training, harness
+    evaluation/                    benchmarks and holdouts, PostgreSQL loading, dirty variants, training, harness
     scoring_models/                the shipped model, the fold models and the hand-set prior
 modules/data_mirage/
   src/data_mirage/
@@ -69,7 +69,7 @@ source add ──> snapshot take ──> analyze ──────────�
 - **Selection:** joint selection keeps the best-supported Keys and Relationships above the thresholds in `RunConfig`, and records each one's rivals and why they lost.
 - **Reconciliation:** declared Keys and Relationships are checked against the data, and claims are marked as matching a declaration or not.
 - **Findings:** orphaned values, violated declarations, tables with no Key, and dead columns (always null, or one value in every row).
-- **Roles:** rules label each table lookup, junction, fact, history or entity from the selected Keys and Relationships, row counts and column types ([ticket 015](../.wayfinder/015-sa-asset-roles.md)).
+- **Roles:** rules label each table lookup, junction, fact, history or entity from the selected Keys and Relationships, row counts and column types ([ticket 016](../.wayfinder/016-sa-asset-roles.md)).
 - **Persist:** the run and everything it found are inserted in one transaction at the end. A failed run is recorded with its error and no results.
 - **Export:** `export <run-id>` prints the accepted Keys and Relationships (with `--min-confidence`, also every unrejected one at or above it) as DDL for the source's dialect, as DBML or as a Mermaid ER diagram. A Relationship with orphans is not exported; its Finding goes to stderr. SQLite cannot add a constraint to a table, so its DDL rebuilds each table from the snapshot. `--validate <url>` restores the snapshot's tables, with no data, in an empty shadow database, applies the DDL and rolls everything back.
 

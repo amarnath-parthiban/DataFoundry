@@ -46,7 +46,7 @@
     <div class="table-wrap"><table class="claims-table">
       <thead><tr><th scope="col">Kind</th><th scope="col" class="num">Added</th><th scope="col" class="num">Removed</th><th scope="col" class="num">Changed</th></tr></thead>
       <tbody>
-      {%- for kind, label in [("relationship", "Relationships"), ("key", "Keys"), ("finding", "Findings")] %}
+      {%- for kind, label in [("relationship", "Relationships"), ("key", "Keys"), ("finding", "Findings"), ("role", "Roles")] %}
         <tr><th scope="row">{{ label }}</th><td class="num">{{ claims.added | selectattr("kind", "equalto", kind) | list | length }}</td><td class="num">{{ claims.removed | selectattr("kind", "equalto", kind) | list | length }}</td><td class="num">{{ claims.changed | selectattr("new.kind", "equalto", kind) | list | length }}</td></tr>
       {%- endfor %}
       </tbody>

@@ -1,5 +1,6 @@
-"""Role rules (ticket 015), their ground truth, and how roles are scored."""
+"""Role rules (ticket 016), their ground truth, and how roles are scored."""
 
+from importlib.resources import files
 from uuid import uuid4
 
 import pytest
@@ -219,5 +220,7 @@ def test_every_benchmark_table_has_one_justified_role(name: str) -> None:
     assert all(r.justification.endswith(".") for r in benchmark.roles.roles)
 
 
-def test_the_sealed_holdout_has_no_roles() -> None:
-    assert load_benchmark("ctu_financial", holdout=True).roles.roles == ()
+def test_no_holdout_has_role_labels() -> None:
+    """Roles are labelled for benchmarks only, until ticket 016's next sealed holdout."""
+    holdouts = files("schema_archaeologist.evaluation") / "holdout"
+    assert [h.name for h in holdouts.iterdir() if (h / "roles.json").is_file()] == []

@@ -183,7 +183,7 @@ def classify_roles(
     features: Mapping[str, Mapping[str, float]],
 ) -> dict[str, str]:
     """Each table's role from a multinomial logistic regression over standardised role features,
-    fit on `examples` (ticket 015). For evaluation only: `analyze` labels roles by rules."""
+    fit on `examples` (ticket 016). For evaluation only: `analyze` labels roles by rules."""
     if not features:
         return {}
     classifier = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000))

@@ -40,7 +40,12 @@ from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
 from schema_archaeologist.domain.types import TypeFamily, type_family
 from schema_archaeologist.domain.verdicts import Decision, Verdict
-from schema_archaeologist.evaluation.benchmarks import benchmark_names, load_benchmark
+from schema_archaeologist.evaluation.benchmarks import (
+    RETIRED_HOLDOUTS,
+    SEALED_HOLDOUT,
+    benchmark_names,
+    load_benchmark,
+)
 from schema_archaeologist.evaluation.benchmarks import prepare as prepare_benchmark
 from schema_archaeologist.evaluation.dirty import prepare_dirty
 from schema_archaeologist.evaluation.harness import (
@@ -109,6 +114,8 @@ def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None
 
 
 __all__ = [
+    "RETIRED_HOLDOUTS",
+    "SEALED_HOLDOUT",
     "Adapters",
     "AnalysisRun",
     "AssetRole",

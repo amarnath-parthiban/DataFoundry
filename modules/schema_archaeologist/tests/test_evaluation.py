@@ -128,6 +128,15 @@ def test_downloads_must_use_https() -> None:
         benchmarks._https_only("http://example.invalid/x.db")
 
 
+def test_a_download_redirected_away_from_https_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    redirected = io.BytesIO(b"data")
+    redirected.geturl = lambda: "http://example.invalid/x.db"  # type: ignore[attr-defined]
+    monkeypatch.setattr("urllib.request.urlopen", lambda *_, **__: redirected)
+    with pytest.raises(BenchmarkError, match="after any redirect"):
+        benchmarks._https_only("https://example.invalid/x.db")
+    assert redirected.closed
+
+
 def test_packaged_benchmarks_load() -> None:
     counts = {
         name: (

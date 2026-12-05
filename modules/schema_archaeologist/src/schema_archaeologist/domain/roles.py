@@ -1,9 +1,9 @@
-"""Each table's role (ticket 015): lookup, junction, fact, history or entity.
+"""Each table's role (ticket 016): lookup, junction, fact, history or entity.
 
 Rules read the run's own Keys and Relationships, its row counts and the column types, so they
-stay blind to declared constraints like the rest of inference. Nothing is trained, so no
-benchmark is scored by anything fit on it. Every feature is Evidence on the role; none holds a
-source value.
+stay blind to declared constraints like the rest of inference. Nothing is fit to data, but the
+rules and their thresholds were written with the benchmarks and their labels in view, so their
+benchmark score is in-sample. Every feature is Evidence on the role; none holds a source value.
 """
 
 import math

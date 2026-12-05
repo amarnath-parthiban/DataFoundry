@@ -372,5 +372,5 @@ def list_runs(adapters: Adapters) -> list[AnalysisRun]:
 
 
 def get_roles(adapters: Adapters, run_id: UUID) -> dict[str, AssetRole]:
-    """Each table's role in a run, by qualified name (ticket 015)."""
+    """Each table's role in a run, by qualified name (ticket 016)."""
     return {c.asset: c.role for c in get_claims(adapters, run_id) if isinstance(c, InferredRole)}

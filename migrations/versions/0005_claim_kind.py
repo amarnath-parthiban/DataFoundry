@@ -1,5 +1,5 @@
 """Claim kinds, the role among them: the claim table accepts only the kinds the code knows
-(ticket 015). Role claims fit the existing columns, so no column changes.
+(ticket 016). Role claims fit the existing columns, so no column changes.
 
 Revision ID: 0005
 Revises: 0004
@@ -23,5 +23,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Stored role claims stay; code before this revision cannot read them.
+    # Stored role claims stay: code before this revision cannot read them, and rule 10 forbids
+    # deleting them. Rolling back after any analyze needs a fresh app database (docs/RELEASE.md).
     op.drop_constraint("ck_claim_kind", "claim", type_="check")

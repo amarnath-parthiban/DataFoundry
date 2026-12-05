@@ -1,5 +1,5 @@
 ---
-id: "015"
+id: "016"
 title: Schema Archaeologist asset roles
 labels: [wayfinder:grilling]
 status: closed
@@ -31,7 +31,8 @@ Decided by the maintainer on 2026-12-05. Inputs: [Shared domain model](005-domai
   5. Then, until nothing changes: a table no rule named that references a fact is a fact (its lines), and so is a junction with measures that references a fact.
   6. Otherwise, entity.
 - **Confidence:** 1 when a rule names the role and 0.5 for the entity default. It is not calibrated, and the run page says so.
-- **Rules, not a classifier:** the evaluation also fits a multinomial logistic regression on the same features, leave-one-database-out. The training databases' features come from Keys and Relationships selected by the held-out fold's scoring model, which never saw the held-out database, so nothing leaks (ticket 011). On the three benchmarks that could run on 2026-12-05 (below), the classifier labelled 19 of 33 tables right and the rules 28, so `analyze` ships rules only and no role model artifact. Revisit when the full five-database run shows the classifier ahead.
+- **Rules, not a classifier:** the evaluation also fits a multinomial logistic regression on the same features, leave-one-database-out. The training databases' features come from Keys and Relationships selected by the held-out fold's scoring model, which never saw the held-out database, so nothing leaks (ticket 011). On the three benchmarks that could run on 2026-12-05 (below), the classifier labelled 19 of 33 tables right and the rules 28, so `analyze` ships rules only and no role model artifact. That comparison is not even: the rules and their thresholds were written with these benchmarks and their labels in view, so 28 is an in-sample score, while 19 is out-of-sample. Revisit when the full five-database run shows the classifier ahead.
+- **Unbiased check:** the next holdout sealed (ticket 015) gets role labels written from its own documentation (schema scripts, data dictionary) when it is sealed, never from its values, and the rules are frozen before its first scored run. The rules' score there is their first out-of-sample number. MusicBrainz, sealed before this ticket, has no role labels, to keep its table names out of development.
 - **Baseline:** name-only rules with generic naming words, not words taken from the benchmarks' table names: "history" in the name, then two other tables' names in it (junction), then a transaction word (fact), then a code-list word (lookup), otherwise entity.
 - **Scoring:** per role, precision and recall over the labelled tables, per database and pooled, for the rules, the classifier and the name-only baseline, in `evaluation.json` and `evaluation.html`, with every table the rules got wrong. A table given another role is a false positive for that role and a false negative for its own. Roles have no pass bar yet. The Key and Relationship scoring model, features and results are unchanged.
 - **Claim kind:** `InferredRole` (kind `role`), with subject `role:<role>:<asset>`, a confidence, a message naming the rule that fired, and Evidence holding the role features and the row count: statistics only, never source values. `matches_declared` is always empty, since no source declares a role. Verdicts work on roles like on any claim; export ignores them.
