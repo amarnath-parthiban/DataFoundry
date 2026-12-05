@@ -7,19 +7,28 @@
 <meta name="generator" content="DataFoundry Data Mirage">
 <title>{{ title }}</title>
 <style>
+{{ kit_css | safe }}
 {{ style | safe }}
 </style>
 </head>
 <body>
-<header class="masthead">
-  <p class="product">Data Mirage dataset report</p>
+{%- import "kit.html.j2" as kit %}
+{{ kit.topbar("Data Mirage", "Dataset report", [
+  ("order-title", "Tables and Relationships"),
+  ("checks-title", "Integrity"),
+  ("fidelity-title", "Fidelity"),
+  ("distributions-title", "Distributions"),
+  ("correlations-title", "Correlations"),
+  ("privacy-title", "Privacy risk"),
+], "dataset.json") }}
+<div class="masthead">
   <h1 id="source-name"></h1>
   <p id="summary" class="summary"></p>
   <p class="notice" role="note">Privacy figures below are risk measurements, not a privacy guarantee or proof of anonymity. Fidelity is not evidence of privacy.</p>
   <dl id="facts" class="facts"></dl>
-</header>
+</div>
 
-<main>
+<main id="main">
   <section aria-labelledby="order-title">
     <h2 id="order-title">Tables and Relationships</h2>
     <p class="lede">The Relationships that drove generation. Layer 1 holds tables with no parent; each later layer references earlier ones. Arrows point from a child to the parent it references.</p>
@@ -50,11 +59,11 @@
       <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Metric</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Null rates</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <h3>Distributions</h3>
+    <h3 id="distributions-title">Distributions</h3>
     <p class="lede">Source and copy, as shares of each column's non-null values. Bin edges are rounded and leave out the extremes, which count in the end bins; labels seen in fewer than <span id="k-rows"></span> source rows count as other.</p>
     <p class="legend"><span class="swatch source"></span>Source <span class="swatch copy"></span>Copy (Gaussian copula)</p>
     <div id="distributions" class="charts"></div>
-    <h3>Correlations</h3>
+    <h3 id="correlations-title">Correlations</h3>
     <p class="lede">Spearman correlations between each table's numeric and date columns, in the source and the copy, and the copy minus the source. Blue is positive, red negative.</p>
     <div id="correlations" class="heatmaps"></div>
     <h3>Pairs of columns</h3>
@@ -83,6 +92,7 @@
     </table></div>
   </section>
 </main>
+{{ kit.footer("Data Mirage") }}
 
 <script type="application/json" id="dataset-data">{{ data | safe }}</script>
 <script nonce="{{ nonce }}">{{ script | safe }}</script>

@@ -7,19 +7,26 @@
 <meta name="generator" content="DataFoundry Schema Archaeologist">
 <title>{{ title }}</title>
 <style>
+{{ kit_css | safe }}
 {{ style | safe }}
 </style>
 </head>
 <body>
-<a class="skip" href="#claims">Skip to the claims tables</a>
-<header class="masthead">
-  <p class="product">Schema Archaeologist run report</p>
+{%- import "kit.html.j2" as kit %}
+{{ kit.topbar("Schema Archaeologist", "Run report", [
+  ("graph-title", "Relationships"),
+  ("findings-title", "Findings"),
+  ("claims-title", "Claims"),
+  ("keys-title", "Keys"),
+  ("run-title", "How this run was made"),
+], "run.json") }}
+<div class="masthead">
   <h1 id="source-name"></h1>
   <p id="summary" class="summary"></p>
   <p id="status-failed" class="failed" hidden></p>
-</header>
+</div>
 
-<main>
+<main id="main">
   <section class="dig" aria-labelledby="graph-title">
     <div class="graph-pane">
       <div class="graph-bar">
@@ -51,7 +58,7 @@
       <thead><tr><th scope="col">Dependent columns</th><th scope="col">References</th><th scope="col" class="num">Confidence</th><th scope="col">Declared</th><th scope="col">Verdict</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <h3>Keys</h3>
+    <h3 id="keys-title">Keys</h3>
     <div class="table-wrap"><table id="keys" class="claims-table">
       <thead><tr><th scope="col">Data asset</th><th scope="col">Columns</th><th scope="col" class="num">Confidence</th><th scope="col">Declared</th><th scope="col">Verdict</th></tr></thead>
       <tbody></tbody>
@@ -69,6 +76,7 @@
     </div>
   </section>
 </main>
+{{ kit.footer("Schema Archaeologist") }}
 
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script type="application/json" id="run-data">{{ data | safe }}</script>

@@ -3,42 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'">
 <title>DataFoundry reports</title>
-<style>
-  body { margin: 0 auto; max-width: 44rem; padding: 48px 24px; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; color: #1d2733; background: #f1f3f5; }
-  h1 { font-size: 32px; letter-spacing: -0.02em; margin: 0 0 8px; }
-  p { color: #4f5b67; }
-  a { color: #2a78d6; }
-  @media (prefers-color-scheme: dark) { body { color: #f0efec; background: #101214; } p { color: #c3c2b7; } a { color: #3987e5; } }
-</style>
+<link rel="stylesheet" href="kit.css">
 </head>
 <body>
-<h1>DataFoundry reports</h1>
-<p>Each release's evaluation and sample reports, by module. Every page is self-contained and fetches nothing.</p>
-<h2>Data Mirage 0.1.0</h2>
-<p>The pass bar is missed on 2 of 5 databases, both on the rare-copy rate: AdventureWorks in every seed, Northwind in seed 1.</p>
-<ul>
-  <li><a href="mirage/v0.1.0/mirage_evaluation.json">Evaluation</a> (JSON): five benchmarks through generation, three seeds each, against the pass bar</li>
-  <li><a href="mirage/v0.1.0/pagila/dataset/dataset.html">Synthetic Pagila</a>: fidelity, privacy risk and charts</li>
-  <li><a href="mirage/v0.1.0/pagila/round_trip.txt">Round trip</a>: Relationships inferred from stripped Pagila and from its stripped synthetic copy</li>
-  <li><a href="mirage/v0.1.0/pagila/source/run.html">Pagila run report</a> and <a href="mirage/v0.1.0/pagila/synthetic/run.html">synthetic Pagila run report</a></li>
-</ul>
-<h2>Schema Archaeologist 0.2.0</h2>
-<p>The pass bar is missed on 2 of 7 checks.</p>
-<ul>
-  <li><a href="v0.2.0/evaluation.html">Evaluation</a>: five benchmarks, leave one database out, with dirty variants and the ablation</li>
-  <li><a href="v0.2.0/pagila-clean/run.html">Pagila run report</a>, scored by the Pagila fold model</li>
-  <li><a href="v0.2.0/pagila-dirty/run.html">Dirty Pagila run report</a></li>
-  <li><a href="v0.2.0/holdout.json">Sealed holdout result</a> (JSON)</li>
-  <li><a href="v0.2.0/latency.json">TPC-H SF1 latency</a> (JSON)</li>
-</ul>
-<h2>Schema Archaeologist 0.1.0</h2>
-<p>The pass bar is missed on 3 of 7 checks.</p>
-<ul>
-  <li><a href="v0.1.0/evaluation.html">Evaluation</a>: five benchmarks, leave one database out, with dirty variants and the ablation</li>
-  <li><a href="v0.1.0/pagila-clean/run.html">Pagila run report</a>, scored by the Pagila fold model</li>
-  <li><a href="v0.1.0/pagila-dirty/run.html">Dirty Pagila run report</a></li>
-  <li><a href="v0.1.0/holdout.json">Sealed holdout result</a> (JSON)</li>
-</ul>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>Releases</span><span class="sep" aria-hidden="true">/</span><span class="here">Reports</span></p>
+  </div>
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#mirage-010">Data Mirage 0.1.0</a></li>
+      <li><a href="#sa-020">Schema Archaeologist 0.2.0</a></li>
+      <li><a href="#sa-010">Schema Archaeologist 0.1.0</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="masthead">
+  <h1>Release reports</h1>
+  <p class="summary">Each release's evaluation and sample reports, by module. Every page is self-contained and fetches nothing.</p>
+</div>
+
+<main id="main">
+  <section aria-labelledby="mirage-010">
+    <h2 id="mirage-010">Data Mirage 0.1.0</h2>
+    <p class="lede">The pass bar is missed on 2 of 5 databases, both on the rare-copy rate: AdventureWorks in every seed, Northwind in seed 1.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col">Format</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="mirage/v0.1.0/mirage_evaluation.json">Evaluation</a></th><td>Five benchmarks through generation, three seeds each, against the pass bar</td><td>JSON</td></tr>
+        <tr><th scope="row"><a href="mirage/v0.1.0/pagila/dataset/dataset.html">Synthetic Pagila</a></th><td>Fidelity, privacy risk and charts</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="mirage/v0.1.0/pagila/round_trip.txt">Round trip</a></th><td>Relationships inferred from stripped Pagila and from its stripped synthetic copy</td><td>Text</td></tr>
+        <tr><th scope="row"><a href="mirage/v0.1.0/pagila/source/run.html">Pagila run report</a></th><td>Schema Archaeologist's run on the source</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="mirage/v0.1.0/pagila/synthetic/run.html">Synthetic Pagila run report</a></th><td>Schema Archaeologist's run on the synthetic copy</td><td>Page</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="sa-020">
+    <h2 id="sa-020">Schema Archaeologist 0.2.0</h2>
+    <p class="lede">The pass bar is missed on 2 of 7 checks.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col">Format</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="v0.2.0/evaluation.html">Evaluation</a></th><td>Five benchmarks, leave one database out, with dirty variants and the ablation</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="v0.2.0/pagila-clean/run.html">Pagila run report</a></th><td>Scored by the Pagila fold model</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="v0.2.0/pagila-dirty/run.html">Dirty Pagila run report</a></th><td>The same database with dirt injected</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="v0.2.0/holdout.json">Sealed holdout result</a></th><td>The model on databases it never saw</td><td>JSON</td></tr>
+        <tr><th scope="row"><a href="v0.2.0/latency.json">TPC-H SF1 latency</a></th><td>Time per phase on TPC-H at scale factor 1</td><td>JSON</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="sa-010">
+    <h2 id="sa-010">Schema Archaeologist 0.1.0</h2>
+    <p class="lede">The pass bar is missed on 3 of 7 checks.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col">Format</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="v0.1.0/evaluation.html">Evaluation</a></th><td>Five benchmarks, leave one database out, with dirty variants and the ablation</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="v0.1.0/pagila-clean/run.html">Pagila run report</a></th><td>Scored by the Pagila fold model</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="v0.1.0/pagila-dirty/run.html">Dirty Pagila run report</a></th><td>The same database with dirt injected</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="v0.1.0/holdout.json">Sealed holdout result</a></th><td>The model on databases it never saw</td><td>JSON</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+<footer class="page-foot">
+  <p>Release pages keep the look they were published with.</p>
+  <a href="#top">Back to top</a>
+</footer>
 </body>
 </html>

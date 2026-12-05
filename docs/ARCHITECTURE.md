@@ -31,12 +31,13 @@ modules/pipeline_autopsy/
     application/                   the ingest and investigate use cases, the report model, ports and events
     infrastructure/                PostgreSQL and in-memory repositories, the investigation page
     evaluation/                    the simulated Chinook pipeline, its Failure scenarios, the harness and pass bar (ticket 206)
+packages/report_kit/               the look and navigation every report page shares (ADR 0012)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001-0004)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
-Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: both modules attach sources through it.
+Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: both modules attach sources through it. `report_kit` is the second: every module's report pages draw their tokens, top bar and footer from it.
 
 ## Layers
 
@@ -46,7 +47,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
 3. **The app uses the APIs:** `datafoundry_cli` imports only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
 4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)).
-5. **Packages stay below modules:** `source_access` imports no module and no app.
+5. **Packages stay below modules:** `source_access` and `report_kit` import no module and no app.
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 

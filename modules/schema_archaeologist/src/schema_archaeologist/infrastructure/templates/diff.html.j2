@@ -7,20 +7,28 @@
 <meta name="generator" content="DataFoundry Schema Archaeologist">
 <title>{{ title }}</title>
 <style>
+{{ kit_css | safe }}
 {{ style | safe }}
 </style>
 </head>
 <body>
+{%- import "kit.html.j2" as kit %}
 {%- set claims = diff.claims %}
 {%- macro subject(c) %}{{ c.message if c.kind == "finding" else c.describe() }}{% endmacro %}
 {%- macro verdict(c) %}{% set v = diff.verdicts.get(c.id) %}{% if v %}{{ "Accepted" if v.decision == "accept" else "Rejected" }} by {{ v.decided_by }} on {{ v.decided_at.strftime("%Y-%m-%d") }}{% if v.note %}: {{ v.note }}{% endif %}{% else %}Not reviewed{% endif %}{% endmacro %}
-<header class="masthead">
-  <p class="product">Schema Archaeologist run comparison</p>
+{{ kit.topbar("Schema Archaeologist", "Run comparison", [
+  ("runs-title", "Runs"),
+  ("counts-title", "By kind"),
+  ("added-title", "Added (" ~ (claims.added | length) ~ ")"),
+  ("removed-title", "Removed (" ~ (claims.removed | length) ~ ")"),
+  ("changed-title", "Changed (" ~ (claims.changed | length) ~ ")"),
+], "diff.json") }}
+<div class="masthead">
   <h1>{{ diff.source_name }}</h1>
   <p class="summary">Claims matched by subject: <strong>{{ claims.added | length }}</strong> added, <strong>{{ claims.removed | length }}</strong> removed, <strong>{{ claims.changed | length }}</strong> changed confidence by more than {{ diff.threshold }}, and {{ claims.unchanged }} unchanged.</p>
-</header>
+</div>
 
-<main>
+<main id="main">
   <section aria-labelledby="runs-title">
     <h2 id="runs-title">Runs</h2>
     <div class="table-wrap"><table class="claims-table">
@@ -75,5 +83,6 @@
     </table></div>
   </section>
 </main>
+{{ kit.footer("Schema Archaeologist") }}
 </body>
 </html>

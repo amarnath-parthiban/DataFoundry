@@ -7,18 +7,28 @@
 <meta name="generator" content="DataFoundry Schema Archaeologist">
 <title>{{ title }}</title>
 <style>
+{{ kit_css | safe }}
 {{ style | safe }}
 </style>
 </head>
 <body>
-<a class="skip" href="#databases">Skip to the per-database results</a>
-<header class="masthead">
-  <p class="product">Schema Archaeologist evaluation</p>
+{%- import "kit.html.j2" as kit %}
+{{ kit.topbar("Schema Archaeologist", "Evaluation", [
+  ("bar-title", "Pass bar"),
+  ("db-title", "By database"),
+  ("cal-title", "Calibration"),
+  ("fail-title", "Where it goes wrong"),
+  ("dirty-title", "Under dirt"),
+  ("abl-title", "Ablation"),
+  ("fold-title", "Models"),
+  ("record-title", "Run record"),
+], "evaluation.json") }}
+<div class="masthead">
   <h1 id="verdict"></h1>
   <p id="summary" class="summary"></p>
-</header>
+</div>
 
-<main>
+<main id="main">
   <section aria-labelledby="bar-title">
     <h2 id="bar-title">Pass bar</h2>
     <p class="lede">Every check is pooled across the held-out folds, on one scale from 0 to 1. The tick is the bar; the module is called done only when every check passes.</p>
@@ -75,6 +85,7 @@
     <dl id="record" class="record"></dl>
   </section>
 </main>
+{{ kit.footer("Schema Archaeologist") }}
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script id="evaluation-data" type="application/json">{{ data | safe }}</script>
 <script nonce="{{ nonce }}">

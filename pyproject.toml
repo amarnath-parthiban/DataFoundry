@@ -9,6 +9,7 @@ members = [
     "modules/data_mirage",
     "modules/pipeline_autopsy",
     "modules/schema_archaeologist",
+    "packages/report_kit",
     "packages/source_access",
 ]
 
@@ -16,6 +17,7 @@ members = [
 datafoundry-cli = { workspace = true }
 datafoundry-data-mirage = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
+datafoundry-report-kit = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
 datafoundry-source-access = { workspace = true }
 
@@ -27,6 +29,7 @@ dependencies = [
     "datafoundry-cli",
     "datafoundry-data-mirage",
     "datafoundry-pipeline-autopsy",
+    "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
     "datafoundry-source-access",
 ]
@@ -65,7 +68,7 @@ ignore = ["S101"]
 "modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/simulator.py" = ["S608"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "source_access", "datafoundry_cli"]
+known-first-party = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_cli"]
 
 [tool.mypy]
 strict = true
@@ -77,6 +80,7 @@ mypy_path = [
     "modules/data_mirage/src",
     "modules/pipeline_autopsy/src",
     "modules/schema_archaeologist/src",
+    "packages/report_kit/src",
     "packages/source_access/src",
     "scripts",
 ]
@@ -108,6 +112,7 @@ testpaths = [
     "modules/data_mirage/tests",
     "modules/pipeline_autopsy/tests",
     "modules/schema_archaeologist/tests",
+    "packages/report_kit/tests",
     "packages/source_access/tests",
 ]
 addopts = ["-m", "not benchmark", "--strict-markers", "--import-mode=importlib"]
@@ -118,7 +123,7 @@ markers = [
 ]
 
 [tool.importlinter]
-root_packages = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "source_access", "datafoundry_cli"]
+root_packages = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_cli"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -207,7 +212,7 @@ forbidden_modules = ["data_mirage", "pipeline_autopsy"]
 [[tool.importlinter.contracts]]
 name = "Packages never import modules or apps"
 type = "forbidden"
-source_modules = ["source_access"]
+source_modules = ["source_access", "report_kit"]
 forbidden_modules = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "datafoundry_cli"]
 
 [[tool.importlinter.contracts]]
