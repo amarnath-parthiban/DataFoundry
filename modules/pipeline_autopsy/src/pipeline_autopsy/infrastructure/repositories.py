@@ -7,8 +7,19 @@ from uuid import UUID
 
 from sqlalchemy import Engine, select
 
-from pipeline_autopsy.application.ports import Investigation, StoredWorkflowRun
-from pipeline_autopsy.infrastructure.tables import execution_event, investigation, workflow_run
+from pipeline_autopsy.application.ports import (
+    Investigation,
+    ModelInvocation,
+    Narration,
+    StoredWorkflowRun,
+)
+from pipeline_autopsy.infrastructure.tables import (
+    execution_event,
+    investigation,
+    model_invocation,
+    narration,
+    workflow_run,
+)
 from pipeline_autopsy.ingestion.openlineage import RunEvent
 
 
@@ -166,3 +177,49 @@ class InMemoryInvestigationRepository:
     def get(self, investigation_id: UUID) -> Investigation | None:
         row = self._rows.get(investigation_id)
         return None if row is None else _investigation(row)
+
+
+def _narration_row(found: Narration) -> dict[str, Any]:
+    statements = found.model_dump(mode="json", include={"statements"})  # JSONB
+    return {**found.model_dump(exclude={"statements"}), **statements}
+
+
+class PostgresNarrationRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, invocation: ModelInvocation, found: Narration) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(model_invocation.insert().values(**invocation.model_dump()))
+            connection.execute(narration.insert().values(**_narration_row(found)))
+
+    def get(self, narration_id: UUID) -> Narration | None:
+        query = select(narration).where(narration.c.id == narration_id)
+        with self._engine.connect() as connection:
+            row = connection.execute(query).mappings().first()
+        return None if row is None else Narration.model_validate(dict(row))
+
+    def invocation(self, invocation_id: UUID) -> ModelInvocation | None:
+        query = select(model_invocation).where(model_invocation.c.id == invocation_id)
+        with self._engine.connect() as connection:
+            row = connection.execute(query).mappings().first()
+        return None if row is None else ModelInvocation.model_validate(dict(row))
+
+
+class InMemoryNarrationRepository:
+    def __init__(self) -> None:
+        self._narrations: dict[UUID, dict[str, Any]] = {}
+        self._invocations: dict[UUID, ModelInvocation] = {}
+
+    def add(self, invocation: ModelInvocation, found: Narration) -> None:
+        if found.id in self._narrations or invocation.id in self._invocations:
+            raise ValueError(f"Narration {found.id} or its invocation already exists.")
+        self._invocations[invocation.id] = invocation
+        self._narrations[found.id] = found.model_dump(mode="json")  # a JSON round trip, as in SQL
+
+    def get(self, narration_id: UUID) -> Narration | None:
+        row = self._narrations.get(narration_id)
+        return None if row is None else Narration.model_validate(row)
+
+    def invocation(self, invocation_id: UUID) -> ModelInvocation | None:
+        return self._invocations.get(invocation_id)

@@ -10,8 +10,15 @@ from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig, Ob
 from pipeline_autopsy.application.ingest import IngestError
 from pipeline_autopsy.application.ingest import ingest as _ingest
 from pipeline_autopsy.application.investigate import investigate as _investigate
+from pipeline_autopsy.application.narrate import NarrationError
+from pipeline_autopsy.application.narrate import narrate as _narrate
 from pipeline_autopsy.application.ports import (
     Investigation,
+    ModelInvocation,
+    ModelReply,
+    ModelUnavailableError,
+    Narration,
+    NarrationModel,
     Store,
     StoredWorkflowRun,
     WorkflowRunRepository,
@@ -24,6 +31,12 @@ from pipeline_autopsy.evaluation.harness import (
     write_autopsy_evaluation,
 )
 from pipeline_autopsy.evaluation.harness import evaluate as _evaluate
+from pipeline_autopsy.evaluation.narration import (
+    NarrationEvaluation,
+    NarrationPassBar,
+    write_narration_evaluation,
+)
+from pipeline_autopsy.evaluation.narration import evaluate_narration as _evaluate_narration
 from pipeline_autopsy.evaluation.simulator import (
     Chinook,
     Scenario,
@@ -32,11 +45,14 @@ from pipeline_autopsy.evaluation.simulator import (
     load_scenarios,
 )
 from pipeline_autopsy.evaluation.simulator import simulate as _simulate
+from pipeline_autopsy.infrastructure.ollama import DEFAULT_MODEL, OllamaNarrator
 from pipeline_autopsy.infrastructure.report import write_investigation_report
 from pipeline_autopsy.infrastructure.repositories import (
     InMemoryInvestigationRepository,
+    InMemoryNarrationRepository,
     InMemoryWorkflowRunRepository,
     PostgresInvestigationRepository,
+    PostgresNarrationRepository,
     PostgresWorkflowRunRepository,
 )
 from pipeline_autopsy.infrastructure.tables import metadata
@@ -49,6 +65,7 @@ from pipeline_autopsy.reconstruction.workflow import (
     WorkflowRun,
     reconstruct,
 )
+from pipeline_autopsy.root_cause.narration import NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Evidence, InvestigationError, Suspect
 from schema_archaeologist import api as sa
 
@@ -59,6 +76,7 @@ def connect(database_url: str) -> Store:
     return Store(
         workflow_runs=PostgresWorkflowRunRepository(engine),
         investigations=PostgresInvestigationRepository(engine),
+        narrations=PostgresNarrationRepository(engine),
     )
 
 
@@ -67,6 +85,7 @@ def in_memory() -> Store:
     return Store(
         workflow_runs=InMemoryWorkflowRunRepository(),
         investigations=InMemoryInvestigationRepository(),
+        narrations=InMemoryNarrationRepository(),
     )
 
 
@@ -135,6 +154,42 @@ def build_report(store: Store, investigation_id: UUID) -> InvestigationReport:
     return _build_report(investigation_id, store.workflow_runs, store.investigations)
 
 
+def narrator(model: str = DEFAULT_MODEL, *, url: str | None = None) -> NarrationModel:
+    """The local Ollama model, pinned by digest; `url` defaults to 127.0.0.1:11434."""
+    return OllamaNarrator(model) if url is None else OllamaNarrator(model, url=url)
+
+
+def narrate(
+    store: Store, investigation_id: UUID, model: NarrationModel, *, trace_id: str
+) -> Narration:
+    """Ask `model` to explain the Investigation's top 3 Suspects, check its answer, and store
+    the ModelInvocation and the Narration, valid or not. The ranking never changes. Raises
+    NarrationError when no Suspect counts, and ModelUnavailableError, storing nothing, when the
+    model cannot be asked (rule 11)."""
+    return _narrate(
+        investigation_id, store.investigations, store.narrations, model, trace_id=trace_id
+    )
+
+
+def evaluate_narration(
+    model: NarrationModel,
+    *,
+    trace_id: str,
+    scenarios: list[str] | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> NarrationEvaluation:
+    """Ticket 208's evaluation: narrate the 108 benchmark cases with `model` and score validity
+    and agreement against the pass bar. Local only: it needs Ollama."""
+    return _evaluate_narration(
+        chinook(),
+        load_scenarios(),
+        model,
+        trace_id=trace_id,
+        scenarios=scenarios,
+        progress=progress,
+    )
+
+
 def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
     found = store.investigations.get(investigation_id)
     if found is None:
@@ -157,6 +212,15 @@ __all__ = [
     "JobRun",
     "JsonlEventSource",
     "LineageEdge",
+    "ModelInvocation",
+    "ModelReply",
+    "ModelUnavailableError",
+    "Narration",
+    "NarrationError",
+    "NarrationEvaluation",
+    "NarrationModel",
+    "NarrationPassBar",
+    "NarrationStatement",
     "Observation",
     "PassBar",
     "ReconstructionError",
@@ -174,6 +238,7 @@ __all__ = [
     "chinook",
     "connect",
     "evaluate",
+    "evaluate_narration",
     "get_investigation",
     "get_workflow_run",
     "in_memory",
@@ -181,9 +246,12 @@ __all__ = [
     "investigate",
     "load_scenarios",
     "metadata",
+    "narrate",
+    "narrator",
     "read_workflow_run",
     "reconstruct",
     "simulate",
     "write_autopsy_evaluation",
     "write_investigation_report",
+    "write_narration_evaluation",
 ]

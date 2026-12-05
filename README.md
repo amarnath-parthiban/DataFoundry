@@ -14,7 +14,7 @@ Phase 1. Schema Archaeologist registers DataSources, snapshots and diffs their s
 
 The second module, **Data Mirage**, generates a synthetic relational copy of a source from one of its AnalysisRuns. It fits a Gaussian copula per table, keeps every Key and Relationship intact, and measures fidelity against an independent-marginals baseline and privacy risk against a 20% holdout. It shows its results as aggregates only, never rows. Its evaluation runs the five benchmarks through generation with three seeds each.
 
-The third module, **Pipeline Autopsy**, is in progress. It ranks the lineage nodes of a failed pipeline run by how likely each is the root cause, from OpenLineage events, against the pipeline's earlier healthy runs. Each Suspect carries Evidence that cites the events it rests on. The ranker is deterministic and needs no LLM; the LLM narration is not built yet.
+The third module, **Pipeline Autopsy**, is in progress. It ranks the lineage nodes of a failed pipeline run by how likely each is the root cause, from OpenLineage events, against the pipeline's earlier healthy runs. Each Suspect carries Evidence that cites the events it rests on. The ranker is deterministic and needs no LLM; an optional local LLM (Ollama) can narrate the top Suspects, and its answer is checked against the Evidence before it is kept.
 
 ## Quick start
 
@@ -135,6 +135,7 @@ uv run datafoundry autopsy simulate --scenario late-input-invoices --out ~/autop
 uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl   # stores a WorkflowRun; prints its ID (repeat for each file)
 uv run datafoundry autopsy investigate <workflow-run-id>           # ranks Suspects against the earlier healthy runs; prints the top 3
 uv run datafoundry autopsy report <investigation-id>               # writes investigation.json and investigation.html
+uv run datafoundry autopsy narrate <investigation-id>              # optional: Ollama (qwen3:8b) explains the top 3
 uv run datafoundry autopsy eval                                    # 108 cases and 15 healthy controls; writes autopsy_evaluation.json and .html
 ```
 

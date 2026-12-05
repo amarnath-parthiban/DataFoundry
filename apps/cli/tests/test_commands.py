@@ -507,6 +507,32 @@ def _tiny_chinook() -> autopsy.Chinook:
     )
 
 
+class _Faithful:
+    """A NarrationModel that answers with one plain statement per top Suspect."""
+
+    temperature = 0.0
+
+    def __init__(self, leading: str | None = None) -> None:
+        self._leading = leading
+
+    def answer(self, prompt: Any) -> autopsy.ModelReply:
+        statements = [
+            {"suspect": node, "text": "It failed.", "events": sorted(prompt.cited[node])[:1]}
+            for node in prompt.top
+        ]
+        text = json.dumps(
+            {"leading_cause": self._leading or prompt.top[0], "statements": statements}
+        )
+        return autopsy.ModelReply(text, "fake", "sha256:fake", 1)
+
+
+class _Down:
+    temperature = 0.0
+
+    def answer(self, prompt: Any) -> autopsy.ModelReply:
+        raise autopsy.ModelUnavailableError("Ollama is not reachable at http://127.0.0.1:11434.")
+
+
 def test_autopsy_simulate_ingest_and_investigate(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -554,7 +580,25 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert main.run(["autopsy", "report", failing]) == 1  # a WorkflowRun id, not an Investigation's
     assert "No Investigation" in capsys.readouterr().err
     assert main.run(["autopsy", "investigate", healthy[-1]]) == 0
-    assert "No anomaly found." in capsys.readouterr().err
+    printed = capsys.readouterr()
+    assert "No anomaly found." in printed.err
+    calm = printed.out.strip()
+
+    monkeypatch.setattr(main, "autopsy_narrator", lambda model: _Faithful())
+    assert main.run(["autopsy", "narrate", investigation]) == 0
+    printed = capsys.readouterr()
+    uuid.UUID(printed.out.strip())
+    assert "job:build_revenue_report: It failed." in printed.err
+    assert main.run(["autopsy", "narrate", calm]) == 1
+    assert "nothing to narrate" in capsys.readouterr().err
+    monkeypatch.setattr(main, "autopsy_narrator", lambda model: _Faithful(leading="job:x"))
+    assert main.run(["autopsy", "narrate", investigation]) == 1
+    printed = capsys.readouterr()
+    uuid.UUID(printed.out.strip())  # stored, as failed
+    assert "Narration rejected (contradicts_ranking" in printed.err
+    monkeypatch.setattr(main, "autopsy_narrator", lambda model: _Down())
+    assert main.run(["autopsy", "narrate", investigation]) == 1
+    assert "not reachable" in capsys.readouterr().err
     assert main.run(["autopsy", "investigate", "not-an-id"]) == 2
     logged = "".join(
         p.read_text("utf-8") for p in (tmp_path / "logs").glob("*-autopsy-investigate-*")
