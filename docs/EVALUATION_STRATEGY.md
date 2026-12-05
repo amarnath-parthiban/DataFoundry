@@ -229,6 +229,32 @@ Ticket 007 left embeddings to an experiment (issue #48). `scripts/embedding_abla
 
 **Decision: drop it.** Feature variants are chosen on the mean of per-database log loss, and that gets worse, from 0.074 to 0.077. Log loss is worse on three of the five databases and only slightly better on two. The whole F1 gain is one AdventureWorks link that crosses the 0.5 threshold, which is the kind of borderline flip this section warns about. ECE also gets worse. A gain that small does not justify making scoring depend on an embedding model (rule 11). Embeddings do not separate subtypes or one-to-one peers that share one name, because those names are identical whether you compare tokens or embeddings.
 
+### Experiment: recalibration from Verdicts (issue 47)
+
+Issue #47 asks whether Verdicts should change scores. [Ticket 017](../.wayfinder/017-sa-verdict-learning.md) records the decisions and the recommendation. `scripts/verdict_recalibration.py` holds each database out in turn and scores it with the fold model fit on the others, so a database's Verdicts never reach the model that scores it. It simulates Verdicts from ground truth on 10%, 25% or 50% of the Keys and Relationships that run selects, because a person can only judge a claim the report shows. A true or undeclared-but-valid claim is accepted, and any other claim is rejected. Each fraction is drawn with 20 seeds. The Verdicts then change only that database's own scores, in four arms:
+
+- **fold model:** the Verdicts are not used, as in `analyze` today.
+- **suppress:** rejected claims are taken out before selection.
+- **shift:** suppress, plus a per-source shift of the logit.
+- **Platt:** suppress, plus a per-source slope and shift.
+
+The two recalibrations are fit separately for Keys and Relationships, by maximum a posteriori with a standard normal prior centred on no change. Every arm is scored only on what got no Verdict. Inference is not rerun.
+
+PostgreSQL was not reachable on 2026-12-05. So only Chinook and TPC-H (SQLite) and Northwind (its cached SQLite copy) ran, leave-one-database-out among the three, against algorithm `0.2.0`. Each fold model is therefore fit on two databases, not four. The result is in [verdict-recalibration-sqlite.json](../reports/experiments/verdict-recalibration-sqlite.json). Pooled means over the 20 seeds:
+
+| Judged | Verdicts (Keys / Relationships) | Relationship recall on the rest | Relationship ECE, candidates: fold / shift / Platt | Relationship ECE, claims: fold / shift / Platt | Relationship log loss: fold / shift / Platt |
+|---|---|---|---|---|---|
+| 10% | 4 / 3 | 0.774 | 0.0170 / 0.0179 / 0.0168 | 0.017 / 0.017 / 0.014 | 0.0545 / 0.0546 / 0.0541 |
+| 25% | 8 / 8 | 0.731 | 0.0170 / 0.0183 / 0.0161 | 0.017 / 0.017 / 0.011 | 0.0551 / 0.0554 / 0.0547 |
+| 50% | 15 / 14 | 0.650 | 0.0170 / 0.0194 / 0.0149 | 0.017 / 0.016 / 0.009 | 0.0562 / 0.0567 / 0.0560 |
+
+- **Every Verdict was an accept.** On these three databases the fold models select no false claim: precision is 1.00 in every arm. So suppression never applies, and the shift and Platt fits move little. The largest mean shift is 0.10 on the logit, and the largest mean slope is 1.19.
+- **No selection changed.** No seed of any arm moved a claim across the threshold. Recall, precision and F1 on the rest are the same in every arm. Recall falls as more claims are judged only because the judged claims are true ones, which leaves the misses a larger share of what remains. Compare arms within a row, not across rows.
+- **Calibration moves a little.** Platt makes the shown claims more confident, as they should be: claim ECE falls from 0.017 to 0.009 at 50%. Its Relationship candidate ECE and log loss improve slightly. The shift makes them slightly worse. For Keys it is the other way round: at 50%, Key log loss is 0.0407 for the fold model, 0.0400 with the shift and 0.0420 with Platt.
+- **The misses are out of a Verdict's reach.** Recalibration keeps every candidate's order, so it can recover a miss only by moving it across 0.5. Chinook's two missed Relationships score 0.017 and 0.382. Of Northwind's five, inference never made two into candidates, one scores 0.035, and two score above 0.5 but lose in joint selection. No Verdict on a shown claim reaches any of them.
+
+**Result:** on these databases, Verdicts on shown claims add no recall, and recalibrating from them changes calibration by less than 0.01. The effect of rejections is not measured here, because nothing was rejected. In release 0.2.0, AdventureWorks' and Pagila's fold models do select false claims (Key precision 0.90 and 0.93). The full run on all five databases is `uv run python scripts/verdict_recalibration.py reports/experiments/verdict-recalibration-postgresql.json` with `DATAFOUNDRY_BENCHMARK_DATABASE_URL` set.
+
 ## Recall research (issue 36)
 
 Release 0.2.0 misses the bar on Relationship recall (0.80) and Key recall (0.82). Every miss in the 0.2.0 report was classified, and three features were tried for the conventions behind most of them. None is kept, and the model is unchanged. The numbers here are leave-one-database-out on all five databases on PostgreSQL 18, with the harness's training and selection. Before any change they reproduce the 0.2.0 report exactly. The sealed holdout was not used.
