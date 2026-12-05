@@ -15,6 +15,7 @@ from alembic.config import Config
 
 from data_mirage import api as mirage
 from datafoundry_cli import logs, main
+from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
 
@@ -478,3 +479,41 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
         False,
         False,
     ]
+
+
+def test_autopsy_simulate_writes_the_runs_and_refuses_to_overwrite(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = [(i, (i - 1) // 2 + 1, i % 5 + 1, 0.99, 1) for i in range(1, 41)]
+    tiny = autopsy.Chinook(
+        {
+            "customers": (
+                ("CustomerId", "Country", "Company", "SupportRepId"),
+                [(1, "X", None, 1)],
+            ),
+            "tracks": (
+                ("TrackId", "GenreId", "Composer", "Milliseconds", "UnitPrice"),
+                [(i, 1, None, 1000, 0.99) for i in range(1, 6)],
+            ),
+            "invoices": (
+                ("InvoiceId", "CustomerId", "InvoiceDate", "Total"),
+                [(i, 1, "2025-01-01 00:00:00", 1.98) for i in range(1, 21)],
+            ),
+            "invoice_lines": (
+                ("InvoiceLineId", "InvoiceId", "TrackId", "UnitPrice", "Quantity"),
+                lines,
+            ),
+        }
+    )
+    monkeypatch.setattr(autopsy, "chinook", lambda: tiny)
+    out = tmp_path / "runs"
+    argv = ["autopsy", "simulate", "--scenario", "job-error-report", "--out", str(out)]
+
+    assert main.run(argv) == 0
+    assert capsys.readouterr().out.strip() == str(out / "failing.jsonl")
+    assert len(list(out.glob("healthy-*.jsonl"))) == 7
+    assert main.run(argv) == 1
+    (tmp_path / "file").write_text("", encoding="utf-8")
+    argv[-1] = str(tmp_path / "file")
+    assert main.run(argv) == 1
+    assert "not an empty directory" in capsys.readouterr().err

@@ -1,0 +1,21 @@
+[project]
+name = "datafoundry-pipeline-autopsy"
+version = "0.0.0"
+description = "Evidence-backed root-cause ranking for failed pipeline runs, from OpenLineage events."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "datafoundry-schema-archaeologist",
+    "duckdb>=1.4,<2",
+    "pydantic>=2.11",
+]
+
+[tool.uv.sources]
+datafoundry-schema-archaeologist = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "pipeline_autopsy"

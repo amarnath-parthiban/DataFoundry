@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "magnitudes": {"mild": 0.25, "severe": 0.75},
+  "scenarios": [
+    {"id": "late-input-invoices", "failure_class": "late_input", "node": "job:ingest_invoices"},
+    {"id": "late-input-invoice-lines", "failure_class": "late_input", "node": "job:ingest_invoice_lines"},
+    {"id": "late-input-customers", "failure_class": "late_input", "node": "job:ingest_customers"},
+    {"id": "row-drop-invoices", "failure_class": "row_count_drop", "node": "job:ingest_invoices"},
+    {"id": "row-drop-invoice-lines", "failure_class": "row_count_drop", "node": "job:ingest_invoice_lines"},
+    {"id": "row-drop-sales", "failure_class": "row_count_drop", "node": "job:join_sales"},
+    {"id": "schema-change-tracks", "failure_class": "schema_change", "node": "dataset:file://landing/tracks"},
+    {"id": "schema-change-invoices", "failure_class": "schema_change", "node": "dataset:file://landing/invoices"},
+    {"id": "schema-change-customers", "failure_class": "schema_change", "node": "dataset:file://landing/customers"},
+    {"id": "broken-refs-invoice-lines", "failure_class": "broken_references", "node": "job:ingest_invoice_lines"},
+    {"id": "broken-refs-invoices", "failure_class": "broken_references", "node": "job:ingest_invoices"},
+    {"id": "broken-refs-sales", "failure_class": "broken_references", "node": "job:join_sales"},
+    {"id": "null-shift-customers", "failure_class": "null_shift", "node": "job:ingest_customers"},
+    {"id": "null-shift-tracks", "failure_class": "null_shift", "node": "job:ingest_tracks"},
+    {"id": "null-shift-sales", "failure_class": "null_shift", "node": "job:join_sales"},
+    {"id": "job-error-tracks", "failure_class": "job_error", "node": "job:ingest_tracks"},
+    {"id": "job-error-sales", "failure_class": "job_error", "node": "job:join_sales"},
+    {"id": "job-error-report", "failure_class": "job_error", "node": "job:build_revenue_report"}
+  ]
+}

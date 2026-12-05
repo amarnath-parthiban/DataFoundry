@@ -18,6 +18,7 @@ import typer
 
 from data_mirage import api as mirage
 from datafoundry_cli import logs
+from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,8 @@ verdict_app = typer.Typer(
 app.add_typer(verdict_app, name="verdict")
 dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and list SyntheticDatasets.")
 app.add_typer(dataset_app, name="dataset")
+autopsy_app = typer.Typer(no_args_is_help=True, help="Investigate failed pipeline runs.")
+app.add_typer(autopsy_app, name="autopsy")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
@@ -56,6 +59,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("dataset", "report"): "dataset report",
     ("dataset", "eval"): "dataset eval",
     ("dataset", "list"): "dataset list",
+    ("autopsy", "simulate"): "autopsy simulate",
 }
 
 
@@ -582,6 +586,30 @@ def dataset_eval(
             err=True,
         )
     typer.echo(mirage.write_mirage_evaluation(report, directory))
+
+
+@autopsy_app.command("simulate")
+def autopsy_simulate(
+    scenario: Annotated[str, typer.Option(help="A Failure scenario's id.")],
+    out: Annotated[Path, typer.Option(help="New directory to write the runs to.")],
+    seed: Annotated[int, typer.Option(help="Seed for the data, noise and timing.")] = 0,
+    magnitude: Annotated[str, typer.Option(help="mild, severe, or a number in (0, 1].")] = "severe",
+) -> None:
+    """Run the simulated Chinook pipeline healthy, then with a Failure scenario injected. Writes
+    one OpenLineage JSONL file per WorkflowRun and truth.json, and prints the failing run's path.
+
+    Downloads Chinook on first use."""
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise FileExistsError(
+            f"{out} exists and is not an empty directory; runs are never overwritten."
+        )
+    truth = autopsy.simulate(scenario, magnitude=magnitude, seed=seed, out=out)
+    typer.echo(
+        f"{truth.scenario}: {truth.failure_class} at {truth.node}, magnitude {truth.magnitude},"
+        f" {len(truth.healthy_runs)} healthy runs",
+        err=True,
+    )
+    typer.echo(out / truth.failing_run)
 
 
 _PRIVACY_WARNINGS = {
