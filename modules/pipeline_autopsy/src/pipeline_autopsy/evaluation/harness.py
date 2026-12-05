@@ -203,7 +203,7 @@ def evaluate(
             )
         for scenario in manifest.scenarios:
             for name, magnitude in magnitudes.items():
-                injection = Injection(scenario.failure_class, scenario.node, magnitude, seed)
+                injection = scenario.inject(magnitude, seed)
                 failing = reconstruct(
                     tuple(
                         run_pipeline(chinook, day=HEALTHY_RUNS + 1, seed=seed, injection=injection)
@@ -303,10 +303,15 @@ def _symptom(
 def _earliest(
     run: WorkflowRun, suspects: Sequence[Suspect], config: InvestigationConfig, _seed: int
 ) -> list[NodeId]:
-    """Blame the earliest anomaly by eventTime."""
-    latest = datetime.max.replace(tzinfo=UTC)
+    """Blame the earliest anomaly by eventTime: the event that shows it, not its onset."""
     anomalous = [s for s in suspects if s.raw_score >= config.threshold]
-    return [s.node for s in sorted(anomalous, key=lambda s: s.first_seen or latest)]
+
+    def shown(suspect: Suspect) -> datetime:
+        return min(
+            o.observed_at for o in suspect.evidence.observations if o.score >= config.threshold
+        )
+
+    return [s.node for s in sorted(anomalous, key=shown)]
 
 
 def _random(

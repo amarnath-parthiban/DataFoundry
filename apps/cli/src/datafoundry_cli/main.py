@@ -771,7 +771,7 @@ def autopsy_narrate_eval(
         ),
     ] = None,
 ) -> None:
-    """Evaluate Narrations of the 108 benchmark cases with one model against ticket 208's pass
+    """Evaluate Narrations of the 126 benchmark cases with one model against ticket 208's pass
     bar (validity and agreement at least 0.95). Writes narration_evaluation.json and prints its
     path. Local only: needs Ollama and the pinned model; takes minutes."""
     trace_id = logs.trace_id_var.get()

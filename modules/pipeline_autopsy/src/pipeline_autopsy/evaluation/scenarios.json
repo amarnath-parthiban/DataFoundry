@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "magnitudes": {"mild": 0.25, "severe": 0.75},
   "scenarios": [
     {"id": "late-input-invoices", "failure_class": "late_input", "node": "job:ingest_invoices"},
@@ -19,6 +19,9 @@
     {"id": "null-shift-sales", "failure_class": "null_shift", "node": "job:join_sales"},
     {"id": "job-error-tracks", "failure_class": "job_error", "node": "job:ingest_tracks"},
     {"id": "job-error-sales", "failure_class": "job_error", "node": "job:join_sales"},
-    {"id": "job-error-report", "failure_class": "job_error", "node": "job:build_revenue_report"}
+    {"id": "job-error-report", "failure_class": "job_error", "node": "job:build_revenue_report"},
+    {"id": "late-start-invoices", "failure_class": "late_input", "node": "job:ingest_invoices", "mode": "late_start"},
+    {"id": "late-start-invoice-lines", "failure_class": "late_input", "node": "job:ingest_invoice_lines", "mode": "late_start"},
+    {"id": "late-start-customers", "failure_class": "late_input", "node": "job:ingest_customers", "mode": "late_start"}
   ]
 }

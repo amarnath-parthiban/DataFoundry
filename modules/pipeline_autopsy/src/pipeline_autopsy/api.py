@@ -178,7 +178,7 @@ def evaluate_narration(
     scenarios: list[str] | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> NarrationEvaluation:
-    """Ticket 208's evaluation: narrate the 108 benchmark cases with `model` and score validity
+    """Ticket 208's evaluation: narrate the 126 benchmark cases with `model` and score validity
     and agreement against the pass bar. Local only: it needs Ollama."""
     return _evaluate_narration(
         chinook(),

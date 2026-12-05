@@ -13,6 +13,7 @@ from sqlalchemy.exc import DBAPIError
 
 from pipeline_autopsy import api
 from pipeline_autopsy.anomaly_detection.detectors import source_datasets
+from pipeline_autopsy.evaluation.harness import BASELINES
 from pipeline_autopsy.evaluation.simulator import Injection, load_scenarios, run_pipeline
 from pipeline_autopsy.ingestion.openlineage import dump_event
 from pipeline_autopsy.root_cause.ranking import above, rank
@@ -39,6 +40,28 @@ def test_the_injected_node_ranks_first_with_its_failure_class(
 
     assert (top.node, top.failure_class) == (scenario.node, scenario.failure_class)
     assert set(top.evidence.event_ids) <= set(failing.event_times)
+
+
+@pytest.mark.parametrize("magnitude", [0.25, 0.75])
+def test_a_late_start_is_blamed_though_its_symptom_shows_first(
+    chinook: api.Chinook, healthy: list[api.WorkflowRun], magnitude: float
+) -> None:
+    late = api.load_scenarios().get("late-start-invoices").inject(magnitude, seed=0)
+    failing = _run(chinook, day=8, injection=late)
+
+    suspects = rank(failing, healthy, CONFIG)
+    top = above(suspects, CONFIG)[0]
+
+    assert (top.node, top.failure_class) == ("job:ingest_invoices", "late_input")
+    start = top.evidence.observations[0]
+    assert start.metric == "startOffsetSeconds"
+    assert start.began_at is not None
+    assert start.began_at < start.observed_at
+    join = next(s for s in suspects if s.node == "job:join_sales")  # explained: under 0.3
+    assert min(o.observed_at for o in join.evidence.observations) < start.observed_at
+    assert join.evidence.explained_by == ("job:ingest_invoices",)
+    earliest = BASELINES["earliest_anomaly"](failing, suspects, CONFIG, 0)
+    assert earliest[0] != "job:ingest_invoices"  # by eventTime, the symptom comes first
 
 
 @pytest.mark.parametrize("day", [8, 9, 10])
@@ -115,7 +138,7 @@ def _investigates(store: api.Store, chinook: api.Chinook, tmp_path: Path, *, see
         "job:ingest_tracks",
         "job_error",
     )
-    assert (found.algorithm_version, found.config) == ("1", CONFIG)
+    assert (found.algorithm_version, found.config) == ("2", CONFIG)
     assert api.get_investigation(store, found.id) == found
     with pytest.raises(LookupError):
         api.get_investigation(store, failing.id)
