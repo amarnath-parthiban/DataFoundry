@@ -59,6 +59,13 @@
       <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Metric</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Null rates</th></tr></thead>
       <tbody></tbody>
     </table></div>
+    <h3>Unique columns</h3>
+    <p class="lede">A modelled column whose non-null source values all differ, over at least two of them, is generated as unique, even with no Key on it. A column can still repeat a value when its distribution runs out of unused values.</p>
+    <p id="unique-summary"></p>
+    <div class="table-wrap"><table id="unique">
+      <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Copula</th><th scope="col">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
     <h3 id="distributions-title">Distributions</h3>
     <p class="lede">Source and copy, as shares of each column's non-null values. Bin edges are rounded and leave out the extremes, which count in the end bins; labels seen in fewer than <span id="k-rows"></span> source rows count as other.</p>
     <p class="legend"><span class="swatch source"></span>Source <span class="swatch copy"></span>Copy (Gaussian copula)</p>

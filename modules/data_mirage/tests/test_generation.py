@@ -456,3 +456,79 @@ def test_a_ring_of_not_null_key_columns_refuses() -> None:
     source = {"s.a": SourceTable(2, {"id": [1, 2]}), "s.b": SourceTable(2, {"id": [1, 2]})}
     with pytest.raises(GenerationError, match=r"in a cycle: s\.a \(id\) -> s\.b \(id\)"):
         generate(blueprint, source, GenerationConfig())
+
+
+STORE = Blueprint(
+    tables=(_table("s.store", ("id", "integer", False), ("manager_id", "integer", False)),),
+    keys=(Key(table="s.store", columns=("id",), primary=True),),
+)
+
+
+@pytest.mark.parametrize("generator", ["gaussian_copula", "independent_marginals"])
+def test_a_unique_column_without_a_key_stays_unique(generator: str) -> None:
+    # Pagila's store.manager_staff_id (issue 53): {1, 2} over two rows, under no Key.
+    source = {"s.store": SourceTable(2, {"id": [1, 2], "manager_id": [1, 2]})}
+    for seed in range(20):
+        config = GenerationConfig.model_validate({"seed": seed, "generator": generator})
+        generated = generate(STORE, source, config)
+        assert set(generated.tables[0].columns["manager_id"]) == {1, 2}
+        fidelity = measure(config.generator, source, generated)
+        assert fidelity.unique_columns is not None
+        assert [(u.column, u.kept) for u in fidelity.unique_columns] == [("manager_id", True)]
+        assert fidelity.uniqueness_preserved == 1
+
+
+def test_a_column_with_a_repeat_or_one_value_is_not_made_unique() -> None:
+    source = {
+        "s.store": SourceTable(3, {"id": [1, 2, 3], "manager_id": [7, 7, 9]}),
+        "s.one": SourceTable(3, {"id": [1, 2, 3], "manager_id": [5, None, None]}),
+    }
+    blueprint = Blueprint(
+        tables=(STORE.tables[0], STORE.tables[0].model_copy(update={"name": "s.one"})),
+        keys=(STORE.keys[0], Key(table="s.one", columns=("id",), primary=True)),
+    )
+    fidelity = measure("gaussian_copula", source, generate(blueprint, source, GenerationConfig()))
+    assert fidelity.unique_columns == ()
+    assert fidelity.uniqueness_preserved is None
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    values=st.lists(st.integers(-(10**6), 10**6), min_size=2, max_size=40, unique=True),
+    nulls=st.integers(0, 5),
+    seed=st.integers(0, 2**32),
+)
+def test_a_unique_column_stays_unique_while_its_range_has_room(
+    values: list[int], nulls: int, seed: int
+) -> None:
+    column: list[object] = [*values, *[None] * nulls]
+    rows = len(column)
+    blueprint = Blueprint(
+        tables=(_table("s.t", ("id", "integer", False), ("x", "integer", True)),),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(rows, {"id": list(range(rows)), "x": column})}
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    made = [v for v in generated.tables[0].columns["x"] if v is not None]
+    fitted = [v for i in generated.fitted["s.t"] if isinstance(v := column[i], int)]
+    if max(fitted) - min(fitted) + 1 >= 2 * len(made):  # the integers the marginal can give
+        assert len(set(made)) == len(made)
+
+
+def test_a_unique_column_whose_distribution_runs_out_keeps_repeats() -> None:
+    # Half the rows are held out, so the fitted labels cover only half the rows to generate.
+    labels = [f"label {i}" for i in range(10)]
+    blueprint = Blueprint(
+        tables=(_table("s.t", ("id", "integer", False), ("label", "text", False)),),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(10, {"id": list(range(10)), "label": labels})}
+    config = GenerationConfig(holdout_share=0.5, rare_label_min_rows=1)
+    generated = generate(blueprint, source, config)
+    made = generated.tables[0].columns["label"]
+    assert len(made) == 10
+    assert len(set(made)) == 5  # every fitted label, then repeats
+    fidelity = measure(config.generator, source, generated)
+    assert fidelity.unique_columns is not None
+    assert [u.kept for u in fidelity.unique_columns] == [False]
+    assert fidelity.uniqueness_preserved == 0

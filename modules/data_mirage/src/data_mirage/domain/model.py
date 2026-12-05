@@ -172,6 +172,15 @@ class RelationshipFidelity(_Frozen):
     score: float
 
 
+class UniqueColumn(_Frozen):
+    """A modelled column whose non-null source values all differ, over at least two of them,
+    and whether the copy's non-null values all differ too (issue 53)."""
+
+    table: str
+    column: str
+    kept: bool
+
+
 class Fidelity(_Frozen):
     """One generator's named metrics. There is deliberately no overall score (ticket 103)."""
 
@@ -180,6 +189,10 @@ class Fidelity(_Frozen):
     pairs: tuple[PairFidelity, ...]
     relationships: tuple[RelationshipFidelity, ...]
     cross_pairs: tuple[CrossPairFidelity, ...] = ()  # absent from records before issue 55
+    # Issue 53: the source-unique columns, and the share of them the copy keeps unique (None
+    # without any). Both None in records written before it.
+    unique_columns: tuple[UniqueColumn, ...] | None = None
+    uniqueness_preserved: float | None = Field(default=None, ge=0, le=1)
 
 
 class TablePrivacy(_Frozen):

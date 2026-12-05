@@ -7,7 +7,8 @@ hands out the source's children-per-parent counts, shuffled over the generated p
 other foreign key gets its own counts the same way, shuffled over the rows (issue 56). Every
 other modelled column has its own empirical distribution, fitted on the rows that are not held
 out, and is read at a uniform position. The copula draws those positions jointly, with the
-correlation of the columns' normal scores; the baseline draws them independently. All
+correlation of the columns' normal scores; the baseline draws them independently. A column
+whose source values all differ stays unique: its repeats are drawn again (issue 53). All
 randomness comes from numpy PCG64 streams seeded by (seed, table, purpose), so the output
 depends only on the inputs.
 """
@@ -39,9 +40,14 @@ from data_mirage.domain.model import (
 from data_mirage.domain.text import classify, generate_text
 
 # Purposes of the random streams, one per (seed, table, purpose, column).
-_SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA = range(6)
+_SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA, _UNIQUE = range(7)
 _EPOCH = datetime(1970, 1, 1)
 _UNORDERED = (bytes, bytearray, memoryview, list, dict, tuple)
+# A modelled column whose non-null source values all differ, over at least this many, is
+# generated as unique (ticket 101, amended for issue 53).
+UNIQUE_MIN_ROWS = 2
+# At most this many draws from the marginal per row, to replace a unique column's repeats.
+_REDRAWS = 16
 
 
 class GenerationError(Exception):
@@ -143,8 +149,11 @@ def generate(
             if text is not None:
                 texts[table.name][column.name] = text
         uniforms = _uniforms(modelled, n, len(fit), config, stream)
-        for name, (marginal, _, _) in modelled.items():
-            values[table.name][name] = marginal.sample(uniforms[name])
+        for name, (marginal, _, position) in modelled.items():
+            drawn = marginal.sample(uniforms[name])
+            if fully_distinct(source[table.name].columns[name], UNIQUE_MIN_ROWS):
+                drawn = _without_repeats(drawn, marginal, stream(_UNIQUE, position))
+            values[table.name][name] = drawn
             methods[table.name][name] = marginal.method
 
     return Generated(
@@ -561,6 +570,42 @@ def _unmodelled(
         text = classify(labels)
         drawn = generate_text(text, labels, n, min_rows, rng)
     return [None if null else v for null, v in zip(nulls, drawn, strict=True)], text
+
+
+def fully_distinct(values: Sequence[object], min_rows: int = 0) -> bool:
+    """Whether the non-null values all differ, over at least `min_rows` of them."""
+    present = [v for v in values if v is not None]
+    return len(present) >= min_rows and len(set(present)) == len(present)
+
+
+def _without_repeats(
+    drawn: list[object], marginal: _Marginal, rng: np.random.Generator
+) -> list[object]:
+    """A source-unique column as a sample without replacement from its marginal (issue 53).
+    A row keeps its draw unless an earlier row holds the value; each repeat is redrawn from
+    the marginal, skipping values already used. If the marginal runs out of unused values
+    within `_REDRAWS` draws a row, the rows left keep their repeats."""
+    used: set[object] = set()
+    repeats = []
+    for row, value in enumerate(drawn):
+        if value is None:
+            continue
+        if value in used:
+            repeats.append(row)
+        used.add(value)
+    # shortcut: a marginal that has run out costs the whole budget before giving up; detect
+    # its support instead if a large table hits that.
+    spent, budget = 0, _REDRAWS * len(drawn)
+    while repeats and spent < budget:
+        size = min(budget - spent, max(64, 2 * len(repeats), spent))  # rounds grow to the budget
+        spent += size
+        for value in marginal.invert(rng.random(size)):
+            if value not in used:
+                used.add(value)
+                drawn[repeats.pop()] = value
+                if not repeats:
+                    break
+    return drawn
 
 
 def _uniforms(
