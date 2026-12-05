@@ -16,6 +16,8 @@ from pipeline_autopsy.application.ports import (
     StoredWorkflowRun,
     WorkflowRunRepository,
 )
+from pipeline_autopsy.application.report import InvestigationReport, ReportNode
+from pipeline_autopsy.application.report import build_report as _build_report
 from pipeline_autopsy.evaluation.harness import (
     AutopsyEvaluation,
     PassBar,
@@ -30,6 +32,7 @@ from pipeline_autopsy.evaluation.simulator import (
     load_scenarios,
 )
 from pipeline_autopsy.evaluation.simulator import simulate as _simulate
+from pipeline_autopsy.infrastructure.report import write_investigation_report
 from pipeline_autopsy.infrastructure.repositories import (
     InMemoryInvestigationRepository,
     InMemoryWorkflowRunRepository,
@@ -126,6 +129,12 @@ def investigate(
     )
 
 
+def build_report(store: Store, investigation_id: UUID) -> InvestigationReport:
+    """A stored Investigation with its WorkflowRun's lineage, for `investigation.json` and the
+    offline page (`write_investigation_report`)."""
+    return _build_report(investigation_id, store.workflow_runs, store.investigations)
+
+
 def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
     found = store.investigations.get(investigation_id)
     if found is None:
@@ -144,12 +153,14 @@ __all__ = [
     "Investigation",
     "InvestigationConfig",
     "InvestigationError",
+    "InvestigationReport",
     "JobRun",
     "JsonlEventSource",
     "LineageEdge",
     "Observation",
     "PassBar",
     "ReconstructionError",
+    "ReportNode",
     "RunEvent",
     "Scenario",
     "ScenarioManifest",
@@ -159,6 +170,7 @@ __all__ = [
     "Truth",
     "WorkflowRun",
     "WorkflowRunRepository",
+    "build_report",
     "chinook",
     "connect",
     "evaluate",
@@ -173,4 +185,5 @@ __all__ = [
     "reconstruct",
     "simulate",
     "write_autopsy_evaluation",
+    "write_investigation_report",
 ]

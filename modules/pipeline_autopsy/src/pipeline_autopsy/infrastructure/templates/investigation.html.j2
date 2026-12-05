@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Pipeline Autopsy">
+{%- set inv = report.investigation %}
+{%- set run = report.workflow_run %}
+{%- set counted = report.counted() %}
+<title>Investigation {{ inv.id }}</title>
+<style>
+:root { color-scheme: light dark; --ink: #1d2433; --muted: #5b6475; --line: #d6dae2; --bg: #ffffff; --band: #f4f6f9; --hot: #b3261e; --hot-bg: #fde7e4; --warm-bg: #fff4d6; --cold-bg: #eef1f5; --edge: #8a93a5; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e6e9ef; --muted: #a3abba; --line: #3a4150; --bg: #161a22; --band: #1e232d; --hot: #ff8a80; --hot-bg: #4a1f1c; --warm-bg: #3d3420; --cold-bg: #232936; --edge: #6b7487; } }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+header, main { max-width: 76rem; margin: 0 auto; padding: 1.5rem; }
+header { border-bottom: 1px solid var(--line); }
+h1 { margin: 0.2rem 0; font-size: 1.6rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.6rem; }
+h3 { font-size: 1rem; margin: 1.4rem 0 0.4rem; }
+.product, .meta { color: var(--muted); margin: 0; }
+.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; }
+.graph { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--band); }
+svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink); }
+svg .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+svg .box { stroke: var(--line); stroke-width: 1; fill: var(--cold-bg); }
+svg .box.warm { fill: var(--warm-bg); }
+svg .box.hot { fill: var(--hot-bg); stroke: var(--hot); stroke-width: 2; }
+svg .sub { fill: var(--muted); font-size: 11px; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { background: var(--band); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { color: var(--muted); font-size: 0.9em; }
+</style>
+</head>
+<body>
+<header>
+  <p class="product">Pipeline Autopsy investigation</p>
+  <h1>{% if counted %}{{ counted[0].node }} ranks first{% else %}No anomaly found{% endif %}</h1>
+  <p class="meta">WorkflowRun <span class="mono">{{ run.id }}</span> of <span class="mono">{{ run.namespace }}</span>, {{ run.state }}, started {{ run.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. Compared with {{ inv.healthy_run_ids | length }} healthy runs. Investigation <span class="mono">{{ inv.id }}</span>, algorithm v{{ inv.algorithm_version }}, created {{ inv.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+</header>
+<main>
+  <section aria-labelledby="graph-title">
+    <h2 id="graph-title">Lineage</h2>
+    <p class="legend">Upstream on the left. Outlined in red: a Suspect at or above the threshold ({{ threshold }}); shaded: some deviation below it.</p>
+    <div class="graph">
+      <svg xmlns="http://www.w3.org/2000/svg" width="{{ layout.width }}" height="{{ layout.height }}" viewBox="0 0 {{ layout.width }} {{ layout.height }}" role="img" aria-label="Lineage graph of the WorkflowRun">
+        {%- for path in layout.edges %}
+        <path class="edge" d="{{ path }}"/>
+        {%- endfor %}
+        {%- for box in layout.boxes %}
+        {%- set s = box.node.suspect %}
+        {%- set tone = "hot" if s and s.score >= threshold else ("warm" if s and s.raw_score > 0 else "") %}
+        <g>
+          <title>{{ box.node.id }}{% if s %}: score {{ "%.2f" | format(s.score) }}{% endif %}</title>
+          <rect class="box {{ tone }}" x="{{ box.x }}" y="{{ box.y }}" width="{{ box_w }}" height="{{ box_h }}" rx="5"/>
+          <text x="{{ box.x + 8 }}" y="{{ box.y + 18 }}">{% if s and s.score >= threshold %}#{{ s.rank }} {% endif %}{{ box.label }}</text>
+          <text class="sub" x="{{ box.x + 8 }}" y="{{ box.y + 34 }}">{{ box.node.kind }}{% if box.node.state %} · {{ box.node.state }}{% endif %}{% if s %} · {{ "%.2f" | format(s.score) }}{% endif %}</text>
+        </g>
+        {%- endfor %}
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="suspects-title">
+    <h2 id="suspects-title">Suspects</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col" class="num">Rank</th><th scope="col">Node</th><th scope="col">Failure class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Before discount</th><th scope="col">Explained by</th></tr></thead>
+      <tbody>
+      {%- for s in inv.suspects %}
+        <tr><td class="num">{{ s.rank }}</td><td class="mono">{{ s.node }}</td><td>{{ (s.failure_class or "") | replace("_", " ") }}</td><td class="num">{{ "%.2f" | format(s.score) }}</td><td class="num">{{ "%.2f" | format(s.raw_score) }}</td><td class="mono">{{ s.evidence.explained_by | join(", ") }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="evidence-title">
+    <h2 id="evidence-title">Evidence</h2>
+    {%- if not counted %}
+    <p>No Suspect reaches the threshold of {{ threshold }}.</p>
+    {%- endif %}
+    {%- for s in counted %}
+    <h3>#{{ s.rank }} <span class="mono">{{ s.node }}</span></h3>
+    <p class="meta">{% if s.evidence.started_at %}Started {{ s.evidence.started_at.strftime("%Y-%m-%d %H:%M:%S") }} UTC. {% endif %}{% if s.evidence.upstream %}Upstream: {% for u in s.evidence.upstream %}<span class="mono">{{ u.node }}</span> {{ u.state }}{% if u.ended_at %} at {{ u.ended_at.strftime("%H:%M:%S") }}{% endif %}{{ "; " if not loop.last }}{% endfor %}. {% endif %}Cites {{ s.evidence.event_ids | length }} ExecutionEvents.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Detector</th><th scope="col">Metric</th><th scope="col">Subject</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Healthy median</th><th scope="col" class="num">Spread (MAD)</th><th scope="col" class="num">z</th><th scope="col" class="num">Score</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+      {%- for o in s.evidence.observations %}
+        <tr><td>{{ o.detector | replace("_", " ") }}</td><td class="mono">{{ o.metric }}</td><td class="mono">{{ o.subject }}</td><td class="num">{{ "%.4g" | format(o.observed) if o.observed is not none else "" }}</td><td class="num">{{ "%.4g" | format(o.healthy_median) if o.healthy_median is not none else "" }}</td><td class="num">{{ "%.4g" | format(o.healthy_spread) if o.healthy_spread is not none else "" }}</td><td class="num">{{ "%.1f" | format(o.deviation) if o.deviation is not none else "" }}</td><td class="num">{{ "%.2f" | format(o.score) }}</td><td>{{ o.detail or "" }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+    {%- endfor %}
+  </section>
+</main>
+</body>
+</html>

@@ -23,13 +23,13 @@ modules/data_mirage/
     evaluation/                    the benchmark harness and its pass bar (ticket 106)
 modules/pipeline_autopsy/
   src/pipeline_autopsy/
-    api.py                         simulate, ingest, investigate and their getters; imports Schema Archaeologist only through its api
+    api.py                         simulate, ingest, investigate, report, evaluate; imports Schema Archaeologist only through its api
     ingestion/                     OpenLineage RunEvent models, the EventSource port and its JSONL adapter
     reconstruction/                a WorkflowRun's job runs and LineageEdges, rebuilt from its events
     anomaly_detection/             one detector per failure class against the healthy runs (ticket 210)
     root_cause/                    Suspects ranked over the lineage, with Evidence (tickets 205, 210)
-    application/                   the ingest and investigate use cases, their ports and events
-    infrastructure/                PostgreSQL and in-memory repositories
+    application/                   the ingest and investigate use cases, the report model, ports and events
+    infrastructure/                PostgreSQL and in-memory repositories, the investigation page
     evaluation/                    the simulated Chinook pipeline, its Failure scenarios, the harness and pass bar (ticket 206)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001-0004)
@@ -104,6 +104,7 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir>
 - **Reading** (`read_workflow_run`): every line must validate, or the file is rejected whole. Exact duplicates are dropped and counted, events are ordered by `eventTime`, and the job runs and LineageEdges are rebuilt from them.
 - **Ingest** (`autopsy ingest <file>`, [ticket 209](../.wayfinder/209-pa-interface-persistence.md)): the same reading, then one transaction stores the WorkflowRun in `workflow_run` and each event, as received, in `execution_event`. A file whose WorkflowRun is already stored is refused, so events are never stored twice. Job runs and LineageEdges are never stored; they are rebuilt from the events. `ingest.completed` carries ids and counts; an `errorMessage` is stored but never logged.
 - **Investigate** (`autopsy investigate <workflow-run-id>`, [ticket 210](../.wayfinder/210-pa-ranking-method.md)): the healthy runs are the Workflow's COMPLETE runs that started earlier; with fewer than 5 it refuses. Each job run and each source dataset is a node. Detectors compare the failed run with the healthy runs: a robust z (median and MAD, with a floor per unit) on start offsets, row counts, null rates and distinct ratios; orphan counts and key maxima only above the healthy maximum; and binary checks for a schema diff, an absent input or fewer files than any healthy run read, and a FAIL or unfinished Job. A node whose anomalous upstream node deviated earlier is explained, and its score is multiplied by 0.2. Every node is stored as a ranked Suspect with Evidence citing ExecutionEvent ids, in `investigation` with the config and algorithm version; the CLI prints the top 3 at a score of at least 0.3, or "No anomaly found". `investigation.started`, `.completed` and `.failed` carry ids, counts and a duration.
+- **Report** (`autopsy report <investigation-id>`, [ticket 209](../.wayfinder/209-pa-interface-persistence.md)): `investigation.json` and an offline `investigation.html`, rebuilt from the stored Investigation and the WorkflowRun's events. The page draws the lineage as an inline SVG laid out server-side, one column per depth, with every Suspect, and the Evidence of those at or above the threshold. Like `diff.html` it runs no script and fetches nothing.
 - **Evaluate** (`autopsy eval [--holdout]`, [ticket 206](../.wayfinder/206-pa-evaluation.md)): for each seed, 7 healthy runs, 5 healthy controls and every Failure scenario at each magnitude, ranked in memory with no app database. It reports AC@1, AC@3, Avg@3, Chance@3, Lift@3, class accuracy, the false-positive rate on the controls, evidence coverage and latency, against three baselines (blame the symptom, the earliest anomaly, random) and the versioned `PassBar`, with each miss classed. `autopsy_evaluation.json` and an offline `autopsy_evaluation.html`, drawn without script, hold scores, counts and node ids only. The benchmark seeds are 0-2; `--holdout` scores 5 unseen seeds at 2 unseen magnitudes, once per release. CI runs it on each push to main; a missed bar does not fail the job.
 
 ## State
