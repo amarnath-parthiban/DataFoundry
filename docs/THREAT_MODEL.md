@@ -85,7 +85,7 @@ A SyntheticDataset's data, in whichever format, is not anonymous, and nothing pr
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
 - unique number, date, time and boolean columns kept unique (issue 53): a column whose fitted values all differ has its repeated draws drawn again. One that fills a dense range, such as consecutive integers, comes out as nearly the whole range in a new order, in effect a permutation of its values;
-- the source's row counts and children-per-parent counts;
+- the source's row counts and children-per-parent counts; with `--scale` (issue #57) the row counts are multiplied, so dividing by the recorded scale gives them back, and lookup tables come out as at scale 1. A larger copy draws more rows from the same fitted distributions; it does not dilute what each row reveals, and the privacy audit still compares the generated rows with the fitted and held-out source rows;
 - fresh key values (sequential integers, random UUIDs, random letters) and built-in text instead of high-cardinality text: fake emails and URLs on example.com, names from built-in lists, placeholder Latin, and phones and postal codes in a shape (digits and letters masked) that at least 5 source rows share, with fresh characters.
 
 Share it only where you would share those summaries of the source.

@@ -5,7 +5,7 @@ Events carry IDs, counts and timings only, never values (ADR 0008).
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version
@@ -22,7 +22,12 @@ from data_mirage.application.ports import (
 )
 from data_mirage.domain.charts import chart
 from data_mirage.domain.fidelity import measure
-from data_mirage.domain.generation import GenerationError, IntegrityError, generate
+from data_mirage.domain.generation import (
+    GenerationError,
+    IntegrityError,
+    generate,
+    table_rules,
+)
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import GenerationConfig, SyntheticDataset
 from data_mirage.domain.privacy import audit
@@ -56,9 +61,11 @@ def generate_dataset(
     target: str,
     record_path: Path,
     trace_id: str,
+    keep: Collection[str] = (),
 ) -> Generation:
     """Generate a SyntheticDataset from an AnalysisRun into new output at `target`, its JSON
-    record at `record_path`, and its stored record."""
+    record at `record_path`, and its stored record. The tables `keep` names keep the source's
+    row count at any scale; the record's config holds every table's rule (issue 57)."""
     if record_path.exists():
         raise GenerationError(f"{record_path} already exists; datasets are never overwritten.")
     logger.info(
@@ -70,6 +77,7 @@ def generate_dataset(
             "dataset_id": str(dataset_id),
             "run_id": str(run_id),
             "seed": config.seed,
+            "scale": config.scale,
         },
     )
     started = last = time.perf_counter()
@@ -83,6 +91,7 @@ def generate_dataset(
 
     try:
         source, blueprint = catalog.load(run_id)
+        config = config.model_copy(update={"table_rules": table_rules(blueprint, keep)})
         writer.check(target, source)  # before the slow part
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}

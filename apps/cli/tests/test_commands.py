@@ -422,6 +422,17 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert (parquet / "manifest.json").is_file()
     assert main.run(["generate", run_id, "--out-format", "postgresql"]) == 1
     assert "needs the new database's URL" in capsys.readouterr().err
+    scaled = tmp_path / "scaled.sqlite"
+    command = ["generate", run_id, "--scale", "3", "--keep", "main.owner", "--out", str(scaled)]
+    assert main.run(command) == 0
+    assert "Scale 3; source row counts kept for main.owner." in capsys.readouterr().err
+    config = json.loads(scaled.with_suffix(".json").read_text(encoding="utf-8"))["config"]
+    assert (config["scale"], config["table_rules"]["main.owner"]) == (
+        3,
+        {"rule": "keep", "reason": "keep_option"},
+    )
+    assert main.run(["generate", run_id, "--keep", "main.nope"]) == 1
+    assert "main.nope" in capsys.readouterr().err
 
     reports = tmp_path / "reports"
     assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0

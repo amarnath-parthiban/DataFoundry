@@ -327,6 +327,68 @@ def test_inferred_relationships_drive_generation_unless_rejected(tmp_path: Path)
     assert rejected.describe() not in {r.describe() for r in again.dataset.relationships}
 
 
+def test_a_scaled_copy_records_its_scale_and_each_tables_rule(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    assert sa.get_roles(adapters, run_id) == {
+        "main.customer": "entity",
+        "main.product": "entity",
+        "main.purchase": "fact",
+    }
+
+    def generate(out: str, **options: object) -> api.Generation:
+        return api.generate(
+            adapters,
+            run_id,
+            datasets=api.in_memory(),
+            password_of=_no_password,
+            trace_id="a" * 32,
+            out=tmp_path / out,
+            **options,  # type: ignore[arg-type]
+        )
+
+    made = generate("big.db", scale=2, keep=["main.product"])
+    config = made.dataset.config
+    assert config.scale == 2
+    assert {t: (r.rule, r.reason) for t, r in config.table_rules.items()} == {
+        "main.customer": ("scale", "entity"),
+        "main.product": ("keep", "keep_option"),
+        "main.purchase": ("scale", "fact"),
+    }
+    # Each generated customer draws its purchases from the source's: twice the customers,
+    # twice the purchases.
+    assert {t.name: t.rows for t in made.dataset.tables} == {
+        "main.customer": 80,
+        "main.product": 15,
+        "main.purchase": 400,
+    }
+    assert all(c.violations == 0 for c in made.dataset.checks)
+
+    # A record written before issue 57 has no scale and no rules, and still loads.
+    record = json.loads(made.record_path.read_text("utf-8"))
+    del record["config"]["scale"], record["config"]["table_rules"]
+    old = api.SyntheticDataset.model_validate(record)
+    assert (old.config.scale, old.config.table_rules) == (1, {})
+
+    # A rejected role claim leaves its table without a role, so it scales.
+    role = next(
+        c
+        for c in sa.get_claims(adapters, run_id)
+        if isinstance(c, sa.InferredRole) and c.asset == "main.product"
+    )
+    sa.record_verdict(adapters, role.id, "reject", decided_by="test")
+    rules = generate("again.db", scale=2).dataset.config.table_rules
+    assert (rules["main.product"].rule, rules["main.product"].reason) == ("scale", "no_role")
+
+    for scale, keep, message in (
+        (0, (), "positive number"),
+        (float("nan"), (), "positive number"),
+        (2, ["main.nope"], "main.nope"),
+    ):
+        with pytest.raises(api.GenerationError, match=message):
+            generate("never.db", scale=scale, keep=keep)
+    assert not (tmp_path / "never.db").exists()
+
+
 @pytest.mark.postgres
 def test_postgres_stores_a_dataset_it_cannot_change(postgres_url: str, tmp_path: Path) -> None:
     config = Config(Path(__file__).parents[3] / "alembic.ini")
