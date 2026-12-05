@@ -155,6 +155,18 @@
       score(c.score), score(b && b.score), score(c.null_score)]);
   }));
 
+  // Records written before issue 53 have no unique columns.
+  const unique = copula.unique_columns || [];
+  const baseUnique = new Map((baseline.unique_columns || []).map((u) => [keyOf(u.table, u.column), u.kept]));
+  const kept = (k) => (k === undefined ? td("—", "muted") : td(k ? "Unique" : "Repeats", k ? "" : "bad"));
+  document.getElementById("unique-summary").textContent = copula.unique_columns == null
+    ? "This record was written before unique columns were measured."
+    : unique.length
+      ? `Kept unique: ${percent(copula.uniqueness_preserved)} by the copula, ${percent(baseline.uniqueness_preserved)} by the baseline.`
+      : "No modelled column is unique in the source.";
+  fill("unique", unique.map((u) => row([td(short(u.table)), td(u.column), kept(u.kept),
+    kept(baseUnique.get(keyOf(u.table, u.column)))])));
+
   // A columns × columns grid. `value(a, b)` is a number or undefined; strength in [0, 1]
   // and sign pick the color.
   function heatmap(caption, columns, value) {

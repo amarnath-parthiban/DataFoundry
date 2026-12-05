@@ -104,3 +104,20 @@ def test_html_is_offline_and_untrusted_names_cannot_escape_the_data(
         assert not href or href.startswith("#") or href == "dataset.json", f"href={href}"
     assert "gold" in text  # a label in at least k source rows may show in a chart
     assert "vip" not in text  # a label in one source row may not
+
+
+def test_the_record_and_page_report_unique_columns(
+    dataset: api.SyntheticDataset, tmp_path: Path
+) -> None:
+    # Every order's total differs, under no Key (issue 53).
+    for fidelity in (dataset.fidelity, dataset.baseline_fidelity):
+        assert fidelity.unique_columns is not None
+        assert [(u.column, u.kept) for u in fidelity.unique_columns] == [("total", True)]
+        assert fidelity.uniqueness_preserved == 1
+    assert 'id="unique"' in api.write_html_report(dataset, tmp_path).read_text(encoding="utf-8")
+
+    # A record written before issue 53 has neither field, and still reads.
+    old = json.loads(dataset.model_dump_json())
+    for fidelity in (old["fidelity"], old["baseline_fidelity"]):
+        del fidelity["unique_columns"], fidelity["uniqueness_preserved"]
+    assert api.SyntheticDataset.model_validate(old).fidelity.unique_columns is None

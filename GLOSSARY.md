@@ -95,7 +95,7 @@ The shape Data Mirage infers for a text column it does not model (too many disti
 _Avoid_: Semantic type, column type
 
 **Fidelity**:
-How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs). Never one overall score, and not evidence of privacy.
+How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs), and the share of the columns generated as unique that stay unique (uniqueness preservation). Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:

@@ -3,12 +3,19 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 
+import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from data_mirage.domain.fidelity import measure
-from data_mirage.domain.generation import Generated, GenerationError, generate
+from data_mirage.domain.generation import (
+    Generated,
+    GenerationError,
+    _Marginal,
+    _without_repeats,
+    generate,
+)
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
     Blueprint,
@@ -456,3 +463,124 @@ def test_a_ring_of_not_null_key_columns_refuses() -> None:
     source = {"s.a": SourceTable(2, {"id": [1, 2]}), "s.b": SourceTable(2, {"id": [1, 2]})}
     with pytest.raises(GenerationError, match=r"in a cycle: s\.a \(id\) -> s\.b \(id\)"):
         generate(blueprint, source, GenerationConfig())
+
+
+STORE = Blueprint(
+    tables=(_table("s.store", ("id", "integer", False), ("manager_id", "integer", False)),),
+    keys=(Key(table="s.store", columns=("id",), primary=True),),
+)
+
+
+@pytest.mark.parametrize("generator", ["gaussian_copula", "independent_marginals"])
+def test_a_unique_column_without_a_key_stays_unique(generator: str) -> None:
+    # Pagila's store.manager_staff_id (issue 53): {1, 2} over two rows, under no Key.
+    source = {"s.store": SourceTable(2, {"id": [1, 2], "manager_id": [1, 2]})}
+    for seed in range(20):
+        config = GenerationConfig.model_validate({"seed": seed, "generator": generator})
+        generated = generate(STORE, source, config)
+        assert set(generated.tables[0].columns["manager_id"]) == {1, 2}
+        fidelity = measure(config.generator, source, generated)
+        assert fidelity.unique_columns is not None
+        assert [(u.column, u.kept) for u in fidelity.unique_columns] == [("manager_id", True)]
+        assert fidelity.uniqueness_preserved == 1
+
+
+def test_a_column_with_a_repeat_or_one_value_is_not_made_unique() -> None:
+    source = {
+        "s.store": SourceTable(3, {"id": [1, 2, 3], "manager_id": [7, 7, 9]}),
+        "s.one": SourceTable(3, {"id": [1, 2, 3], "manager_id": [5, None, None]}),
+    }
+    blueprint = Blueprint(
+        tables=(STORE.tables[0], STORE.tables[0].model_copy(update={"name": "s.one"})),
+        keys=(STORE.keys[0], Key(table="s.one", columns=("id",), primary=True)),
+    )
+    fidelity = measure("gaussian_copula", source, generate(blueprint, source, GenerationConfig()))
+    assert fidelity.unique_columns == ()
+    assert fidelity.uniqueness_preserved is None
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    values=st.lists(st.integers(-(10**6), 10**6), min_size=2, max_size=40, unique=True),
+    nulls=st.integers(0, 5),
+    seed=st.integers(0, 2**32),
+)
+def test_a_unique_column_stays_unique_while_its_range_has_room(
+    values: list[int], nulls: int, seed: int
+) -> None:
+    column: list[object] = [*values, *[None] * nulls]
+    rows = len(column)
+    blueprint = Blueprint(
+        tables=(_table("s.t", ("id", "integer", False), ("x", "integer", True)),),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(rows, {"id": list(range(rows)), "x": column})}
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    made = [v for v in generated.tables[0].columns["x"] if v is not None]
+    fitted = [v for i in generated.fitted["s.t"] if isinstance(v := column[i], int)]
+    if max(fitted) - min(fitted) + 1 >= 2 * len(made):  # the integers the marginal can give
+        assert len(set(made)) == len(made)
+
+
+def _unique_table(family: Family = "integer") -> Blueprint:
+    return Blueprint(
+        tables=(_table("s.t", ("id", "integer", False), ("x", family, False)),),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+
+
+def test_a_unique_column_whose_distribution_runs_out_keeps_repeats() -> None:
+    # Two values for twenty rows: a not-null column whose source rows are mostly null.
+    column: list[object] = [1, 2, *[None] * 18]
+    source = {"s.t": SourceTable(20, {"id": list(range(20)), "x": column})}
+    config = GenerationConfig(holdout_share=0)
+    generated = generate(_unique_table(), source, config)
+    assert set(generated.tables[0].columns["x"]) == {1, 2}
+    fidelity = measure(config.generator, source, generated)
+    assert fidelity.unique_columns is not None
+    assert [u.kept for u in fidelity.unique_columns] == [False]
+    assert fidelity.uniqueness_preserved == 0
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_dense_range_comes_out_as_a_permutation_of_itself(seed: int) -> None:
+    column: list[object] = list(range(1, 201))
+    source = {"s.t": SourceTable(200, {"id": list(range(200)), "x": column})}
+    generated = generate(_unique_table(), source, GenerationConfig(seed=seed, holdout_share=0))
+    assert sorted(generated.tables[0].columns["x"]) == column  # type: ignore[type-var]
+
+
+def test_a_unique_label_column_is_left_to_its_draws() -> None:
+    # Unique labels survive only with rare labels allowed; made unique, each would be copied.
+    column: list[object] = [f"label {i}" for i in range(10)]
+    source = {"s.t": SourceTable(10, {"id": list(range(10)), "x": column})}
+    config = GenerationConfig(rare_label_min_rows=1)
+    generated = generate(_unique_table("text"), source, config)
+    assert generated.summaries[0].columns["x"] == "categorical"
+    assert measure(config.generator, source, generated).unique_columns == ()
+
+
+def _two_values(at: float, calls: list[int]) -> _Marginal:
+    """A marginal of 0 below `at` and 1 from it, noting how many values each read asks for."""
+
+    def invert(u: np.ndarray) -> list[object]:
+        calls.append(len(u))
+        return [int(x >= at) for x in u.tolist()]
+
+    return _Marginal("marginal", 0.0, lambda v: 0.0, invert)
+
+
+def test_running_out_of_values_costs_a_few_columns_of_draws() -> None:
+    rows = 10_000
+    calls: list[int] = []
+    marginal = _two_values(0.5, calls)
+    made = _without_repeats([0, 1, *[0] * (rows - 2)], marginal, np.random.default_rng(0))
+    assert set(made) == {0, 1}
+    assert max(calls) <= rows
+    assert sum(calls) <= 6 * rows
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_a_value_the_draws_rarely_reach_is_still_found(seed: int) -> None:
+    marginal = _two_values(0.9995, [])
+    assert set(_without_repeats([0] * 1000, marginal, np.random.default_rng(seed))) == {0, 1}

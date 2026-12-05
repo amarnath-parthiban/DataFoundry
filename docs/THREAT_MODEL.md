@@ -74,7 +74,8 @@ Data Mirage reads every row of a source's supported columns into memory, through
 
 - per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
 - per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
-- per table, the Spearman correlations between its numeric and date columns.
+- per table, the Spearman correlations between its numeric and date columns;
+- the names of the number, date, time and boolean columns whose fitted values all differ, which are generated as unique, and for each whether the copy kept it unique (issue 53): a name and a yes or no, never a value.
 
 So the record holds common category labels and rounded ranges of the source: handle it like the source's own summary statistics. Fitted parameters are never stored.
 
@@ -82,6 +83,7 @@ A SyntheticDataset's data, in whichever format, is not anonymous, and nothing pr
 
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
+- unique number, date, time and boolean columns kept unique (issue 53): a column whose fitted values all differ has its repeated draws drawn again. One that fills a dense range, such as consecutive integers, comes out as nearly the whole range in a new order, in effect a permutation of its values;
 - the source's row counts and children-per-parent counts;
 - fresh key values (sequential integers, random UUIDs, random letters) and built-in text instead of high-cardinality text: fake emails and URLs on example.com, names from built-in lists, placeholder Latin, and phones and postal codes in a shape (digits and letters masked) that at least 5 source rows share, with fresh characters.
 
@@ -115,6 +117,7 @@ These are risk measurements, not a privacy guarantee or proof of anonymity. Thei
 - A table whose rows are cells of a grid, such as one row per currency and day, has a natural rare-copy rate of 0 by construction, because no held-out cell can equal a fitted one. A generator that learns a pattern a whole group of rows shares then re-makes fitted cells and warns, even though it re-makes held-out cells as often. AdventureWorks' `sales.currencyrate` does this ([EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md#rare-copies-in-salescurrencyrate)).
 - A copy of a combination that 5 or more source rows share is not counted. A combination that common does not single out one record, but it can still reveal a combination of attributes.
 - Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.
+- How much of a column's set of source values the copy covers is not measured. Every measure above compares rows, so a unique column over a dense range, which the copy reproduces almost in full, goes unseen.
 - The membership-inference AUC is one simple attack, not the strongest one. An AUC near 0.5 means this attack finds no signal: a stronger attack, such as a shadow model, or an attacker with other data about a person might still find one. An AUC above 0.5 means fitted rows sit measurably nearer the generated rows, so the copy reveals something about which records were in the source. It does not say which rows, how many people are exposed, or what an attacker learns about them. For example, if one fitted row in eight has an exact copy, the AUC is about 0.56. The interval covers the sampling of the compared rows, not the choice of holdout. With few held-out rows a bootstrap interval is too narrow, and with one it is a single point, so the page marks the AUC "too few held-out rows" below 100, as it does the distance share. Exact copies count against every generated row, but other distances use only the same 2,000 sampled generated rows as the distance share, so near-copies in a larger table are partly missed.
 - No linkage test is run.
 
