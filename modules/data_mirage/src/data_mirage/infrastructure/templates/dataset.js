@@ -265,6 +265,7 @@
   // ---- privacy -----------------------------------------------------------------------
   const k = config.rare_label_min_rows;
   const minHeld = config.dcr_min_held_out_rows ?? 100;  // absent from older records
+  const minRareHeld = config.rare_copy_min_held_out_rows;  // a separate rule (ticket 104)
   const message = {
     exact_copy: "generated rows copy rare source combinations more often than held-out rows do",
     dcr_share: "generated rows sit closer to the fitted rows than to the held-out rows",
@@ -280,14 +281,16 @@
     // Records written before ticket 104's amendment have no rare-copy rates or held-out count.
     const measured = t.rare_copy_rate != null;
     const fewHeld = t.held_out_rows != null && t.held_out_rows < minHeld;
+    const fewRareHeld = t.held_out_rows != null && t.held_out_rows < minRareHeld;
     // Records written before issue #66 have no interval.
     const dcr = percent(t.dcr_share) + (t.dcr_share_low != null
       ? ` (${percent(t.dcr_share_low)}–${percent(t.dcr_share_high)})` : "");
     return row([
       td(short(t.table)),
       td(percent(t.exact_copy_rate), measured || t.exact_copy_rate === 0 ? "num" : "num bad"),
-      td(measured ? percent(t.rare_copy_rate) : "—",
-        measured && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
+      td(measured
+        ? percent(t.rare_copy_rate) + (fewRareHeld ? ", too few held-out rows" : "") : "—",
+        measured && !fewRareHeld && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
       td(measured ? `${percent(t.natural_rare_copy_rate)} (bound ${percent(t.rare_copy_bound)})` : "—",
         "num"),
       td(fewHeld ? `${dcr}, too few held-out rows` : dcr,

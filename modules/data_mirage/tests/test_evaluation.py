@@ -5,12 +5,23 @@ import os
 import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
 from data_mirage import api
-from data_mirage.domain.model import Key, Relationship
-from data_mirage.evaluation.harness import DatabaseResult, evaluate_source
+from data_mirage.domain.model import (
+    RARE_COPY_MIN_HELD_OUT_ROWS,
+    Charts,
+    Fidelity,
+    GenerationConfig,
+    Key,
+    PrivacyRisk,
+    Relationship,
+    SyntheticDataset,
+    TablePrivacy,
+)
+from data_mirage.evaluation.harness import DatabaseResult, assess, evaluate_source
 from schema_archaeologist import api as sa
 
 
@@ -32,7 +43,9 @@ def _shop(path: Path) -> Path:
     return path
 
 
-def _evaluated(tmp_path: Path, bar: api.PassBar | None = None) -> DatabaseResult:
+def _evaluated(
+    tmp_path: Path, bar: api.PassBar | None = None, compared_bar: api.PassBar | None = None
+) -> DatabaseResult:
     adapters = sa.in_memory()
     source = sa.add_source(
         adapters, name="shop", url=f"sqlite:///{_shop(tmp_path / 'shop.db').as_posix()}"
@@ -59,6 +72,7 @@ def _evaluated(tmp_path: Path, bar: api.PassBar | None = None) -> DatabaseResult
         bar=bar or api.PassBar(),
         source_sha256="0" * 64,
         engine="sqlite",
+        compared_bar=compared_bar,
     )
 
 
@@ -79,6 +93,8 @@ def test_each_seed_is_measured_and_summarised(tmp_path: Path) -> None:
     spread = result.summary["median_column_fidelity"]
     assert spread.low <= spread.mean <= spread.high
     assert result.passed == all(not r.missed for r in result.seeds)
+    assert result.compared_passed is None
+    assert all(r.compared_missed is None for r in result.seeds)
 
 
 def test_a_missed_bar_is_reported_with_its_failure_class(tmp_path: Path) -> None:
@@ -88,11 +104,68 @@ def test_a_missed_bar_is_reported_with_its_failure_class(tmp_path: Path) -> None
         min_dcr_held_out_rows=1,
         latency_targets_s={"shop": 0},
     )
-    result = _evaluated(tmp_path, impossible)
+    result = _evaluated(tmp_path, impossible, compared_bar=api.PassBar())
     assert not result.passed
     for run in result.seeds:
         assert {"median_column_fidelity", "dcr_share", "latency"} <= set(run.missed)
         assert {"fidelity_below_bar", "privacy_warning"} <= set(run.failures)
+        # The same run judged against the compared bar, which sets no latency target for shop.
+        assert run.compared_missed is not None
+        assert "latency" not in run.compared_missed
+    assert result.compared_passed == all(not r.compared_missed for r in result.seeds)
+
+
+def _over_its_bound(held_out_rows: int) -> SyntheticDataset:
+    """A record whose one table copies rare rows at 0.5 against a bound of 0.03."""
+    fidelity = Fidelity(generator="gaussian_copula", columns=(), pairs=(), relationships=())
+    table = TablePrivacy(
+        table="main.t",
+        columns=("x",),
+        exact_copy_rate=0.5,
+        dcr_share=None,
+        compared_rows=0,
+        reference_rows=0,
+        rare_labels={},
+        held_out_rows=held_out_rows,
+        rare_copy_rate=0.5,
+        natural_rare_copy_rate=0,
+        rare_copy_bound=0.03,
+    )
+    return SyntheticDataset(
+        id=uuid4(),
+        analysis_run_id=uuid4(),
+        data_source="shop",
+        created_at=datetime.now(UTC),
+        trace_id="e" * 32,
+        data_mirage_version="0",
+        config=GenerationConfig(),
+        sha256="0" * 64,
+        tables=(),
+        keys=(),
+        relationships=(),
+        checks=(),
+        fidelity=fidelity,
+        baseline_fidelity=fidelity.model_copy(update={"generator": "independent_marginals"}),
+        privacy_risk=PrivacyRisk(tables=(table,), warnings=()),
+        charts=Charts(histograms=(), categories=(), correlations=()),
+    )
+
+
+@pytest.mark.parametrize(
+    "held_out_rows", [RARE_COPY_MIN_HELD_OUT_ROWS - 1, RARE_COPY_MIN_HELD_OUT_ROWS]
+)
+def test_the_rare_copy_bar_judges_only_tables_with_enough_held_out_rows(
+    held_out_rows: int,
+) -> None:
+    dataset = _over_its_bound(held_out_rows)
+    judged = held_out_rows >= RARE_COPY_MIN_HELD_OUT_ROWS
+    run = assess(dataset, 1.0, api.PassBar(), "shop")
+    assert api.PassBar().version == "3"
+    assert run.max_rare_copy_excess == pytest.approx(0.47)  # every table's, still reported
+    assert (run.max_assessed_rare_copy_excess is not None) == judged
+    assert ("rare_copy_rate" in run.missed) == judged
+    # Version "2" judged every table, so it stays computable for the side-by-side release.
+    assert "rare_copy_rate" in assess(dataset, 1.0, api.PASS_BAR_V2, "shop").missed
 
 
 @pytest.mark.benchmark

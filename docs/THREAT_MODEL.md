@@ -102,16 +102,16 @@ Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privac
 - **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
 
 A warning shows in three cases:
-- The rare-copy rate is above the upper end of the 95% Wilson interval of the natural rate.
+- The rare-copy rate is above the upper end of the 95% Wilson interval of the natural rate, on a table with at least 125 held-out rows.
 - The distance share is above 0.6 on a table with at least 100 held-out rows.
 - A rare label carries over.
 
-On a smaller table the share is shown, marked "too few held-out rows". Warnings never block the run; `generate` prints them. Ticket 104's amendment of 2026-12-01 has the evidence for these rules.
+On a smaller table the dataset page shows the rate or share, marked "too few held-out rows", and `generate` names the tables whose copying it did not judge. Warnings never block the run; `generate` prints them. Ticket 104's amendments of 2026-12-01 and 2026-12-05 have the evidence for these rules.
 
 These are risk measurements, not a privacy guarantee or proof of anonymity. Their limits:
 
 - The fitted rows are sampled down to the holdout's size, so with the default 20% holdout a generator that copied every fitted row would score a share of only about 0.625. The rare-copy rate is the sharper test for copying.
-- Small tables cannot be judged: with few held-out rows, the Wilson bound is wide, and the distance share does not warn at all. Copying in a table under about 100 rows can go unflagged.
+- Small tables are not judged: the rare-copy rate does not warn under 125 held-out rows, nor the distance share under 100. Copying in a table with fewer than 125 held-out rows, about 625 rows at the default 20% holdout, can go unflagged.
 - A table whose rows are cells of a grid, such as one row per currency and day, has a natural rare-copy rate of 0 by construction, because no held-out cell can equal a fitted one. A generator that learns a pattern a whole group of rows shares then re-makes fitted cells and warns, even though it re-makes held-out cells as often. AdventureWorks' `sales.currencyrate` does this ([EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md#rare-copies-in-salescurrencyrate)).
 - A copy of a combination that 5 or more source rows share is not counted. A combination that common does not single out one record, but it can still reveal a combination of attributes.
 - Numbers are drawn between the source's own values, so a column's extremes carry over, and no rare-value test covers numbers.

@@ -80,7 +80,7 @@ Data Mirage releases on its own version and tags, `dm-v<version>`. It fits nothi
 
 Under `reports/mirage/v<version>/`:
 
-- `mirage_evaluation.json`: all five benchmarks through generation on PostgreSQL, seeds 0, 1 and 2, against the ticket 106 pass bar, with each run's time.
+- `mirage_evaluation.json`: all five benchmarks through generation on PostgreSQL, seeds 0, 1 and 2, against the ticket 106 pass bar, with each run's time. The first release under pass bar version "3" also records version "2"'s verdict on the same runs (`compared_bar`, issue #51); after that release, `scripts/mirage_reports.py` drops it.
 - `pagila/round_trip.txt`: ticket 107's comparison of the Relationships inferred from stripped Pagila and from its stripped synthetic copy.
 - `pagila/dataset/`, `pagila/source/` and `pagila/synthetic/`: the synthetic copy's `dataset.json` and `dataset.html`, and `run.json` and `run.html` for both analyses, scored by the Pagila fold model.
 
