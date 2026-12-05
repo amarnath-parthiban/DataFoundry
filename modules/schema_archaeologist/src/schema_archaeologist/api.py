@@ -2,7 +2,13 @@
 
 from sqlalchemy import create_engine
 
-from schema_archaeologist.application.analysis import analyze, get_claims, get_run, list_runs
+from schema_archaeologist.application.analysis import (
+    analyze,
+    get_claims,
+    get_roles,
+    get_run,
+    list_runs,
+)
 from schema_archaeologist.application.catalog import (
     Adapters,
     SnapshotResult,
@@ -18,7 +24,14 @@ from schema_archaeologist.application.export import export_run
 from schema_archaeologist.application.ports import DataProbe, SchemaReader
 from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
 from schema_archaeologist.application.verdicts import record_verdict
-from schema_archaeologist.domain.claims import Claim, Finding, InferredKey, InferredRelationship
+from schema_archaeologist.domain.claims import (
+    AssetRole,
+    Claim,
+    Finding,
+    InferredKey,
+    InferredRelationship,
+    InferredRole,
+)
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.export import Export, ExportFormat, render
 from schema_archaeologist.domain.profiles import ColumnProfile
@@ -27,7 +40,12 @@ from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import SchemaSnapshot, SnapshotStructure
 from schema_archaeologist.domain.types import TypeFamily, type_family
 from schema_archaeologist.domain.verdicts import Decision, Verdict
-from schema_archaeologist.evaluation.benchmarks import benchmark_names, load_benchmark
+from schema_archaeologist.evaluation.benchmarks import (
+    RETIRED_HOLDOUTS,
+    SEALED_HOLDOUT,
+    benchmark_names,
+    load_benchmark,
+)
 from schema_archaeologist.evaluation.benchmarks import prepare as prepare_benchmark
 from schema_archaeologist.evaluation.dirty import prepare_dirty
 from schema_archaeologist.evaluation.harness import (
@@ -96,8 +114,11 @@ def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None
 
 
 __all__ = [
+    "RETIRED_HOLDOUTS",
+    "SEALED_HOLDOUT",
     "Adapters",
     "AnalysisRun",
+    "AssetRole",
     "CatalogError",
     "Claim",
     "ColumnProfile",
@@ -111,6 +132,7 @@ __all__ = [
     "HoldoutReport",
     "InferredKey",
     "InferredRelationship",
+    "InferredRole",
     "Parity",
     "RunConfig",
     "RunDiff",
@@ -134,6 +156,7 @@ __all__ = [
     "export_run",
     "file_parity",
     "get_claims",
+    "get_roles",
     "get_run",
     "get_snapshot",
     "get_source",

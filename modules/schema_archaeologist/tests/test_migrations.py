@@ -126,7 +126,7 @@ def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
     assert api.get_run(adapters, run.id) == run
     assert adapters.runs.profiles(run.id)
     claims = api.get_claims(adapters, run.id)
-    assert {"key", "relationship"} <= {c.kind for c in claims}
+    assert {"key", "relationship", "role"} <= {c.kind for c in claims}
     report = api.build_report(adapters, run.id)
     assert report.claims == claims
     verdict = api.record_verdict(adapters, claims[0].id, "accept", decided_by="tester", note="ok")
@@ -230,3 +230,27 @@ def test_verdict_revision_downgrades_and_upgrades(app_url: str, analyzed: api.An
             assert connection.execute(text("SELECT count(*) FROM verdict")).scalar() == 0
     finally:
         engine.dispose()
+
+
+@pytest.mark.postgres
+def test_claim_kind_revision_refuses_unknown_kinds_and_downgrades(
+    app_url: str, engine: Engine, analyzed: api.AnalysisRun
+) -> None:
+    """0005 only adds the check on claim kinds: role claims are stored, an unknown kind is
+    refused, and going back to 0004 and forward again drops and restores the check."""
+    copy = (
+        "INSERT INTO claim (id, run_id, data_source_id, kind, subject, subject_key, confidence,"
+        " evidence) SELECT gen_random_uuid(), run_id, data_source_id, 'guess', subject,"
+        " subject_key, confidence, evidence FROM claim WHERE kind = 'role' LIMIT 1"
+    )
+    with engine.begin() as connection, pytest.raises(DBAPIError, match="ck_claim_kind"):
+        connection.execute(text(copy))
+    config = Config(ALEMBIC_INI)
+    config.set_main_option("sqlalchemy.url", app_url.replace("%", "%%"))
+    exists = text("SELECT count(*) FROM pg_constraint WHERE conname = 'ck_claim_kind'")
+    command.downgrade(config, "0004")
+    with engine.connect() as connection:
+        assert connection.execute(exists).scalar() == 0
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        assert connection.execute(exists).scalar() == 1

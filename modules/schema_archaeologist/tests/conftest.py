@@ -63,6 +63,7 @@ def school(tmp_path: Path) -> tuple[benchmarks.Benchmark, Path]:
             "name": "school",
             "ground_truth": truth,
             "undeclared_but_valid": benchmarks.UndeclaredButValid(),
+            "roles": benchmarks.Roles(),
         }
     )
     return school, stripped

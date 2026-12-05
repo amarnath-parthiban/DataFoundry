@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "asset": "main.customer",
+      "role": "entity",
+      "justification": "TPC-H's CUSTOMER: a business party with its own key, a nation, address and account balance."
+    },
+    {
+      "asset": "main.lineitem",
+      "role": "fact",
+      "justification": "Each row is one line of an order, with quantity, price, discount, and ship, commit and receipt dates."
+    },
+    {
+      "asset": "main.nation",
+      "role": "lookup",
+      "justification": "TPC-H's fixed list of 25 nations, each in a region, that customers and suppliers reference."
+    },
+    {
+      "asset": "main.orders",
+      "role": "fact",
+      "justification": "Each row is one customer order, with an order date, status, priority and total price."
+    },
+    {
+      "asset": "main.part",
+      "role": "entity",
+      "justification": "A part is a product with its own key, name, brand, type, size and retail price."
+    },
+    {
+      "asset": "main.partsupp",
+      "role": "junction",
+      "justification": "Its Key is (part, supplier): each row pairs a part with a supplier of it, and its quantity and cost describe that pairing."
+    },
+    {
+      "asset": "main.region",
+      "role": "lookup",
+      "justification": "TPC-H's fixed list of five regions that nations reference."
+    },
+    {
+      "asset": "main.supplier",
+      "role": "entity",
+      "justification": "TPC-H's SUPPLIER: a business party with its own key, a nation, address and account balance."
+    }
+  ]
+}

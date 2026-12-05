@@ -8,6 +8,7 @@
   const keys = claims.filter((c) => c.kind === "key").sort(byConfidence);
   const relationships = claims.filter((c) => c.kind === "relationship").sort(byConfidence);
   const findings = claims.filter((c) => c.kind === "finding");
+  const roles = claims.filter((c) => c.kind === "role");
   // The Verdict that counts for each claim, possibly made on an earlier run's claim.
   const verdicts = data.verdicts || {};
   const SVG = "http://www.w3.org/2000/svg";
@@ -70,6 +71,7 @@
 
   function describe(c) {
     if (c.kind === "key") return `${short(c.asset)} (${cols(c.columns)})`;
+    if (c.kind === "role") return `${short(c.asset)}: ${c.role}`;
     if (c.kind === "relationship")
       return `${short(c.dependent_asset)} (${cols(c.dependent_columns)}) → ${short(c.referenced_asset)} (${cols(c.referenced_columns)})`;
     const target = c.referenced_asset ? ` → ${short(c.referenced_asset)} (${cols(c.referenced_columns)})` : "";
@@ -81,6 +83,10 @@
     declared_relationship_violated: "A declared Relationship is violated",
     asset_without_key: "A table without a Key",
     dead_column: "A dead column",
+    suspicious_declared_link: "A suspicious declared link",
+    duplicated_attribute: "A duplicated attribute",
+    history_gap_or_overlap: "A history with gaps or overlaps",
+    denormalized_columns: "Denormalized columns",
   };
   const OBSERVATION_LABELS = {
     dependent_distinct: "Distinct dependent values",
@@ -89,6 +95,18 @@
     rows_with_null: "Rows with a null",
     distinct_count: "Distinct values",
     null_count: "Nulls",
+    low_containment: "Low containment (1 if so)",
+    type_mismatch: "Type mismatch (1 if so)",
+    parent_repeated_rows: "Parent rows that repeat a value",
+    joined_rows: "Joined rows",
+    equal_rows: "Joined rows with equal values",
+    interval_count: "Intervals",
+    entity_count: "Entities",
+    overlap_count: "Overlapping intervals",
+    gap_count: "Intervals after a gap",
+    determinant_distinct: "Distinct determinant values",
+    dependent_count: "Columns it fixes",
+    violating_rows: "Rows outside the dependency",
   };
 
   function verdictWord(v) { return v.decision === "accept" ? "Accepted" : "Rejected"; }
@@ -129,7 +147,8 @@
     summary.append(
       "It inferred ", el("strong", {}, plural(keys.length, "Key")), " and ",
       el("strong", {}, plural(relationships.length, "Relationship")), ", and raised ",
-      el("strong", {}, plural(findings.length, "Finding")), ".",
+      el("strong", {}, plural(findings.length, "Finding")), ", and labelled the role of ",
+      el("strong", {}, plural(roles.length, "table")), ".",
     );
   } else {
     const failed = document.getElementById("status-failed");
@@ -213,9 +232,16 @@
       entries.flatMap(([k, v]) => [el("dt", {}, OBSERVATION_LABELS[k] || human(k)), el("dd", {}, integer(v))]))];
   }
 
+  // A role's rules read these features; they are statistics of the run, never source values.
+  function roleFeatures(c) {
+    return [el("h4", {}, "Why: the features the rules read"), el("dl", { class: "facts" },
+      Object.entries(c.evidence.features).flatMap(([k, v]) =>
+        [el("dt", {}, human(k)), el("dd", {}, Number.isInteger(v) ? integer(v) : two(v))]))];
+  }
+
   function rivals(c) {
     const list = c.evidence.rivals;
-    if (c.kind === "finding") return [];
+    if (c.kind === "finding" || c.kind === "role") return [];
     if (!list.length) return [el("h4", {}, "Rivals"), el("p", {}, "No other candidate competed for these columns.")];
     return [
       el("h4", {}, `Beat ${plural(list.length, "rival")}`),
@@ -228,20 +254,23 @@
 
   function showClaim(c, focus) {
     selectedId = c.id;
-    const kind = c.kind === "key" ? "Inferred Key" : c.kind === "relationship" ? "Inferred Relationship" : `Finding: ${FINDING_LABELS[c.finding] || human(c.finding)}`;
+    const kind = c.kind === "key" ? "Inferred Key" : c.kind === "relationship" ? "Inferred Relationship"
+      : c.kind === "role" ? "Inferred role" : `Finding: ${FINDING_LABELS[c.finding] || human(c.finding)}`;
+    const scored = c.kind === "key" || c.kind === "relationship";
     const declared = c.matches_declared === null || c.matches_declared === undefined ? null
       : el("span", { class: c.matches_declared ? "badge yes" : "badge" },
         c.matches_declared ? "Matches a declared constraint" : "Not declared in the database");
     detail.replaceChildren(...[
       el("p", { class: "kind" }, kind),
       el("h2", {}, describe(c)),
-      c.kind === "finding" ? el("p", {}, shortText(c.message)) : null,
+      c.message ? el("p", {}, shortText(c.message)) : null,
       c.kind === "finding" && c.finding !== "orphaned_values" ? null
         : el("div", { class: "confidence-line" }, el("span", { class: "value" }, two(c.confidence)), el("span", { class: "of" }, "confidence")),
       declared,
       verdicts[c.id] ? el("p", { class: "verdict-note" }, verdictText(verdicts[c.id])) : null,
-      c.kind === "finding" ? null : el("h4", {}, "Why: each feature's push on the score"),
-      c.kind === "finding" ? null : contributionChart(c),
+      scored ? el("h4", {}, "Why: each feature's push on the score") : null,
+      scored ? contributionChart(c) : null,
+      c.kind === "role" ? roleFeatures(c) : null,
       rivals(c),
       observations(c),
       verdictCommands(c),
@@ -318,6 +347,9 @@
   fillTable("keys", keys,
     (c) => [short(c.asset), el("td", {}, cols(c.columns))],
     "No Keys were inferred.");
+  fillTable("roles", [...roles].sort((a, b) => a.asset.localeCompare(b.asset)),
+    (c) => [short(c.asset), el("td", {}, c.role)],
+    "No roles were labelled.");
 
   // ---- run facts and phase timings ---------------------------------------------------
   const model = run.config.model;
@@ -412,7 +444,8 @@
     const keyOf = {};
     keys.forEach((k) => { (keyOf[k.asset] = keyOf[k.asset] || []).push(cols(k.columns)); });
     const nodes = [...assetNames].sort().map((a) => {
-      const lines = [short(a), plural(run.metadata.row_counts[a] || 0, "row")];
+      const role = roles.find((r) => r.asset === a);
+      const lines = [short(a) + (role ? ` (${role.role})` : ""), plural(run.metadata.row_counts[a] || 0, "row")];
       if (keyOf[a]) lines.push(`Key: ${keyOf[a].join("; ")}`);
       if (findingCount[a]) lines.push(`! ${plural(findingCount[a], "Finding")}`);
       return { data: { id: a, label: lines.join("\n"), findings: findingCount[a] || 0 } };

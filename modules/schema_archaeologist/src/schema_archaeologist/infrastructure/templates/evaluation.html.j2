@@ -58,12 +58,23 @@
     <div class="table-wrap"><table id="fail-table" class="heat"></table></div>
   </section>
 
+  <section id="roles-section" aria-labelledby="roles-title">
+    <h2 id="roles-title">Roles</h2>
+    <p class="lede">Each table's role against the labelled roles, pooled over the held-out databases: the rules <code>analyze</code> uses, a logistic regression fit leave-one-database-out on the same features, and a baseline that reads table names alone. The rules were written with these benchmarks in view, so their score is in-sample; the logistic regression's is not.</p>
+    <div class="table-wrap"><table id="role-table"></table></div>
+    <h3>Tables the rules got wrong</h3>
+    <div class="table-wrap"><table id="role-miss-table"></table></div>
+  </section>
+
   <section id="dirty-section" aria-labelledby="dirty-title">
     <h2 id="dirty-title">Under dirt</h2>
     <p class="lede" id="dirty-lede"></p>
     <div class="legend" id="dirty-legend"></div>
     <div class="chart" id="dirty-chart"></div>
     <div class="table-wrap"><table id="dirty-table"></table></div>
+    <h3 id="dirty-kinds-title">Finding kinds</h3>
+    <p class="lede" id="dirty-kinds-lede"></p>
+    <div class="table-wrap"><table id="dirty-kinds-table"></table></div>
   </section>
 
   <section id="ablation-section" aria-labelledby="abl-title">

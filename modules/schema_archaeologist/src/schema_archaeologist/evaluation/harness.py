@@ -28,18 +28,20 @@ from schema_archaeologist.application.analysis import (
     Phases,
     Scored,
     algorithm_version,
+    gather_checks,
     score_inference,
 )
 from schema_archaeologist.domain import candidates
-from schema_archaeologist.domain.claims import Finding
+from schema_archaeologist.domain.claims import ROLES, AssetRole, Finding
 from schema_archaeologist.domain.features import KEY_FEATURES, RELATIONSHIP_FEATURES
 from schema_archaeologist.domain.findings import dead_columns, derive_findings
 from schema_archaeologist.domain.names import tokens
 from schema_archaeologist.domain.profiles import AssetProfile, Containment, InclusionCandidate
+from schema_archaeologist.domain.roles import label_roles, role_features
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import ScoredRelationship, ScoringModel
 from schema_archaeologist.domain.selection import Selection, select
-from schema_archaeologist.domain.structure import DeclaredRelationship
+from schema_archaeologist.domain.structure import DeclaredRelationship, SnapshotStructure
 from schema_archaeologist.evaluation import training
 from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
@@ -57,9 +59,11 @@ from schema_archaeologist.evaluation.metrics import (
     relationship_id,
     score_keys,
     score_relationships,
+    score_roles,
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres, prepare_sqlite_copy
 from schema_archaeologist.infrastructure.models import load_model
+from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.report import write_evaluation_page
 
 logger = logging.getLogger(__name__)
@@ -77,6 +81,7 @@ FailureClass = Literal[
     "unclassified",
 ]
 BASELINES = ("naming convention", "containment only")
+ROLE_METHODS = ("rules", "classifier", "name only")
 # Below this name similarity, a candidate's names gave it no support.
 _WEAK_NAME = 0.5
 _BASELINE_CONTAINMENT = 0.9
@@ -94,6 +99,14 @@ class Miss(_Frozen):
     failure_class: FailureClass
 
 
+class RoleMiss(_Frozen):
+    """A table the role rules got wrong; `predicted` is None for a table they did not see."""
+
+    asset: str
+    expected: AssetRole
+    predicted: AssetRole | None
+
+
 class DatabaseResult(_Frozen):
     database: str
     engine: str = "sqlite"
@@ -105,6 +118,9 @@ class DatabaseResult(_Frozen):
     baselines: dict[str, Score]
     misses: tuple[Miss, ...]
     fold_model_version: str
+    # Per method in ROLE_METHODS, per role (ticket 016).
+    roles: dict[str, dict[str, Score]] = {}
+    role_misses: tuple[RoleMiss, ...] = ()
 
 
 class ReliabilityBin(_Frozen):
@@ -140,6 +156,8 @@ class DirtyResult(_Frozen):
     orphan_findings: Score  # orphaned-values Findings against the orphaned set
     # Dead-column Findings against the injected one; one also on the clean copy is neutral.
     dead_column_findings: Score
+    # The issue #39 kinds, each against its injected fault; the same neutral rule.
+    finding_kinds: dict[str, Score] = {}
     violated_declaration_found: bool
     misses: tuple[Miss, ...]
 
@@ -176,7 +194,9 @@ class EvaluationReport(_Frozen):
     pooled_dirty_relationships: Score | None = None
     pooled_orphan_findings: Score | None = None
     pooled_dead_column_findings: Score | None = None
+    pooled_finding_kinds: dict[str, Score] = {}
     ablation: tuple[AblationRow, ...] = ()
+    pooled_roles: dict[str, dict[str, Score]] = {}
 
 
 class HoldoutReport(_Frozen):
@@ -243,6 +263,86 @@ def containment_baseline(collected: training.Collected) -> list[RelationshipId]:
         for c in collected.inference.containments
         if c.ratio is not None and c.ratio >= _BASELINE_CONTAINMENT
     ]
+
+
+# Generic naming conventions, not words picked from the benchmarks' own table names.
+_FACT_WORDS = ("order", "invoice", "line", "item", "detail", "payment", "transaction")
+_LOOKUP_WORDS = ("type", "categor", "status", "code", "reason", "country", "currency", "language")
+
+
+def name_roles(structure: SnapshotStructure) -> dict[str, AssetRole]:
+    """The name-only baseline (ticket 016): `history` in the name, then two other tables' names
+    in it (a junction), then a word for a transaction, then a word for a code list; otherwise
+    an entity."""
+    names = {
+        a.qualified_name: a.qualified_name.partition(".")[2].lower()
+        for a in candidates.tables(structure)
+    }
+    roles: dict[str, AssetRole] = {}
+    for asset, name in names.items():
+        others = {n.removesuffix("s") for a, n in names.items() if a != asset}
+        if "history" in name:
+            roles[asset] = "history"
+        elif sum(other in name for other in others) >= 2:
+            roles[asset] = "junction"
+        elif any(word in name for word in _FACT_WORDS):
+            roles[asset] = "fact"
+        elif any(word in name for word in _LOOKUP_WORDS):
+            roles[asset] = "lookup"
+        else:
+            roles[asset] = "entity"
+    return roles
+
+
+def _role_features(
+    collected: training.Collected, selection: Selection
+) -> dict[str, dict[str, float]]:
+    row_counts = {a.asset: a.row_count for a in collected.inference.asset_profiles}
+    return role_features(collected.structure, row_counts, selection.keys, selection.relationships)
+
+
+def _role_scores(
+    benchmarks: Sequence[Benchmark],
+    collected: Sequence[training.Collected],
+    held_out: int,
+    selection: Selection,
+    model: ScoringModel,
+    config: RunConfig,
+) -> tuple[dict[str, dict[str, Score]], list[RoleMiss]]:
+    """Per role, the rules, the classifier and the name-only baseline on the held-out database,
+    and the rules' misses. The classifier is fit on the other databases' roles, with features
+    from their Keys and Relationships under this fold's model, which never saw the held-out
+    database."""
+    benchmark, mine = benchmarks[held_out], collected[held_out]
+    quiet = Phases(logging.LoggerAdapter(_quiet, {}, merge_extra=True))
+    examples = []
+    for index, (other, theirs) in enumerate(zip(benchmarks, collected, strict=True)):
+        labels = {t.asset: t.role for t in other.roles.roles}
+        if index == held_out or not labels:
+            continue
+        features = _role_features(theirs, _score_and_select(theirs, model, config, quiet)[1])
+        examples += [(f, labels[a]) for a, f in features.items() if a in labels]
+    features = _role_features(mine, selection)
+    classified: dict[str, str] = {}
+    if len({role for _, role in examples}) >= 2:
+        classified = training.classify_roles(examples, features)
+    rules = {
+        r.asset: r.role
+        for r in label_roles(
+            mine.structure, mine.inference.asset_profiles, selection.keys, selection.relationships
+        )
+    }
+    truth = benchmark.roles
+    misses = [
+        RoleMiss(asset=t.asset, expected=t.role, predicted=rules.get(t.asset))
+        for t in truth.roles
+        if rules.get(t.asset) != t.role
+    ]
+    return {
+        "rules": score_roles(rules, truth),
+        "classifier": score_roles(classified, truth),
+        "name only": score_roles(name_roles(mine.structure), truth),
+    }, misses
 
 
 def _parts(c: InclusionCandidate) -> tuple[str, tuple[str, ...], str, tuple[str, ...]]:
@@ -389,6 +489,26 @@ def _similarity(scored: Scored) -> dict[RelationshipId, float]:
     return {_link_id(s): s.score.features["name_similarity"] for s in scored.relationships}
 
 
+def _key_misses(false_positives: set[KeyId], false_negatives: set[KeyId]) -> list[Miss]:
+    return [
+        Miss(
+            claim="key",
+            error="false positive",
+            subject=_describe_key(k),
+            failure_class="unclassified",
+        )
+        for k in sorted(false_positives, key=_describe_key)
+    ] + [
+        Miss(
+            claim="key",
+            error="false negative",
+            subject=_describe_key(k),
+            failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
+        )
+        for k in sorted(false_negatives, key=_describe_key)
+    ]
+
+
 def _link_misses(
     false_positives: set[RelationshipId],
     false_negatives: set[RelationshipId],
@@ -427,6 +547,86 @@ def dead_column_score(
     )
 
 
+def _findings(collected: training.Collected, selection: Selection) -> list[Finding]:
+    """Findings as `analyze` derives them, including those that read the data again."""
+    profiles = collected.inference.asset_profiles
+    assert collected.prepared is not None
+    with DuckDbDataProbe().open(collected.prepared.source, collected.prepared.password) as probe:
+        checks = gather_checks(probe, selection, collected.structure, profiles)
+    return derive_findings(
+        selection,
+        collected.structure,
+        collected.declared_key_checks,
+        collected.declared_containments,
+        profiles,
+        checks,
+    )
+
+
+FINDING_KINDS = (
+    "suspicious_declared_link",
+    "duplicated_attribute",
+    "history_gap_or_overlap",
+    "denormalized_columns",
+)
+_Identity = tuple[str, tuple[str, ...], str | None, tuple[str, ...]]
+
+
+def _identity(f: Finding) -> _Identity:
+    """What a Finding is about, as the injected fault names it. A denormalization is named by
+    its determinant: the columns it fixes depend on what else the table holds."""
+    columns = f.columns[:1] if f.finding == "denormalized_columns" else f.columns
+    return f.asset, columns, f.referenced_asset, f.referenced_columns
+
+
+def _injected(manifest: DirtyManifest) -> dict[str, _Identity | None]:
+    s, d, h, n = manifest.suspicious, manifest.duplicated, manifest.history, manifest.denormalized
+    return {
+        "suspicious_declared_link": (
+            (
+                s.relationship.from_asset,
+                s.relationship.from_columns,
+                s.relationship.to_asset,
+                s.relationship.to_columns,
+            )
+            if s
+            else None
+        ),
+        "duplicated_attribute": (
+            (
+                d.relationship.from_asset,
+                (d.child_column,),
+                d.relationship.to_asset,
+                (d.parent_column,),
+            )
+            if d
+            else None
+        ),
+        "history_gap_or_overlap": (h.asset, (h.entity, h.start, h.end), None, ()) if h else None,
+        "denormalized_columns": (n.asset, (n.determinant,), None, ()) if n else None,
+    }
+
+
+def finding_kind_scores(
+    findings: Sequence[Finding], clean_findings: Sequence[Finding], manifest: DirtyManifest
+) -> dict[str, Score]:
+    """Per issue #39 kind, its Findings on the variant against the injected fault. A Finding
+    that the clean copy has too, and that is not the injected one, is neutral: the benchmarks
+    have duplicated attributes, histories and dependencies that nobody labelled."""
+    scores = {}
+    for kind, fault in _injected(manifest).items():
+        found = {_identity(f) for f in findings if f.finding == kind}
+        natural = {_identity(f) for f in clean_findings if f.finding == kind}
+        injected = {fault} if fault else set()
+        scores[kind] = Score(
+            true_positives=len(found & injected),
+            false_positives=len(found - injected - natural),
+            false_negatives=len(injected - found),
+            neutral=len((found - injected) & natural),
+        )
+    return scores
+
+
 def _dirty_result(
     benchmark: Benchmark,
     variant: DirtyDatabase,
@@ -437,13 +637,8 @@ def _dirty_result(
     phases: Phases,
 ) -> DirtyResult:
     scored, selection = _score_and_select(collected, model, config, phases)
-    findings = derive_findings(
-        selection,
-        collected.structure,
-        collected.declared_key_checks,
-        collected.declared_containments,
-        collected.inference.asset_profiles,
-    )
+    findings = _findings(collected, selection)
+    clean_findings = _findings(clean, _score_and_select(clean, model, config, phases)[1])
     links, false_positives, false_negatives = score_relationships(
         _selected_links(selection), benchmark.ground_truth, benchmark.undeclared_but_valid
     )
@@ -470,6 +665,7 @@ def _dirty_result(
             false_negatives=len(orphaned - reported),
         ),
         dead_column_findings=dead_column_score(findings, clean.inference.asset_profiles, manifest),
+        finding_kinds=finding_kind_scores(findings, clean_findings, manifest),
         violated_declaration_found=("declared_relationship_violated", violated) in about,
         misses=tuple(
             _link_misses(
@@ -575,23 +771,7 @@ def evaluate_prepared(
             _selected_links(selection), truth, neutral
         )
         pairs += _pairs(scored, benchmark)
-        misses = [
-            Miss(
-                claim="key",
-                error="false positive",
-                subject=_describe_key(k),
-                failure_class="unclassified",
-            )
-            for k in sorted(key_fp, key=_describe_key)
-        ] + [
-            Miss(
-                claim="key",
-                error="false negative",
-                subject=_describe_key(k),
-                failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
-            )
-            for k in sorted(key_fn, key=_describe_key)
-        ]
+        misses = _key_misses(key_fp, key_fn)
         misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
         baselines = {
             "naming convention": score_relationships(naming_baseline(held_out), truth, neutral)[0],
@@ -599,6 +779,7 @@ def evaluate_prepared(
                 0
             ],
         }
+        roles, role_misses = _role_scores(benchmarks, collected, index, selection, model, config)
         result = DatabaseResult(
             database=benchmark.name,
             engine=databases[index].engine,
@@ -610,6 +791,8 @@ def evaluate_prepared(
             baselines=baselines,
             misses=tuple(misses),
             fold_model_version=version,
+            roles=roles,
+            role_misses=tuple(role_misses),
         )
         results.append(result)
         extra: dict[str, object] = {}
@@ -631,6 +814,10 @@ def evaluate_prepared(
                 "dead_column_findings_recall": dirty_result.dead_column_findings.recall,
                 "dead_column_findings_precision": dirty_result.dead_column_findings.precision,
                 "violated_declaration_found": dirty_result.violated_declaration_found,
+            } | {
+                f"{kind}_{measure}": getattr(score, measure)
+                for kind, score in dirty_result.finding_kinds.items()
+                for measure in ("recall", "precision")
             }
         log.info(
             "Fold %s: Relationship F1 %.2f, Key recall %.2f",
@@ -653,6 +840,13 @@ def evaluate_prepared(
         name: sum((r.baselines[name] for r in results[1:]), results[0].baselines[name])
         for name in BASELINES
     }
+    pooled_roles: dict[str, dict[str, Score]] = {
+        method: {
+            role: sum((r.roles[method][role] for r in results[1:]), results[0].roles[method][role])
+            for role in ROLES
+        }
+        for method in ROLE_METHODS
+    }
     calibration = _calibration(pairs)
     checks = _pass_bar(pooled_keys, pooled_links, pooled_baselines, calibration, results)
     report = EvaluationReport(
@@ -674,11 +868,17 @@ def evaluate_prepared(
         pooled_dirty_relationships=_pooled([d.relationships for d in dirty_results]),
         pooled_orphan_findings=_pooled([d.orphan_findings for d in dirty_results]),
         pooled_dead_column_findings=_pooled([d.dead_column_findings for d in dirty_results]),
+        pooled_finding_kinds={
+            kind: pooled
+            for kind in FINDING_KINDS
+            if (pooled := _pooled([d.finding_kinds[kind] for d in dirty_results]))
+        },
         ablation=(
             _ablation(benchmarks, collected, config, pooled_links.f1, calibration.ece)
             if ablation
             else ()
         ),
+        pooled_roles=pooled_roles,
     )
     log.info(
         "Evaluation %s: pass bar %s",
@@ -712,23 +912,8 @@ def evaluate_holdout(
         [key_id(k.asset, k.columns) for k in selection.keys], truth.keys
     )
     links, link_fp, link_fn = score_relationships(_selected_links(selection), truth, neutral)
-    misses = [
-        Miss(
-            claim="key",
-            error="false positive",
-            subject=_describe_key(k),
-            failure_class="unclassified",
-        )
-        for k in sorted(key_fp, key=_describe_key)
-    ] + [
-        Miss(
-            claim="key",
-            error="false negative",
-            subject=_describe_key(k),
-            failure_class="composite missed" if len(k[1]) > 1 else "unclassified",
-        )
-        for k in sorted(key_fn, key=_describe_key)
-    ]
+    # The benchmarks' classes, from the structure and the claims only (ticket 015).
+    misses = _key_misses(key_fp, key_fn)
     misses += _link_misses(link_fp, link_fn, benchmark, _similarity(scored))
     result = DatabaseResult(
         database=benchmark.name,

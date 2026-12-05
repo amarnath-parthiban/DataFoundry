@@ -174,6 +174,7 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
         ("phase.completed", "select"),
         ("phase.completed", "reconcile"),
         ("phase.completed", "derive Findings"),
+        ("phase.completed", "label roles"),
         ("phase.completed", "persist"),
         ("run.completed", None),
         ("command.completed", None),
@@ -212,7 +213,7 @@ def test_report_writes_the_run_as_json_and_html(
     report = json.loads(path.read_text(encoding="utf-8"))
     assert report["source_name"] == "music"
     assert report["run"]["id"] == run_id
-    assert {c["kind"] for c in report["claims"]} <= {"key", "relationship", "finding"}
+    assert {c["kind"] for c in report["claims"]} <= {"key", "relationship", "finding", "role"}
     assert main.run(["report", "not-a-run"]) == 2
 
 

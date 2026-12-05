@@ -12,7 +12,7 @@ modules/schema_archaeologist/
     domain/                        pure logic: candidates, features, scoring, selection, Findings, diff, export
     application/                   use cases (analysis, catalog, report, verdicts, export), ports, events
     infrastructure/                SQLAlchemy reflection, DuckDB probe, repositories, report pages, shadow database
-    evaluation/                    benchmarks, PostgreSQL loading, dirty variants, training, harness
+    evaluation/                    benchmarks and holdouts, PostgreSQL loading, dirty variants, training, harness
     scoring_models/                the shipped model, the fold models and the hand-set prior
 modules/data_mirage/
   src/data_mirage/
@@ -60,7 +60,7 @@ source add ──> snapshot take ──> analyze ──────────�
   DataSource     SchemaSnapshot    AnalysisRun                              run.json   Verdict
   (no password)  (reflection,      profile -> candidates -> prune ->        run.html   (append-only)
                   content hash)    probe containment -> score -> select ->
-                                   reconcile -> derive Findings -> persist
+                                   reconcile -> derive Findings -> label roles -> persist
 ```
 
 - **Reflection** reads the structure on a read-only connection: `SqlAlchemySchemaReader` for PostgreSQL and SQLite, `DuckDbSchemaReader` for MySQL and MariaDB (through `information_schema`), DuckDB files and Parquet or CSV folders (ADR 0010). PostgreSQL partitions and never-populated materialized views are not data assets. In a folder, each file is a table with DuckDB's inferred column types and no declarations.
@@ -68,7 +68,8 @@ source add ──> snapshot take ──> analyze ──────────�
 - **Scoring:** a scoring model (logistic regression coefficients in a JSON file) turns each candidate's features into a confidence. Every score keeps its per-feature contributions as Evidence.
 - **Selection:** joint selection keeps the best-supported Keys and Relationships above the thresholds in `RunConfig`, and records each one's rivals and why they lost.
 - **Reconciliation:** declared Keys and Relationships are checked against the data, and claims are marked as matching a declaration or not.
-- **Findings:** orphaned values, violated declarations, tables with no Key, and dead columns (always null, or one value in every row).
+- **Findings:** orphaned values, violated declarations, tables with no Key, dead columns (always null, or one value in every row), and four more kinds that read the data once more (ticket 007's amendment): suspicious declared links, duplicated attributes, history gaps and overlaps, and denormalized column groups. Their Evidence holds counts only.
+- **Roles:** rules label each table lookup, junction, fact, history or entity from the selected Keys and Relationships, row counts and column types ([ticket 016](../.wayfinder/016-sa-asset-roles.md)).
 - **Persist:** the run and everything it found are inserted in one transaction at the end. A failed run is recorded with its error and no results.
 - **Export:** `export <run-id>` prints the accepted Keys and Relationships (with `--min-confidence`, also every unrejected one at or above it) as DDL for the source's dialect, as DBML or as a Mermaid ER diagram. A Relationship with orphans is not exported; its Finding goes to stderr. SQLite cannot add a constraint to a table, so its DDL rebuilds each table from the snapshot. `--validate <url>` restores the snapshot's tables, with no data, in an empty shadow database, applies the DDL and rolls everything back.
 

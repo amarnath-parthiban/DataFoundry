@@ -5,12 +5,18 @@ asset, referenced asset, column pairing): which column maps to which matters, th
 pairs are listed in does not. A prediction on the undeclared-but-valid list is neutral.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
+from schema_archaeologist.domain.claims import ROLES
 from schema_archaeologist.domain.structure import DeclaredRelationship
-from schema_archaeologist.evaluation.benchmarks import GroundTruth, TrueKey, UndeclaredButValid
+from schema_archaeologist.evaluation.benchmarks import (
+    GroundTruth,
+    Roles,
+    TrueKey,
+    UndeclaredButValid,
+)
 
 KeyId = tuple[str, frozenset[str]]
 RelationshipId = tuple[str, str, frozenset[tuple[str, str]]]
@@ -104,3 +110,18 @@ def score_relationships(
         {_declared_id(r) for r in truth.relationships},
         {_declared_id(n.relationship) for n in undeclared_but_valid.relationships},
     )
+
+
+def score_roles(predicted: Mapping[str, str], truth: Roles) -> dict[str, Score]:
+    """Per role, over the labelled tables: a table given another role is a false positive for
+    that role and a false negative for its own. A table nobody labelled is not scored."""
+    labels = {t.asset: t.role for t in truth.roles}
+    given = {asset: role for asset, role in predicted.items() if asset in labels}
+    return {
+        role: _score(
+            {a for a, r in given.items() if r == role},
+            {a for a, r in labels.items() if r == role},
+            set(),
+        )[0]
+        for role in ROLES
+    }

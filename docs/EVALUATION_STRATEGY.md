@@ -88,6 +88,12 @@ On PostgreSQL, each benchmark also gets a dirty variant (ticket 008): a copy of 
   - The rows are chosen by an md5 order of their physical position and the seed.
 - **The violated declaration:** after its orphans, the violated Relationship is declared again, as a foreign key `NOT VALID` with a unique constraint on its referenced column. It is the variant's only declaration, so reconciliation has one declared Relationship that the data breaks. Inference stays blind to it.
 - **The dead column** (issue #39): one column outside every true Key and Relationship, with at least 20 non-null rows and two values, is overwritten with one of its values in every row. Columns are tried in an order seeded by the database's name; one that a CHECK constraint or its type refuses is skipped. User triggers are off for the update, so Pagila's `last_update` does not change with it.
+- **The issue #39 faults** (variant version 3). Each is recorded in the manifest and is skipped when the benchmark has nothing to carry it:
+  - **Suspicious declared link:** a foreign key `NOT VALID` from a free integer column onto a true single-column integer Key of another table (declared unique too), chosen so that fewer than half the column's distinct values match.
+  - **Duplicated attribute:** a repeating non-key text or integer column of a parent is copied into a new child column `datafoundry_duplicate` through a true Relationship that the orphan and violation draws left alone.
+  - **History:** a new table `datafoundry_history (entity, valid_from, valid_to)` in the schema of the first true Key, with 30 entities of three back-to-back intervals, one moved to overlap and one moved to leave a gap. It is the only injection that works on a benchmark of any shape.
+  - **Denormalized columns:** a new column `datafoundry_dependent`, a hash of a repeating free column that has at least 4 values, reduced to half as many values.
+  - Free columns are outside every true Key and Relationship, as for the dead column; the new `datafoundry_` columns are never drawn.
 - **The manifest:** what was injected (each Relationship, its rate, its non-null rows, its changed rows and its orphan values) is stored in the variant database's comment and copied into the report.
 
 The variant is scored by the fold model that scored its clean copy, so it too is never scored by a model trained on it. Findings are derived as `analyze` derives them. The report then gives, per database and pooled:
@@ -95,6 +101,7 @@ The variant is scored by the fold model that scored its clean copy, so it too is
 - Relationship precision and recall under dirt, beside clean recall.
 - Orphaned-values Findings precision and recall, against the orphaned set.
 - Dead-column Findings precision and recall, against the injected column. A column that is dead on the clean copy too is neutral: the benchmarks have dead columns that nobody injected, such as Pagila's all-null `original_language_id` and TPC-H's `o_shippriority`, always 0.
+- Precision and recall of each issue #39 kind (suspicious declared link, duplicated attribute, history gap or overlap, denormalized columns; `finding_kinds` and `pooled_finding_kinds`), against its injected fault. A Finding that the clean copy has too, and that is not the injected one, is neutral: the benchmarks have natural duplicates (Chinook's invoice billing address) and dependencies. A denormalization is matched by its determinant, since the columns it lists depend on what else the table holds. The report page shows them in a second table.
 - Whether the violated declaration was reported as a `declared_relationship_violated` Finding.
 - The misses, where a missed injected Relationship is classed as dirty data.
 
@@ -120,6 +127,7 @@ Every fold is refit with one feature left out at a time, for each of the 12 Rela
 - **Pass bar:** each check with its threshold and actual value. `passed` is true only when every check passes.
 - **Run record:** the algorithm version, the config, every fold model's coefficients, and the `trace_id` of the `eval` invocation.
 - **Dirty variants** (PostgreSQL only) and the **ablation** table, as above. The report is `schema_version` 2.
+- **Roles** ([ticket 016](../.wayfinder/016-sa-asset-roles.md)): per database and pooled, each role's precision and recall over the tables labelled in `roles.json`, for the rules `analyze` uses, a logistic regression fit leave-one-database-out on the same features (its training features come from the fold's scoring model, so it never sees the held-out database), and a name-only baseline; plus every table the rules got wrong. The rules and their thresholds were written with these benchmarks and labels in view, so their score is in-sample; the classifier's is out-of-sample. Ticket 016 says how the rules get an unbiased check. Roles have no pass bar.
 
 ### Baselines
 
@@ -221,6 +229,32 @@ Ticket 007 left embeddings to an experiment (issue #48). `scripts/embedding_abla
 
 **Decision: drop it.** Feature variants are chosen on the mean of per-database log loss, and that gets worse, from 0.074 to 0.077. Log loss is worse on three of the five databases and only slightly better on two. The whole F1 gain is one AdventureWorks link that crosses the 0.5 threshold, which is the kind of borderline flip this section warns about. ECE also gets worse. A gain that small does not justify making scoring depend on an embedding model (rule 11). Embeddings do not separate subtypes or one-to-one peers that share one name, because those names are identical whether you compare tokens or embeddings.
 
+### Experiment: recalibration from Verdicts (issue 47)
+
+Issue #47 asks whether Verdicts should change scores. [Ticket 017](../.wayfinder/017-sa-verdict-learning.md) records the decisions and the recommendation. `scripts/verdict_recalibration.py` holds each database out in turn and scores it with the fold model fit on the others, so a database's Verdicts never reach the model that scores it. It simulates Verdicts from ground truth on 10%, 25% or 50% of the Keys and Relationships that run selects, because a person can only judge a claim the report shows. A true or undeclared-but-valid claim is accepted, and any other claim is rejected. Each fraction is drawn with 20 seeds. The Verdicts then change only that database's own scores, in four arms:
+
+- **fold model:** the Verdicts are not used, as in `analyze` today.
+- **suppress:** rejected claims are taken out before selection.
+- **shift:** suppress, plus a per-source shift of the logit.
+- **Platt:** suppress, plus a per-source slope and shift.
+
+The two recalibrations are fit separately for Keys and Relationships, by maximum a posteriori with a standard normal prior centred on no change. Every arm is scored only on what got no Verdict. Inference is not rerun.
+
+PostgreSQL was not reachable on 2026-12-05. So only Chinook and TPC-H (SQLite) and Northwind (its cached SQLite copy) ran, leave-one-database-out among the three, against algorithm `0.2.0`. Each fold model is therefore fit on two databases, not four. The result is in [verdict-recalibration-sqlite.json](../reports/experiments/verdict-recalibration-sqlite.json). Pooled means over the 20 seeds:
+
+| Judged | Verdicts (Keys / Relationships) | Relationship recall on the rest | Relationship ECE, candidates: fold / shift / Platt | Relationship ECE, claims: fold / shift / Platt | Relationship log loss: fold / shift / Platt |
+|---|---|---|---|---|---|
+| 10% | 4 / 3 | 0.774 | 0.0170 / 0.0179 / 0.0168 | 0.017 / 0.017 / 0.014 | 0.0545 / 0.0546 / 0.0541 |
+| 25% | 8 / 8 | 0.731 | 0.0170 / 0.0183 / 0.0161 | 0.017 / 0.017 / 0.011 | 0.0551 / 0.0554 / 0.0547 |
+| 50% | 15 / 14 | 0.650 | 0.0170 / 0.0194 / 0.0149 | 0.017 / 0.016 / 0.009 | 0.0562 / 0.0567 / 0.0560 |
+
+- **Every Verdict was an accept.** On these three databases the fold models select no false claim: precision is 1.00 in every arm. So suppression never applies, and the shift and Platt fits move little. The largest mean shift is 0.10 on the logit, and the largest mean slope is 1.19.
+- **No selection changed.** No seed of any arm moved a claim across the threshold. Recall, precision and F1 on the rest are the same in every arm. Recall falls as more claims are judged only because the judged claims are true ones, which leaves the misses a larger share of what remains. Compare arms within a row, not across rows.
+- **Calibration moves a little.** Platt makes the shown claims more confident, as they should be: claim ECE falls from 0.017 to 0.009 at 50%. Its Relationship candidate ECE and log loss improve slightly. The shift makes them slightly worse. For Keys it is the other way round: at 50%, Key log loss is 0.0407 for the fold model, 0.0400 with the shift and 0.0420 with Platt.
+- **The misses are out of a Verdict's reach.** Recalibration keeps every candidate's order, so it can recover a miss only by moving it across 0.5. Chinook's two missed Relationships score 0.017 and 0.382. Of Northwind's five, inference never made two into candidates, one scores 0.035, and two score above 0.5 but lose in joint selection. No Verdict on a shown claim reaches any of them.
+
+**Result:** on these databases, Verdicts on shown claims add no recall, and recalibrating from them changes calibration by less than 0.01. The effect of rejections is not measured here, because nothing was rejected. In release 0.2.0, AdventureWorks' and Pagila's fold models do select false claims (Key precision 0.90 and 0.93). The full run on all five databases is `uv run python scripts/verdict_recalibration.py reports/experiments/verdict-recalibration-postgresql.json` with `DATAFOUNDRY_BENCHMARK_DATABASE_URL` set.
+
 ## Recall research (issue 36)
 
 Release 0.2.0 misses the bar on Relationship recall (0.80) and Key recall (0.82). Every miss in the 0.2.0 report was classified, and three features were tried for the conventions behind most of them. None is kept, and the model is unchanged. The numbers here are leave-one-database-out on all five databases on PostgreSQL 18, with the harness's training and selection. Before any change they reproduce the 0.2.0 report exactly. The sealed holdout was not used.
@@ -275,7 +309,9 @@ The bar needs 121 of the 142 true Relationships, 8 more than now, and 102 of the
 
 ## Sealed holdout
 
-CTU's Financial database is the sealed holdout (ticket 008). It lives in `evaluation/holdout/`, apart from the benchmarks, so `eval` never lists, trains on or scores it. It is dumped once from CTU's MariaDB server and pinned by the dump's sha256 (`scripts/dump_holdout.py`). At a release it is scored once by the shipped model, on SQLite (`scripts/evaluate_holdout.py`), and reported apart. Its undeclared-but-valid list stays empty, because reviewing it would mean examining it. See [RELEASE.md](RELEASE.md).
+Holdouts live in `evaluation/holdout/`, apart from the benchmarks, so `eval` never lists, trains on or scores them. Each is dumped once and pinned by the dump's sha256 (`scripts/dump_holdout.py <name>`). At a release the sealed one is scored once by the shipped model, on SQLite (`scripts/evaluate_holdout.py <name> <out>`), and reported apart. Undeclared-but-valid lists stay empty, because reviewing one would mean examining the holdout. Misses carry the benchmarks' failure classes, assigned from the structure and the claims only. See [RELEASE.md](RELEASE.md).
+
+**Rotation** ([ticket 015](../.wayfinder/015-holdout-rotation.md)): a holdout retires after the first scored evaluation that materially influences model or system changes. CTU's Financial database was the sealed holdout from ticket 008 to 0.2.0. Its 0.1.0 score informed the 0.2.0 model work, so 0.2.0's perfect score cannot be told apart from adaptation, and it is retired: an unsealed reference, still scored at each release but not a holdout result. Adding it to the leave-one-database-out benchmarks would retrain the model, and is left for later. **MusicBrainz**, from MetaBrainz's sample data dump, is the sealed holdout from 2026-12-05. Its ground truth is derived from its declarations when it is scored, and is never committed.
 
 **0.1.0, evaluated once on 2026-11-30** ([holdout.json](../reports/v0.1.0/holdout.json)), with the shipped model, trained on all five benchmarks:
 
@@ -286,7 +322,7 @@ CTU's Financial database is the sealed holdout (ticket 008). It lives in `evalua
 | Naming-convention baseline | | | 0.73 |
 | Containment-only baseline | | | 0.22 |
 
-ECE is 0.050 over 66 candidates. The three missed Relationships are unclassified. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
+ECE is 0.050 over 66 candidates. The three missed Relationships are `unclassified`, because none of the benchmarks' classes applies (ticket 015): each is single-column, the holdout has no injected orphans, and each child column has exactly its parent key's name. Whether each was never a candidate or was scored under the threshold cannot be told from the stored report, which keeps no candidate scores. This is one 8-table database, so it says little alone. It is in line with the leave-one-database-out numbers: high precision and recall well under the 0.85 bar.
 
 **0.2.0, evaluated once on 2026-11-30** ([holdout.json](../reports/v0.2.0/holdout.json)), with the shipped model, trained on all five benchmarks:
 

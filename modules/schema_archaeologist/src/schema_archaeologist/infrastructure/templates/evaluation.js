@@ -352,6 +352,31 @@
     t.append(body);
   })();
 
+  // ---- Roles ------------------------------------------------------------------------
+  (function roleTables() {
+    const pooled = data.pooled_roles || {};
+    const methods = Object.keys(pooled);
+    if (!methods.length) { $("roles-section").hidden = true; return; }
+    const roles = Object.keys(pooled[methods[0]]);
+    const labelled = (s) => s.true_positives + s.false_negatives;
+    const rows = roles.map((role) => ({ cells: [
+      role, count(labelled(pooled[methods[0]][role])),
+      ...methods.flatMap((m) => [precision(pooled[m][role]), fixed(pooled[m][role].recall)]),
+    ] }));
+    const right = (m) => roles.reduce((n, r) => n + pooled[m][r].true_positives, 0);
+    const total = roles.reduce((n, r) => n + labelled(pooled[methods[0]][r]), 0);
+    rows.push({ pooled: true, cells: [
+      "All tables, labelled right", count(total),
+      ...methods.flatMap((m) => [`${count(right(m))} of ${count(total)}`, ""]),
+    ] });
+    const head = ["Role", "Tables", ...methods.flatMap((m) => [`${m}: precision`, `${m}: recall`])];
+    table("role-table", head, rows, head.map((_, i) => i).filter((i) => i > 0));
+    const misses = data.databases.flatMap((d) => (d.role_misses || []).map((m) => ({ cells: [
+      m.asset, label(d.database), m.expected, m.predicted || "none",
+    ] })));
+    table("role-miss-table", ["Table", "Database", "Labelled", "Rules said"], misses, []);
+  })();
+
   // ---- Dirty variants ---------------------------------------------------------------
   const describe = (r) => `${r.from_asset} (${r.from_columns.join(", ")}) -> ${r.to_asset} (${r.to_columns.join(", ")})`;
   const clean = Object.fromEntries(data.databases.map((d) => [d.database, d.relationships]));
@@ -361,7 +386,7 @@
   ];
   if (!data.dirty.length) {
     $("dirty-lede").textContent = "This run has no dirty variants: they are built on PostgreSQL only.";
-    for (const id of ["dirty-legend", "dirty-chart", "dirty-table"]) $(id).hidden = true;
+    for (const id of ["dirty-legend", "dirty-chart", "dirty-table", "dirty-kinds-title", "dirty-kinds-lede", "dirty-kinds-table"]) $(id).hidden = true;
   } else {
     const o = data.pooled_orphan_findings;
     const dc = data.pooled_dead_column_findings;
@@ -400,6 +425,27 @@
         },
       ],
       [1, 3, 4, 5, 6],
+    );
+    const KINDS = [
+      ["suspicious_declared_link", "Suspicious declared link"],
+      ["duplicated_attribute", "Duplicated attribute"],
+      ["history_gap_or_overlap", "History gap or overlap"],
+      ["denormalized_columns", "Denormalized columns"],
+    ];
+    const cellFor = (s) => (s ? `${precision(s)} / ${fixed(s.recall)}` : "n/a");
+    $("dirty-kinds-lede").textContent =
+      "One fault of each kind is injected where the benchmark allows it: a declared link that fewer " +
+      "than half its values match, a parent column copied into a child, a new table of intervals with " +
+      "one overlap and one gap, and a column fixed by another. Each cell is precision / recall. A " +
+      "Finding that the clean copy has too is neutral and counted in neither.";
+    table(
+      "dirty-kinds-table",
+      ["Database", ...KINDS.map((k) => k[1])],
+      [
+        ...data.dirty.map((d) => ({ cells: [label(d.database), ...KINDS.map(([k]) => cellFor(d.finding_kinds[k]))] })),
+        { pooled: true, cells: ["Pooled", ...KINDS.map(([k]) => cellFor(data.pooled_finding_kinds[k]))] },
+      ],
+      [1, 2, 3, 4],
     );
   }
   function drawDirty() {
