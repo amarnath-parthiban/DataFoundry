@@ -99,6 +99,8 @@ jobs:
           uv run datafoundry dataset eval
           --benchmark chinook --benchmark northwind --seeds 1
           --out evaluation/mirage
+      # Ticket 206: Pipeline Autopsy's evaluation on the simulated Chinook pipeline, under a minute.
+      - run: uv run datafoundry autopsy eval --out evaluation/autopsy
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evaluation

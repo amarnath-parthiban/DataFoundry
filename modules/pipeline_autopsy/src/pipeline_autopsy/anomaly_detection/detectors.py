@@ -47,7 +47,7 @@ class InvestigationConfig(BaseModel):
     z_cap: float = Field(default=10.0, gt=0)  # score = min(|z| / z_cap, 1)
     # The least spread a robust z divides by, per unit. "value" is relative: that share of the
     # healthy median's size, and at least that much. A rate's spread is also never below its
-    # sampling error over the rows measured.
+    # sampling error over the rows measured, nor a count's below the square root of its median.
     min_spread: dict[Unit, float] = Field(default_factory=lambda: dict(_MIN_SPREAD))
 
 
@@ -138,6 +138,8 @@ def _robust(
     if measure.unit == "rate" and measure.rows:
         share = min(max(median, 0.0), 1.0)
         floor = max(floor, math.sqrt(share * (1 - share) / measure.rows))
+    if measure.unit == "count":
+        floor = max(floor, math.sqrt(abs(median)))  # a count's Poisson sampling error
     z = (measure.value - median) / max(_MAD_TO_SIGMA * mad, floor)
     if (measure.direction == "up" and z <= 0) or (measure.direction == "down" and z >= 0):
         return None

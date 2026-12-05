@@ -483,11 +483,9 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
     ]
 
 
-def test_autopsy_simulate_ingest_and_investigate(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+def _tiny_chinook() -> autopsy.Chinook:
     lines = [(i, (i - 1) // 2 + 1, i % 5 + 1, 0.99, 1) for i in range(1, 41)]
-    tiny = autopsy.Chinook(
+    return autopsy.Chinook(
         {
             "customers": (
                 ("CustomerId", "Country", "Company", "SupportRepId"),
@@ -507,7 +505,12 @@ def test_autopsy_simulate_ingest_and_investigate(
             ),
         }
     )
-    monkeypatch.setattr(autopsy, "chinook", lambda: tiny)
+
+
+def test_autopsy_simulate_ingest_and_investigate(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(autopsy, "chinook", _tiny_chinook)
     out = tmp_path / "runs"
     argv = ["autopsy", "simulate", "--scenario", "job-error-report", "--out", str(out)]
 
@@ -550,3 +553,23 @@ def test_autopsy_simulate_ingest_and_investigate(
     )
     assert '"event": "investigation.completed"' in logged
     assert "connection reset" not in logged
+
+
+def test_autopsy_eval_writes_its_reports_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(autopsy, "chinook", _tiny_chinook)
+    manifest = autopsy.load_scenarios()
+    small = manifest.model_copy(
+        update={"magnitudes": {"severe": 0.75}, "scenarios": (manifest.get("job-error-report"),)}
+    )
+    monkeypatch.setattr(autopsy, "load_scenarios", lambda: small)
+    out = tmp_path / "eval"
+
+    assert main.run(["autopsy", "eval", "--out", str(out)]) == 0
+    printed = capsys.readouterr()
+    assert printed.out.strip() == str(out / "autopsy_evaluation.json")
+    assert "AC@1 1.00" in printed.err
+    assert (out / "autopsy_evaluation.html").exists()
+    assert main.run(["autopsy", "eval", "--out", str(out)]) == 1
+    assert "never overwritten" in capsys.readouterr().err
