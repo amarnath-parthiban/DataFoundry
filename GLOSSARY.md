@@ -134,6 +134,14 @@ _Avoid_: Analysis, diagnosis, autopsy (as the record)
 A job run or lineage dataset that an investigation ranks as a possible root cause, with a failure class, a score and evidence that cites the execution events it came from. Every suspect is kept with its rank; the lower-ranked ones are the losers. A suspect is not a claim or a finding.
 _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
+**Narration**:
+A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation.
+_Avoid_: Explanation (alone), summary, diagnosis
+
+**Model invocation**:
+One call to a language model: the model and its digest, the prompt version, the temperature, the latency, the token counts, and the raw answer, valid or not, with the reason it was rejected.
+_Avoid_: LLM call, completion
+
 **Failure scenario**:
 One failure of a known class injected at a known node of the simulated workflow, at a recorded magnitude. Its injected node and class are the ground truth an investigation's ranking is scored against. Not a benchmark: a benchmark is a database.
 _Avoid_: Test case, fault, incident

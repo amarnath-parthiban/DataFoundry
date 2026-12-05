@@ -129,6 +129,13 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - `datafoundry autopsy report` writes `investigation.json` and `investigation.html` to `~/.datafoundry/reports/<investigation-id>/` (or `--out`); `autopsy eval` writes `autopsy_evaluation.json` and `autopsy_evaluation.html` to a new directory. They hold node ids (Workflow namespaces, Job and dataset names), job states, ExecutionEvent ids, column names from schema diffs, and statistics from the events: row and file counts, null and distinct shares, orphan counts and numeric columns' maxima. They never hold a row value or an OpenLineage `errorMessage`: that is stored as received in `execution_event` and never logged or shown. Both pages run no script, their Content-Security-Policy (`default-src 'none'`) allows none, and every value is HTML-escaped; a test puts `<script>` into an Evidence detail.
 - `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
 
+### Narration (the local LLM)
+
+- `datafoundry autopsy narrate` sends one prompt to Ollama at `127.0.0.1:11434`, or at `OLLAMA_HOST` when it is set; nothing leaves the machine unless `OLLAMA_HOST` points elsewhere. The prompt holds the top 3 Suspects' Evidence: node ids, job states, metric names, Evidence details (column names from schema diffs, "FAIL event with errorMessage") and the statistics. It never holds a row value, an `errorMessage`, an ExecutionEvent id or a time.
+- Node ids and column names come from the ingested events, so whoever writes those events can put text into the prompt. The answer cannot act on it: the model has no tools, its answer is parsed against a schema, and `check` keeps only statements about the top Suspects that cite their own events and quote their own numbers. A statement's free text is still the model's, so a valid Narration can say something untrue in words; the ranking, never the Narration, is the result.
+- Statement text may not contain control characters, so printing it cannot move the cursor or change a terminal's state.
+- The model's raw answer is stored in `model_invocation` and never logged. The model is pinned by digest: a changed model under the same name is refused.
+
 ### Verdicts
 
 - A Verdict stores who decided (the OS username, or `--by`) and an optional note of up to 2,000 characters. Both appear in later `run.json` and `run.html` files of the same source.

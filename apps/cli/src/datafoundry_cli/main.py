@@ -64,6 +64,8 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "investigate"): "autopsy investigate",
     ("autopsy", "eval"): "autopsy eval",
     ("autopsy", "report"): "autopsy report",
+    ("autopsy", "narrate"): "autopsy narrate",
+    ("autopsy", "narrate-eval"): "autopsy narrate-eval",
 }
 
 
@@ -110,6 +112,14 @@ def autopsy_store() -> autopsy.Store:
     if not url:
         raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
     return autopsy.connect(url)
+
+
+def autopsy_narrator(model: str) -> autopsy.NarrationModel:
+    """The local Ollama model; OLLAMA_HOST, when set, is its URL. Tests replace this function."""
+    host = os.environ.get("OLLAMA_HOST")
+    if host and not host.startswith("http"):
+        host = f"http://{host}"
+    return autopsy.narrator(model, url=host or None)
 
 
 @source_app.command("add")
@@ -720,6 +730,66 @@ def autopsy_eval(
         typer.echo(f"missed: {line}", err=True)
     json_path, _ = autopsy.write_autopsy_evaluation(report, directory)
     typer.echo(json_path)
+
+
+NarrationModelName = Annotated[str, typer.Option("--model", help="A pinned Ollama model.")]
+
+
+@autopsy_app.command("narrate")
+def autopsy_narrate(
+    investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
+    model: NarrationModelName = "qwen3:8b",
+) -> None:
+    """Ask the local Ollama model to explain the Investigation's top 3 Suspects. The answer is
+    checked against the Evidence; valid or not, it is stored as a Narration. Prints its ID, and
+    the statements to stderr. Optional: the ranking never depends on it. Exits 1 when the
+    answer is rejected (it is still stored, as failed) or when Ollama is not running (nothing
+    is stored)."""
+    narration = autopsy.narrate(
+        autopsy_store(),
+        _uuid(investigation_id, "Investigation"),
+        autopsy_narrator(model),
+        trace_id=logs.trace_id_var.get(),
+    )
+    for statement in narration.statements:
+        typer.echo(f"{statement.suspect}: {statement.text}", err=True)
+    if not narration.valid:
+        typer.echo(f"Narration rejected ({narration.rejection_reason}).", err=True)
+    typer.echo(narration.id)
+    if not narration.valid:
+        raise typer.Exit(1)
+
+
+@autopsy_app.command("narrate-eval")
+def autopsy_narrate_eval(
+    model: NarrationModelName = "qwen3:8b",
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New directory to write to."
+            " Default: ~/.datafoundry/evaluations/narration-<trace>/."
+        ),
+    ] = None,
+) -> None:
+    """Evaluate Narrations of the 108 benchmark cases with one model against ticket 208's pass
+    bar (validity and agreement at least 0.95). Writes narration_evaluation.json and prints its
+    path. Local only: needs Ollama and the pinned model; takes minutes."""
+    trace_id = logs.trace_id_var.get()
+    directory = out or Path.home() / ".datafoundry" / "evaluations" / f"narration-{trace_id}"
+    if directory.exists():
+        raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
+    report = autopsy.evaluate_narration(
+        autopsy_narrator(model), trace_id=trace_id, progress=lambda line: typer.echo(line, err=True)
+    )
+    typer.echo(
+        f"{'pass' if report.passed else 'MISS'}  validity {report.validity:.2f},"
+        f" agreement {report.agreement:.2f}, median {report.median_latency_ms / 1000:.2f} s,"
+        f" {len(report.cases)} cases",
+        err=True,
+    )
+    for failure, count in sorted(report.failures.items()):
+        typer.echo(f"{failure}: {count}", err=True)
+    typer.echo(autopsy.write_narration_evaluation(report, directory))
 
 
 _PRIVACY_WARNINGS = {

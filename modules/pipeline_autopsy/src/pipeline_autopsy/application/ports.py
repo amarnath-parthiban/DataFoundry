@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict
 
 from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig
 from pipeline_autopsy.ingestion.openlineage import RunEvent
+from pipeline_autopsy.root_cause.narration import NarrationPrompt, NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Suspect, above
 
 
@@ -50,6 +51,69 @@ class Investigation(BaseModel):
         return tuple(above(self.suspects, self.config))
 
 
+class ModelInvocation(BaseModel):
+    """One call to a language model, kept whether its answer was valid or not (ticket 208)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    created_at: datetime
+    trace_id: str
+    model: str
+    model_digest: str
+    prompt_version: str
+    temperature: float
+    latency_ms: int
+    prompt_tokens: int | None
+    response_tokens: int | None
+    response: str | None  # raw, valid or not; None on a timeout
+    valid: bool
+    rejection_reason: str | None
+
+
+class Narration(BaseModel):
+    """A plain-language account of an Investigation's top Suspects. Only a valid one is shown
+    as an explanation; a rejected one keeps no statements and says why (ticket 208)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    investigation_id: UUID
+    model_invocation_id: UUID
+    created_at: datetime
+    trace_id: str
+    valid: bool
+    statements: tuple[NarrationStatement, ...]
+    rejection_reason: str | None
+
+
+@dataclass(frozen=True)
+class ModelReply:
+    """A model's raw answer and what it cost."""
+
+    text: str | None  # None on a timeout
+    model: str
+    digest: str
+    latency_ms: int
+    prompt_tokens: int | None = None
+    response_tokens: int | None = None
+
+
+class ModelUnavailableError(RuntimeError):
+    """The model server cannot be reached, or the model is not the pinned one."""
+
+
+class NarrationModel(Protocol):
+    """A language model that answers a NarrationPrompt with JSON, at temperature 0."""
+
+    temperature: float
+
+    def answer(self, prompt: NarrationPrompt) -> ModelReply:
+        """Raises ModelUnavailableError when the model cannot be asked at all; a timeout is
+        a reply with no text."""
+        ...
+
+
 class WorkflowRunRepository(Protocol):
     def add(
         self, run: StoredWorkflowRun, events: Sequence[RunEvent], raw: Sequence[dict[str, Any]]
@@ -76,9 +140,20 @@ class InvestigationRepository(Protocol):
     def get(self, investigation_id: UUID) -> Investigation | None: ...
 
 
+class NarrationRepository(Protocol):
+    def add(self, invocation: ModelInvocation, narration: Narration) -> None:
+        """Both, or neither."""
+        ...
+
+    def get(self, narration_id: UUID) -> Narration | None: ...
+
+    def invocation(self, invocation_id: UUID) -> ModelInvocation | None: ...
+
+
 @dataclass(frozen=True)
 class Store:
     """Pipeline Autopsy's app state."""
 
     workflow_runs: WorkflowRunRepository
     investigations: InvestigationRepository
+    narrations: NarrationRepository
