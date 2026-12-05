@@ -8,7 +8,8 @@ anything the PostgreSQL benchmarks' tripwire refuses, and reads only
 tables, primary keys, unique constraints, plain unique indexes and foreign keys from it. Partial
 and expression indexes declare no Key, so they are skipped. `build_sqlite` writes the tables that
 have a data file in the archive, with those declarations, and streams their rows in without
-unpacking the archive to disk.
+unpacking the archive to disk. It reads only regular files, within caps on a row's length and
+on the archive's unpacked size.
 
 Errors name no table or column, and nothing here prints: nobody looks at the holdout before a
 release scores it.
@@ -28,6 +29,10 @@ from schema_archaeologist.evaluation.postgres import check_statement
 ForeignKey = tuple[tuple[str, ...], str, tuple[str, ...]]
 # The archive's small text files that say which dump it is.
 METADATA = ("SCHEMA_SEQUENCE", "TIMESTAMP")
+# Caps on what the untrusted archive may unpack to: one row, and every file together (ticket 015
+# allowed the holdout about 20 GB of disk).
+MAX_LINE = 1 << 26
+MAX_UNPACKED = 20 * 10**9
 
 _ALLOWED = re.compile(
     r"(?:CREATE (?:TABLE|(?:UNIQUE )?INDEX|SEQUENCE|TYPE)|ALTER TABLE|COMMENT ON|BEGIN|COMMIT"
@@ -35,6 +40,7 @@ _ALLOWED = re.compile(
     re.IGNORECASE,
 )
 _META = re.compile(r"\\set ON_ERROR_STOP\b")
+_ESCAPE_STRING = re.compile(r"(?<!\w)[eE]'")
 _TABLE = re.compile(r"CREATE TABLE (?:IF NOT EXISTS )?([^\s(]+) ?\((.*)\)[^)]*", re.I | re.S)
 _ADD = re.compile(r"ALTER TABLE (?:ONLY )?([^\s(]+) ADD (.*)", re.IGNORECASE)
 _CONSTRAINT = re.compile(
@@ -74,9 +80,12 @@ class Table:
 
 
 def statements(script: str) -> list[str]:
-    """The script's statements without comments, whitespace collapsed. Refuses a psql
-    meta-command other than `\\set ON_ERROR_STOP`, and any statement that is not a schema
-    declaration or that the PostgreSQL benchmarks' tripwire refuses."""
+    """The script's statements without comments, whitespace collapsed. Refuses any line starting
+    with a psql meta-command other than `\\set ON_ERROR_STOP`; outside quotes, any `$$`, `/*` or
+    backslash, and an escaped quote inside an `E'...'` string, which this splitter does not read;
+    and any statement that is not a schema declaration or that the PostgreSQL benchmarks'
+    tripwire refuses."""
+    unread = BenchmarkError("Refusing a schema script with SQL this parser does not read.")
     lines = []
     for line in script.splitlines():
         if line.lstrip().startswith("\\"):
@@ -87,21 +96,36 @@ def statements(script: str) -> list[str]:
     text = "\n".join(lines)
     found: list[str] = []
     current: list[str] = []
-    quoted, index = False, 0
+    quote: str | None = None  # the quote character of the string or identifier we are in
+    escapes = False  # in an E'...' string, where a backslash escapes the next character
+    index = 0
     while index < len(text):
         char = text[index]
-        if not quoted and text.startswith("--", index):
-            index = text.find("\n", index)
-            if index < 0:
-                break
+        if quote is None:
+            if text.startswith("--", index):
+                index = text.find("\n", index)
+                if index < 0:
+                    break
+                continue
+            if text.startswith(("$$", "/*", "\\"), index):
+                raise unread
+            if char == ";":
+                found.append(" ".join("".join(current).split()))
+                current = []
+                index += 1
+                continue
+            if char in "'\"":
+                quote = char
+                escapes = index > 0 and _ESCAPE_STRING.match(text, index - 1) is not None
+        elif escapes and char == "\\":
+            if text[index + 1 : index + 2] == "'":
+                raise unread
+            current.append(text[index : index + 2])
+            index += 2
             continue
-        if char == "'":
-            quoted = not quoted
-        if char == ";" and not quoted:
-            found.append(" ".join("".join(current).split()))
-            current = []
-        else:
-            current.append(char)
+        elif char == quote:
+            quote = None
+        current.append(char)
         index += 1
     found.append(" ".join("".join(current).split()))
     kept = [s for s in found if s]
@@ -179,14 +203,15 @@ def _declare(
 
 
 def _top_level(body: str) -> list[str]:
-    """The comma-separated parts of a table body, outside parentheses and quotes."""
-    parts, depth, start, quoted = [], 0, 0, False
+    """The comma-separated parts of a table body, outside parentheses and quotes. `statements`
+    has refused the one escaped quote that would break this quote tracking."""
+    parts, depth, start, quote = [], 0, 0, ""
     for index, char in enumerate(body):
-        if char == "'":
-            quoted = not quoted
-        elif not quoted and char in "()":
+        if char in "'\"" and quote in ("", char):
+            quote = "" if quote else char
+        elif not quote and char in "()":
             depth += 1 if char == "(" else -1
-        elif not quoted and char == "," and depth == 0:
+        elif not quote and char == "," and depth == 0:
             parts.append(body[start:index].strip())
             start = index + 1
     parts.append(body[start:].strip())
@@ -247,19 +272,28 @@ def _data_file(member: str) -> str | None:
     return name if folder == "mbdump" and name and "/" not in name else None
 
 
+def _members(archive: Path) -> Iterator[tuple[tarfile.TarFile, tarfile.TarInfo]]:
+    """The archive's regular files, in order. Refuses an archive past `MAX_UNPACKED` bytes."""
+    total = 0
+    with tarfile.open(archive, "r|xz") as tar:
+        for member in tar:
+            total += member.size
+            if total > MAX_UNPACKED:
+                raise BenchmarkError("Refusing an archive that unpacks past the size cap.")
+            if member.type in (tarfile.REGTYPE, tarfile.AREGTYPE):
+                yield tar, member
+
+
 def read_index(archive: Path) -> tuple[set[str], dict[str, str]]:
     """The names of the archive's data files, and its `METADATA` files' text."""
     data, metadata = set(), {}
-    with tarfile.open(archive, "r|xz") as tar:
-        for member in tar:
-            if not member.isfile():
-                continue
-            if name := _data_file(member.name):
-                data.add(name)
-            elif (base := member.name.rsplit("/", 1)[-1]) in METADATA:
-                handle = tar.extractfile(member)
-                assert handle is not None
-                metadata[base] = handle.read(200).decode("utf-8").strip()
+    for tar, member in _members(archive):
+        if name := _data_file(member.name):
+            data.add(name)
+        elif (base := member.name.rsplit("/", 1)[-1]) in METADATA:
+            handle = tar.extractfile(member)
+            assert handle is not None
+            metadata[base] = handle.read(200).decode("utf-8").strip()
     return data, metadata
 
 
@@ -277,14 +311,13 @@ def build_sqlite(tables: dict[str, Table], archive: Path, target: Path) -> tuple
         connection.execute("PRAGMA synchronous = OFF")
         for name, table in kept.items():
             _execute(connection, _create(name, table, kept))
-        with tarfile.open(archive, "r|xz") as tar:
-            for member in tar:
-                data = _data_file(member.name) if member.isfile() else None
-                if data in kept:
-                    handle = tar.extractfile(member)
-                    assert data is not None
-                    assert handle is not None
-                    rows += _load(connection, data, kept[data], handle)
+        for tar, member in _members(archive):
+            data = _data_file(member.name)
+            if data in kept:
+                handle = tar.extractfile(member)
+                assert data is not None
+                assert handle is not None
+                rows += _load(connection, data, kept[data], handle)
         uniques = [(n, u) for n, t in kept.items() for u in t.uniques]
         for index, (name, columns) in enumerate(uniques):
             _execute(
@@ -318,7 +351,9 @@ def _load(connection: sqlite3.Connection, name: str, table: Table, handle: IO[by
 
     def rows() -> Iterator[list[str | int | None]]:
         nonlocal mismatched
-        for line in handle:
+        for line in iter(lambda: handle.readline(MAX_LINE), b""):
+            if len(line) == MAX_LINE and not line.endswith(b"\n"):
+                raise BenchmarkError("Refusing a row longer than the line cap.")
             fields: list[str | int | None] = list(copy_fields(line.decode("utf-8")))
             if len(fields) != width:
                 mismatched += 1

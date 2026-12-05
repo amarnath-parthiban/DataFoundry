@@ -8,17 +8,19 @@ Each holdout becomes one SQLite file with its source's primary keys, unique cons
 foreign keys declared, `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/<name>-<date>.db`, never committed.
 The script then writes the holdout's package data to `evaluation/holdout/<name>/`: `source.json`
 (the file's sha256 pin and where it came from) and an empty `undeclared_but_valid.json` (a holdout
-is never reviewed). It refuses to run a second time for a holdout.
+is never reviewed). It never writes a holdout's package data twice.
 
 - `musicbrainz`, sealed (ticket 015): MetaBrainz's sample data dump and the schema scripts of
   musicbrainz-server at a pinned commit, downloaded once over https into their own directory,
   `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/musicbrainz-downloads/`, and pinned in `source.json`. A
-  rerun after a failed build reuses the downloads. Its ground truth is not written: it is derived
+  rerun after a failed build reuses the downloads. Once pinned, a rerun rebuilds the file from the
+  pinned downloads, fetching any that are missing: each download and the result must match their
+  pins, and the package data is left as it is. Its ground truth is not written: it is derived
   from the file's declarations when the holdout is scored, so its answers never enter the
   repository.
 - `ctu_financial`, retired (ticket 015): CTU publishes Financial only on its public MariaDB server,
   not as a file. It is read through DuckDB's `mysql` extension, read-only, and its ground truth is
-  written to `ground_truth.json`, as it was in 2026-11.
+  written to `ground_truth.json`, as it was in 2026-11. Once pinned, a rerun is refused.
 
 It prints only paths, hashes and counts: never a table or column name, so nobody looks at the
 holdout before a release evaluates it.
@@ -29,7 +31,6 @@ import os
 import shutil
 import sqlite3
 import sys
-import urllib.request
 from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
@@ -160,26 +161,36 @@ def _ctu_financial(partial: Path, stamp: datetime) -> dict[str, Any]:
     }
 
 
-def _download(url: str, folder: Path, role: str) -> dict[str, Any]:
-    """One file fetched over https into `folder`, or the copy an earlier run fetched, pinned."""
-    assert url.startswith("https://")
+def _download(url: str, folder: Path, role: str, sha256: str | None = None) -> dict[str, Any]:
+    """One file fetched over https into `folder`, or the copy an earlier run fetched, pinned.
+    Given its pinned `sha256`, a file that does not match is deleted and refused, as `fetch`
+    does."""
     target = folder / url.rsplit("/", 1)[1]
     if not target.exists():
         partial = target.with_name(target.name + ".partial")
-        with urllib.request.urlopen(url, timeout=120) as response, partial.open("wb") as out:  # noqa: S310 - https only
+        with benchmarks._https_only(url) as response, partial.open("wb") as out:
             shutil.copyfileobj(response, out, 1 << 20)
         partial.replace(target)
-    size = target.stat().st_size
-    digest = benchmarks.sha256_of(target)
+    size, digest = target.stat().st_size, benchmarks.sha256_of(target)
+    if sha256 is not None and digest != sha256:
+        target.unlink()
+        raise benchmarks.BenchmarkError(
+            f"{target.name} has sha256 {digest}, expected {sha256}. The copy was deleted."
+        )
     return {"url": url, "filename": target.name, "sha256": digest, "size": size, "role": role}
 
 
-def _musicbrainz(partial: Path, stamp: datetime) -> dict[str, Any]:
+def _musicbrainz(partial: Path, stamp: datetime, pinned: LocalDumpSource | None) -> dict[str, Any]:
     folder = partial.parent / "musicbrainz-downloads"
     folder.mkdir(exist_ok=True)
-    pinned = [_download(MB_DUMP, folder, "archive")]
-    pinned += [_download(MB_SCHEMA + script, folder, "script") for script in MB_SCRIPTS]
-    archive, scripts = folder / pinned[0]["filename"], [folder / p["filename"] for p in pinned[1:]]
+    if pinned is None:
+        wanted: list[tuple[str, str, str | None]] = [(MB_DUMP, "archive", None)]
+        wanted += [(MB_SCHEMA + script, "script", None) for script in MB_SCRIPTS]
+    else:
+        wanted = [(f.url, f.role, f.sha256) for f in pinned.files]
+    downloads = [_download(url, folder, role, sha256) for url, role, sha256 in wanted]
+    archive = folder / downloads[0]["filename"]
+    scripts = [folder / d["filename"] for d in downloads[1:]]
     _, metadata = musicbrainz.read_index(archive)
     if metadata.get("SCHEMA_SEQUENCE") != MB_SCHEMA_SEQUENCE:
         raise benchmarks.BenchmarkError(
@@ -201,11 +212,11 @@ def _musicbrainz(partial: Path, stamp: datetime) -> dict[str, Any]:
             "archive's COPYING file. Schema scripts: GPL-2.0, metabrainz/musicbrainz-server. "
             "Neither is redistributed."
         ),
-        "files": pinned,
+        "files": downloads,
     }
 
 
-DUMPS = {"ctu_financial": _ctu_financial, "musicbrainz": _musicbrainz}
+DUMPS = ("ctu_financial", "musicbrainz")
 
 
 def main() -> int:
@@ -217,18 +228,35 @@ def main() -> int:
         print("Set CTU_RELATIONAL_PASSWORD to the guest password on the dataset page.")
         return 2
     package = Path(str(files("schema_archaeologist.evaluation"))) / "holdout" / name
-    if (package / "source.json").exists():
-        print(f"{package / 'source.json'} exists: the holdout is dumped once.")
+    pin = package / "source.json"
+    pinned = LocalDumpSource.model_validate_json(pin.read_bytes()) if pin.exists() else None
+    if pinned is not None and not pinned.files:
+        print(f"{pin} exists: the holdout is dumped once.")
         return 1
     stamp = datetime.now(UTC)
-    target = benchmarks.benchmark_dir() / "holdout" / f"{name}-{stamp:%Y%m%d}.db"
+    dumped = pinned.filename if pinned else f"{name}-{stamp:%Y%m%d}.db"
+    target = benchmarks.benchmark_dir() / "holdout" / dumped
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_suffix(".partial")
     partial.unlink(missing_ok=True)
-    extra = DUMPS[name](partial, stamp)
+    if name == "musicbrainz":
+        extra = _musicbrainz(partial, stamp, pinned)
+    else:
+        extra = _ctu_financial(partial, stamp)
+    digest = benchmarks.sha256_of(partial)
+    if pinned is not None:
+        # Rebuilt from its pinned downloads: the file must match its pin, and the package
+        # data stays as it is.
+        if digest != pinned.sha256:
+            partial.unlink()
+            print(f"The rebuilt file has sha256 {digest}, expected {pinned.sha256}: deleted.")
+            return 1
+        partial.replace(target)
+        print(target)
+        print(f"sha256 {digest}, as pinned")
+        return 0
     partial.replace(target)
 
-    digest = benchmarks.sha256_of(target)
     truth = benchmarks.declared_truth(name, target)
     size = target.stat().st_size
     source = {"kind": "local_dump", "filename": target.name, "sha256": digest, "size": size}

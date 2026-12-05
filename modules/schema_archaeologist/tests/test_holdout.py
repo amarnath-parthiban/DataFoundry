@@ -1,5 +1,6 @@
 """The sealed holdout: a pinned local dump, kept apart from `eval`, scored once."""
 
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -70,6 +71,26 @@ def test_the_holdout_scripts_take_a_holdout_by_name(script: str, tmp_path: Path)
     assert "musicbrainz" in done.stdout
     assert "ctu_financial" in done.stdout
     assert not (tmp_path / "out.json").exists()
+
+
+def test_a_holdout_download_that_does_not_match_its_pin_is_deleted_and_refused(
+    tmp_path: Path,
+) -> None:
+    path = Path(__file__).parents[3] / "scripts" / "dump_holdout.py"
+    spec = importlib.util.spec_from_file_location("dump_holdout", path)
+    assert spec is not None
+    assert spec.loader is not None
+    dump = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(dump)
+    copy = tmp_path / "x.sql"  # fetched by an earlier run, so nothing is downloaded here
+    copy.write_bytes(b"CREATE TABLE t (a INTEGER);")
+    url, pin = "https://example.invalid/x.sql", benchmarks.sha256_of(copy)
+    assert dump._download(url, tmp_path, "script", pin)["sha256"] == pin
+    with pytest.raises(BenchmarkError, match="expected"):
+        dump._download(url, tmp_path, "script", "0" * 64)
+    assert not copy.exists()
+    with pytest.raises(BenchmarkError, match="https"):
+        dump._download("http://example.invalid/x.sql", tmp_path, "script")
 
 
 def test_a_local_dump_is_refused_unless_it_matches_its_pin(

@@ -253,7 +253,11 @@ Opener = Callable[[str], IO[bytes]]
 def _https_only(url: str) -> IO[bytes]:
     if not url.startswith("https://"):
         raise BenchmarkError("Benchmark downloads must use https.")
-    return urllib.request.urlopen(url, timeout=120)  # type: ignore[no-any-return]  # noqa: S310
+    response = urllib.request.urlopen(url, timeout=120)  # noqa: S310 - https, checked above
+    if not response.geturl().startswith("https://"):  # urlopen follows redirects, even to http
+        response.close()
+        raise BenchmarkError("Benchmark downloads must use https, after any redirect too.")
+    return response  # type: ignore[no-any-return]
 
 
 def fetch(source: PinnedFile, cache: Path, open_url: Opener = _https_only) -> Path:
