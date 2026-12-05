@@ -515,6 +515,10 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert capsys.readouterr().out.strip() == str(out / "failing.jsonl")
     assert len(list(out.glob("healthy-*.jsonl"))) == 7
     assert main.run(argv) == 1
+    (tmp_path / "file").write_text("", encoding="utf-8")
+    argv[-1] = str(tmp_path / "file")
+    assert main.run(argv) == 1
+    assert "not an empty directory" in capsys.readouterr().err
     capsys.readouterr()
 
     assert main.run(["autopsy", "ingest", str(out / "failing.jsonl")]) == 0

@@ -123,3 +123,24 @@ def test_chinook_loads_read_only_from_sqlite(tmp_path: Path) -> None:
         ("CustomerId", "Country", "Company", "SupportRepId"),
         [(1, "Brazil", None, 3)],
     )
+
+
+def test_failing_runs_of_different_scenarios_have_different_ids(chinook: api.Chinook) -> None:
+    healthy = run_pipeline(chinook, day=8, seed=0)
+    first = run_pipeline(
+        chinook, day=8, seed=0, injection=Injection("row_count_drop", "job:join_sales", 0.75, 0)
+    )
+    second = run_pipeline(
+        chinook, day=8, seed=0, injection=Injection("null_shift", "job:join_sales", 0.75, 0)
+    )
+
+    ids = [{event.run.runId for event in events} for events in (healthy, first, second)]
+    assert not ids[0] & ids[1]
+    assert not ids[0] & ids[2]
+    assert not ids[1] & ids[2]
+
+    # The noise upstream of the injected Job is the healthy run's.
+    def ingests(events: list[api.RunEvent]) -> list[object]:
+        return [(e.job.name, e.eventTime) for e in events if e.job.name.startswith("ingest_")]
+
+    assert ingests(first) == ingests(healthy)
