@@ -123,7 +123,15 @@ These are risk measurements, not a privacy guarantee or proof of anonymity. Thei
 - The membership-inference AUC is one simple attack, not the strongest one. An AUC near 0.5 means this attack finds no signal: a stronger attack, such as a shadow model, or an attacker with other data about a person might still find one. An AUC above 0.5 means fitted rows sit measurably nearer the generated rows, so the copy reveals something about which records were in the source. It does not say which rows, how many people are exposed, or what an attacker learns about them. For example, if one fitted row in eight has an exact copy, the AUC is about 0.56. The interval covers the sampling of the compared rows, not the choice of holdout. With few held-out rows a bootstrap interval is too narrow, and with one it is a single point, so the page marks the AUC "too few held-out rows" below 100, as it does the distance share. Exact copies count against every generated row, but other distances use only the same 2,000 sampled generated rows as the distance share, so near-copies in a larger table are partly missed.
 - No linkage test is run.
 
-Differential privacy is out of scope.
+The default generators give no differential privacy. An experimental `dp` generator (`--generator dp --epsilon <e>`, [ticket 109](../.wayfinder/109-dm-differential-privacy.md), [ADR 0013](adr/0013-dp-generator-stays-an-experiment.md)) adds noise to each modelled column's histogram and to each pair's rank correlation. Per table, its model of those columns' values is epsilon-differentially private, where two sources differ in one row's values of that table, but only if everything below is taken as public. None of it is private, and the guarantee does not cover it:
+
+- row counts, keys, links and children-per-parent counts, made as the default generator makes them;
+- the columns made at random (text shapes, byte lengths), and which columns are modelled and how;
+- each number, date or time column's minimum, maximum and decimal places, which set its bins, so a column's extremes still carry over;
+- the set of values of each label column, and of each other column with at most 50 distinct values. A value whose noisy count is under 5 is dropped, but one that survives the noise is generated even if a single source row holds it: on Chinook at small epsilons, the rare-copy rate of small tables rises above the default generator's ([ticket 109](../.wayfinder/109-dm-differential-privacy.md));
+- the record: fidelity, the privacy audit and the charts are computed from the source without noise, so `dataset.json`, `dataset.html` and the `synthetic_dataset` row reveal as much as for any other generator.
+
+A person with several rows, in one table or across tables, spends epsilon once per row. The noise comes from the operating system's random source, not from the recorded seed, so the data cannot be made again from the record. It is drawn in floating point, which in theory leaks through its low bits (Mironov, 2012); an exact discrete sampler is left for later. This is a prototype, not an audited DP library: treat its output like the default generator's, with less detail in the modelled columns.
 
 The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-optional-generator.md)) goes through the same audit, but it keeps labels seen in fewer than 5 rows, which the built-in generator drops. Expect rare-label warnings from it. Installing its extra adds SDV (Business Source License 1.1), torch, pandas and about 40 other packages from PyPI, unpinned beyond `uv.lock`. The adapter turns SDV's own INFO logging off; those events carry counts and IDs, not values.
 
@@ -180,5 +188,6 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 - Encryption at rest of the app database, logs or reports. Use full-disk encryption.
 - Several users or a network-exposed service. There is no authentication because nothing listens on a port.
+- Differential privacy for a whole SyntheticDataset. The experimental `dp` generator covers part of each table only (above).
 - A malicious SQLite, DuckDB, Parquet or CSV file that targets a parser bug. DataFoundry relies on the SQLite library bundled with Python and on DuckDB's own readers.
 - A malicious `.tar.xz` archive that targets a bug in Python's `tarfile` or `lzma` modules, which read the MusicBrainz holdout's archive. The caps above bound what it unpacks to, not the parsers themselves.

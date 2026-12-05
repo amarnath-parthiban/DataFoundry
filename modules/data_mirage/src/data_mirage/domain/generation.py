@@ -663,6 +663,11 @@ def _correlation_root(scores: np.ndarray) -> np.ndarray:
     column has no correlation and stays independent."""
     with np.errstate(invalid="ignore", divide="ignore"):
         correlation = np.nan_to_num(np.atleast_2d(np.corrcoef(scores, rowvar=False)), nan=0.0)
+    return correlation_root(correlation)
+
+
+def correlation_root(correlation: np.ndarray) -> np.ndarray:
+    """A matrix R with R @ R.T the correlation, made positive definite."""
     np.fill_diagonal(correlation, 1.0)
     eigenvalues, vectors = np.linalg.eigh(correlation)
     root = vectors * np.sqrt(np.clip(eigenvalues, 1e-9, None))

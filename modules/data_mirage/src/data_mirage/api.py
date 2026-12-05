@@ -62,13 +62,16 @@ def generate(
     generator: GeneratorName = "gaussian_copula",
     out: Path | str | None = None,
     out_format: str = "sqlite",
+    epsilon: float | None = None,
 ) -> Generation:
     """Generate a synthetic copy of the run's source and store its record.
 
     `out_format` is `sqlite` (a new file), `parquet` (a new folder) or `postgresql` (a new
     database: `out` is its URL, without a password). A file or folder defaults to
     `~/.datafoundry/datasets/<dataset-id>[.sqlite]`, with its JSON record beside it; a database's
-    record goes to `~/.datafoundry/datasets/<dataset-id>.json`."""
+    record goes to `~/.datafoundry/datasets/<dataset-id>.json`. `epsilon` is the experimental
+    `dp` generator's budget per table, and only it takes one (ADR 0013)."""
+    config = GenerationConfig(seed=seed, generator=generator, epsilon=epsilon)
     if out_format not in _WRITERS:
         raise GenerationError(f"{out_format!r} is not sqlite, parquet or postgresql.")
     dataset_id = uuid4()
@@ -90,7 +93,7 @@ def generate(
         dataset_id=dataset_id,
         run_id=run_id,
         password_of=password_of,
-        config=GenerationConfig(seed=seed, generator=generator),
+        config=config,
         target=target,
         record_path=record_path,
         trace_id=trace_id,

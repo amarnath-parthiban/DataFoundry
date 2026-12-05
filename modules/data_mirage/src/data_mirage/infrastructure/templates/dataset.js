@@ -63,6 +63,10 @@
     ["Rare labels", `seen in fewer than ${config.rare_label_min_rows} source rows are never generated`],
     ["Trace ID", data.trace_id],
   ];
+  if (config.epsilon != null) {  // the experimental dp generator (ADR 0013)
+    facts.splice(3, 0, ["Privacy budget",
+      `epsilon ${config.epsilon} per table, on the modelled columns' values only (experimental)`]);
+  }
   document.getElementById("facts").replaceChildren(
     ...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", { class: "mono" }, v)]));
 

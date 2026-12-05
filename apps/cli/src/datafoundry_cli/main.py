@@ -462,14 +462,28 @@ def evaluate(
     typer.echo(api.write_evaluation(report, directory))
 
 
+GeneratorOption = Annotated[
+    mirage.GeneratorName,
+    typer.Option(
+        help="sdv needs the optional sdv extra (ADR 0011). dp is experimental and needs"
+        " --epsilon (ADR 0013).",
+    ),
+]
+Epsilon = Annotated[
+    float | None,
+    typer.Option(
+        help="Experimental: the dp generator's privacy-loss budget per table. It covers the"
+        " modelled columns' values only, not row counts, keys or links (ADR 0013).",
+    ),
+]
+
+
 @app.command("generate")
 def generate(
     run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
     seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
-    generator: Annotated[
-        mirage.GeneratorName,
-        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
-    ] = "gaussian_copula",
+    generator: GeneratorOption = "gaussian_copula",
+    epsilon: Epsilon = None,
     out_format: Annotated[
         str,
         typer.Option(
@@ -503,9 +517,12 @@ def generate(
         generator=generator,
         out=out,
         out_format=out_format,
+        epsilon=epsilon,
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
+    if generator == "dp":
+        typer.echo(_DP_LIMITS, err=True)
     k = generation.dataset.config.rare_label_min_rows
     warnings = generation.dataset.privacy_risk.warnings
     for warning in warnings:
@@ -575,10 +592,8 @@ def dataset_eval(
         typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
     ] = None,
     seeds: Annotated[int, typer.Option(min=1, help="Seeds per benchmark: 0, 1, ...")] = 3,
-    generator: Annotated[
-        mirage.GeneratorName,
-        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
-    ] = "gaussian_copula",
+    generator: GeneratorOption = "gaussian_copula",
+    epsilon: Epsilon = None,
     out: Annotated[
         Path | None,
         typer.Option(
@@ -608,6 +623,7 @@ def dataset_eval(
         trace_id=trace_id,
         server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
         generator=generator,
+        epsilon=epsilon,
     )
     for database in report.databases:
         missed = sorted({m for run in database.seeds for m in run.missed})
@@ -837,6 +853,12 @@ _PRIVACY_WARNINGS = {
     "dcr_share": "generated rows sit closer to the fitted rows than to the held-out rows",
     "rare_label": "labels seen in fewer than {k} source rows carry over",
 }
+_DP_LIMITS = (
+    "The dp generator is an experiment (ADR 0013): its epsilon covers the modelled columns'"
+    " values per table. Row counts, children-per-parent counts, value ranges, label sets and"
+    " the shapes of random text come from the source without noise, and the record is not"
+    " private."
+)
 
 
 def _password(source: api.DataSource) -> str | None:

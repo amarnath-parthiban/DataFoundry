@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DATASET_SCHEMA_VERSION: Literal[1] = 1
 # The fewest held-out rows at which the 95% Wilson upper bound of a natural rare-copy rate of 0
@@ -29,8 +29,9 @@ Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not
 # The shape of a random text column's values, which picks its built-in generator (issue #61).
 TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_text"]
 
-# Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011).
-GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv"]
+# Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011), and `dp` is
+# an experiment with differential privacy (ticket 109, ADR 0013).
+GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv", "dp"]
 
 
 class _Frozen(BaseModel):
@@ -115,6 +116,14 @@ class GenerationConfig(_Frozen):
     # The rare-copy rate warns only with at least this many held-out rows (ticket 104, amended
     # 2026-12-05): a separate rule from the distance share's.
     rare_copy_min_held_out_rows: int = Field(default=RARE_COPY_MIN_HELD_OUT_ROWS, ge=1)
+    # The `dp` generator's privacy-loss budget per table (ticket 109); only it takes one.
+    epsilon: float | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _epsilon_only_for_dp(self) -> "GenerationConfig":
+        if (self.generator == "dp") != (self.epsilon is not None):
+            raise ValueError("The dp generator needs an epsilon, and only it takes one.")
+        return self
 
 
 class TextClass(_Frozen):

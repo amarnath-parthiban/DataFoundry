@@ -106,6 +106,10 @@ _Avoid_: Quality score, similarity score, accuracy
 Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, a distance-based membership-inference test, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
 
+**Privacy budget**:
+The epsilon of Data Mirage's experimental `dp` generator, per table: one row's values change the probability of any output of that table's model of its modelled columns by at most a factor of e^epsilon. Row counts, keys, links, value ranges, label sets and the record are outside it (ADR 0013), so it is not a guarantee for a SyntheticDataset.
+_Avoid_: Privacy level, anonymity level
+
 **Workflow**:
 A named pipeline whose executions Pipeline Autopsy investigates.
 _Avoid_: Pipeline (as the entity), DAG
