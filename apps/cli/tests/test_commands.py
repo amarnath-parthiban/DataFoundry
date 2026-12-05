@@ -517,7 +517,12 @@ class _Faithful:
 
     def answer(self, prompt: Any) -> autopsy.ModelReply:
         statements = [
-            {"suspect": node, "text": "It failed.", "events": sorted(prompt.cited[node])[:1]}
+            {
+                "suspect": node,
+                "events": sorted(prompt.cited[node])[:1],
+                "finding": "It failed.",
+                "consequence": "The run failed.",
+            }
             for node in prompt.top
         ]
         text = json.dumps(

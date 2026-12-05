@@ -1,5 +1,7 @@
 """The Narration evaluation (ticket 208, rule 6): narrate the top Suspects of every benchmark
-case of ticket 206 (21 Failure scenarios x 2 magnitudes x 3 seeds = 126) with one model.
+case of ticket 206 (21 Failure scenarios x 2 magnitudes x 3 seeds = 126) with one model, or the
+narration holdout of ticket 213 (the same scenarios at unseen seeds and magnitudes), scored once
+per prompt version and never tuned on.
 
 Validity is the share of answers that pass every check; agreement is the share whose leading
 cause is the ranker's top Suspect. It runs locally, never in CI: it needs Ollama and a GPU.
@@ -16,7 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig
 from pipeline_autopsy.application.ports import NarrationModel
-from pipeline_autopsy.evaluation.harness import SEEDS
+from pipeline_autopsy.evaluation.harness import HOLDOUT_MAGNITUDES, SEEDS
 from pipeline_autopsy.evaluation.simulator import (
     HEALTHY_RUNS,
     Chinook,
@@ -31,6 +33,9 @@ from pipeline_autopsy.root_cause.narration import (
     check,
 )
 from pipeline_autopsy.root_cause.ranking import above, rank
+
+# Ticket 213: used neither by the benchmark nor by the ranker's holdout (seeds 101-105).
+HOLDOUT_SEEDS = (301, 302, 303)
 
 
 class _Frozen(BaseModel):
@@ -66,6 +71,7 @@ class NarrationEvaluation(_Frozen):
     model_digest: str
     prompt_version: str
     temperature: float
+    holdout: bool = False  # ticket 213's holdout, not the benchmark
     bar: NarrationPassBar
     cases: tuple[NarrationCase, ...]
     skipped: int  # cases whose Investigation found no anomaly: nothing to narrate
@@ -82,12 +88,16 @@ def evaluate_narration(
     model: NarrationModel,
     *,
     trace_id: str,
-    seeds: Sequence[int] = SEEDS,
+    holdout: bool = False,
+    seeds: Sequence[int] | None = None,
     scenarios: Sequence[str] | None = None,
     bar: NarrationPassBar | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> NarrationEvaluation:
-    """`scenarios` limits the run to those ids, for tests and smoke runs."""
+    """`holdout` narrates ticket 213's holdout instead of the benchmark. `seeds` replaces either
+    set's seeds and `scenarios` limits the run to those ids, for tests and smoke runs."""
+    seeds = tuple(seeds) if seeds is not None else HOLDOUT_SEEDS if holdout else SEEDS
+    magnitudes = HOLDOUT_MAGNITUDES if holdout else dict(manifest.magnitudes)
     config = InvestigationConfig()
     bar = bar or NarrationPassBar()
     cases: list[NarrationCase] = []
@@ -101,7 +111,7 @@ def evaluate_narration(
         for scenario in manifest.scenarios:
             if scenarios is not None and scenario.id not in scenarios:
                 continue
-            for name, magnitude in manifest.magnitudes.items():
+            for name, magnitude in magnitudes.items():
                 injection = scenario.inject(magnitude, seed)
                 failing = reconstruct(
                     tuple(
@@ -145,6 +155,7 @@ def evaluate_narration(
         model_digest=digest,
         prompt_version=PROMPT_VERSION,
         temperature=model.temperature,
+        holdout=holdout,
         bar=bar,
         cases=tuple(cases),
         skipped=skipped,

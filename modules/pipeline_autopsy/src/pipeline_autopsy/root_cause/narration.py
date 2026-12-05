@@ -20,10 +20,13 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from pipeline_autopsy.reconstruction.workflow import NodeId
 from pipeline_autopsy.root_cause.ranking import Suspect
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 TOP = 3
 _OBSERVATIONS = 3  # per Suspect, strongest first
-MAX_TEXT = 600  # characters per statement; the schema caps it too, so an answer cannot run on
+MAX_SENTENCE = 200  # characters per sentence field; the schema caps it too, so it cannot run on
+# One sentence, with no control characters: the text is printed to terminals, where escapes
+# could act. It must end a sentence, so a sentence cut off at MAX_SENTENCE is rejected.
+_SENTENCE = r"^[^\x00-\x1f\x7f-\x9f]*[.!?][\"')]*$"
 
 NarrationFailure = Literal[
     "invalid_json", "unknown_citation", "number_mismatch", "contradicts_ranking", "timeout"
@@ -33,11 +36,11 @@ SYSTEM = """\
 You explain the result of a root-cause investigation of a failed data pipeline run.
 A deterministic ranker has already ranked the Suspects; its ranking is final. Never re-rank.
 
-Write in English. Write exactly one statement per Suspect in the evidence, in rank order. Each
-statement is one or two short plain sentences, at most 40 words, ending with a full stop. Say
-what deviated most from the healthy runs and how it may relate to the failure; mention at most
-two observations. Do not repeat yourself. Cite in "events" the event aliases (such as
-"e3") that support it, taken only from that Suspect's own "events" list.
+Write in English. Write exactly one statement per Suspect in the evidence, in rank order. In
+"events", cite the event aliases (such as "e3") that support it, taken only from that Suspect's
+own "events" list. Then write two short plain sentences, each at most 20 words and ending with
+a full stop: "finding" says what deviated most from the healthy runs, mentioning at most two
+observations; "consequence" says how it may relate to the failure. Do not repeat yourself.
 
 Quote numbers only exactly as they appear in that Suspect's evidence. Do not compute new
 numbers: no differences, ratios or percentages. Do not mention times, dates or ids.
@@ -45,8 +48,9 @@ numbers: no differences, ratios or percentages. Do not mention times, dates or i
 Set "leading_cause" to the node of the rank 1 Suspect. Answer with JSON only.
 
 The shape and length of a good statement, for a made-up Suspect:
-{"suspect": "job:load_orders", "text": "Its output row count fell to 10 against a healthy median of
-50, so the jobs that read its output got too few rows.", "events": ["e7"]}"""
+{"suspect": "job:load_orders", "events": ["e7"], "finding": "Its output row count fell to 10
+against a healthy median of 50.", "consequence": "The jobs that read its output got too few
+rows."}"""
 
 
 class _Strict(BaseModel):
@@ -54,13 +58,17 @@ class _Strict(BaseModel):
 
 
 class AnswerStatement(_Strict):
+    """Citations first and two short sentences joined afterwards (ticket 213): a model that
+    has already cited has no list left to write into its prose, and a short field ends sooner."""
+
     suspect: NodeId
-    # No control characters: the text is printed to terminals, where escapes could act. It must
-    # end a sentence, so a statement cut off at MAX_TEXT is rejected, not shown half-said.
-    text: str = Field(
-        min_length=1, max_length=MAX_TEXT, pattern=r"^[^\x00-\x1f\x7f-\x9f]*[.!?][\"')]*$"
-    )
     events: tuple[str, ...] = Field(min_length=1)
+    finding: str = Field(min_length=1, max_length=MAX_SENTENCE, pattern=_SENTENCE)
+    consequence: str = Field(min_length=1, max_length=MAX_SENTENCE, pattern=_SENTENCE)
+
+    @property
+    def text(self) -> str:
+        return f"{self.finding} {self.consequence}"
 
 
 class Answer(_Strict):
@@ -95,18 +103,20 @@ class NarrationPrompt:
         only top Suspects and known aliases. A model that honours it can still contradict the
         ranking, cite another Suspect's event or misquote a number; `check` catches those."""
         nodes = list(self.top)
+        sentence = {"type": "string", "minLength": 1, "maxLength": MAX_SENTENCE}
         statement = {
             "type": "object",
-            "properties": {
+            "properties": {  # in this order: the model writes them in it
                 "suspect": {"type": "string", "enum": nodes},
-                "text": {"type": "string", "minLength": 1, "maxLength": MAX_TEXT},
                 "events": {
                     "type": "array",
                     "items": {"type": "string", "enum": sorted(self.aliases)},
                     "minItems": 1,
                 },
+                "finding": sentence,
+                "consequence": sentence,
             },
-            "required": ["suspect", "text", "events"],
+            "required": ["suspect", "events", "finding", "consequence"],
             "additionalProperties": False,
         }
         return {

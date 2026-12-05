@@ -784,6 +784,13 @@ def autopsy_narrate_eval(
             " Default: ~/.datafoundry/evaluations/narration-<trace>/."
         ),
     ] = None,
+    holdout: Annotated[
+        bool,
+        typer.Option(
+            help="Narrate ticket 213's 126 held-out cases instead. Score it once per prompt"
+            " version; never tune on it."
+        ),
+    ] = False,
 ) -> None:
     """Evaluate Narrations of the 126 benchmark cases with one model against ticket 208's pass
     bar (validity and agreement at least 0.95). Writes narration_evaluation.json and prints its
@@ -793,7 +800,10 @@ def autopsy_narrate_eval(
     if directory.exists():
         raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
     report = autopsy.evaluate_narration(
-        autopsy_narrator(model), trace_id=trace_id, progress=lambda line: typer.echo(line, err=True)
+        autopsy_narrator(model),
+        trace_id=trace_id,
+        holdout=holdout,
+        progress=lambda line: typer.echo(line, err=True),
     )
     typer.echo(
         f"{'pass' if report.passed else 'MISS'}  validity {report.validity:.2f},"

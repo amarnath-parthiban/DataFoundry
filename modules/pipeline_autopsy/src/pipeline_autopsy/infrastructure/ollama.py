@@ -20,7 +20,9 @@ PINNED = {
     "gemma3:12b": "b92b218582c521ba287f38f1d6057dcd3c6cbff036f13cac97b5d861f5e58ec3",
 }
 DEFAULT_MODEL = "qwen3:8b"
-MAX_TOKENS = 1024  # an answer that runs on past this is cut off and fails to parse
+# Above the longest answer the schema allows (3 statements of 2 sentences of at most 200
+# characters, about 400 tokens), so it only stops a runaway answer sooner; that one fails to parse.
+MAX_TOKENS = 512
 
 
 class OllamaNarrator:

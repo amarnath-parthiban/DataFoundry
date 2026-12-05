@@ -42,15 +42,15 @@ To try another model: ask the user before pulling it (each pull is a download), 
 The answer must be JSON in this shape:
 
 ```json
-{"leading_cause": "<node>", "statements": [{"suspect": "<node>", "text": "...", "events": ["e1"]}]}
+{"leading_cause": "<node>", "statements": [{"suspect": "<node>", "events": ["e1"], "finding": "...", "consequence": "..."}]}
 ```
 
-Ollama gets the schema as the response format, narrowed to this prompt: exactly one statement per top Suspect, `suspect` and `leading_cause` limited to those nodes, `events` to the known aliases, and `text` to at most 600 characters. The model can still break the rules below, so `check` tests every answer before it becomes a Narration. The first failure decides the class:
+Ollama gets the schema as the response format, narrowed to this prompt: exactly one statement per top Suspect, `suspect` and `leading_cause` limited to those nodes, `events` to the known aliases, and `finding` and `consequence` to at most 200 characters each. The model writes the fields in this order, so it cites before it writes prose (prompt version 2, [ticket 213](../.wayfinder/213-pa-narration-holdout.md)). The statement's text is `finding` and `consequence` joined by a space. Ollama is asked for at most 512 tokens, above the longest answer the schema allows; no `stop` option is set, because a stop string inside schema-constrained JSON can only cut the answer short. The model can still break the rules below, so `check` tests every answer before it becomes a Narration. The first failure decides the class:
 
 | Failure class | The answer is rejected when |
 |---|---|
 | `timeout` | the model did not answer within the timeout |
-| `invalid_json` | it does not parse, has extra fields, does not have one statement per top Suspect, or a statement has a control character or does not end a sentence (for example, it was cut off at the length cap) |
+| `invalid_json` | it does not parse, has extra fields, does not have one statement per top Suspect, or a `finding` or `consequence` has a control character or does not end a sentence (for example, it was cut off at the length cap) |
 | `contradicts_ranking` | `leading_cause` is not the rank 1 Suspect |
 | `unknown_citation` | a statement is about a node that is not a top Suspect, or cites an event that is not that Suspect's own |
 | `number_mismatch` | a statement quotes a number that its Suspect's Evidence does not hold, at the precision it is written (a percentage is checked against the value times 100; signs are ignored) |
@@ -66,7 +66,7 @@ A rejected answer is still stored: the ModelInvocation keeps the raw answer and 
 
 ## Evaluation (rule 6)
 
-`datafoundry autopsy narrate-eval --model <name> [--out <dir>]` narrates every benchmark case of ticket 206 with one model and writes `narration_evaluation.json`: 21 Failure scenarios × 2 magnitudes × seeds 0-2, 126 cases (108 before manifest version 2, [ticket 211](../.wayfinder/211-pa-symptom-first-cases.md)). Each case is ranked in memory, with no app database.
+`datafoundry autopsy narrate-eval --model <name> [--out <dir>]` narrates every benchmark case of ticket 206 with one model and writes `narration_evaluation.json`: 21 Failure scenarios × 2 magnitudes × seeds 0-2, 126 cases (108 before manifest version 2, [ticket 211](../.wayfinder/211-pa-symptom-first-cases.md)). Each case is ranked in memory, with no app database. With `--holdout` it narrates the narration holdout of [ticket 213](../.wayfinder/213-pa-narration-holdout.md) instead: the same 21 scenarios at seeds 301-303 and magnitudes 0.4 and 0.6, 126 cases. A prompt change is judged on the benchmark; the holdout is scored once per prompt version, and never tuned on.
 
 - **Validity:** the share of answers that pass every check.
 - **Agreement:** the share whose `leading_cause` is the ranker's top Suspect. An answer that does not parse counts as disagreeing. Because the schema limits `leading_cause` to the top Suspects, agreement is close to validity in practice.
@@ -93,8 +93,23 @@ Every failure of both models was `string_pattern_mismatch` on a statement's text
 **Limits of this result:**
 
 - `qwen3:8b` passes by one case: 103 of 108, where 102 would miss.
-- The prompt was tuned on seed-0 cases of this same set, and three changes were made: the schema narrowed to the prompt, a length cap, and an example statement. There is no held-out set for narration yet, so the score may be optimistic.
+- The prompt was tuned on seed-0 cases of this same set, and three changes were made: the schema narrowed to the prompt, a length cap, and an example statement. There was no held-out set for narration then, so the score may be optimistic. Ticket 213 adds one; see prompt version 2.
 - The 108 cases come from one simulated pipeline. Real pipelines have other node names and metrics.
+
+### Prompt version 2 (2026-12-05)
+
+**Diagnosis of the 8 misses on manifest version 2.** Every miss was the first statement's text failing the end-of-sentence pattern. Asked again at temperature 0, 6 of the 8 failed again (Ollama on a GPU is not fully deterministic), and their raw answers were read, not logged. In 5, the model wrote its citations into the prose after the last sentence ("… downstream failures. events: e1"). In 1, it repeated "e2, e1," until the 600-character cap. In the original report, 3 of the 8 answers ran to 412-525 tokens against a median of 90, so runaway citation lists were likely more common there.
+
+**Change, structural only** ([ticket 213](../.wayfinder/213-pa-narration-holdout.md)): `text` became two sentence fields, `finding` and `consequence`, of at most 200 characters each, joined afterwards. `events` now comes before them in the schema, so the model has already cited when it writes prose. The token cap fell from 1024 to 512. No `stop` option was set (see Validation). The system prompt changed only to name the new fields, to split its 40-word limit into 20 words per sentence, and to show the example in the new shape. Same model, pin, temperature and Ollama as above.
+
+| `qwen3:8b`, prompt version 2 | Cases | Validity | Agreement | Median latency | Failures | Bar |
+|---|---|---|---|---|---|---|
+| Benchmark (seeds 0-2, magnitudes 0.25 and 0.75) | 126 | 1.00 (126/126) | 1.00 | 1.14 s | none | pass |
+| Holdout (seeds 301-303, magnitudes 0.4 and 0.6), scored once | 126 | 1.00 (126/126) | 1.00 | 1.11 s | none | pass |
+
+The first structural change reached the bar on the benchmark, so no further change was tried, and the holdout was then scored once. The reports are in `reports/autopsy/narration-prompt-v2/`.
+
+**Limits of this result:** the holdout is the same simulated pipeline and the same 21 scenarios at other seeds and magnitudes, so it tests the prompt against new numbers and aliases, not against new kinds of failure. Validity says the answers were well formed, cited their own Suspect's events and quoted true numbers; it does not say the words are right. `gemma3:12b` was not run again on version 2.
 
 ## Failure handling
 
