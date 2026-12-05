@@ -61,6 +61,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("dataset", "list"): "dataset list",
     ("autopsy", "simulate"): "autopsy simulate",
     ("autopsy", "ingest"): "autopsy ingest",
+    ("autopsy", "split"): "autopsy split",
     ("autopsy", "investigate"): "autopsy investigate",
     ("autopsy", "eval"): "autopsy eval",
     ("autopsy", "report"): "autopsy report",
