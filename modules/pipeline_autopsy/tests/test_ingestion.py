@@ -8,8 +8,8 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from pipeline_autopsy import api
-from pipeline_autopsy.evaluation.simulator import Injection, run_pipeline
-from pipeline_autopsy.ingestion.openlineage import dump_event
+from pipeline_autopsy.evaluation.simulator import LANDING, Injection, run_pipeline
+from pipeline_autopsy.ingestion.openlineage import OutputDataset, dump_event, parse_event
 from pipeline_autopsy.ingestion.source import batch
 
 
@@ -117,3 +117,71 @@ def test_any_order_with_any_duplicates_reads_the_same(
     assert [event.event_id for event in read.events] == [
         event.event_id for event in batch(events, sha256="").events
     ]
+
+
+def _with_error_message(chinook: api.Chinook, message: object) -> list[str]:
+    failed = Injection("job_error", "job:ingest_tracks", 0.25, seed=0)
+    lines = [dump_event(event) for event in run_pipeline(chinook, day=8, seed=0, injection=failed)]
+    for number, line in enumerate(lines):
+        event = json.loads(line)
+        if "errorMessage" in event["run"]["facets"]:
+            event["run"]["facets"]["errorMessage"] = message
+            lines[number] = json.dumps(event, ensure_ascii=False)
+    return lines
+
+
+def test_a_line_break_character_inside_a_string_stays_in_its_line(
+    chinook: api.Chinook, tmp_path: Path
+) -> None:
+    message = {"message": "a\u2028b\u2029c\x85d\x0ce"}
+    lines = _with_error_message(chinook, message)
+
+    events = api.JsonlEventSource(_write(tmp_path / "run.jsonl", lines)).read().events
+
+    assert any(event.error_message == "a\u2028b\u2029c\x85d\x0ce" for event in events)
+
+
+def test_a_byte_order_mark_and_crlf_are_read_and_other_encodings_refused(
+    chinook: api.Chinook, tmp_path: Path
+) -> None:
+    lines = _healthy_lines(chinook)
+    path = tmp_path / "bom.jsonl"
+    path.write_bytes("\r\n".join(lines).encode("utf-8-sig"))
+
+    assert len(api.JsonlEventSource(path).read().events) == len(lines)
+    path.write_bytes(b"\xff\xfe" + "\n".join(lines).encode("utf-16-le"))
+    with pytest.raises(api.EventParseError, match="not UTF-8"):
+        api.JsonlEventSource(path).read()
+
+
+def test_an_error_message_that_is_not_an_object_reads_as_none(chinook: api.Chinook) -> None:
+    events = [parse_event(line, number=1) for line in _with_error_message(chinook, "boom")]
+
+    assert all(event.error_message is None for event in events)
+
+
+def test_two_different_events_with_one_key_reject_the_file(chinook: api.Chinook) -> None:
+    events = run_pipeline(chinook, day=1, seed=0)
+    changed = events[0].model_copy(update={"producer": "someone-else"})
+
+    with pytest.raises(api.EventParseError, match="differ"):
+        batch([*events, changed], sha256="")
+
+
+def test_a_workflow_run_that_ended_before_any_job_is_read(chinook: api.Chinook) -> None:
+    own = [event for event in run_pipeline(chinook, day=1, seed=0) if event.parent_run_id is None]
+
+    run = api.reconstruct(tuple(own))
+
+    assert (run.state, run.job_runs, run.edges) == ("COMPLETE", (), ())
+
+
+def test_a_cycle_in_the_lineage_is_refused(chinook: api.Chinook) -> None:
+    events = list(run_pipeline(chinook, day=1, seed=0))
+    for number, event in enumerate(events):
+        if event.job.name == "ingest_tracks" and event.outputs:
+            back = OutputDataset(namespace=LANDING, name="tracks")
+            events[number] = event.model_copy(update={"outputs": (*event.outputs, back)})
+
+    with pytest.raises(api.ReconstructionError, match="cycle"):
+        api.reconstruct(tuple(events))
