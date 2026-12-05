@@ -175,16 +175,19 @@ def evaluate_narration(
     model: NarrationModel,
     *,
     trace_id: str,
+    holdout: bool = False,
     scenarios: list[str] | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> NarrationEvaluation:
     """Ticket 208's evaluation: narrate the 126 benchmark cases with `model` and score validity
-    and agreement against the pass bar. Local only: it needs Ollama."""
+    and agreement against the pass bar; with `holdout`, ticket 213's 126 held-out cases.
+    Local only: it needs Ollama."""
     return _evaluate_narration(
         chinook(),
         load_scenarios(),
         model,
         trace_id=trace_id,
+        holdout=holdout,
         scenarios=scenarios,
         progress=progress,
     )

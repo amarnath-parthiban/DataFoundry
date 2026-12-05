@@ -37,12 +37,17 @@ def prompt(chinook: api.Chinook, healthy: list[api.WorkflowRun]) -> NarrationPro
 
 
 def faithful(prompt: NarrationPrompt, *, text: str = "It deviated from the healthy runs.") -> str:
-    """An answer that passes every check."""
+    """An answer that passes every check; `text` is its finding."""
     return json.dumps(
         {
             "leading_cause": prompt.top[0],
             "statements": [
-                {"suspect": node, "text": text, "events": sorted(prompt.cited[node])[:1]}
+                {
+                    "suspect": node,
+                    "events": sorted(prompt.cited[node])[:1],
+                    "finding": text,
+                    "consequence": "That may explain the failure.",
+                }
                 for node in prompt.top
             ],
         }
@@ -73,7 +78,14 @@ def test_a_faithful_answer_is_valid_and_cites_the_real_event_ids(prompt: Narrati
     assert [s.suspect for s in checked.statements] == list(prompt.top)
     first = checked.statements[0]
     assert set(first.event_ids) <= set(prompt.aliases.values())
+    assert first.text == "It deviated from the healthy runs. That may explain the failure."
     assert checked.leading_cause == prompt.top[0]
+
+
+def test_the_schema_asks_for_citations_before_the_sentences(prompt: NarrationPrompt) -> None:
+    statement = prompt.schema()["properties"]["statements"]["items"]
+
+    assert list(statement["properties"]) == ["suspect", "events", "finding", "consequence"]
 
 
 def test_quoted_numbers_must_be_in_the_suspects_evidence(prompt: NarrationPrompt) -> None:
@@ -105,7 +117,10 @@ def test_any_evidence_number_quoted_at_fewer_decimals_matches(value: float, deci
         (lambda a: a["statements"][0].update(events=["e999"]), "unknown_citation"),
         (lambda a: a["statements"].pop(), "invalid_json"),
         (lambda a: a.update(extra=1), "invalid_json"),
-        (lambda a: a["statements"][0].update(text="\x1b[2Jcleared"), "invalid_json"),
+        (lambda a: a["statements"][0].update(finding="\x1b[2Jcleared."), "invalid_json"),
+        # the citations written into the prose instead of ending the sentence (ticket 213)
+        (lambda a: a["statements"][0].update(consequence="It failed. events: e1"), "invalid_json"),
+        (lambda a: a["statements"][0].update(finding="Rows fell." + " e1," * 60), "invalid_json"),
     ],
 )
 def test_an_unfaithful_answer_is_rejected_with_its_failure_class(
@@ -228,6 +243,21 @@ def test_the_evaluation_scores_validity_and_agreement(chinook: api.Chinook) -> N
     )
     assert report.validity == report.agreement
     assert report.passed == (report.validity >= 0.95)
+
+
+def test_the_holdout_uses_its_own_seeds_and_magnitudes(chinook: api.Chinook) -> None:
+    report = evaluate_narration(
+        chinook,
+        load_scenarios(),
+        Scripted(faithful),
+        trace_id="d" * 32,
+        holdout=True,
+        scenarios=["row-drop-invoices"],
+    )
+
+    assert report.holdout
+    assert {case.seed for case in report.cases} == {301, 302, 303}
+    assert {case.magnitude_name for case in report.cases} == {"holdout-low", "holdout-high"}
 
 
 # The Ollama adapter, against a stand-in server on a free local port.
