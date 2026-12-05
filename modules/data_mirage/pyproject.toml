@@ -5,6 +5,7 @@ description = "Synthetic relational data from Schema Archaeologist's output."
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
     "datafoundry-source-access",
     "duckdb>=1.4,<2",
@@ -20,6 +21,7 @@ dependencies = [
 sdv = ["sdv>=2.2,<3"]
 
 [tool.uv.sources]
+datafoundry-report-kit = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
 datafoundry-source-access = { workspace = true }
 

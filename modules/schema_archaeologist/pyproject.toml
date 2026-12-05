@@ -5,6 +5,7 @@ description = "Infer keys and relationships in undocumented databases."
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "datafoundry-report-kit",
     "duckdb>=1.4,<2",
     "datafoundry-source-access",
     "jinja2>=3.1",
@@ -15,6 +16,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
+datafoundry-report-kit = { workspace = true }
 datafoundry-source-access = { workspace = true }
 
 [build-system]

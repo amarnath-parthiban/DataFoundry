@@ -1,0 +1,14 @@
+[project]
+name = "datafoundry-report-kit"
+version = "0.1.0"
+description = "The shared look and navigation of DataFoundry's offline report pages."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = ["jinja2>=3.1"]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "report_kit"
