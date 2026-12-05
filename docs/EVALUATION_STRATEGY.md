@@ -120,6 +120,7 @@ Every fold is refit with one feature left out at a time, for each of the 12 Rela
 - **Pass bar:** each check with its threshold and actual value. `passed` is true only when every check passes.
 - **Run record:** the algorithm version, the config, every fold model's coefficients, and the `trace_id` of the `eval` invocation.
 - **Dirty variants** (PostgreSQL only) and the **ablation** table, as above. The report is `schema_version` 2.
+- **Roles** ([ticket 015](../.wayfinder/015-sa-asset-roles.md)): per database and pooled, each role's precision and recall over the tables labelled in `roles.json`, for the rules `analyze` uses, a logistic regression fit leave-one-database-out on the same features (its training features come from the fold's scoring model, so it never sees the held-out database), and a name-only baseline; plus every table the rules got wrong. Roles have no pass bar.
 
 ### Baselines
 

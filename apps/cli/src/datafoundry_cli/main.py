@@ -237,12 +237,14 @@ def analyze(
     )
     claims = api.get_claims(wired, run.id)
     counts = {
-        kind: sum(c.kind == kind for c in claims) for kind in ("key", "relationship", "finding")
+        kind: sum(c.kind == kind for c in claims)
+        for kind in ("key", "relationship", "finding", "role")
     }
     typer.echo(f"{run.id} {run.status}")
     typer.echo(
         f"{counts['key']} Keys, {counts['relationship']} Relationships, "
-        f"{counts['finding']} Findings. Inspect them with `datafoundry report {run.id}`.",
+        f"{counts['finding']} Findings, {counts['role']} roles. "
+        f"Inspect them with `datafoundry report {run.id}`.",
         err=True,
     )
 

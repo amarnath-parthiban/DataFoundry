@@ -7,11 +7,13 @@ never scored by a model fit on it.
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 from schema_archaeologist.application.analysis import Inference, Phases, check_declared, infer
 from schema_archaeologist.domain.features import (
@@ -21,6 +23,7 @@ from schema_archaeologist.domain.features import (
     relationship_features,
 )
 from schema_archaeologist.domain.profiles import Containment, KeyCheck
+from schema_archaeologist.domain.roles import ROLE_FEATURES
 from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import Coefficients, ScoringModel, TrainedOn
 from schema_archaeologist.domain.structure import SnapshotStructure
@@ -173,3 +176,18 @@ def fit(collected: Sequence[Collected], version: str, drop: str | None = None) -
             drop,
         ),
     )
+
+
+def classify_roles(
+    examples: Sequence[tuple[Mapping[str, float], str]],
+    features: Mapping[str, Mapping[str, float]],
+) -> dict[str, str]:
+    """Each table's role from a multinomial logistic regression over standardised role features,
+    fit on `examples` (ticket 015). For evaluation only: `analyze` labels roles by rules."""
+    if not features:
+        return {}
+    classifier = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000))
+    classifier.fit([[f[n] for n in ROLE_FEATURES] for f, _ in examples], [r for _, r in examples])
+    assets = sorted(features)
+    predicted = classifier.predict([[features[a][n] for n in ROLE_FEATURES] for a in assets])
+    return dict(zip(assets, (str(p) for p in predicted), strict=True))

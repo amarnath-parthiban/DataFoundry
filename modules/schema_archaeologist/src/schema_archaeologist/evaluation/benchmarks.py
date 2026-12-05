@@ -1,8 +1,8 @@
 """Benchmark databases with known ground truth (tickets 004, 008, 014).
 
 Each benchmark is package data under `evaluation/benchmarks/<name>/`: `source.json`,
-`ground_truth.json` and `undeclared_but_valid.json`. Dumps are never committed. Each download is
-cached in its own directory under `DATAFOUNDRY_BENCHMARK_DIR` (default
+`ground_truth.json`, `undeclared_but_valid.json` and `roles.json`. Dumps are never committed. Each
+download is cached in its own directory under `DATAFOUNDRY_BENCHMARK_DIR` (default
 `~/.datafoundry/benchmarks`), never executed as a program, and refused on a hash mismatch. TPC-H
 is generated locally by DuckDB. `prepare` returns a SQLite file with every declared Key and
 Relationship stripped; `evaluation.postgres` prepares the PostgreSQL databases.
@@ -26,6 +26,7 @@ from uuid import uuid4
 import duckdb
 from pydantic import BaseModel, ConfigDict, Field
 
+from schema_archaeologist.domain.claims import AssetRole
 from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import DeclaredRelationship, SnapshotStructure
 from schema_archaeologist.evaluation.strip import strip_sqlite
@@ -116,11 +117,26 @@ class UndeclaredButValid(_Frozen):
     relationships: tuple[NeutralRelationship, ...] = ()
 
 
+class TrueRole(_Frozen):
+    asset: str
+    role: AssetRole
+    justification: str
+
+
+class Roles(_Frozen):
+    """Each table's role, labelled from declared structure and documentation (ticket 015)."""
+
+    schema_version: Literal[1] = GROUND_TRUTH_SCHEMA_VERSION
+    roles: tuple[TrueRole, ...] = ()
+
+
 class Benchmark(_Frozen):
     name: str
     source: Source
     ground_truth: GroundTruth
     undeclared_but_valid: UndeclaredButValid
+    # The sealed holdout has none: it is never examined, so nobody could label it.
+    roles: Roles = Roles()
 
 
 class BenchmarkError(Exception):
@@ -148,6 +164,7 @@ def load_benchmark(name: str, *, holdout: bool = False) -> Benchmark:
             "source": read("source.json"),
             "ground_truth": read("ground_truth.json"),
             "undeclared_but_valid": read("undeclared_but_valid.json"),
+            **({"roles": read("roles.json")} if (root / "roles.json").is_file() else {}),
         }
     )
 

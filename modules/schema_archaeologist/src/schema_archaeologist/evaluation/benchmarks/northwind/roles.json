@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "asset": "public.categories",
+      "role": "lookup",
+      "justification": "Eight product categories, each a name, description and picture, that products reference."
+    },
+    {
+      "asset": "public.customer_customer_demo",
+      "role": "junction",
+      "justification": "Its Key is (customer_id, customer_type_id) and it has no other column: it pairs customers with demographic groups."
+    },
+    {
+      "asset": "public.customer_demographics",
+      "role": "lookup",
+      "justification": "A list of customer demographic groups, a Key and a description, that the customer pairing references."
+    },
+    {
+      "asset": "public.customers",
+      "role": "entity",
+      "justification": "A customer is a company with a contact person and address, that places orders."
+    },
+    {
+      "asset": "public.employee_territories",
+      "role": "junction",
+      "justification": "Its Key is (employee_id, territory_id) and it has no other column: it pairs employees with territories."
+    },
+    {
+      "asset": "public.employees",
+      "role": "entity",
+      "justification": "An employee is a person with title, hire date, address and manager (reports_to), who takes orders."
+    },
+    {
+      "asset": "public.order_details",
+      "role": "fact",
+      "justification": "Each row is one line of an order: a product with its unit price, quantity and discount."
+    },
+    {
+      "asset": "public.orders",
+      "role": "fact",
+      "justification": "Each row is one customer order, with order, required and shipped dates, shipper and freight."
+    },
+    {
+      "asset": "public.products",
+      "role": "entity",
+      "justification": "A product is a catalogue item with its own Key, supplier, category, price and stock levels."
+    },
+    {
+      "asset": "public.region",
+      "role": "lookup",
+      "justification": "Four sales regions, a Key and a description, that territories reference."
+    },
+    {
+      "asset": "public.shippers",
+      "role": "lookup",
+      "justification": "A handful of shipping companies with only a name and phone, that orders pick from by ship_via: a short fixed list."
+    },
+    {
+      "asset": "public.suppliers",
+      "role": "entity",
+      "justification": "A supplier is a company with a contact person and address, that products are bought from."
+    },
+    {
+      "asset": "public.territories",
+      "role": "lookup",
+      "justification": "A geographic list of sales territories, each a description in a region, that employees are assigned to."
+    },
+    {
+      "asset": "public.us_states",
+      "role": "lookup",
+      "justification": "A geographic code list of US states with name, abbreviation and region (nothing declares a reference to it)."
+    }
+  ]
+}

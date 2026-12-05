@@ -1,4 +1,4 @@
-"""Claims: the inferred Keys, inferred Relationships and Findings an AnalysisRun produces.
+"""Claims: the inferred Keys, Relationships and roles, and the Findings, an AnalysisRun produces.
 
 Each kind is its own class (ticket 010); all share an ID, a confidence, whether they match a
 declared constraint, Evidence, and a canonical `subject_key` that later runs of the same
@@ -117,7 +117,33 @@ class Finding(_Frozen):
         return f"finding:{self.finding}:{self.asset}({_columns(self.columns)}){target}"
 
 
-Claim = Annotated[InferredKey | InferredRelationship | Finding, Field(discriminator="kind")]
+AssetRole = Literal["lookup", "junction", "fact", "history", "entity"]
+ROLES: tuple[AssetRole, ...] = ("lookup", "junction", "fact", "history", "entity")
+
+
+class InferredRole(_Frozen):
+    """A data asset's role (ticket 015). No source declares one, so it never matches."""
+
+    kind: Literal["role"] = "role"
+    id: UUID
+    asset: str
+    role: AssetRole
+    confidence: float
+    matches_declared: None = None
+    evidence: Evidence
+    message: str
+
+    @property
+    def subject_key(self) -> str:
+        return f"role:{self.role}:{self.asset}"
+
+    def describe(self) -> str:
+        return f"{self.asset}: {self.role}"
+
+
+Claim = Annotated[
+    InferredKey | InferredRelationship | Finding | InferredRole, Field(discriminator="kind")
+]
 
 
 class ClaimChange(_Frozen):

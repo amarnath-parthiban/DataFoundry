@@ -46,8 +46,10 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
         "select",
         "reconcile",
         "derive Findings",
+        "label roles",
     ]
     assert run.metadata.row_counts == {"main.customer": 2}
+    assert api.get_roles(adapters, run.id) == {"main.customer": "entity"}
     profiles = adapters.runs.profiles(run.id)
     assert [(p.column, p.null_count) for p in profiles] == [("email", 1), ("id", 0)]
 
