@@ -23,6 +23,7 @@ from data_mirage.application.generation import data_mirage_version, generate_dat
 from data_mirage.application.ports import Generator
 from data_mirage.domain.generation import GenerationError, IntegrityError, generate
 from data_mirage.domain.model import (
+    RARE_COPY_MIN_HELD_OUT_ROWS,
     Blueprint,
     GenerationConfig,
     GeneratorName,
@@ -53,15 +54,21 @@ class PassBar(_Frozen):
     """Ticket 106's thresholds. Change `version` with any threshold."""
 
     # "2" (ticket 106, amended 2026-12-01): exact copies count only past the natural rare-copy
-    # bound, and the distance share only for tables with enough held-out rows.
-    version: Literal["2"] = "2"
+    # bound, and the distance share only for tables with enough held-out rows. "3" (amended
+    # 2026-12-05): the rare-copy rate too counts only for tables with enough held-out rows.
+    version: Literal["2", "3"] = "3"
     min_median_column_fidelity: float = 0.85
     min_median_pair_fidelity: float = 0.90
     copula_beats_baseline: bool = True  # on median pair fidelity
     rare_copy_within_bound: bool = True  # no table's rare-copy rate above its Wilson bound
+    min_rare_copy_held_out_rows: int = RARE_COPY_MIN_HELD_OUT_ROWS  # 0 in version "2"
     max_dcr_share: float = 0.6
     min_dcr_held_out_rows: int = 100
     latency_targets_s: dict[str, float] = Field(default_factory=lambda: {"pagila": 60.0})
+
+
+# Reported beside version "3" by the first release under it, then dropped (issue #51).
+PASS_BAR_V2 = PassBar(version="2", min_rare_copy_held_out_rows=0)
 
 
 class SeedResult(_Frozen):
@@ -78,8 +85,9 @@ class SeedResult(_Frozen):
     median_cross_pair_fidelity: float | None = None
     baseline_median_cross_pair_fidelity: float | None = None
     max_exact_copy_rate: float | None = None  # reported; no longer a bar
-    # The largest rare-copy rate minus its bound; above 0 misses the bar.
-    max_rare_copy_excess: float | None = None
+    max_rare_copy_excess: float | None = None  # every table's rare-copy rate minus its bound
+    # Over tables with at least `min_rare_copy_held_out_rows` held-out rows: above 0 misses.
+    max_assessed_rare_copy_excess: float | None = None
     max_dcr_share: float | None = None  # every table's, reported
     # Over tables with at least `min_dcr_held_out_rows` held-out rows: the one the bar reads.
     max_assessed_dcr_share: float | None = None
@@ -88,6 +96,7 @@ class SeedResult(_Frozen):
     error_class: str | None = None
     failures: tuple[FailureClass, ...] = ()
     missed: tuple[str, ...] = ()  # the bars this run missed
+    compared_missed: tuple[str, ...] | None = None  # under `compared_bar`, when there is one
 
     @property
     def passed(self) -> bool:
@@ -110,6 +119,7 @@ class DatabaseResult(_Frozen):
     seeds: tuple[SeedResult, ...]
     summary: dict[str, Spread]  # per measurement, over the seeds that measured it
     passed: bool  # every seed met every bar
+    compared_passed: bool | None = None  # the same under `compared_bar`
 
 
 class MirageEvaluation(_Frozen):
@@ -117,6 +127,7 @@ class MirageEvaluation(_Frozen):
     data_mirage_version: str
     config: GenerationConfig  # the seed field is replaced by each run's seed
     pass_bar: PassBar
+    compared_bar: PassBar | None = None  # an earlier version, judged on the same runs
     trace_id: str
     started_at: datetime
     databases: tuple[DatabaseResult, ...]
@@ -154,10 +165,12 @@ def evaluate(
     cache: Path | None = None,
     bar: PassBar | None = None,
     generator: GeneratorName = "gaussian_copula",
+    compared_bar: PassBar | None = None,
 ) -> MirageEvaluation:
     """Prepare each named benchmark (downloading pinned files on first use) and evaluate it.
     PostgreSQL dumps need `server_url`, a maintenance database URL; each gets its own database
-    there. The others are SQLite files."""
+    there. The others are SQLite files. Each run is also judged against `compared_bar`, if
+    given, so two bar versions can be reported side by side."""
     bar = bar or PassBar()
     generator_for(generator)  # fails here, not once per run, without the sdv extra
     started_at = datetime.now(UTC)
@@ -196,12 +209,14 @@ def evaluate(
                 source_sha256=digest,
                 engine=engine,
                 generator=generator,
+                compared_bar=compared_bar,
             )
         )
     return MirageEvaluation(
         data_mirage_version=data_mirage_version(),
         config=GenerationConfig(generator=generator),
         pass_bar=bar,
+        compared_bar=compared_bar,
         trace_id=trace_id,
         started_at=started_at,
         databases=tuple(results),
@@ -238,6 +253,7 @@ def evaluate_source(
     source_sha256: str,
     engine: Literal["sqlite", "postgresql"],
     generator: GeneratorName = "gaussian_copula",
+    compared_bar: PassBar | None = None,
 ) -> DatabaseResult:
     """Generate `source` once per seed with the given Keys and Relationships, and assess each
     run against the bar."""
@@ -259,6 +275,7 @@ def evaluate_source(
                     trace_id,
                     bar,
                     generator,
+                    compared_bar,
                 )
             )
     measured = (
@@ -270,6 +287,7 @@ def evaluate_source(
         "baseline_median_cross_pair_fidelity",
         "max_exact_copy_rate",
         "max_rare_copy_excess",
+        "max_assessed_rare_copy_excess",
         "max_dcr_share",
         "max_assessed_dcr_share",
     )
@@ -288,6 +306,7 @@ def evaluate_source(
         seeds=tuple(runs),
         summary=summary,
         passed=all(r.passed for r in runs),
+        compared_passed=None if compared_bar is None else all(not r.compared_missed for r in runs),
     )
 
 
@@ -300,6 +319,7 @@ def _run(
     trace_id: str,
     bar: PassBar,
     generator: GeneratorName,
+    compared_bar: PassBar | None,
 ) -> SeedResult:
     started = time.perf_counter()
     try:
@@ -324,6 +344,7 @@ def _run(
             error_class=type(error).__name__,
             failures=("integrity_violation",),
             missed=("integrity",),
+            compared_missed=None if compared_bar is None else ("integrity",),
         )
     except Exception as error:  # reported per run, so one database cannot hide the others
         logger.warning("Evaluation run failed", extra={"error_class": type(error).__name__})
@@ -333,9 +354,17 @@ def _run(
             error_class=type(error).__name__,
             failures=("error",),
             missed=("generation",),
+            compared_missed=None if compared_bar is None else ("generation",),
         )
-    assessed = assess(made.dataset, time.perf_counter() - started, bar, name)
-    return assessed.model_copy(update={"phase_ms": made.phase_ms})
+    seconds = time.perf_counter() - started
+    assessed = assess(made.dataset, seconds, bar, name)
+    compared = None if compared_bar is None else assess(made.dataset, seconds, compared_bar, name)
+    return assessed.model_copy(
+        update={
+            "phase_ms": made.phase_ms,
+            "compared_missed": None if compared is None else compared.missed,
+        }
+    )
 
 
 def _median(values: Sequence[float]) -> float | None:
@@ -350,12 +379,14 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
     baseline_pair = _median([p.score for p in baseline.pairs])
     risk = dataset.privacy_risk.tables
     exact = max((t.exact_copy_rate for t in risk), default=None)
-    excess = max(
-        (
-            round(t.rare_copy_rate - t.rare_copy_bound, 6)
-            for t in risk
-            if t.rare_copy_rate is not None and t.rare_copy_bound is not None
-        ),
+    excesses = [
+        (round(t.rare_copy_rate - t.rare_copy_bound, 6), t.held_out_rows)
+        for t in risk
+        if t.rare_copy_rate is not None and t.rare_copy_bound is not None
+    ]
+    excess = max((e for e, _ in excesses), default=None)
+    assessed_excess = max(
+        (e for e, held in excesses if held is not None and held >= bar.min_rare_copy_held_out_rows),
         default=None,
     )
     dcr = max((t.dcr_share for t in risk if t.dcr_share is not None), default=None)
@@ -394,7 +425,10 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
     if any(miss for _, miss in fidelity):
         failures.append("fidelity_below_bar")
     privacy = [
-        ("rare_copy_rate", bar.rare_copy_within_bound and excess is not None and excess > 0),
+        (
+            "rare_copy_rate",
+            bar.rare_copy_within_bound and assessed_excess is not None and assessed_excess > 0,
+        ),
         ("dcr_share", assessed is not None and assessed > bar.max_dcr_share),
     ]
     missed += [label for label, miss in privacy if miss]
@@ -417,6 +451,7 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
         baseline_median_cross_pair_fidelity=_median([p.score for p in baseline.cross_pairs]),
         max_exact_copy_rate=exact,
         max_rare_copy_excess=excess,
+        max_assessed_rare_copy_excess=assessed_excess,
         max_dcr_share=dcr,
         max_assessed_dcr_share=assessed,
         privacy_warnings=len(dataset.privacy_risk.warnings),

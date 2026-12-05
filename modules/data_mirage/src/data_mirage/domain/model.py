@@ -13,6 +13,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 DATASET_SCHEMA_VERSION: Literal[1] = 1
+# The fewest held-out rows at which the 95% Wilson upper bound of a natural rare-copy rate of 0
+# is below a tolerance of 0.03, so that chance alone rarely crosses it (ticket 104, amended
+# 2026-12-05). test_privacy.py checks the derivation.
+RARE_COPY_MIN_HELD_OUT_ROWS = 125
 
 # Schema Archaeologist's type families, by reflected type name.
 Family = Literal[
@@ -108,6 +112,9 @@ class GenerationConfig(_Frozen):
     # The distance-to-closest-record share warns only with at least this many held-out rows;
     # below it the share is noise (ticket 104, amended 2026-12-01).
     dcr_min_held_out_rows: int = Field(default=100, ge=1)
+    # The rare-copy rate warns only with at least this many held-out rows (ticket 104, amended
+    # 2026-12-05): a separate rule from the distance share's.
+    rare_copy_min_held_out_rows: int = Field(default=RARE_COPY_MIN_HELD_OUT_ROWS, ge=1)
 
 
 class TextClass(_Frozen):

@@ -11,6 +11,7 @@ from data_mirage.application.ports import DatasetRepository, DatasetWriter
 from data_mirage.domain.generation import GenerationError
 from data_mirage.domain.model import GenerationConfig, GeneratorName, SyntheticDataset
 from data_mirage.evaluation.harness import (
+    PASS_BAR_V2,
     MirageEvaluation,
     PassBar,
     generator_for,
@@ -104,6 +105,7 @@ def get_dataset(datasets: DatasetRepository, dataset_id: UUID) -> SyntheticDatas
 
 
 __all__ = [
+    "PASS_BAR_V2",
     "DatasetRepository",
     "Generation",
     "GenerationConfig",

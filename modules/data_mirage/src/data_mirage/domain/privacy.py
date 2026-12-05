@@ -8,7 +8,8 @@ values, so they are left out, which can only raise the exact-copy rate.
   Reported, but copies of common combinations are unavoidable, so it does not warn.
 - Rare-copy rate: the share of generated rows equal to a fitted row whose combination fewer
   than `rare_label_min_rows` source rows hold. It warns above the 95% Wilson upper bound of
-  the natural rate, the same share for held-out rows (ticket 104, amended 2026-12-01).
+  the natural rate, the same share for held-out rows (ticket 104, amended 2026-12-01), and
+  only with `rare_copy_min_held_out_rows` held-out rows (amended 2026-12-05).
 - Distance to closest record: the share of generated rows closer to a fitted row than to a
   held-out row, with both sets the same size, and its 95% Wilson interval over the compared
   rows. About 0.5 means the generator does not sit nearer the rows it was fitted on. It warns
@@ -125,7 +126,7 @@ def audit(
                 membership_auc_high=attack[2],
             )
         )
-        if rare_copy > bound:
+        if rare_copy > bound and len(held) >= config.rare_copy_min_held_out_rows:
             warnings.append(PrivacyWarning(kind="exact_copy", table=summary.name))
         if (
             share is not None
