@@ -9,9 +9,10 @@ other modelled column has its own empirical distribution, fitted on the rows tha
 out, and is read at a uniform position. The copula draws those positions jointly, with the
 correlation of the columns' normal scores; the baseline draws them independently. A number,
 date or time column whose fitted values all differ stays unique: its repeats are drawn again
-(issue 53). All
-randomness comes from numpy PCG64 streams seeded by (seed, table, purpose), so the output
-depends only on the inputs.
+(issue 53). In the copula, a date column that is never before another date column of its table
+in any fitted row is drawn as the latest of those starts plus a non-negative gap, so the order
+holds in every row (issue 62). All randomness comes from numpy PCG64 streams seeded by (seed,
+table, purpose), so the output depends only on the inputs.
 """
 
 from collections import Counter
@@ -19,6 +20,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
+from functools import reduce
 from uuid import UUID
 
 import numpy as np
@@ -43,6 +45,7 @@ from data_mirage.domain.text import classify, generate_text
 # Purposes of the random streams, one per (seed, table, purpose, column).
 _SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA, _UNIQUE = range(7)
 _EPOCH = datetime(1970, 1, 1)
+_UNIX_DAY = _EPOCH.toordinal()
 _UNORDERED = (bytes, bytearray, memoryview, list, dict, tuple)
 # A number, date or time column whose non-null fitted values all differ, over at least this
 # many, is generated as unique (ticket 101, amended for issue 53).
@@ -51,6 +54,15 @@ UNIQUE_MIN_ROWS = 2
 # many evenly spaced quantiles read once the draws stop finding unused values.
 _REDRAWS = 16
 _SWEEP = 4
+# A date or datetime column never before another of its kind in any fitted row where both have
+# a value, over at least this many rows, is generated after it (ticket 101, issue 62).
+ORDER_MIN_ROWS = 2
+
+# A date column that another is never before: (None, column) in the same table, or
+# (Relationship, the parent's column) across a Relationship to another table.
+type Start = tuple[Relationship | None, str]
+# A start and the column never before it (issue 62).
+type Ordering = tuple[Relationship | None, str, str]
 
 
 class GenerationError(Exception):
@@ -104,6 +116,35 @@ class _Marginal:
         return [None if null else v for null, v in zip(nulls, drawn, strict=True)]
 
 
+@dataclass(frozen=True)
+class _Gap:
+    """A date column drawn as the latest of its starts plus a non-negative gap (issue 62)."""
+
+    starts: tuple[Start, ...]
+    marginal: _Marginal  # of the gaps, in the column's place in the copula
+    # Each fitted row's gap; None where the column is null, and the median gap where every
+    # start is null, so those rows do not rank lowest beside the nulls.
+    fitted: list[object]
+    # The column over the fitted rows where every start is null, or None if there are none.
+    alone: _Marginal | None
+    decode: Callable[[float], object]
+    kind: type  # date or datetime
+    # The gaps of the fitted rows whose latest start falls on each weekday, sorted, for the
+    # weekdays with enough of them: an order placed on a Friday ships on a weekday after it.
+    by_weekday: Mapping[int, np.ndarray]
+
+    def offsets(self, u: np.ndarray, latest: np.ndarray) -> np.ndarray:
+        """Each row's gap, read at `u` among the gaps of its latest start's weekday, or of all
+        fitted rows; NaN where the column is null."""
+        found = np.asarray(self.marginal.sample(u), dtype=float)
+        rest = np.clip((u - self.marginal.null_rate) / (1 - self.marginal.null_rate), 0, 1)
+        weekday = weekdays(latest, self.kind)
+        for day, ordered in self.by_weekday.items():
+            rows = np.flatnonzero((weekday == day) & ~np.isnan(found))
+            found[rows] = _at(ordered, rest[rows])
+        return found
+
+
 def generate(
     blueprint: Blueprint, source: Mapping[str, SourceTable], config: GenerationConfig
 ) -> Generated:
@@ -151,11 +192,33 @@ def generate(
             methods[table.name][column.name] = marginal
             if text is not None:
                 texts[table.name][column.name] = text
-        uniforms = _uniforms(modelled, n, len(fit), config, stream)
-        for name, (marginal, fitted, position) in modelled.items():
-            drawn = marginal.sample(uniforms[name])
-            if unique_rule(marginal.method, fitted):
-                drawn = _without_repeats(drawn, marginal, stream(_UNIQUE, position))
+        gaps = (
+            {}  # the baseline stays independent marginals
+            if config.generator == "independent_marginals"
+            else _gaps(table.name, modelled, source, fit, config.rare_label_min_rows)
+        )
+        uniforms = _uniforms(
+            {
+                c: (g.marginal, g.fitted, m[2]) if (g := gaps.get(c)) else m
+                for c, m in modelled.items()
+            },
+            n,
+            len(fit),
+            config,
+            stream,
+        )
+        for name in [*(c for c in modelled if c not in gaps), *gaps]:  # each start first
+            marginal, fitted, position = modelled[name]
+            unique = unique_rule(marginal.method, fitted)
+            if name in gaps:
+                latest = latest_start(gaps[name].starts, values, table.name, {})
+                drawn = _after(
+                    marginal, gaps[name], uniforms[name], latest, unique, stream(_UNIQUE, position)
+                )
+            else:
+                drawn = marginal.sample(uniforms[name])
+                if unique:
+                    drawn = _without_repeats(drawn, marginal, stream(_UNIQUE, position))
             values[table.name][name] = drawn
             methods[table.name][name] = marginal.method
 
@@ -589,6 +652,103 @@ def unique_rule(method: Method, fitted: Sequence[object]) -> bool:
     return method == "marginal" and fully_distinct(fitted, UNIQUE_MIN_ROWS)
 
 
+def date_orders(
+    table: str,
+    columns: Mapping[str, Sequence[str]],
+    source: Mapping[str, SourceTable],
+    fitted: Mapping[str, Sequence[int]],
+    relationships: Sequence[Relationship],
+) -> list[Ordering]:
+    """Pairs of date or datetime columns of one kind, the first never after the second in any
+    fitted row where both have a value, over at least `ORDER_MIN_ROWS` of them (issue 62): two
+    of the table's `columns`, or a parent's and the table's across a Relationship to another
+    table. A pair equal in every such row is ordered as the columns are. A row counts across a
+    Relationship only when its parent row is fitted too, so held-out rows never count."""
+    real = source[table].columns
+    fit = list(fitted[table])
+    own = {c: d for c in columns.get(table, ()) if (d := _dates(real[c])) is not None}
+    found: list[Ordering] = []
+    names = list(own)
+    for i, a in enumerate(names):
+        for b in names[i + 1 :]:
+            (kind_a, x), (kind_b, y) = own[a], own[b]
+            if kind_a is not kind_b:
+                continue
+            if _before(x[fit], y[fit]):
+                found.append((None, a, b))
+            elif _before(y[fit], x[fit]):
+                found.append((None, b, a))
+    for r in relationships:
+        if r.child != table or r.parent == table or not own:
+            continue
+        parent = source[r.parent].columns
+        starts = {c: d for c in columns.get(r.parent, ()) if (d := _dates(parent[c])) is not None}
+        if not {kind for kind, _ in starts.values()} & {kind for kind, _ in own.values()}:
+            continue
+        rows = parent_rows(r, parent, real)
+        rows[~np.isin(rows, fitted[r.parent])] = -1
+        for p, (kind_p, x) in starts.items():
+            at = np.append(x, np.nan)[rows][fit]
+            found.extend(
+                (r, p, c)
+                for c, (kind_c, y) in own.items()
+                if kind_c is kind_p and _before(at, y[fit])
+            )
+    return found
+
+
+def latest_start(
+    starts: Sequence[Start],
+    tables: Mapping[str, Mapping[str, Sequence[object]]],
+    table: str,
+    joins: Mapping[Relationship, np.ndarray],
+) -> np.ndarray:
+    """Per row of `table`, the latest of the starts' values as a number, NaN where none has
+    one; a parent's column is read at the parent row `joins` gives (issue 62)."""
+    found = [
+        _numbers(tables[table][c])
+        if r is None
+        else np.append(_numbers(tables[r.parent][c]), np.nan)[joins[r]]
+        for r, c in starts
+    ]
+    return reduce(np.fmax, found)
+
+
+def date_kind(values: Sequence[object]) -> type | None:
+    """`date` or `datetime` by the first non-null value; None for any other column."""
+    kind = type(next((v for v in values if v is not None), None))
+    return kind if kind in (date, datetime) else None
+
+
+def epoch_days(numbers: np.ndarray, kind: type) -> np.ndarray:
+    """Dates or datetimes as numbers, as days since 1970-01-01 (UTC days for datetimes);
+    NaN stays NaN."""
+    return numbers - _UNIX_DAY if kind is date else np.floor(numbers / 86400)
+
+
+def weekdays(numbers: np.ndarray, kind: type) -> np.ndarray:
+    """Weekdays of dates or datetimes as numbers, Monday 0; NaN stays NaN."""
+    return (epoch_days(numbers, kind) + 3) % 7  # 1970-01-01 was a Thursday
+
+
+def _dates(values: Sequence[object]) -> tuple[type, np.ndarray] | None:
+    """A date or datetime column's kind and its values as numbers, NaN for null; None for any
+    other column."""
+    kind = date_kind(values)
+    numbers = as_numbers(values) if kind else None
+    return None if kind is None or numbers is None else (kind, numbers)
+
+
+def _before(x: np.ndarray, y: np.ndarray) -> bool:
+    both = ~np.isnan(x) & ~np.isnan(y)
+    return int(both.sum()) >= ORDER_MIN_ROWS and bool((x[both] <= y[both]).all())
+
+
+def _numbers(values: Sequence[object]) -> np.ndarray:
+    numbers = as_numbers(values)
+    return np.full(len(values), np.nan) if numbers is None else numbers
+
+
 def _without_repeats(
     drawn: list[object], marginal: _Marginal, rng: np.random.Generator
 ) -> list[object]:
@@ -631,6 +791,107 @@ def _without_repeats(
             take = min(len(repeats), len(found))
             for i in rng.choice(len(found), take, replace=False, p=weights / weights.sum()):
                 drawn[repeats.pop()] = found[int(i)]
+    return drawn
+
+
+def _gaps(
+    table: str,
+    modelled: Mapping[str, tuple[_Marginal, list[object], int]],
+    source: Mapping[str, SourceTable],
+    fit: Sequence[int],
+    min_rows: int,
+) -> dict[str, _Gap]:
+    """The table's date columns drawn after starts in the same table (issue 62), each after
+    its own starts. Orders can form a cycle only through nulls; a column in one waits for no
+    start that is not drawn yet. A child's dates are not drawn after its parent's: the parent's
+    date is not in the child's copula, so the gap would be drawn blind to it. A weekday's own
+    gaps are read only when at least `min_rows` fitted rows start on it."""
+    names = [c for c, (m, _, _) in modelled.items() if m.method == "marginal"]
+    orders = date_orders(table, {table: names}, source, {table: fit}, ())
+    ends = list(dict.fromkeys(then for _, _, then in orders))
+    done = set(modelled) - set(ends)
+    real = {table: source[table].columns}
+    gaps: dict[str, _Gap] = {}
+    while ends:
+        name = next((c for c in ends if all(f in done for _, f, t in orders if t == c)), ends[0])
+        ends.remove(name)
+        starts = tuple((r, f) for r, f, t in orders if t == name and f in done)
+        done.add(name)
+        if not starts:
+            continue
+        own, values, _ = modelled[name]
+        latest = latest_start(starts, real, table, {})[fit]
+        column = _numbers(real[table][name])[fit]
+        # Never negative: every start is never after the column in a fitted row.
+        offsets = column - latest
+        present = np.sort(offsets[~np.isnan(offsets)])  # at least ORDER_MIN_ROWS gaps
+        alone = column[np.isnan(latest)]
+        alone_present = np.sort(alone[~np.isnan(alone)])
+        listed: list[object] = [
+            None if np.isnan(c) else float(np.median(present)) if np.isnan(x) else x
+            for c, x in zip(column.tolist(), offsets.tolist(), strict=True)
+        ]
+        kind = date_kind(values) or date
+        weekday = np.where(np.isnan(offsets), np.nan, weekdays(latest, kind))
+        by_weekday = {day: np.sort(offsets[weekday == day]) for day in range(7)}
+        gaps[name] = _Gap(
+            starts=starts,
+            marginal=_Marginal("marginal", own.null_rate, _float, _reading(present)),
+            fitted=listed,
+            alone=_Marginal(
+                "marginal",
+                float(np.isnan(alone).mean()) if alone_present.size else 0.0,
+                _float,
+                _reading(alone_present),
+            )
+            if alone.size
+            else None,
+            decode=number_decoder(values),
+            kind=kind,
+            by_weekday={day: o for day, o in by_weekday.items() if len(o) >= min_rows},
+        )
+    return gaps
+
+
+def _reading(ordered: np.ndarray) -> Callable[[np.ndarray], list[object]]:
+    """Sorted values read at uniform positions; all null when there are none."""
+    if not ordered.size:
+        return lambda u: [None] * len(u)
+    return lambda u: [x for x in _at(ordered, u)]
+
+
+def _after(
+    own: _Marginal,
+    gap: _Gap,
+    u: np.ndarray,
+    latest: np.ndarray,
+    unique: bool,
+    rng: np.random.Generator,
+) -> list[object]:
+    """A column drawn as the latest of its starts plus a gap read at `u` (issue 62). Gap and
+    column share their null rate, so the same rows are null. In rows where no start has a
+    value, the column is read, at a fresh position, among its values in the fitted rows where
+    no start has one: `u` there says little, as those rows took the median gap in the copula.
+    A unique column draws a repeat's gap again, at most `_REDRAWS` times; the order holds
+    either way."""
+    drawn = own.sample(u)
+    at = latest + gap.offsets(u, latest)  # NaN for null
+    for row in np.flatnonzero(~np.isnan(at)).tolist():
+        drawn[row] = gap.decode(float(at[row]))
+    alone = np.flatnonzero(np.isnan(latest))
+    if gap.alone is not None and alone.size:
+        for row, x in zip(alone.tolist(), gap.alone.sample(rng.random(alone.size)), strict=True):
+            drawn[row] = None if x is None else gap.decode(_float(x))
+    if unique:
+        used: set[object] = set()
+        for row, value in enumerate(drawn):
+            for _ in range(0 if np.isnan(at[row]) else _REDRAWS):
+                if value not in used:
+                    break
+                value = gap.decode(latest[row] + _float(gap.marginal.invert(rng.random(1))[0]))
+            drawn[row] = value
+            if value is not None:
+                used.add(value)
     return drawn
 
 

@@ -77,7 +77,8 @@ Data Mirage reads every row of a source's supported columns into memory, through
 - per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
 - per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
 - per table, the Spearman correlations between its numeric and date columns;
-- the names of the number, date, time and boolean columns whose fitted values all differ, which are generated as unique, and for each whether the copy kept it unique (issue 53): a name and a yes or no, never a value.
+- the names of the number, date, time and boolean columns whose fitted values all differ, which are generated as unique, and for each whether the copy kept it unique (issue 53): a name and a yes or no, never a value;
+- the names of the pairs of date columns where the first is never after the second in any fitted source row, which tells that the source's dates are ordered, and per date column its weekday and month similarity (issue 62): names and scores, never a date or a share.
 
 So the record holds common category labels and rounded ranges of the source: handle it like the source's own summary statistics. Fitted parameters are never stored.
 
@@ -86,6 +87,7 @@ A SyntheticDataset's data, in whichever format, is not anonymous, and nothing pr
 - category labels seen in at least 5 source rows, with roughly their source frequencies;
 - numbers, dates and times drawn between the source's own values, so the range and shape of each column carry over;
 - unique number, date, time and boolean columns kept unique (issue 53): a column whose fitted values all differ has its repeated draws drawn again. One that fills a dense range, such as consecutive integers, comes out as nearly the whole range in a new order, in effect a permutation of its values;
+- dates kept in their source order within a table (issue 62): a later date is an earlier one plus a gap drawn between the fitted rows' own gaps for the same weekday, so how long after one date another falls, and on which weekdays, carry over. A gap that is fixed in the source stays fixed, so a row that takes a source row's first date takes its later dates too: AdventureWorks' purchase orders gain rare copies this way;
 - the source's row counts and children-per-parent counts;
 - fresh key values (sequential integers, random UUIDs, random letters) and built-in text instead of high-cardinality text: fake emails and URLs on example.com, names from built-in lists, placeholder Latin, and phones and postal codes in a shape (digits and letters masked) that at least 5 source rows share, with fresh characters.
 
