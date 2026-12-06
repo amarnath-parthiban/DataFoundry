@@ -1,11 +1,21 @@
 """PostgreSQL output refuses a password in its URL and the source's database, before it
-connects to anything."""
+connects to anything; a SQLite write that fails leaves nothing behind."""
+
+import sqlite3
+from pathlib import Path
 
 import pytest
 
 from data_mirage.domain.generation import GenerationError
-from data_mirage.domain.model import SourceRef
-from data_mirage.infrastructure.writer import PostgresDatasetWriter
+from data_mirage.domain.model import (
+    Blueprint,
+    Column,
+    GeneratedTable,
+    SourceRef,
+    Table,
+    TableSummary,
+)
+from data_mirage.infrastructure.writer import PostgresDatasetWriter, SqliteDatasetWriter
 
 SOURCE = SourceRef(
     name="pagila",
@@ -29,3 +39,21 @@ def test_postgresql_output_is_refused(target: str, message: str) -> None:
     with pytest.raises(GenerationError, match=message) as refused:
         PostgresDatasetWriter().check(target, SOURCE)
     assert "secret" not in str(refused.value)
+
+
+def test_a_failed_sqlite_write_leaves_no_partial_file(tmp_path: Path) -> None:
+    table = Table(
+        name="s.t",
+        columns=(Column(name="x", data_type="INTEGER", family="integer", nullable=True),),
+    )
+    target = tmp_path / "copy.sqlite"
+    with pytest.raises(sqlite3.Error):  # an object SQLite cannot bind
+        SqliteDatasetWriter().write_data(
+            str(target),
+            (GeneratedTable("s.t", {"x": [1, object()]}),),
+            (TableSummary(name="s.t", rows=2, columns={"x": "marginal"}),),
+            Blueprint(tables=(table,)),
+            (),
+            (),
+        )
+    assert list(tmp_path.iterdir()) == []

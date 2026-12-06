@@ -97,6 +97,7 @@ Generate a synthetic copy from an AnalysisRun: a SQLite file by default, a Parqu
 ```sh
 uv run datafoundry generate <run-id> --seed 1   # prints the dataset ID; writes the SQLite copy and its JSON record
 uv run datafoundry generate <run-id> --out-format parquet --out out/pagila
+uv run datafoundry generate <run-id> --scale 10   # ten times the rows; lookup tables keep theirs (--keep <table> keeps another)
 PGPASSWORD=... uv run datafoundry generate <run-id> --out-format postgresql \
   --out postgresql+psycopg://datafoundry@127.0.0.1:5432/pagila_synthetic   # creates the database; never an existing one
 uv run datafoundry dataset report <dataset-id>  # writes dataset.json and dataset.html from the stored record

@@ -75,7 +75,7 @@ def measure(
     relationships = [
         RelationshipFidelity(relationship=r.describe(), score=round(score, _DIGITS))
         for r in generated.relationships
-        if (score := _children_similarity(r, source, tables)) is not None
+        if (score := _children_similarity(r, source, tables, generated.scales)) is not None
     ]
     return Fidelity(
         generator=generator,
@@ -263,15 +263,19 @@ def _children_similarity(
     relationship: Relationship,
     source: Mapping[str, SourceTable],
     generated: Mapping[str, Mapping[str, Sequence[object]]],
+    scales: Mapping[str, float],
 ) -> float | None:
-    """1 - KS between the source's and the copy's children-per-parent counts."""
+    """1 - KS between the source's and the copy's children-per-parent counts. When the child
+    and the parent have different scales (issue 57), the copy's counts are divided by the
+    child's scale over the parent's, so the shapes are compared, not the counts."""
     real = _children(
         relationship, source[relationship.parent].columns, source[relationship.child].columns
     )
     fake = _children(relationship, generated[relationship.parent], generated[relationship.child])
     if real is None or fake is None:
         return None
-    return _ks_complement(real, fake)
+    ratio = scales.get(relationship.child, 1.0) / scales.get(relationship.parent, 1.0)
+    return _ks_complement(real, fake / ratio)
 
 
 def _children(

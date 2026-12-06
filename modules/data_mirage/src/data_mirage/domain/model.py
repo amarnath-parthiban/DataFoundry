@@ -17,6 +17,12 @@ DATASET_SCHEMA_VERSION: Literal[1] = 1
 # is below a tolerance of 0.03, so that chance alone rarely crosses it (ticket 104, amended
 # 2026-12-05). test_privacy.py checks the derivation.
 RARE_COPY_MIN_HELD_OUT_ROWS = 125
+# The most rows one run generates unless `--max-rows` says otherwise (issue #57): about 10 GB of
+# memory at roughly 1 KB a row, above TPC-H SF1's 8.7 million rows (issue 65).
+MAX_ROWS = 10_000_000
+# The smallest epsilon the `dp` generator takes (ticket 109): far below any useful budget, and
+# far above where its noise scale, 2 / epsilon times the pairs, would overflow.
+MIN_EPSILON = 1e-6
 
 # Schema Archaeologist's type families, by reflected type name.
 Family = Literal[
@@ -32,6 +38,9 @@ TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_
 # Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011), and `dp` is
 # an experiment with differential privacy (ticket 109, ADR 0013).
 GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv", "dp"]
+
+# A table's role in its AnalysisRun (ticket 016), as Schema Archaeologist's api names it.
+Role = Literal["lookup", "junction", "fact", "history", "entity"]
 
 
 class _Frozen(BaseModel):
@@ -97,6 +106,16 @@ class Blueprint(_Frozen):
     tables: tuple[Table, ...]
     keys: tuple[Key, ...] = ()
     relationships: tuple[Relationship, ...] = ()
+    # Each table's role from the run's role claims, rejected ones left out (issue #57).
+    roles: dict[str, Role] = {}
+
+
+class TableRule(_Frozen):
+    """Whether a table's row count follows the scale, and why: its role, `keep_option` when
+    `--keep` names it, or `no_role` when the run has no role claim for it (issue #57)."""
+
+    rule: Literal["keep", "scale"]
+    reason: Role | Literal["keep_option", "no_role"]
 
 
 class GenerationConfig(_Frozen):
@@ -116,8 +135,16 @@ class GenerationConfig(_Frozen):
     # The rare-copy rate warns only with at least this many held-out rows (ticket 104, amended
     # 2026-12-05): a separate rule from the distance share's.
     rare_copy_min_held_out_rows: int = Field(default=RARE_COPY_MIN_HELD_OUT_ROWS, ge=1)
+    # Issue #57: each table's row count is the source's times `scale`, unless its rule keeps
+    # the source's count; a table missing from `table_rules` scales. Records written before it
+    # have scale 1 and no rules.
+    scale: float = Field(default=1, gt=0, allow_inf_nan=False)
+    table_rules: dict[str, TableRule] = {}
+    # Generation is refused when the scaled row counts add up to more than this.
+    max_rows: int = Field(default=MAX_ROWS, ge=1)
     # The `dp` generator's privacy-loss budget per table (ticket 109); only it takes one.
-    epsilon: float | None = Field(default=None, gt=0)
+    # Finite, and not so small that the noise scale overflows.
+    epsilon: float | None = Field(default=None, ge=MIN_EPSILON, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _epsilon_only_for_dp(self) -> "GenerationConfig":
