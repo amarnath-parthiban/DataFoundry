@@ -18,9 +18,12 @@ from data_mirage.domain.generation import (
     ORDER_MIN_ROWS,
     Generated,
     GenerationError,
+    _Gap,
     _Marginal,
+    _repaired,
     _without_repeats,
     generate,
+    number_decoder,
 )
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
@@ -871,50 +874,44 @@ def test_a_unique_column_drawn_after_a_start_stays_unique(seed: int) -> None:
 
 
 @pytest.mark.parametrize("seed", range(3))
-def test_a_gap_is_read_among_the_gaps_of_its_starts_weekday(seed: int) -> None:
+def test_an_ordered_column_keeps_its_own_draw_unless_it_breaks_the_order(
+    seed: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = GenerationConfig(seed=seed)
+    made = generate(TRIPS, _trips(), config).tables[1].columns
+    monkeypatch.setattr("data_mirage.domain.generation._gaps", lambda *_: {})
+    own = generate(TRIPS, _trips(), config).tables[1].columns  # the same draws, none moved
+    moved = 0
+    rows = zip(own["booked"], own["left"], own["back"], strict=True)
+    for row, (booked, left, back) in enumerate(rows):
+        assert made["booked"][row] == booked
+        starts = {"left": [booked], "back": [booked, made["left"][row]]}
+        for name, drawn in (("left", left), ("back", back)):
+            latest = max((s for s in starts[name] if isinstance(s, date)), default=None)
+            if isinstance(drawn, date) and latest is not None and drawn < latest:
+                moved += 1
+                assert made[name][row] >= latest  # type: ignore[operator]
+            else:
+                assert made[name][row] == drawn
+    assert moved  # the copula alone breaks the order somewhere
+
+
+def test_a_moved_date_reads_the_gaps_of_its_starts_weekday() -> None:
     # Orders on Mondays ship that week, orders on Fridays the next week: never on a weekend.
     monday, friday = date(2024, 1, 1), date(2024, 1, 5)
-    start: list[object] = [*[monday] * 60, *[friday] * 60]
-    end: list[object] = [
-        *(monday + timedelta(days=i % 5) for i in range(60)),
-        *(friday + timedelta(days=3 + i % 5) for i in range(60)),
-    ]
-    blueprint = Blueprint(
-        tables=(
-            _table(
-                "s.t", ("id", "integer", False), ("a", "temporal", False), ("b", "temporal", False)
-            ),
-        ),
-        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    gap = _Gap(
+        starts=((None, "a"),),
+        gaps=np.arange(8.0),  # pooled: a Monday order read here could ship on a weekend
+        decode=number_decoder([monday]),
+        kind=date,
+        by_weekday={0: np.arange(5.0), 4: np.arange(3.0, 8.0)},
     )
-    source = {"s.t": SourceTable(120, {"id": list(range(120)), "a": start, "b": end})}
-    made = generate(blueprint, source, GenerationConfig(seed=seed)).tables[0].columns
-    shipped = [b for a, b in zip(made["a"], made["b"], strict=True) if a in (monday, friday)]
-    assert len(shipped) > 100
-    assert all(b.weekday() < 5 for b in shipped)  # type: ignore[attr-defined]
-
-
-@pytest.mark.parametrize("seed", range(3))
-def test_a_column_whose_start_is_null_keeps_its_own_values_there(seed: int) -> None:
-    # Rows with a start end 1 to 3 days after it, in 2020; rows without one end in 2024.
-    start: list[object] = [*(date(2020, 1, 1 + i % 28) for i in range(80)), *[None] * 40]
-    end: list[object] = [
-        *(s + timedelta(days=1 + i % 3) for i, s in enumerate(start[:80])),  # type: ignore[operator]
-        *(date(2024, 6, 1 + i % 28) for i in range(40)),
-    ]
-    blueprint = Blueprint(
-        tables=(
-            _table(
-                "s.t", ("id", "integer", False), ("a", "temporal", True), ("b", "temporal", False)
-            ),
-        ),
-        keys=(Key(table="s.t", columns=("id",), primary=True),),
-    )
-    source = {"s.t": SourceTable(120, {"id": list(range(120)), "a": start, "b": end})}
-    made = generate(blueprint, source, GenerationConfig(seed=seed)).tables[0].columns
-    pairs = list(zip(made["a"], made["b"], strict=True))
-    assert all(b is not None and b.year == 2024 for a, b in pairs if a is None)  # type: ignore[attr-defined]
-    assert all(1 <= (b - a).days <= 3 for a, b in pairs if a is not None)  # type: ignore[operator]
+    latest = np.asarray([monday.toordinal()] * 50 + [friday.toordinal()] * 50 + [np.nan] * 2)
+    drawn: list[object] = [date(2023, 12, 1)] * 100 + [date(2023, 12, 1), None]
+    out = _repaired(drawn, gap, latest, False, np.random.default_rng(0))
+    assert all(monday <= d <= date(2024, 1, 5) for d in out[:50])  # type: ignore[operator]
+    assert all(date(2024, 1, 8) <= d <= date(2024, 1, 12) for d in out[50:100])  # type: ignore[operator]
+    assert out[100:] == [date(2023, 12, 1), None]  # no start, or no value: left as drawn
 
 
 def test_orders_in_a_cycle_through_nulls_still_generate() -> None:

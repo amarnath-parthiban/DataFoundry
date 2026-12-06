@@ -485,21 +485,32 @@ Pair and column figures are this table's, means over seeds.
 
 ### Date order and seasonality (issue 62)
 
-Measured on 2026-12-05 with seeds 0, 1 and 2, without a PostgreSQL server: Chinook and TPC-H SF0.01 from their SQLite files, Northwind from a SQLite copy, Pagila and AdventureWorks parsed from their dump files with guessed types. "Before" is main at `bef87ab`. Seasonality is the lowest score over the date columns with at least 100 source rows. The record and the page hold every pair and column; `mirage_evaluation.json` does not.
+Measured on 2026-12-06 with seeds 0, 1 and 2, without a PostgreSQL server. Chinook and TPC-H SF0.01 come from their SQLite files and Northwind from a SQLite copy. Pagila and AdventureWorks were parsed from their dump files with guessed types. "Main" is the same code with no date moved, which draws what main's copula draws. Seasonality is the lowest score over the date columns with at least 100 source rows. The record and the page hold every pair and column; `mirage_evaluation.json` does not.
 
-| Database | Ordered pairs within a table | Worst violation, before | After | Pairs across a Relationship (measured only) | Weekday, before | Weekday, after | Month, before | Month, after |
-|---|---|---|---|---|---|---|---|---|
-| Chinook | 1 | 0 | 0 | 0 | 0.908 to 0.942 | unchanged | 0.920 to 0.939 | unchanged |
-| TPC-H SF0.01 | 1 | 0.19 | 0 | 3, at about 0.48 | 0.989 to 0.990 | unchanged | 0.984 to 0.991 | unchanged |
-| Northwind | 3 | 0.48 to 0.54 | 0 | 6, at 0 | 0.854 to 0.887 | 0.870 to 0.920 | 0.923 to 0.939 | 0.922 to 0.960 |
-| Pagila | 1 | 0 | 0 | 14 to 16, at 0 | 0.991 to 0.994 | within 0.001 | 0.992 to 0.996 | within 0.001 |
-| AdventureWorks | 38 | 0.53 to 0.67 | 0 | 119 to 124, up to 0.91 | 0.856 to 0.875 | 0.833 to 0.856 | 0.854 to 0.899 | 0.400 to 0.490 |
+| Database | Ordered pairs within a table | Worst violation, main | Shipped | Pairs across a Relationship (measured only) | Weekday, main | Weekday, shipped | Month, main | Month, shipped | Median column, main | Median column, shipped |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Chinook | 1 | 0 | 0 | 0 | 0.908 to 0.942 | unchanged | 0.920 to 0.939 | unchanged | 0.959 to 0.975 | unchanged |
+| TPC-H SF0.01 | 1 | 0.19 | 0 | 3, at about 0.48 | 0.989 to 0.990 | unchanged | 0.984 to 0.991 | unchanged | 0.991 to 0.993 | 0.991 to 0.993 |
+| Northwind | 3 | 0.48 to 0.54 | 0 | 6, at 0 | 0.854 to 0.887 | 0.854 to 0.892 | 0.923 to 0.939 | 0.903 to 0.928 | 0.883, 0.909, 0.948 | 0.876, 0.888, 0.929 |
+| Pagila | 1 | 0 | 0 | 14 to 16, at 0 | 0.991 to 0.994 | unchanged | 0.992 to 0.996 | unchanged | 1.000 | unchanged |
+| AdventureWorks | 38 | 0.53 to 0.67 | 0 | 119 to 124, up to 0.93 | 0.856 to 0.875 | 0.813 to 0.848 | 0.854 to 0.899 | 0.762 to 0.814 | 0.988 to 0.991 | 0.987 to 0.990 |
 
-- **Fidelity:** Northwind's median pair fidelity rises from 0.925–0.947 to 0.950–0.967. TPC-H and Pagila move by under 0.001, and AdventureWorks falls from 0.984–0.986 to 0.980–0.983. Chinook's seed 1 falls from 0.940 to 0.909 over 8 Employee rows; its mean over seeds 0 to 6 is unchanged.
-- **AdventureWorks misses the tolerance on 4 columns.** `humanresources.employee.hiredate` is drawn after `birthdate`, decades earlier, so its months spread evenly where the source's cluster in December to February. `production.billofmaterials.enddate` (0.77 to 0.79), `production.product.modifieddate` and `purchasing.productvendor.modifieddate` (0.83 to 0.84) lose month shares, likely the same way. A gap that spreads wider than the column itself carries little of the column's calendar.
-- **Privacy, four databases:** the exact-copy rate, the rare-copy excess and the warnings are unchanged; the distance shares move by under 0.015.
-- **Privacy, AdventureWorks:** `purchasing.purchaseorderheader` gains an exact-copy warning on every seed. Its rare-copy rate rises from 0.2% to 6.8–7.4%, against a bound of 3.2–4.0%, and the largest excess on seeds 0 and 2 from 0.002–0.003 to 0.036–0.040. AdventureWorks already missed the rare-copy bar through `sales.currencyrate`, so its pass or miss does not change. Ship and modified dates follow the order date by fixed gaps in the source, so a copied order date now brings the whole row's dates with it. As for `sales.currencyrate`, this is a pattern, not memorisation: over seeds 0 to 4, the copy re-makes 0.079 rows per held-out row against 0.093 per fitted row (0.003 each before). `production.workorder` copies more too (exact 3.4% to 27%), still under its bound.
-- **Tried and not shipped:** drawing an ordered column from its own marginal and adding a gap only where it falls before its start. That keeps AdventureWorks' privacy figures and lifts its lowest month score to 0.76–0.81, but costs Northwind 0.02 to 0.04 of median column fidelity. Choosing per pair, by whether the gaps spread less than the column, is future work.
+- **Fidelity:** Northwind's median column fidelity falls by 0.008, 0.021 and 0.019 on seeds 0 to 2, and its median pair fidelity rises from 0.925–0.947 to 0.942–0.950. AdventureWorks' median pair falls from 0.984–0.986 to 0.980–0.983. TPC-H moves by under 0.002, and Chinook and Pagila do not move: no row there breaks an order.
+- **Privacy:** on every benchmark and seed, the warnings, the largest exact-copy rate and the largest rare-copy excess equal main's. Every warning is 0, except AdventureWorks' 1, from `sales.currencyrate`. Distance shares move by under 0.02 (Northwind's seed 2: 0.553 to 0.571). On AdventureWorks, some rare-copy rates rise but stay under their bounds. `purchasing.purchaseorderheader` goes from 0.20–0.22% to 2.0–2.2% (bound 3.2–4.0%), and `production.workorder` from 1.3–1.4% to 4.1–4.2% (bound 23%). In a moved row, a gap that is fixed in the source carries over.
+- **AdventureWorks misses the tolerance on 3 columns, where main did not.** `production.billofmaterials.enddate` scores 0.76 to 0.81 on months (main 0.85 to 0.94). The `modifieddate` of `production.productcosthistory` and `production.productlistpricehistory` score 0.81 to 0.85 on weekdays (main 0.95 to 0.98). The likely cause, not tested: a moved row's start can fall on a weekday the source never starts on, and its gap then comes from all gaps.
+
+**Decided 2026-12-06 by the maintainer: the column's own draw plus a repair, for privacy.** Three designs were measured over the same seeds:
+
+| Design | Northwind median column | Northwind median pair | Northwind lowest month | AdventureWorks `purchaseorderheader` rare-copy rate | AdventureWorks warnings | AdventureWorks lowest month |
+|---|---|---|---|---|---|---|
+| Main (no order) | 0.883 to 0.948 | 0.925 to 0.947 | 0.923 to 0.939 | 0.20 to 0.22% | 1 | 0.854 to 0.899 |
+| Start plus a gap, in the copula | 0.909 to 0.948 | 0.950 to 0.967 | 0.922 to 0.960 | 6.8 to 7.4% | 2 | 0.400 to 0.490 |
+| Own draw, gap only where the order breaks (shipped) | 0.876 to 0.929 | 0.942 to 0.950 | 0.903 to 0.928 | 2.0 to 2.2% | 1 | 0.762 to 0.814 |
+| Own draw, redrawn above the start where the order breaks | 0.876 to 0.925 | 0.925 to 0.945 | 0.781 to 0.839 | 0.20 to 0.22% | 1 | 0.696 to 0.704 |
+
+- **Start plus a gap** draws the gap in the column's place in the copula, as SDV's inequality constraint does. It keeps every lag. But the source's fixed gaps made a copied order date bring the row's later dates with it, and `purchaseorderheader` gained a rare-copy warning on every seed. The copy re-made 0.079 rows per held-out row against 0.093 per fitted row over seeds 0 to 4, so most of that was the table's pattern, as for `sales.currencyrate`. `hiredate`, drawn decades after `birthdate`, also lost its months (0.40).
+- **Redrawing above the start** restores main's privacy figures, but moved ship dates take any later date the column has. Northwind's `shipped_date` then falls below the tolerance on months.
+- The shipped design costs Northwind 0.008 to 0.021 of median column fidelity against main, and 0.02 to 0.04 against start plus a gap; the maintainer accepted that cost.
 
 ### Larger sources (issue 65)
 
