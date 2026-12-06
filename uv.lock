@@ -4,6 +4,7 @@ requires-python = "==3.13.*"
 
 [manifest]
 members = [
+    "datafoundry-ai",
     "datafoundry-api",
     "datafoundry-cli",
     "datafoundry-data-mirage",
@@ -293,6 +294,11 @@ nvtx = [
 ]
 
 [[package]]
+name = "datafoundry-ai"
+version = "0.1.0"
+source = { editable = "packages/ai" }
+
+[[package]]
 name = "datafoundry-api"
 version = "0.2.0"
 source = { editable = "apps/api" }
@@ -375,6 +381,7 @@ name = "datafoundry-pipeline-autopsy"
 version = "0.0.0"
 source = { editable = "modules/pipeline_autopsy" }
 dependencies = [
+    { name = "datafoundry-ai" },
     { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "duckdb" },
@@ -385,6 +392,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-ai", editable = "packages/ai" },
     { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "duckdb", specifier = ">=1.4,<2" },
@@ -409,6 +417,7 @@ name = "datafoundry-schema-archaeologist"
 version = "0.2.0"
 source = { editable = "modules/schema_archaeologist" }
 dependencies = [
+    { name = "datafoundry-ai" },
     { name = "datafoundry-report-kit" },
     { name = "datafoundry-source-access" },
     { name = "duckdb" },
@@ -421,6 +430,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-ai", editable = "packages/ai" },
     { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },
     { name = "duckdb", specifier = ">=1.4,<2" },
@@ -451,6 +461,7 @@ name = "datafoundry-workspace"
 version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "datafoundry-ai" },
     { name = "datafoundry-api" },
     { name = "datafoundry-cli" },
     { name = "datafoundry-data-mirage" },
@@ -483,6 +494,7 @@ mutation = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-ai", editable = "packages/ai" },
     { name = "datafoundry-api", editable = "apps/api" },
     { name = "datafoundry-cli", editable = "apps/cli" },
     { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
@@ -497,7 +509,7 @@ provides-extras = ["sdv"]
 [package.metadata.requires-dev]
 dev = [
     { name = "alembic", specifier = ">=1.16" },
-    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "httpx", specifier = ">=0.29" },
     { name = "hypothesis", specifier = ">=6.140" },
     { name = "import-linter", specifier = ">=2.5" },
     { name = "mypy", specifier = ">=1.18" },

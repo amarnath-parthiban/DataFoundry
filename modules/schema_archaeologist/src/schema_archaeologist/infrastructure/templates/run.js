@@ -11,6 +11,11 @@
   const roles = claims.filter((c) => c.kind === "role");
   // The Verdict that counts for each claim, possibly made on an earlier run's claim.
   const verdicts = data.verdicts || {};
+  // A model's plain-language account of a claim, only when it passed every check against the
+  // claim's Evidence (ticket 018). A rejected one is never shown.
+  const narration = run.metadata.narration || null;
+  const narrations = {};
+  (narration ? narration.claims : []).forEach((n) => { if (n.valid && n.text) narrations[n.claim_id] = n.text; });
   const SVG = "http://www.w3.org/2000/svg";
 
   function byConfidence(a, b) { return b.confidence - a.confidence; }
@@ -268,6 +273,11 @@
         : el("div", { class: "confidence-line" }, el("span", { class: "value" }, two(c.confidence)), el("span", { class: "of" }, "confidence")),
       declared,
       verdicts[c.id] ? el("p", { class: "verdict-note" }, verdictText(verdicts[c.id])) : null,
+      narrations[c.id] ? [
+        el("h4", {}, "In plain words"),
+        el("p", {}, shortText(narrations[c.id])),
+        el("p", { class: "sum" }, `Written by ${narration.model}; its numbers and identifier-like names were checked against the Evidence, its other words were not. The score, not this text, is the result.`),
+      ] : null,
       scored ? el("h4", {}, "Why: each feature's push on the score") : null,
       scored ? contributionChart(c) : null,
       c.kind === "role" ? roleFeatures(c) : null,
@@ -369,6 +379,10 @@
     ["Settings", `Keys of up to ${config.max_key_width} columns. Relationships need a containment of at least ${two(config.min_containment)}. Claims need a confidence of at least ${two(config.min_key_confidence)} for Keys and ${two(config.min_relationship_confidence)} for Relationships.`],
     ["Data read", `${plural(totalRows, "row")} in ${plural(Object.keys(run.metadata.row_counts).length, "data asset")}`],
   ];
+  if (narration) {
+    facts.push(["Narration", `${narration.model} (digest ${narration.model_digest.slice(0, 12)}), prompt version ${narration.prompt_version}: `
+      + `${Object.keys(narrations).length} of ${plural(narration.claims.length, "Relationship")} passed the checks and are shown`]);
+  }
   document.getElementById("run-facts").append(...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
 
   (function phaseChart() {

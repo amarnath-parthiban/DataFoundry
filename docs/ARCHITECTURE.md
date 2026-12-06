@@ -33,13 +33,14 @@ modules/pipeline_autopsy/
     application/                   the ingest and investigate use cases, the report model, ports and events
     infrastructure/                PostgreSQL and in-memory repositories, the investigation page
     evaluation/                    the simulated Chinook pipeline, its Failure scenarios, the harness and pass bar (ticket 206)
+packages/ai/                       ask a local Ollama model pinned by digest, and check its answer's numbers (ADR 0014)
 packages/report_kit/               the look and navigation every report page shares (ADR 0012)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001-0004)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
-Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: both modules attach sources through it. `report_kit` is the second: every module's report pages draw their tokens, top bar and footer from it.
+Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: both modules attach sources through it. `report_kit` is the second: every module's report pages draw their tokens, top bar and footer from it. `ai` is the third: Pipeline Autopsy and Schema Archaeologist both narrate through its Ollama adapter and its checks.
 
 ## Layers
 
@@ -49,7 +50,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
 3. **The apps use the APIs:** `datafoundry_cli` and `datafoundry_api` import only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
 4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)).
-5. **Packages stay below modules:** `source_access` and `report_kit` import no module and no app.
+5. **Packages stay below modules:** `ai`, `source_access` and `report_kit` import no module and no app.
 
 `datafoundry serve` passes the app state it builds from `DATAFOUNDRY_DATABASE_URL` to `datafoundry_api.server.create_app`, which reads no configuration, and serves it on 127.0.0.1 ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)). The API's endpoints call the same use-case functions as the CLI's commands: lists, the run, dataset and investigation reports, and Verdicts.
 
@@ -74,6 +75,7 @@ source add ──> snapshot take ──> analyze ──────────�
 - **Reconciliation:** declared Keys and Relationships are checked against the data, and claims are marked as matching a declaration or not.
 - **Findings:** orphaned values, violated declarations, tables with no Key, dead columns (always null, or one value in every row), and four more kinds that read the data once more (ticket 007's amendment): suspicious declared links, duplicated attributes, history gaps and overlaps, and denormalized column groups. Their Evidence holds counts only.
 - **Roles:** rules label each table lookup, junction, fact, history or entity from the selected Keys and Relationships, row counts and column types ([ticket 016](../.wayfinder/016-sa-asset-roles.md)).
+- **Narrate** (only with `analyze --narrate`, [ticket 018](../.wayfinder/018-sa-narration.md)): each selected Relationship's Evidence goes to a local Ollama model, pinned by digest, which answers with two sentences. An answer is kept only if every number and name it writes is in that Evidence; a rejected one keeps its failure class, not its text. The Narrations go into the run's metadata. With Ollama down the run completes without them. `narrate-eval` scores a model on the benchmarks' Relationships, locally only ([AI_ENGINEERING.md](AI_ENGINEERING.md)).
 - **Persist:** the run and everything it found are inserted in one transaction at the end. A failed run is recorded with its error and no results.
 - **Export:** `export <run-id>` prints the accepted Keys and Relationships (with `--min-confidence`, also every unrejected one at or above it) as DDL for the source's dialect, as DBML or as a Mermaid ER diagram. A Relationship with orphans is not exported; its Finding goes to stderr. SQLite cannot add a constraint to a table, so its DDL rebuilds each table from the snapshot. `--validate <url>` restores the snapshot's tables, with no data, in an empty shadow database, applies the DDL and rolls everything back.
 
@@ -146,4 +148,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no worker. The HTTP API browses and records Verdicts only: analysis, generation and investigation stay CLI commands. The one LLM call is `autopsy narrate`, a separate command over a stored Investigation; nothing else needs Ollama (rule 11).
+There is no worker. The HTTP API browses and records Verdicts only: analysis, generation and investigation stay CLI commands. A model is asked only by `autopsy narrate`, a separate command over a stored Investigation, and by `analyze --narrate`, which completes without it when Ollama is down; nothing else needs Ollama (rule 11).
