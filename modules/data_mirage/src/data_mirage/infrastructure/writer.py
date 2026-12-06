@@ -43,8 +43,10 @@ def _quote(name: str) -> str:
 
 def _sqlite_type(data_type: str) -> str:
     """The reflected type name, kept for SQLite's type affinity, minus characters SQLite would
-    parse as something else (array brackets, quotes)."""
-    return re.sub(r"[^A-Za-z0-9_ (),]", "", data_type).strip()
+    parse as something else (array brackets, quotes) and any COLLATE clause: a PostgreSQL
+    collation such as "default" is not one SQLite knows, and unquoted it is a keyword."""
+    name = re.split(r"\s+COLLATE\b", data_type, maxsplit=1, flags=re.IGNORECASE)[0]
+    return re.sub(r"[^A-Za-z0-9_ (),]", "", name).strip()
 
 
 # Parquet and PostgreSQL types, valid in DuckDB and PostgreSQL alike: by the Python type of a
@@ -167,7 +169,11 @@ class SqliteDatasetWriter(_FileWriter):
             with closing(sqlite3.connect(partial)) as connection, connection:
                 for generated in tables:
                     table = structure[generated.name]
-                    types = {c.name: _sqlite_type(c.data_type) for c in table.columns}
+                    # BLOB, not the reflected name (BYTEA): DuckDB reads unknown types as text.
+                    types = {
+                        c.name: "BLOB" if c.family == "binary" else _sqlite_type(c.data_type)
+                        for c in table.columns
+                    }
                     lines = _definition(table, methods[generated.name], keys, types)
                     lines += [
                         _references(r, _quote(names[r.parent]))
