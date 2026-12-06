@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from data_mirage.application.generation import data_mirage_version, generate_dataset
 from data_mirage.application.ports import Generator
+from data_mirage.domain.dp import generate_dp
 from data_mirage.domain.generation import GenerationError, IntegrityError, generate
 from data_mirage.domain.model import (
     RARE_COPY_MIN_HELD_OUT_ROWS,
@@ -91,6 +92,8 @@ class SeedResult(_Frozen):
     max_dcr_share: float | None = None  # every table's, reported
     # Over tables with at least `min_dcr_held_out_rows` held-out rows: the one the bar reads.
     max_assessed_dcr_share: float | None = None
+    # The distance attack's AUC over the same tables as the judged DCR share, reported only.
+    max_assessed_membership_auc: float | None = None
     privacy_warnings: int | None = None
     unsupported_columns: int | None = None
     error_class: str | None = None
@@ -144,7 +147,10 @@ class _FixedCatalog:
 
 
 def generator_for(name: GeneratorName) -> Generator:
-    """The built-in generator, or SDV's adapter, imported only when asked for (ADR 0011)."""
+    """The built-in generator, the experimental DP one (ADR 0013), or SDV's adapter, imported
+    only when asked for (ADR 0011)."""
+    if name == "dp":
+        return generate_dp
     if name != "sdv":
         return generate
     try:
@@ -166,6 +172,7 @@ def evaluate(
     bar: PassBar | None = None,
     generator: GeneratorName = "gaussian_copula",
     compared_bar: PassBar | None = None,
+    epsilon: float | None = None,
 ) -> MirageEvaluation:
     """Prepare each named benchmark (downloading pinned files on first use) and evaluate it.
     PostgreSQL dumps need `server_url`, a maintenance database URL; each gets its own database
@@ -173,6 +180,7 @@ def evaluate(
     given, so two bar versions can be reported side by side."""
     bar = bar or PassBar()
     generator_for(generator)  # fails here, not once per run, without the sdv extra
+    config = GenerationConfig(generator=generator, epsilon=epsilon)  # and without an epsilon
     started_at = datetime.now(UTC)
     results = []
     for name in names:
@@ -210,11 +218,12 @@ def evaluate(
                 engine=engine,
                 generator=generator,
                 compared_bar=compared_bar,
+                epsilon=epsilon,
             )
         )
     return MirageEvaluation(
         data_mirage_version=data_mirage_version(),
-        config=GenerationConfig(generator=generator),
+        config=config,
         pass_bar=bar,
         compared_bar=compared_bar,
         trace_id=trace_id,
@@ -254,6 +263,7 @@ def evaluate_source(
     engine: Literal["sqlite", "postgresql"],
     generator: GeneratorName = "gaussian_copula",
     compared_bar: PassBar | None = None,
+    epsilon: float | None = None,
 ) -> DatabaseResult:
     """Generate `source` once per seed with the given Keys and Relationships, and assess each
     run against the bar."""
@@ -276,6 +286,7 @@ def evaluate_source(
                     bar,
                     generator,
                     compared_bar,
+                    epsilon,
                 )
             )
     measured = (
@@ -290,6 +301,7 @@ def evaluate_source(
         "max_assessed_rare_copy_excess",
         "max_dcr_share",
         "max_assessed_dcr_share",
+        "max_assessed_membership_auc",
     )
     summary = {
         field: Spread(mean=statistics.fmean(values), low=min(values), high=max(values))
@@ -320,6 +332,7 @@ def _run(
     bar: PassBar,
     generator: GeneratorName,
     compared_bar: PassBar | None,
+    epsilon: float | None,
 ) -> SeedResult:
     started = time.perf_counter()
     try:
@@ -332,7 +345,7 @@ def _run(
             dataset_id=uuid4(),
             run_id=uuid4(),  # no AnalysisRun: the blueprint is the ground truth
             password_of=password_of,
-            config=GenerationConfig(seed=seed, generator=generator),
+            config=GenerationConfig(seed=seed, generator=generator, epsilon=epsilon),
             target=str(data_path),
             record_path=data_path.with_suffix(".json"),
             trace_id=trace_id,
@@ -454,6 +467,16 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
         max_assessed_rare_copy_excess=assessed_excess,
         max_dcr_share=dcr,
         max_assessed_dcr_share=assessed,
+        max_assessed_membership_auc=max(
+            (
+                t.membership_auc
+                for t in risk
+                if t.membership_auc is not None
+                and t.held_out_rows is not None
+                and t.held_out_rows >= bar.min_dcr_held_out_rows
+            ),
+            default=None,
+        ),
         privacy_warnings=len(dataset.privacy_risk.warnings),
         unsupported_columns=unsupported,
         failures=tuple(failures),
