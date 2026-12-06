@@ -1,4 +1,4 @@
-"""What changed from one SyntheticDataset to another (ticket 109): lineage, config, row counts,
+"""What changed from one SyntheticDataset to another (ticket 110): lineage, config, row counts,
 and the Fidelity and Privacy-risk deltas.
 
 Fidelity is summarised by the median of each metric family and Privacy risk by its worst judged

@@ -67,6 +67,7 @@ def generate(
     scale: float = 1,
     keep: Collection[str] = (),
     max_rows: int = MAX_ROWS,
+    epsilon: float | None = None,
     series: str | None = None,
 ) -> Generation:
     """Generate a synthetic copy of the run's source and store its record.
@@ -79,16 +80,20 @@ def generate(
     `scale` multiplies the row counts of entity and fact tables, of tables without a role, and of
     junction and history tables that reference a scaled table; lookup tables and the tables
     `keep` names keep the source's (issue 57). Generation is refused when the scaled row counts
-    add up to more than `max_rows`.
+    add up to more than `max_rows`. `epsilon` is the experimental `dp` generator's budget
+    per table, and only it takes one (ADR 0013).
 
     With `series`, the copy is that series' next DatasetVersion: its parent is the series'
-    latest, and a series holds one source's datasets (ticket 109)."""
+    latest, and a series holds one source's datasets (ticket 110)."""
     if out_format not in _WRITERS:
         raise GenerationError(f"{out_format!r} is not sqlite, parquet or postgresql.")
     if not 0 < scale < math.inf:
         raise GenerationError(f"The scale must be a positive number, not {scale}.")
     if max_rows < 1:
         raise GenerationError(f"The row limit must be at least 1, not {max_rows}.")
+    config = GenerationConfig(
+        seed=seed, generator=generator, scale=scale, max_rows=max_rows, epsilon=epsilon
+    )
     dataset_id = uuid4()
     home = Path.home() / ".datafoundry" / "datasets"
     if out_format == "postgresql":
@@ -108,7 +113,7 @@ def generate(
         dataset_id=dataset_id,
         run_id=run_id,
         password_of=password_of,
-        config=GenerationConfig(seed=seed, generator=generator, scale=scale, max_rows=max_rows),
+        config=config,
         target=target,
         record_path=record_path,
         trace_id=trace_id,
@@ -128,7 +133,7 @@ def diff_datasets(
     adapters: sa.Adapters, datasets: DatasetRepository, old_id: UUID, new_id: UUID
 ) -> tuple[str, ...]:
     """What changed between two SyntheticDatasets: series, parent, run and snapshot, config,
-    row counts, and the Fidelity and Privacy-risk deltas, one line each (ticket 109)."""
+    row counts, and the Fidelity and Privacy-risk deltas, one line each (ticket 110)."""
     old, new = get_dataset(datasets, old_id), get_dataset(datasets, new_id)
     snapshots = {
         d.analysis_run_id: sa.get_run(adapters, d.analysis_run_id).snapshot_id for d in (old, new)

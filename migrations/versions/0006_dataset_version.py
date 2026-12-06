@@ -1,4 +1,4 @@
-"""DatasetVersions: a SyntheticDataset's series and parent (ticket 109).
+"""DatasetVersions: a SyntheticDataset's series and parent (ticket 110).
 
 Two nullable columns. Adding a column changes no stored row, so the immutability triggers from
 0003 stay as they are, and datasets generated before this revision are in no series.

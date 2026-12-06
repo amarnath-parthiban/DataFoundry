@@ -1,4 +1,4 @@
-"""`diff_datasets` (ticket 109) on hand-built records: what it reports and how it reads."""
+"""`diff_datasets` (ticket 110) on hand-built records: what it reports and how it reads."""
 
 from datetime import UTC, datetime
 from uuid import UUID, uuid4

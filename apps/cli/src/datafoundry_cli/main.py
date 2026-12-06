@@ -463,14 +463,35 @@ def evaluate(
     typer.echo(api.write_evaluation(report, directory))
 
 
+GeneratorOption = Annotated[
+    mirage.GeneratorName,
+    typer.Option(
+        help="sdv needs the optional sdv extra (ADR 0011). dp is experimental and needs"
+        " --epsilon (ADR 0013).",
+    ),
+]
+Epsilon = Annotated[
+    float | None,
+    typer.Option(
+        help="Experimental: the dp generator's privacy-loss budget per table, from 1e-6. It"
+        " covers the noisy value shares and rank correlations of the modelled columns; value"
+        " sets (labels and columns with at most 50 distinct values), ranges, decimal places,"
+        " row counts, keys, links and the record are not covered (ADR 0013).",
+    ),
+]
+
+
 @app.command("generate")
 def generate(
     run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
-    seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
-    generator: Annotated[
-        mirage.GeneratorName,
-        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
-    ] = "gaussian_copula",
+    seed: Annotated[
+        int,
+        typer.Option(
+            min=0, help="Seed; the same seed gives the same data (not with --generator dp)."
+        ),
+    ] = 0,
+    generator: GeneratorOption = "gaussian_copula",
+    epsilon: Epsilon = None,
     out_format: Annotated[
         str,
         typer.Option(
@@ -539,6 +560,7 @@ def generate(
         scale=scale,
         keep=keep or (),
         max_rows=max_rows,
+        epsilon=epsilon,
         series=series,
     )
     typer.echo(generation.dataset.id)
@@ -550,6 +572,8 @@ def generate(
             f"Scale {scale:g}; source row counts kept for {', '.join(kept) or 'no table'}.",
             err=True,
         )
+    if generator == "dp":
+        typer.echo(_DP_LIMITS, err=True)
     if series is not None:
         parent = generation.dataset.parent_id
         typer.echo(
@@ -640,10 +664,8 @@ def dataset_eval(
         typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
     ] = None,
     seeds: Annotated[int, typer.Option(min=1, help="Seeds per benchmark: 0, 1, ...")] = 3,
-    generator: Annotated[
-        mirage.GeneratorName,
-        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
-    ] = "gaussian_copula",
+    generator: GeneratorOption = "gaussian_copula",
+    epsilon: Epsilon = None,
     out: Annotated[
         Path | None,
         typer.Option(
@@ -673,6 +695,7 @@ def dataset_eval(
         trace_id=trace_id,
         server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
         generator=generator,
+        epsilon=epsilon,
     )
     for database in report.databases:
         missed = sorted({m for run in database.seeds for m in run.missed})
@@ -902,6 +925,13 @@ _PRIVACY_WARNINGS = {
     "dcr_share": "generated rows sit closer to the fitted rows than to the held-out rows",
     "rare_label": "labels seen in fewer than {k} source rows carry over",
 }
+_DP_LIMITS = (
+    "The dp generator is an experiment (ADR 0013): its epsilon covers the noisy value shares"
+    " and rank correlations of the modelled columns, per table. Value sets (labels and columns"
+    " with at most 50 distinct values), ranges, decimal places, row counts, keys, links, the"
+    " shapes of random text and the record are not covered. Each dp generation from the same"
+    " source spends epsilon again."
+)
 
 
 def _password(source: api.DataSource) -> str | None:

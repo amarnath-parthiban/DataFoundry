@@ -37,7 +37,7 @@ from data_mirage.domain.privacy import audit
 
 logger = logging.getLogger(__name__)
 
-# A series name follows the rule for source names (ticket 109).
+# A series name follows the rule for source names (ticket 110).
 _SERIES = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,62}")
 
 
@@ -74,7 +74,7 @@ def generate_dataset(
     record at `record_path`, and its stored record. The tables `keep` names keep the source's
     row count at any scale; the record's config holds every table's rule (issue 57). With
     `series`, it is that series' next DatasetVersion, whose parent is the series' latest
-    (ticket 109)."""
+    (ticket 110)."""
     if series is not None and not _SERIES.fullmatch(series):
         raise GenerationError(
             "A series name is 1-63 letters, digits, '_', '.' or '-',"

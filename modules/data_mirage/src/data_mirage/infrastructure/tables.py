@@ -23,7 +23,7 @@ synthetic_dataset = Table(
     Column("config", JSONB, nullable=False),
     # Tables, Keys, Relationships, checks, Fidelity and Privacy risk, with `schema_version`.
     Column("results", JSONB, nullable=False),
-    # A DatasetVersion's series and parent (ticket 109, migration 0006); null outside a series.
+    # A DatasetVersion's series and parent (ticket 110, migration 0006); null outside a series.
     Column("series", Text),
     Column("parent_id", SqlUuid, ForeignKey("synthetic_dataset.id")),
 )
