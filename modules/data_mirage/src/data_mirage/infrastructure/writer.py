@@ -41,10 +41,42 @@ def _quote(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
+# Words that end a SQLite type name and start a column constraint.
+_CONSTRAINT_WORDS = frozenset(
+    [
+        "AS",
+        "CHECK",
+        "COLLATE",
+        "CONSTRAINT",
+        "DEFAULT",
+        "GENERATED",
+        "NOT",
+        "NULL",
+        "PRIMARY",
+        "REFERENCES",
+        "UNIQUE",
+    ]
+)
+_TYPE_NAME = re.compile(
+    r"\s*([A-Za-z_][A-Za-z0-9_]*(?:\s+[A-Za-z_][A-Za-z0-9_]*)*)\s*(\(\s*\d+\s*(?:,\s*\d+\s*)?\))?"
+)
+
+
 def _sqlite_type(data_type: str) -> str:
-    """The reflected type name, kept for SQLite's type affinity, minus characters SQLite would
-    parse as something else (array brackets, quotes)."""
-    return re.sub(r"[^A-Za-z0-9_ (),]", "", data_type).strip()
+    """The reflected type name, kept for SQLite's type affinity: only its leading words and a
+    numeric size. Type names come from the source and are untrusted (an ENUM may be named
+    "x, y INTEGER CHECK (0)"), so anything else, including a COLLATE clause, is dropped."""
+    match = _TYPE_NAME.match(data_type)
+    if not match:
+        return ""
+    words = match.group(1).split()
+    kept = []
+    for word in words:
+        if word.upper() in _CONSTRAINT_WORDS:
+            break
+        kept.append(word)
+    size = match.group(2) if len(kept) == len(words) and match.group(2) else ""
+    return " ".join(kept) + re.sub(r"\s+", "", size)
 
 
 # Parquet and PostgreSQL types, valid in DuckDB and PostgreSQL alike: by the Python type of a
@@ -167,7 +199,11 @@ class SqliteDatasetWriter(_FileWriter):
             with closing(sqlite3.connect(partial)) as connection, connection:
                 for generated in tables:
                     table = structure[generated.name]
-                    types = {c.name: _sqlite_type(c.data_type) for c in table.columns}
+                    # BLOB, not the reflected name (BYTEA): DuckDB reads unknown types as text.
+                    types = {
+                        c.name: "BLOB" if c.family == "binary" else _sqlite_type(c.data_type)
+                        for c in table.columns
+                    }
                     lines = _definition(table, methods[generated.name], keys, types)
                     lines += [
                         _references(r, _quote(names[r.parent]))

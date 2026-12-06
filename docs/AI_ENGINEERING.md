@@ -181,6 +181,14 @@ Prompt version 1, as first written: it was not changed after it was scored. Data
 | `qwen3:8b` | 1.00 (19/19) | none | 0.63 s | 0.86 s | 53 | 0.95 | pass |
 | `gemma3:12b` | 1.00 (19/19) | none | 1.25 s | 6.91 s (the model loading) | 57 | 0.79 | pass |
 
+**Held-out set, scored once (2026-12-06):** `qwen3:8b`, prompt version 1 unchanged, on Northwind, Pagila and AdventureWorks on PostgreSQL: 111 Relationships (10, 20 and 81).
+
+| Model | Validity | Failures | Median latency | Slowest | Median response tokens | Names its columns | Bar |
+|---|---|---|---|---|---|---|---|
+| `qwen3:8b` | 1.00 (111/111) | none | 0.65 s | 8.46 s (the model loading) | 50 | 0.95 | pass |
+
+The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/`.
+
 **`qwen3:8b` is the default** (`NARRATION_MODEL` in `schema_archaeologist.api`). Both passed every check, so the choice rests on the rest:
 
 - It is twice as fast, at a median of 0.63 s a Relationship against 1.25 s. A run narrates every selected Relationship, about 0.6 s each.
@@ -190,7 +198,7 @@ Prompt version 1, as first written: it was not changed after it was scored. Data
 
 **Limits of this result:**
 
-- 19 cases from two databases, both with tidy names: the sentences are short and similar, and the result says little about schemas with cryptic names. The held-out PostgreSQL benchmarks have not been scored yet.
+- 19 cases from two databases, both with tidy names: the sentences are short and similar, and the result says little about schemas with cryptic names. The held-out set below widens this to three more schemas.
 - Validity says every number and name-like word is in the Evidence and the sentences are well formed. It does not say the words are right; reading the texts found one wrong pattern in `gemma3:12b`'s.
 - Each case was asked once, at temperature 0; Ollama on a GPU is not fully deterministic, so a case near the edge could flip on another run.
 

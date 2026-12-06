@@ -1,0 +1,1872 @@
+{
+  "issue": 47,
+  "engine": "postgresql",
+  "algorithm_version": "0.2.0",
+  "fractions": [
+    0.1,
+    0.25,
+    0.5
+  ],
+  "seeds": 20,
+  "arms": [
+    "fold model",
+    "suppress",
+    "shift",
+    "platt"
+  ],
+  "prior": "standard normal on slope - 1 and shift (maximum a posteriori)",
+  "thresholds": {
+    "key": 0.5,
+    "relationship": 0.5
+  },
+  "benchmark_sha256": {
+    "adventureworks": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601",
+    "chinook": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d",
+    "northwind": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc",
+    "pagila": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406",
+    "tpch": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+  },
+  "fold_models_trained_on": {
+    "adventureworks": [
+      "chinook",
+      "northwind",
+      "pagila",
+      "tpch"
+    ],
+    "chinook": [
+      "adventureworks",
+      "northwind",
+      "pagila",
+      "tpch"
+    ],
+    "northwind": [
+      "adventureworks",
+      "chinook",
+      "pagila",
+      "tpch"
+    ],
+    "pagila": [
+      "adventureworks",
+      "chinook",
+      "northwind",
+      "tpch"
+    ],
+    "tpch": [
+      "adventureworks",
+      "chinook",
+      "northwind",
+      "pagila"
+    ]
+  },
+  "missed_relationships": {
+    "adventureworks": {
+      "not_candidates": 0,
+      "candidate_confidences": [
+        0.023,
+        0.024,
+        0.067,
+        0.067,
+        0.067,
+        0.067,
+        0.079,
+        0.086,
+        0.181,
+        0.186,
+        0.199,
+        0.232,
+        0.24,
+        0.332,
+        0.343,
+        0.454,
+        0.454,
+        0.458,
+        0.458,
+        0.836
+      ]
+    },
+    "chinook": {
+      "not_candidates": 0,
+      "candidate_confidences": [
+        0.006,
+        0.015
+      ]
+    },
+    "northwind": {
+      "not_candidates": 2,
+      "candidate_confidences": [
+        0.001
+      ]
+    },
+    "pagila": {
+      "not_candidates": 1,
+      "candidate_confidences": [
+        0.391,
+        0.391
+      ]
+    },
+    "tpch": {
+      "not_candidates": 0,
+      "candidate_confidences": []
+    }
+  },
+  "results": {
+    "0.1": {
+      "pooled": {
+        "fold model": {
+          "key_precision": {
+            "mean": 0.9309782608695653,
+            "sd": 0.008610314955301566
+          },
+          "key_recall": {
+            "mean": 0.8030834735840608,
+            "sd": 0.0014487157251760103
+          },
+          "key_f1": {
+            "mean": 0.8623026670363728,
+            "sd": 0.004513348438131358
+          },
+          "key_candidate_ece": {
+            "mean": 0.021854937355557873,
+            "sd": 0.0010321679456849165
+          },
+          "key_claim_ece": {
+            "mean": 0.031142055366689025,
+            "sd": 0.006345116057554725
+          },
+          "key_log_loss": {
+            "mean": 0.086685181964086,
+            "sd": 0.003443671779508656
+          },
+          "relationship_precision": {
+            "mean": 0.949425795726276,
+            "sd": 0.006835447838680974
+          },
+          "relationship_recall": {
+            "mean": 0.7850960593500326,
+            "sd": 0.0018032380837215952
+          },
+          "relationship_f1": {
+            "mean": 0.8594686181119877,
+            "sd": 0.003533748703947959
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.007495302191586348,
+            "sd": 0.00018310472217769824
+          },
+          "relationship_claim_ece": {
+            "mean": 0.16797827671469895,
+            "sd": 0.005793769056012124
+          },
+          "relationship_log_loss": {
+            "mean": 0.07150419876866096,
+            "sd": 0.0005059990234357741
+          }
+        },
+        "suppress": {
+          "key_precision": {
+            "mean": 0.9309782608695653,
+            "sd": 0.008610314955301566
+          },
+          "key_recall": {
+            "mean": 0.8030834735840608,
+            "sd": 0.0014487157251760103
+          },
+          "key_f1": {
+            "mean": 0.8623026670363728,
+            "sd": 0.004513348438131358
+          },
+          "key_candidate_ece": {
+            "mean": 0.021854937355557873,
+            "sd": 0.0010321679456849176
+          },
+          "key_claim_ece": {
+            "mean": 0.031142055366689025,
+            "sd": 0.006345116057554725
+          },
+          "key_log_loss": {
+            "mean": 0.086685181964086,
+            "sd": 0.003443671779508656
+          },
+          "relationship_precision": {
+            "mean": 0.9511839322906696,
+            "sd": 0.007129708176592671
+          },
+          "relationship_recall": {
+            "mean": 0.7850960593500326,
+            "sd": 0.0018032380837215952
+          },
+          "relationship_f1": {
+            "mean": 0.8601884367413934,
+            "sd": 0.0037592989285262506
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.007495302191586348,
+            "sd": 0.00018310472217769824
+          },
+          "relationship_claim_ece": {
+            "mean": 0.16939011741176083,
+            "sd": 0.005953280879798524
+          },
+          "relationship_log_loss": {
+            "mean": 0.07150419876866096,
+            "sd": 0.0005059990234357741
+          }
+        },
+        "shift": {
+          "key_precision": {
+            "mean": 0.9382971228968382,
+            "sd": 0.017894630945457922
+          },
+          "key_recall": {
+            "mean": 0.7984887912960725,
+            "sd": 0.014571286849416009
+          },
+          "key_f1": {
+            "mean": 0.8624763940600177,
+            "sd": 0.0030323646795886974
+          },
+          "key_candidate_ece": {
+            "mean": 0.020904084116095657,
+            "sd": 0.0017949772869943253
+          },
+          "key_claim_ece": {
+            "mean": 0.04560553807608979,
+            "sd": 0.015997846435037846
+          },
+          "key_log_loss": {
+            "mean": 0.08763357583023575,
+            "sd": 0.0037765178241204534
+          },
+          "relationship_precision": {
+            "mean": 0.9349665256981353,
+            "sd": 0.02429134717106178
+          },
+          "relationship_recall": {
+            "mean": 0.819352033986986,
+            "sd": 0.025463906337347197
+          },
+          "relationship_f1": {
+            "mean": 0.8727229689629283,
+            "sd": 0.01141728619992746
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.017482874071962307,
+            "sd": 0.004887411244596295
+          },
+          "relationship_claim_ece": {
+            "mean": 0.10562372011107457,
+            "sd": 0.028428511873428007
+          },
+          "relationship_log_loss": {
+            "mean": 0.07279423650872856,
+            "sd": 0.0009993155643425857
+          }
+        },
+        "platt": {
+          "key_precision": {
+            "mean": 0.9383980188669663,
+            "sd": 0.01800474726942782
+          },
+          "key_recall": {
+            "mean": 0.8007991954704183,
+            "sd": 0.01654964404033978
+          },
+          "key_f1": {
+            "mean": 0.8638792750626259,
+            "sd": 0.0074941979614320305
+          },
+          "key_candidate_ece": {
+            "mean": 0.03405534683594237,
+            "sd": 0.019719615448909943
+          },
+          "key_claim_ece": {
+            "mean": 0.06186499852120556,
+            "sd": 0.03551092079972003
+          },
+          "key_log_loss": {
+            "mean": 0.09349162292750648,
+            "sd": 0.013385760430699044
+          },
+          "relationship_precision": {
+            "mean": 0.9512782174002379,
+            "sd": 0.015519099926537756
+          },
+          "relationship_recall": {
+            "mean": 0.8078218373063365,
+            "sd": 0.02556840150410458
+          },
+          "relationship_f1": {
+            "mean": 0.8732481170260786,
+            "sd": 0.012371964902328584
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.006293315309476402,
+            "sd": 0.001058656795859406
+          },
+          "relationship_claim_ece": {
+            "mean": 0.08535875013846726,
+            "sd": 0.023062770676198534
+          },
+          "relationship_log_loss": {
+            "mean": 0.07319166322318107,
+            "sd": 0.000831774458930444
+          }
+        }
+      },
+      "databases": {
+        "adventureworks": {
+          "verdicts": {
+            "key_verdicts": 6.0,
+            "key_rejects": 0.55,
+            "relationship_verdicts": 8.0,
+            "relationship_rejects": 0.55,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.65,
+            "shift_selection_changed": 1.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.1483278064678176,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.7410615399136373,
+            "platt_selection_changed": 1.0,
+            "platt_key_slope": 1.1770512112765998,
+            "platt_key_shift": 0.13628174187436623,
+            "platt_relationship_slope": 1.5253652311144088,
+            "platt_relationship_shift": 0.5455476419787243
+          },
+          "fold model": {
+            "key_precision": 0.899074074074074,
+            "key_recall": 0.763939445970696,
+            "key_f1": 0.8259936308291242,
+            "key_candidate_ece": 0.04314225593100608,
+            "key_claim_ece": 0.055365953453877834,
+            "key_log_loss": 0.1819245137841438,
+            "relationship_precision": 0.9202740226525392,
+            "relationship_recall": 0.7587145466473395,
+            "relationship_f1": 0.8317030423387394,
+            "relationship_candidate_ece": 0.010230837428169253,
+            "relationship_claim_ece": 0.19445961314904336,
+            "relationship_log_loss": 0.03203494327338184
+          },
+          "suppress": {
+            "key_precision": 0.899074074074074,
+            "key_recall": 0.763939445970696,
+            "key_f1": 0.8259936308291242,
+            "key_candidate_ece": 0.04314225593100608,
+            "key_claim_ece": 0.055365953453877834,
+            "key_log_loss": 0.1819245137841438,
+            "relationship_precision": 0.922970269223848,
+            "relationship_recall": 0.7587145466473395,
+            "relationship_f1": 0.83280178432,
+            "relationship_candidate_ece": 0.010230837428169253,
+            "relationship_claim_ece": 0.19676798985554975,
+            "relationship_log_loss": 0.03203494327338184
+          },
+          "shift": {
+            "key_precision": 0.9114959645254676,
+            "key_recall": 0.7563099053724054,
+            "key_f1": 0.8258810512044231,
+            "key_candidate_ece": 0.043823963947830294,
+            "key_claim_ece": 0.07960785482550127,
+            "key_log_loss": 0.18252083187635454,
+            "relationship_precision": 0.9015547433990949,
+            "relationship_recall": 0.8126806220578151,
+            "relationship_f1": 0.8533122840247185,
+            "relationship_candidate_ece": 0.01954847516415761,
+            "relationship_claim_ece": 0.11150851411202409,
+            "relationship_log_loss": 0.03932644673355541
+          },
+          "platt": {
+            "key_precision": 0.9117111675092909,
+            "key_recall": 0.7601552960927961,
+            "key_f1": 0.8283018355927719,
+            "key_candidate_ece": 0.057891793473852524,
+            "key_claim_ece": 0.0960171641496245,
+            "key_log_loss": 0.2113618107743275,
+            "relationship_precision": 0.9247914205121267,
+            "relationship_recall": 0.7945483429927951,
+            "relationship_f1": 0.8536246761993359,
+            "relationship_candidate_ece": 0.005842050621691812,
+            "relationship_claim_ece": 0.09626904094173104,
+            "relationship_log_loss": 0.027484005626946677
+          }
+        },
+        "chinook": {
+          "verdicts": {
+            "key_verdicts": 2.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 1.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.07693502395341871,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.11000365635025618,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.1544284152344997,
+            "platt_key_shift": 0.049423641319325265,
+            "platt_relationship_slope": 1.164867627707657,
+            "platt_relationship_shift": 0.08403939989110391
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.030440036462180797,
+            "key_claim_ece": 0.0429447445038252,
+            "key_log_loss": 0.03161245422193372,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8,
+            "relationship_f1": 0.888888888888889,
+            "relationship_candidate_ece": 0.024343450614259132,
+            "relationship_claim_ece": 0.12261526645751122,
+            "relationship_log_loss": 0.0892940410519308
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.030440036462180797,
+            "key_claim_ece": 0.0429447445038252,
+            "key_log_loss": 0.03161245422193372,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8,
+            "relationship_f1": 0.888888888888889,
+            "relationship_candidate_ece": 0.024343450614259132,
+            "relationship_claim_ece": 0.12261526645751122,
+            "relationship_log_loss": 0.0892940410519308
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.03155456286859971,
+            "key_claim_ece": 0.039904002938270185,
+            "key_log_loss": 0.032852273107729896,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8,
+            "relationship_f1": 0.888888888888889,
+            "relationship_candidate_ece": 0.023589223058686132,
+            "relationship_claim_ece": 0.11133525182450008,
+            "relationship_log_loss": 0.0873430037365006
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.02048756589152013,
+            "key_claim_ece": 0.025863303375722596,
+            "key_log_loss": 0.021177641951544306,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8,
+            "relationship_f1": 0.888888888888889,
+            "relationship_candidate_ece": 0.022831403173673267,
+            "relationship_claim_ece": 0.08534849386864878,
+            "relationship_log_loss": 0.09586914859811586
+          }
+        },
+        "northwind": {
+          "verdicts": {
+            "key_verdicts": 2.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 1.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.11653895775606882,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.16275957436717933,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.1918738375087092,
+            "platt_key_shift": 0.07581598984671979,
+            "platt_relationship_slope": 1.152774788884296,
+            "platt_relationship_shift": 0.1421852307768753
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.02746715449354069,
+            "key_claim_ece": 0.06978450059300498,
+            "key_log_loss": 0.028348135297196247,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.03033979989612585,
+            "relationship_claim_ece": 0.15861024189180717,
+            "relationship_log_loss": 0.1252062314679338
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.02746715449354069,
+            "key_claim_ece": 0.06978450059300498,
+            "key_log_loss": 0.028348135297196243,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.03033979989612585,
+            "relationship_claim_ece": 0.15861024189180717,
+            "relationship_log_loss": 0.1252062314679338
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.028479010295638596,
+            "key_claim_ece": 0.06285356715414339,
+            "key_log_loss": 0.029371279145147627,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.027853733083714593,
+            "relationship_claim_ece": 0.14065571963232676,
+            "relationship_log_loss": 0.12192886092911226
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.016290704021749224,
+            "key_claim_ece": 0.04233000965850534,
+            "key_log_loss": 0.016657244474140014,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.027516916812743687,
+            "relationship_claim_ece": 0.11996490764492992,
+            "relationship_log_loss": 0.13075202603402974
+          }
+        },
+        "pagila": {
+          "verdicts": {
+            "key_verdicts": 2.0,
+            "key_rejects": 0.1,
+            "relationship_verdicts": 2.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.1,
+            "shift_selection_changed": 0.1,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": -0.0244021745268676,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.16610708251598136,
+            "platt_selection_changed": 0.1,
+            "platt_key_slope": 1.049720041963263,
+            "platt_key_shift": 0.01685581690162733,
+            "platt_relationship_slope": 1.2008169318581494,
+            "platt_relationship_shift": 0.12620298156520046
+          },
+          "fold model": {
+            "key_precision": 0.9307692307692308,
+            "key_recall": 0.8012500000000001,
+            "key_f1": 0.8610837438423644,
+            "key_candidate_ece": 0.0333552353335866,
+            "key_claim_ece": 0.04139981748999519,
+            "key_log_loss": 0.14065818220102982,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8169117647058822,
+            "relationship_f1": 0.8992213570634038,
+            "relationship_candidate_ece": 0.04055226231731168,
+            "relationship_claim_ece": 0.10651581082788752,
+            "relationship_log_loss": 0.08652021446260803
+          },
+          "suppress": {
+            "key_precision": 0.9307692307692308,
+            "key_recall": 0.8012500000000001,
+            "key_f1": 0.8610837438423644,
+            "key_candidate_ece": 0.0333552353335866,
+            "key_claim_ece": 0.04139981748999519,
+            "key_log_loss": 0.14065818220102982,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8169117647058822,
+            "relationship_f1": 0.8992213570634038,
+            "relationship_candidate_ece": 0.04055226231731168,
+            "relationship_claim_ece": 0.10651581082788752,
+            "relationship_log_loss": 0.08652021446260803
+          },
+          "shift": {
+            "key_precision": 0.9307692307692308,
+            "key_recall": 0.8012500000000001,
+            "key_f1": 0.8610837438423644,
+            "key_candidate_ece": 0.03482711560325382,
+            "key_claim_ece": 0.04780134033634312,
+            "key_log_loss": 0.14254641613301214,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8169117647058822,
+            "relationship_f1": 0.8992213570634038,
+            "relationship_candidate_ece": 0.042225884116767004,
+            "relationship_claim_ece": 0.09395666575923546,
+            "relationship_log_loss": 0.0926963432954492
+          },
+          "platt": {
+            "key_precision": 0.9307692307692308,
+            "key_recall": 0.8012500000000001,
+            "key_f1": 0.8610837438423644,
+            "key_candidate_ece": 0.056050005668048575,
+            "key_claim_ece": 0.08948360160165128,
+            "key_log_loss": 0.1707146638622545,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8169117647058822,
+            "relationship_f1": 0.8992213570634038,
+            "relationship_candidate_ece": 0.039339566848724736,
+            "relationship_claim_ece": 0.0755467320071964,
+            "relationship_log_loss": 0.09570056350424763
+          }
+        },
+        "tpch": {
+          "verdicts": {
+            "key_verdicts": 1.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 1.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.06211110368925027,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.09918337132005185,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.1215424709016744,
+            "platt_key_shift": 0.046484618245184586,
+            "platt_relationship_slope": 1.1576565194694688,
+            "platt_relationship_shift": 0.07487951169260675
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 0.8571428571428571,
+            "key_f1": 0.923076923076923,
+            "key_candidate_ece": 0.009155868916097393,
+            "key_claim_ece": 0.06891186600868046,
+            "key_log_loss": 0.050882624316126446,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.023220835794473912,
+            "relationship_claim_ece": 0.10805435102810149,
+            "relationship_log_loss": 0.024465563587450327
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 0.8571428571428571,
+            "key_f1": 0.923076923076923,
+            "key_candidate_ece": 0.009155868916097393,
+            "key_claim_ece": 0.06891186600868046,
+            "key_log_loss": 0.05088262431612646,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.023220835794473912,
+            "relationship_claim_ece": 0.10805435102810149,
+            "relationship_log_loss": 0.024465563587450327
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 0.8571428571428571,
+            "key_f1": 0.923076923076923,
+            "key_candidate_ece": 0.009869126909053855,
+            "key_claim_ece": 0.06509671991603952,
+            "key_log_loss": 0.05087707888893449,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.021638565988948397,
+            "relationship_claim_ece": 0.09886704708779888,
+            "relationship_log_loss": 0.022676527849025345
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 0.8571428571428571,
+            "key_f1": 0.923076923076923,
+            "key_candidate_ece": 0.006044716525016613,
+            "key_claim_ece": 0.04947932326031117,
+            "key_log_loss": 0.04754675357526611,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.015573223732920388,
+            "relationship_claim_ece": 0.0746238454168003,
+            "relationship_log_loss": 0.016152572352565456
+          }
+        }
+      }
+    },
+    "0.25": {
+      "pooled": {
+        "fold model": {
+          "key_precision": {
+            "mean": 0.9371794871794872,
+            "sd": 0.014561303450769919
+          },
+          "key_recall": {
+            "mean": 0.7768005566514687,
+            "sd": 0.0027011259095375585
+          },
+          "key_f1": {
+            "mean": 0.8494559225826374,
+            "sd": 0.007603530671156544
+          },
+          "key_candidate_ece": {
+            "mean": 0.02208914526302011,
+            "sd": 0.0014862809790804775
+          },
+          "key_claim_ece": {
+            "mean": 0.03864929262925903,
+            "sd": 0.010090460752858537
+          },
+          "key_log_loss": {
+            "mean": 0.08439921504854299,
+            "sd": 0.0046173751492837355
+          },
+          "relationship_precision": {
+            "mean": 0.9527977360169002,
+            "sd": 0.01030055394779615
+          },
+          "relationship_recall": {
+            "mean": 0.7494146842119156,
+            "sd": 0.002563917741395303
+          },
+          "relationship_f1": {
+            "mean": 0.8389403577213388,
+            "sd": 0.005278050742482087
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.007090662164313829,
+            "sd": 0.0003386615951545235
+          },
+          "relationship_claim_ece": {
+            "mean": 0.17334269836590785,
+            "sd": 0.011191480397892264
+          },
+          "relationship_log_loss": {
+            "mean": 0.069722512486334,
+            "sd": 0.0006484583443144384
+          }
+        },
+        "suppress": {
+          "key_precision": {
+            "mean": 0.9371794871794872,
+            "sd": 0.014561303450769919
+          },
+          "key_recall": {
+            "mean": 0.7768005566514687,
+            "sd": 0.0027011259095375585
+          },
+          "key_f1": {
+            "mean": 0.8494559225826374,
+            "sd": 0.007603530671156544
+          },
+          "key_candidate_ece": {
+            "mean": 0.02208914526302011,
+            "sd": 0.0014862809790804775
+          },
+          "key_claim_ece": {
+            "mean": 0.03864929262925903,
+            "sd": 0.010090460752858537
+          },
+          "key_log_loss": {
+            "mean": 0.08439921504854299,
+            "sd": 0.004617375149283736
+          },
+          "relationship_precision": {
+            "mean": 0.9560762896585004,
+            "sd": 0.010289676046662463
+          },
+          "relationship_recall": {
+            "mean": 0.7494146842119156,
+            "sd": 0.002563917741395303
+          },
+          "relationship_f1": {
+            "mean": 0.8402072571390375,
+            "sd": 0.00511583517446011
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.007090662164313829,
+            "sd": 0.0003386615951545235
+          },
+          "relationship_claim_ece": {
+            "mean": 0.1759701077080427,
+            "sd": 0.011463016851157286
+          },
+          "relationship_log_loss": {
+            "mean": 0.069722512486334,
+            "sd": 0.0006484583443144379
+          }
+        },
+        "shift": {
+          "key_precision": {
+            "mean": 0.9484023221594544,
+            "sd": 0.021801772166114154
+          },
+          "key_recall": {
+            "mean": 0.7716394212596859,
+            "sd": 0.015051042691114298
+          },
+          "key_f1": {
+            "mean": 0.8505948087417987,
+            "sd": 0.005738924509189083
+          },
+          "key_candidate_ece": {
+            "mean": 0.019726307410484777,
+            "sd": 0.0023031544349648215
+          },
+          "key_claim_ece": {
+            "mean": 0.052360613666949676,
+            "sd": 0.01215528489839043
+          },
+          "key_log_loss": {
+            "mean": 0.08628238180092584,
+            "sd": 0.0060450499560770485
+          },
+          "relationship_precision": {
+            "mean": 0.9380190987321816,
+            "sd": 0.023736001045864062
+          },
+          "relationship_recall": {
+            "mean": 0.807652972345369,
+            "sd": 0.015215751496121479
+          },
+          "relationship_f1": {
+            "mean": 0.8676154100013542,
+            "sd": 0.007818422656887465
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.020160685419607242,
+            "sd": 0.005976332700820447
+          },
+          "relationship_claim_ece": {
+            "mean": 0.09927938549961499,
+            "sd": 0.024205905094264468
+          },
+          "relationship_log_loss": {
+            "mean": 0.07220104086872561,
+            "sd": 0.0010806129489018585
+          }
+        },
+        "platt": {
+          "key_precision": {
+            "mean": 0.9439822465564545,
+            "sd": 0.01856415624070209
+          },
+          "key_recall": {
+            "mean": 0.7732008370713046,
+            "sd": 0.01907959206095043
+          },
+          "key_f1": {
+            "mean": 0.8497839727167411,
+            "sd": 0.009870242021925721
+          },
+          "key_candidate_ece": {
+            "mean": 0.02905129839587583,
+            "sd": 0.008067913556498881
+          },
+          "key_claim_ece": {
+            "mean": 0.06381280027220473,
+            "sd": 0.017340786157049908
+          },
+          "key_log_loss": {
+            "mean": 0.08971332990614374,
+            "sd": 0.008697368990979629
+          },
+          "relationship_precision": {
+            "mean": 0.9570488537836273,
+            "sd": 0.012506431844489041
+          },
+          "relationship_recall": {
+            "mean": 0.7723215388141405,
+            "sd": 0.01789946739565579
+          },
+          "relationship_f1": {
+            "mean": 0.8545923605300205,
+            "sd": 0.009071480619070952
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.006996712888219021,
+            "sd": 0.0008968310690564856
+          },
+          "relationship_claim_ece": {
+            "mean": 0.08019431901121118,
+            "sd": 0.016441184226585595
+          },
+          "relationship_log_loss": {
+            "mean": 0.0772833929378407,
+            "sd": 0.0016155988709396656
+          }
+        }
+      },
+      "databases": {
+        "adventureworks": {
+          "verdicts": {
+            "key_verdicts": 15.0,
+            "key_rejects": 1.85,
+            "relationship_verdicts": 20.0,
+            "relationship_rejects": 1.85,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 1.0,
+            "shift_selection_changed": 1.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.08259524109571355,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.9031920871934874,
+            "platt_selection_changed": 1.0,
+            "platt_key_slope": 1.0817408864805462,
+            "platt_key_shift": 0.09307356131650793,
+            "platt_relationship_slope": 1.8315722241606323,
+            "platt_relationship_shift": 0.48365407263414395
+          },
+          "fold model": {
+            "key_precision": 0.9077777777777778,
+            "key_recall": 0.731309268468978,
+            "key_f1": 0.8099588508251168,
+            "key_candidate_ece": 0.04291558406299525,
+            "key_claim_ece": 0.060213860699991774,
+            "key_log_loss": 0.17690358740729092,
+            "relationship_precision": 0.9273350401866736,
+            "relationship_recall": 0.7257803462347163,
+            "relationship_f1": 0.8142363191559883,
+            "relationship_candidate_ece": 0.00972521006206985,
+            "relationship_claim_ece": 0.20265219733611248,
+            "relationship_log_loss": 0.0308599895769955
+          },
+          "suppress": {
+            "key_precision": 0.9077777777777778,
+            "key_recall": 0.731309268468978,
+            "key_f1": 0.8099588508251168,
+            "key_candidate_ece": 0.04291558406299525,
+            "key_claim_ece": 0.060213860699991774,
+            "key_log_loss": 0.17690358740729092,
+            "relationship_precision": 0.9322847380991665,
+            "relationship_recall": 0.7257803462347163,
+            "relationship_f1": 0.8161330890965859,
+            "relationship_candidate_ece": 0.00972521006206985,
+            "relationship_claim_ece": 0.2068907653375467,
+            "relationship_log_loss": 0.0308599895769955
+          },
+          "shift": {
+            "key_precision": 0.9274184439581223,
+            "key_recall": 0.7228270039431564,
+            "key_f1": 0.811416945448366,
+            "key_candidate_ece": 0.04301252278387527,
+            "key_claim_ece": 0.08793692682695532,
+            "key_log_loss": 0.17967870456179358,
+            "relationship_precision": 0.9085513511362308,
+            "relationship_recall": 0.8082431961674196,
+            "relationship_f1": 0.8547323170491904,
+            "relationship_candidate_ece": 0.022017838136111446,
+            "relationship_claim_ece": 0.10967648433724302,
+            "relationship_log_loss": 0.04115212697753848
+          },
+          "platt": {
+            "key_precision": 0.9196275317693232,
+            "key_recall": 0.7254069069835858,
+            "key_f1": 0.8101180183645645,
+            "key_candidate_ece": 0.05024131098768801,
+            "key_claim_ece": 0.09946587597135591,
+            "key_log_loss": 0.20067321620346146,
+            "relationship_precision": 0.9349058421169006,
+            "relationship_recall": 0.7609373811878635,
+            "relationship_f1": 0.838485752937079,
+            "relationship_candidate_ece": 0.00594025765664315,
+            "relationship_claim_ece": 0.0960509445040372,
+            "relationship_log_loss": 0.02752101226379573
+          }
+        },
+        "chinook": {
+          "verdicts": {
+            "key_verdicts": 3.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 3.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.1154521816448401,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.28464445218793993,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.2033803571961528,
+            "platt_key_shift": 0.06576556157615385,
+            "platt_relationship_slope": 1.3355163807270218,
+            "platt_relationship_shift": 0.17239280996379208
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.030120195653539357,
+            "key_claim_ece": 0.042548808056101894,
+            "key_log_loss": 0.031294475841546474,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.022728277510691657,
+            "relationship_claim_ece": 0.12253068529938989,
+            "relationship_log_loss": 0.08860483320400846
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.030120195653539357,
+            "key_claim_ece": 0.042548808056101894,
+            "key_log_loss": 0.031294475841546474,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.022728277510691657,
+            "relationship_claim_ece": 0.12253068529938989,
+            "relationship_log_loss": 0.08860483320400846
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.0319796523983726,
+            "key_claim_ece": 0.03809723333130531,
+            "key_log_loss": 0.0333592040109859,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.021284124285561014,
+            "relationship_claim_ece": 0.09522983612802113,
+            "relationship_log_loss": 0.08427640588242187
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.018038289621746896,
+            "key_claim_ece": 0.021715506545432132,
+            "key_log_loss": 0.018635513411674187,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.75,
+            "relationship_f1": 0.8571428571428571,
+            "relationship_candidate_ece": 0.020749312149336296,
+            "relationship_claim_ece": 0.05782713433142521,
+            "relationship_log_loss": 0.10499852150629403
+          }
+        },
+        "northwind": {
+          "verdicts": {
+            "key_verdicts": 3.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 3.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.18551216449834293,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.40537956585518825,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.2595597372273597,
+            "platt_key_shift": 0.11117728767904947,
+            "platt_relationship_slope": 1.3167240875833455,
+            "platt_relationship_shift": 0.3210256577648232
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 0.8181818181818181,
+            "key_f1": 0.9,
+            "key_candidate_ece": 0.026533086445754212,
+            "key_claim_ece": 0.06753281024831276,
+            "key_log_loss": 0.02734596135700393,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7,
+            "relationship_f1": 0.8235294117647058,
+            "relationship_candidate_ece": 0.026149550630643288,
+            "relationship_claim_ece": 0.15036341176040294,
+            "relationship_log_loss": 0.12269049356226577
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 0.8181818181818181,
+            "key_f1": 0.9,
+            "key_candidate_ece": 0.026533086445754212,
+            "key_claim_ece": 0.06753281024831276,
+            "key_log_loss": 0.02734596135700392,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7,
+            "relationship_f1": 0.8235294117647058,
+            "relationship_candidate_ece": 0.026149550630643288,
+            "relationship_claim_ece": 0.15036341176040294,
+            "relationship_log_loss": 0.12269049356226577
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 0.8181818181818181,
+            "key_f1": 0.9,
+            "key_candidate_ece": 0.028506762459524937,
+            "key_claim_ece": 0.05705563537710869,
+            "key_log_loss": 0.029378146490542136,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7,
+            "relationship_f1": 0.8235294117647058,
+            "relationship_candidate_ece": 0.02237350154890167,
+            "relationship_claim_ece": 0.11013041089048761,
+            "relationship_log_loss": 0.11681972395768418
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 0.8181818181818181,
+            "key_f1": 0.9,
+            "key_candidate_ece": 0.013061753403793985,
+            "key_claim_ece": 0.033518657137215795,
+            "key_log_loss": 0.013308113079902187,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7,
+            "relationship_f1": 0.8235294117647058,
+            "relationship_candidate_ece": 0.022585000527720292,
+            "relationship_claim_ece": 0.08161905960846084,
+            "relationship_log_loss": 0.13903155341258
+          }
+        },
+        "pagila": {
+          "verdicts": {
+            "key_verdicts": 4.0,
+            "key_rejects": 0.25,
+            "relationship_verdicts": 5.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.25,
+            "shift_selection_changed": 0.4,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": -0.08759541870589774,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.3876081889235592,
+            "platt_selection_changed": 0.25,
+            "platt_key_slope": 1.0214665642293157,
+            "platt_key_shift": 0.013472956690987293,
+            "platt_relationship_slope": 1.3517066025667814,
+            "platt_relationship_shift": 0.2706697930750189
+          },
+          "fold model": {
+            "key_precision": 0.9318181818181819,
+            "key_recall": 0.7733516483516484,
+            "key_f1": 0.845,
+            "key_candidate_ece": 0.034757196008969996,
+            "key_claim_ece": 0.0508918799319926,
+            "key_log_loss": 0.13583693313018025,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7821978021978022,
+            "relationship_f1": 0.8777584541062803,
+            "relationship_candidate_ece": 0.04125356554030178,
+            "relationship_claim_ece": 0.1041088615169489,
+            "relationship_log_loss": 0.0861538935303783
+          },
+          "suppress": {
+            "key_precision": 0.9318181818181819,
+            "key_recall": 0.7733516483516484,
+            "key_f1": 0.845,
+            "key_candidate_ece": 0.034757196008969996,
+            "key_claim_ece": 0.0508918799319926,
+            "key_log_loss": 0.13583693313018022,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7821978021978022,
+            "relationship_f1": 0.8777584541062803,
+            "relationship_candidate_ece": 0.04125356554030178,
+            "relationship_claim_ece": 0.1041088615169489,
+            "relationship_log_loss": 0.0861538935303783
+          },
+          "shift": {
+            "key_precision": 0.9318181818181819,
+            "key_recall": 0.7733516483516484,
+            "key_f1": 0.845,
+            "key_candidate_ece": 0.035390880367791096,
+            "key_claim_ece": 0.06270156477235692,
+            "key_log_loss": 0.13822164902484152,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8185347985347985,
+            "relationship_f1": 0.8989296462879672,
+            "relationship_candidate_ece": 0.04507924682073652,
+            "relationship_claim_ece": 0.09400182424058337,
+            "relationship_log_loss": 0.10176806136722724
+          },
+          "platt": {
+            "key_precision": 0.9318181818181819,
+            "key_recall": 0.7733516483516484,
+            "key_f1": 0.845,
+            "key_candidate_ece": 0.06480537954940592,
+            "key_claim_ece": 0.11030758439895019,
+            "key_log_loss": 0.16944387320200932,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.7821978021978022,
+            "relationship_f1": 0.8777584541062803,
+            "relationship_candidate_ece": 0.04141817919567822,
+            "relationship_claim_ece": 0.055729503232045174,
+            "relationship_log_loss": 0.10622803433778447
+          }
+        },
+        "tpch": {
+          "verdicts": {
+            "key_verdicts": 2.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 3.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.12118010424170342,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.25915145689054186,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.1986586393052634,
+            "platt_key_shift": 0.07777494878518729,
+            "platt_relationship_slope": 1.320437848324781,
+            "platt_relationship_shift": 0.1529551461894239
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.00841451605045872,
+            "key_claim_ece": 0.06870487843072282,
+            "key_log_loss": 0.0506151175066934,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.019298191386428278,
+            "relationship_claim_ece": 0.10763587624427966,
+            "relationship_log_loss": 0.02030335255802192
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.00841451605045872,
+            "key_claim_ece": 0.06870487843072282,
+            "key_log_loss": 0.0506151175066934,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.019298191386428278,
+            "relationship_claim_ece": 0.10763587624427966,
+            "relationship_log_loss": 0.02030335255802192
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.009978228363392726,
+            "key_claim_ece": 0.061455649929449185,
+            "key_log_loss": 0.05077420491646604,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.0163616564520715,
+            "relationship_claim_ece": 0.08516985589767019,
+            "relationship_log_loss": 0.016988886158756288
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 0.8333333333333334,
+            "key_f1": 0.909090909090909,
+            "key_candidate_ece": 0.005093546782991668,
+            "key_claim_ece": 0.0397244372665387,
+            "key_log_loss": 0.04650593363367153,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.008429823616220857,
+            "relationship_claim_ece": 0.05000022746898221,
+            "relationship_log_loss": 0.008637843168749295
+          }
+        }
+      }
+    },
+    "0.5": {
+      "pooled": {
+        "fold model": {
+          "key_precision": {
+            "mean": 0.9382352941176471,
+            "sd": 0.02577144985900964
+          },
+          "key_recall": {
+            "mean": 0.6948770355530833,
+            "sd": 0.00587218753725877
+          },
+          "key_f1": {
+            "mean": 0.7983529718317011,
+            "sd": 0.013236863161095472
+          },
+          "key_candidate_ece": {
+            "mean": 0.02175950454453297,
+            "sd": 0.0017234381979303148
+          },
+          "key_claim_ece": {
+            "mean": 0.04952537348148423,
+            "sd": 0.015161966424992124
+          },
+          "key_log_loss": {
+            "mean": 0.08062588099825987,
+            "sd": 0.005960550912846791
+          },
+          "relationship_precision": {
+            "mean": 0.9515444058483267,
+            "sd": 0.020131878324634842
+          },
+          "relationship_recall": {
+            "mean": 0.6697403666787963,
+            "sd": 0.0048183743658822805
+          },
+          "relationship_f1": {
+            "mean": 0.786096519969451,
+            "sd": 0.009506170800387789
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.006898686113304131,
+            "sd": 0.0002936308170675823
+          },
+          "relationship_claim_ece": {
+            "mean": 0.1750352213872741,
+            "sd": 0.01901630097395458
+          },
+          "relationship_log_loss": {
+            "mean": 0.06820663709431976,
+            "sd": 0.0007466205628533806
+          }
+        },
+        "suppress": {
+          "key_precision": {
+            "mean": 0.9382352941176471,
+            "sd": 0.02577144985900964
+          },
+          "key_recall": {
+            "mean": 0.6948770355530833,
+            "sd": 0.00587218753725877
+          },
+          "key_f1": {
+            "mean": 0.7983529718317011,
+            "sd": 0.013236863161095472
+          },
+          "key_candidate_ece": {
+            "mean": 0.021759504544532966,
+            "sd": 0.001723438197930315
+          },
+          "key_claim_ece": {
+            "mean": 0.04952537348148423,
+            "sd": 0.015161966424992124
+          },
+          "key_log_loss": {
+            "mean": 0.08062588099825987,
+            "sd": 0.005960550912846789
+          },
+          "relationship_precision": {
+            "mean": 0.9612367260382035,
+            "sd": 0.021144789319800437
+          },
+          "relationship_recall": {
+            "mean": 0.6697403666787963,
+            "sd": 0.0048183743658822805
+          },
+          "relationship_f1": {
+            "mean": 0.7893780340051652,
+            "sd": 0.009740386998996608
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.006898686113304131,
+            "sd": 0.00029363081706758245
+          },
+          "relationship_claim_ece": {
+            "mean": 0.18277219761788227,
+            "sd": 0.018702913335526615
+          },
+          "relationship_log_loss": {
+            "mean": 0.06820663709431976,
+            "sd": 0.0007466205628533806
+          }
+        },
+        "shift": {
+          "key_precision": {
+            "mean": 0.9441017937453214,
+            "sd": 0.030280332859308163
+          },
+          "key_recall": {
+            "mean": 0.6893102600805545,
+            "sd": 0.014326191119808701
+          },
+          "key_f1": {
+            "mean": 0.7964092514623211,
+            "sd": 0.010019004819557557
+          },
+          "key_candidate_ece": {
+            "mean": 0.017535321598103587,
+            "sd": 0.0038028484349586006
+          },
+          "key_claim_ece": {
+            "mean": 0.05548045726719203,
+            "sd": 0.01872109339718008
+          },
+          "key_log_loss": {
+            "mean": 0.08261231504160337,
+            "sd": 0.0077923844120372
+          },
+          "relationship_precision": {
+            "mean": 0.9175605478186087,
+            "sd": 0.03186357234270077
+          },
+          "relationship_recall": {
+            "mean": 0.7802307269785547,
+            "sd": 0.019084248386896863
+          },
+          "relationship_f1": {
+            "mean": 0.8427308444722847,
+            "sd": 0.01035454662191893
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.026537148594560706,
+            "sd": 0.006087514109189108
+          },
+          "relationship_claim_ece": {
+            "mean": 0.0929488753231724,
+            "sd": 0.01714321072369805
+          },
+          "relationship_log_loss": {
+            "mean": 0.07341677317130677,
+            "sd": 0.0015475504784850298
+          }
+        },
+        "platt": {
+          "key_precision": {
+            "mean": 0.9436894634285793,
+            "sd": 0.027231282927759747
+          },
+          "key_recall": {
+            "mean": 0.6877656584631391,
+            "sd": 0.0161993942196528
+          },
+          "key_f1": {
+            "mean": 0.7953136111439317,
+            "sd": 0.012696604232798758
+          },
+          "key_candidate_ece": {
+            "mean": 0.024371153320526164,
+            "sd": 0.003255672176187502
+          },
+          "key_claim_ece": {
+            "mean": 0.06321997687124498,
+            "sd": 0.012736766124089843
+          },
+          "key_log_loss": {
+            "mean": 0.08376769105671286,
+            "sd": 0.007506369989382199
+          },
+          "relationship_precision": {
+            "mean": 0.9605375732868746,
+            "sd": 0.025327092934404723
+          },
+          "relationship_recall": {
+            "mean": 0.7052078111130198,
+            "sd": 0.019595107282152028
+          },
+          "relationship_f1": {
+            "mean": 0.8129165599075134,
+            "sd": 0.013636295411478093
+          },
+          "relationship_candidate_ece": {
+            "mean": 0.007973047815746204,
+            "sd": 0.0006699609802744276
+          },
+          "relationship_claim_ece": {
+            "mean": 0.08132160704352656,
+            "sd": 0.015426152569466521
+          },
+          "relationship_log_loss": {
+            "mean": 0.0812130900846171,
+            "sd": 0.001159834997134043
+          }
+        }
+      },
+      "databases": {
+        "adventureworks": {
+          "verdicts": {
+            "key_verdicts": 30.0,
+            "key_rejects": 3.25,
+            "relationship_verdicts": 40.0,
+            "relationship_rejects": 3.1,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 1.0,
+            "shift_selection_changed": 1.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.11424419752909014,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 1.190488424409142,
+            "platt_selection_changed": 1.0,
+            "platt_key_slope": 1.1406528592150238,
+            "platt_key_shift": 0.023345273417100375,
+            "platt_relationship_slope": 2.0701909446925755,
+            "platt_relationship_shift": 0.6307213506837652
+          },
+          "fold model": {
+            "key_precision": 0.9083333333333334,
+            "key_recall": 0.6446550731363551,
+            "key_f1": 0.7539469266543355,
+            "key_candidate_ece": 0.042566027586619884,
+            "key_claim_ece": 0.07297995501529954,
+            "key_log_loss": 0.1744836119338647,
+            "relationship_precision": 0.9242666350561087,
+            "relationship_recall": 0.6381337055334589,
+            "relationship_f1": 0.7548816494414987,
+            "relationship_candidate_ece": 0.008638442488287776,
+            "relationship_claim_ece": 0.2036568413126493,
+            "relationship_log_loss": 0.02897718935284873
+          },
+          "suppress": {
+            "key_precision": 0.9083333333333334,
+            "key_recall": 0.6446550731363551,
+            "key_f1": 0.7539469266543355,
+            "key_candidate_ece": 0.042566027586619884,
+            "key_claim_ece": 0.07297995501529954,
+            "key_log_loss": 0.1744836119338647,
+            "relationship_precision": 0.9391613779771675,
+            "relationship_recall": 0.6381337055334589,
+            "relationship_f1": 0.7597785624438996,
+            "relationship_candidate_ece": 0.008638442488287776,
+            "relationship_claim_ece": 0.21636307143175607,
+            "relationship_log_loss": 0.02897718935284873
+          },
+          "shift": {
+            "key_precision": 0.9187826749117072,
+            "key_recall": 0.6359037891269883,
+            "key_f1": 0.7504351860617746,
+            "key_candidate_ece": 0.04313473118156921,
+            "key_claim_ece": 0.08693355137261594,
+            "key_log_loss": 0.17444780043598132,
+            "relationship_precision": 0.8787431429733971,
+            "relationship_recall": 0.7735379381532174,
+            "relationship_f1": 0.8214177255532595,
+            "relationship_candidate_ece": 0.028173555791504556,
+            "relationship_claim_ece": 0.10454752054808185,
+            "relationship_log_loss": 0.04653605582689099
+          },
+          "platt": {
+            "key_precision": 0.9176159317343966,
+            "key_recall": 0.6332680718947026,
+            "key_f1": 0.7484237674615499,
+            "key_candidate_ece": 0.04432310457169146,
+            "key_claim_ece": 0.09527411497391636,
+            "key_log_loss": 0.19355521800522688,
+            "relationship_precision": 0.9401892239841907,
+            "relationship_recall": 0.6927080392140489,
+            "relationship_f1": 0.7968238733203675,
+            "relationship_candidate_ece": 0.005776880115956217,
+            "relationship_claim_ece": 0.10373896181352496,
+            "relationship_log_loss": 0.027427223082144254
+          }
+        },
+        "chinook": {
+          "verdicts": {
+            "key_verdicts": 6.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 5.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.20708132572114546,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.42114996978767405,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.2940818729160466,
+            "platt_key_shift": 0.09469959209513107,
+            "platt_relationship_slope": 1.4397911853817886,
+            "platt_relationship_shift": 0.22673524242297885
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.029394969872585636,
+            "key_claim_ece": 0.043333898312865236,
+            "key_log_loss": 0.030587087444289222,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.6666666666666666,
+            "relationship_f1": 0.8,
+            "relationship_candidate_ece": 0.021048143983152592,
+            "relationship_claim_ece": 0.12202788336756717,
+            "relationship_log_loss": 0.08788138463014773
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.029394969872585636,
+            "key_claim_ece": 0.043333898312865236,
+            "key_log_loss": 0.030587087444289222,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.6666666666666666,
+            "relationship_f1": 0.8,
+            "relationship_candidate_ece": 0.021048143983152592,
+            "relationship_claim_ece": 0.12202788336756717,
+            "relationship_log_loss": 0.08788138463014773
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.03368549461812678,
+            "key_claim_ece": 0.03553344230477798,
+            "key_log_loss": 0.03533259515479622,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.6666666666666666,
+            "relationship_f1": 0.8,
+            "relationship_candidate_ece": 0.019573828300816925,
+            "relationship_claim_ece": 0.08374165856240957,
+            "relationship_log_loss": 0.08239291465951343
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 1.0,
+            "key_f1": 1.0,
+            "key_candidate_ece": 0.014479987951113386,
+            "key_claim_ece": 0.016419753503618396,
+            "key_log_loss": 0.014956216463410141,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.6666666666666666,
+            "relationship_f1": 0.8,
+            "relationship_candidate_ece": 0.01974029783955334,
+            "relationship_claim_ece": 0.045083470073328864,
+            "relationship_log_loss": 0.11201376054394825
+          }
+        },
+        "northwind": {
+          "verdicts": {
+            "key_verdicts": 6.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 5.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.3012644267671719,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.5305512605672461,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.3603857263608559,
+            "platt_key_shift": 0.147819685466566,
+            "platt_relationship_slope": 1.4105346542228256,
+            "platt_relationship_shift": 0.3838836887559505
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.02496982152595061,
+            "key_claim_ece": 0.07135784633835363,
+            "key_log_loss": 0.025717587340024578,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.625,
+            "relationship_f1": 0.7692307692307693,
+            "relationship_candidate_ece": 0.023333479284030796,
+            "relationship_claim_ece": 0.1589343145517645,
+            "relationship_log_loss": 0.12213855412607992
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.02496982152595061,
+            "key_claim_ece": 0.07135784633835363,
+            "key_log_loss": 0.02571758734002457,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.625,
+            "relationship_f1": 0.7692307692307693,
+            "relationship_candidate_ece": 0.023333479284030796,
+            "relationship_claim_ece": 0.1589343145517645,
+            "relationship_log_loss": 0.12213855412607992
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.029447425486318866,
+            "key_claim_ece": 0.054416790774787616,
+            "key_log_loss": 0.030393330693518666,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.625,
+            "relationship_f1": 0.7692307692307693,
+            "relationship_candidate_ece": 0.021198265062527817,
+            "relationship_claim_ece": 0.10588736599056628,
+            "relationship_log_loss": 0.11622176340072407
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.009460287960975323,
+            "key_claim_ece": 0.028139908533231013,
+            "key_log_loss": 0.009609561116929906,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.625,
+            "relationship_f1": 0.7692307692307693,
+            "relationship_candidate_ece": 0.0211018447948459,
+            "relationship_claim_ece": 0.07778778468278628,
+            "relationship_log_loss": 0.14802981668028786
+          }
+        },
+        "pagila": {
+          "verdicts": {
+            "key_verdicts": 8.0,
+            "key_rejects": 0.6,
+            "relationship_verdicts": 9.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.6,
+            "shift_selection_changed": 1.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": -0.23069377609371083,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.5394349570272103,
+            "platt_selection_changed": 0.6,
+            "platt_key_slope": 0.9055375162455466,
+            "platt_key_shift": -0.007998364753496643,
+            "platt_relationship_slope": 1.4458096633764455,
+            "platt_relationship_shift": 0.34719590879142903
+          },
+          "fold model": {
+            "key_precision": 0.9428571428571428,
+            "key_recall": 0.6866666666666666,
+            "key_f1": 0.7941176470588236,
+            "key_candidate_ece": 0.03525759562398383,
+            "key_claim_ece": 0.06432935321455073,
+            "key_log_loss": 0.12228511676036864,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.713030303030303,
+            "relationship_f1": 0.8323219814241487,
+            "relationship_candidate_ece": 0.041734702592770526,
+            "relationship_claim_ece": 0.11276462320449962,
+            "relationship_log_loss": 0.08607823684713209
+          },
+          "suppress": {
+            "key_precision": 0.9428571428571428,
+            "key_recall": 0.6866666666666666,
+            "key_f1": 0.7941176470588236,
+            "key_candidate_ece": 0.03525759562398383,
+            "key_claim_ece": 0.06432935321455073,
+            "key_log_loss": 0.12228511676036864,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.713030303030303,
+            "relationship_f1": 0.8323219814241487,
+            "relationship_candidate_ece": 0.041734702592770526,
+            "relationship_claim_ece": 0.11276462320449962,
+            "relationship_log_loss": 0.08607823684713209
+          },
+          "shift": {
+            "key_precision": 0.9428571428571428,
+            "key_recall": 0.6866666666666666,
+            "key_f1": 0.7941176470588236,
+            "key_candidate_ece": 0.03526885773632833,
+            "key_claim_ece": 0.08116360727241834,
+            "key_log_loss": 0.12193900397452606,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.8952525252525252,
+            "relationship_f1": 0.9442429603420315,
+            "relationship_candidate_ece": 0.049292530205836994,
+            "relationship_claim_ece": 0.15475053616711923,
+            "relationship_log_loss": 0.10908292149256035
+          },
+          "platt": {
+            "key_precision": 0.9428571428571428,
+            "key_recall": 0.6866666666666666,
+            "key_f1": 0.7941176470588236,
+            "key_candidate_ece": 0.0681484458993356,
+            "key_claim_ece": 0.12223280159188973,
+            "key_log_loss": 0.15427509537352663,
+            "relationship_precision": 1.0,
+            "relationship_recall": 0.713030303030303,
+            "relationship_f1": 0.8323219814241487,
+            "relationship_candidate_ece": 0.04370974919144531,
+            "relationship_claim_ece": 0.052885249404634606,
+            "relationship_log_loss": 0.11341978721681067
+          }
+        },
+        "tpch": {
+          "verdicts": {
+            "key_verdicts": 4.0,
+            "key_rejects": 0.0,
+            "relationship_verdicts": 5.0,
+            "relationship_rejects": 0.0,
+            "fold model_selection_changed": 0.0,
+            "suppress_selection_changed": 0.0,
+            "shift_selection_changed": 0.0,
+            "shift_key_slope": 1.0,
+            "shift_key_shift": 0.22405268740286277,
+            "shift_relationship_slope": 1.0,
+            "shift_relationship_shift": 0.38097505497512085,
+            "platt_selection_changed": 0.0,
+            "platt_key_slope": 1.3011373339303574,
+            "platt_key_shift": 0.11916985450555459,
+            "platt_relationship_slope": 1.4167238061204093,
+            "platt_relationship_shift": 0.1974340840990033
+          },
+          "fold model": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.006870179023613081,
+            "key_claim_ece": 0.06771613263501516,
+            "key_log_loss": 0.050056001512752225,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.015190465381018453,
+            "relationship_claim_ece": 0.1084660517419777,
+            "relationship_log_loss": 0.015957820515390374
+          },
+          "suppress": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.006870179023613081,
+            "key_claim_ece": 0.06771613263501516,
+            "key_log_loss": 0.05005600151275223,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.015190465381018453,
+            "relationship_claim_ece": 0.1084660517419777,
+            "relationship_log_loss": 0.015957820515390374
+          },
+          "shift": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.023492796401681965,
+            "key_claim_ece": 0.055004683285800604,
+            "key_log_loss": 0.050948844949194605,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.012461671113281487,
+            "relationship_claim_ece": 0.07675941880270455,
+            "relationship_log_loss": 0.012850210476844967
+          },
+          "platt": {
+            "key_precision": 1.0,
+            "key_recall": 0.75,
+            "key_f1": 0.8571428571428571,
+            "key_candidate_ece": 0.006141770221625067,
+            "key_claim_ece": 0.029148305291352473,
+            "key_log_loss": 0.046442364324470777,
+            "relationship_precision": 1.0,
+            "relationship_recall": 1.0,
+            "relationship_f1": 1.0,
+            "relationship_candidate_ece": 0.005075798109185738,
+            "relationship_claim_ece": 0.039947404865962655,
+            "relationship_log_loss": 0.005174862899894472
+          }
+        }
+      }
+    }
+  }
+}

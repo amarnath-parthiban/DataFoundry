@@ -46,3 +46,16 @@ Decided by the maintainer on 2026-12-05, on #47. Inputs: [Schema Archaeologist e
 3. `eval` keeps using in-memory repositories with no Verdicts, and a test proves a stored Verdict never reaches a fold model or the shipped model.
 4. If the PostgreSQL run supports it, a per-source calibrator is fit at `analyze` time from the DataSource's Verdicts, and its slope, shift and Verdict IDs are stored in the run's config. The shipped model is never refit on Verdicts.
 5. The maintainer runs the experiment on PostgreSQL: `uv run python scripts/verdict_recalibration.py reports/experiments/verdict-recalibration-postgresql.json` with `DATAFOUNDRY_BENCHMARK_DATABASE_URL` set.
+
+## PostgreSQL run (2026-12-06)
+
+All five databases, leave-one-database-out, 20 seeds per fraction: `reports/experiments/verdict-recalibration-postgresql.json`. At 25% judged:
+
+| Arm | Pooled Relationship F1 | Mean per-database Relationship log loss |
+|---|---|---|
+| fold model | 0.839 | 0.0697 |
+| suppress | 0.840 | 0.0697 |
+| shift | 0.868 | 0.0722 |
+| platt | 0.855 | 0.0773 |
+
+**Per-source recalibration is not adopted** (follow-up 4 is dropped): both fits raise the mean per-database log loss, which the rule above requires them to lower. Shift raises pooled F1 through the selection changes it causes, but the criterion is calibration, and a few Verdicts make it worse. Rejection suppression (follow-ups 1-3) stands as recommended.
