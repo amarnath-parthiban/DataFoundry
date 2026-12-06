@@ -9,7 +9,7 @@ In two places, both narration:
 - `datafoundry autopsy narrate <investigation-id>` asks a local Ollama model to explain the top 3 Suspects of a stored Investigation in plain language. The sections below, up to [Schema Archaeologist's narration](#schema-archaeologists-narration), describe it.
 - `datafoundry analyze <source> --narrate` asks it to explain why each selected Relationship was selected, from that claim's Evidence. It follows the same rules; [its own section](#schema-archaeologists-narration) gives the differences.
 
-Nothing else calls a model. Both share the adapter, the pins and the checks on sentences and numbers in `packages/ai` ([ADR 0013](adr/0013-shared-ai-package.md)).
+Nothing else calls a model. Both share the adapter, the pins and the checks on sentences and numbers in `packages/ai` ([ADR 0014](adr/0014-shared-ai-package.md)).
 
 - **The ranking is the result.** The deterministic ranker (ticket 210) decides the Suspects and their order. The model narrates that ranking; it never re-ranks, and the Investigation is never changed. Re-ranking is a later, separate decision ([#85](https://github.com/amarnath-parthiban/DataFoundry/issues/85)).
 - **Optional (rule 11).** Narration is its own command, run on an Investigation that already exists. `ingest`, `investigate`, `report` and `eval` never call a model. With Ollama down, `narrate` exits 1 with "Ollama is not reachable", and stores nothing.

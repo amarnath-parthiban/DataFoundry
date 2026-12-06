@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DATASET_SCHEMA_VERSION: Literal[1] = 1
 # The fewest held-out rows at which the 95% Wilson upper bound of a natural rare-copy rate of 0
@@ -20,6 +20,9 @@ RARE_COPY_MIN_HELD_OUT_ROWS = 125
 # The most rows one run generates unless `--max-rows` says otherwise (issue #57): about 10 GB of
 # memory at roughly 1 KB a row, above TPC-H SF1's 8.7 million rows (issue 65).
 MAX_ROWS = 10_000_000
+# The smallest epsilon the `dp` generator takes (ticket 109): far below any useful budget, and
+# far above where its noise scale, 2 / epsilon times the pairs, would overflow.
+MIN_EPSILON = 1e-6
 
 # Schema Archaeologist's type families, by reflected type name.
 Family = Literal[
@@ -32,8 +35,9 @@ Method = Literal["key", "foreign_key", "marginal", "categorical", "random", "not
 # The shape of a random text column's values, which picks its built-in generator (issue #61).
 TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_text"]
 
-# Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011).
-GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv"]
+# Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011), and `dp` is
+# an experiment with differential privacy (ticket 109, ADR 0013).
+GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv", "dp"]
 
 # A table's role in its AnalysisRun (ticket 016), as Schema Archaeologist's api names it.
 Role = Literal["lookup", "junction", "fact", "history", "entity"]
@@ -123,7 +127,8 @@ class GenerationConfig(_Frozen):
     holdout_share: float = Field(default=0.2, ge=0, lt=1)
     # Text with at most this many distinct values is categorical (ticket 101).
     categorical_max_distinct: int = Field(default=50, ge=1)
-    # Labels seen in fewer source rows than this are never generated (ticket 104).
+    # Labels seen in fewer source rows than this are never generated (ticket 104); `dp` drops
+    # values under this many noisy rows instead, so a rare one can survive (ticket 109).
     rare_label_min_rows: int = Field(default=5, ge=1)
     # The distance-to-closest-record share warns only with at least this many held-out rows;
     # below it the share is noise (ticket 104, amended 2026-12-01).
@@ -138,6 +143,15 @@ class GenerationConfig(_Frozen):
     table_rules: dict[str, TableRule] = {}
     # Generation is refused when the scaled row counts add up to more than this.
     max_rows: int = Field(default=MAX_ROWS, ge=1)
+    # The `dp` generator's privacy-loss budget per table (ticket 109); only it takes one.
+    # Finite, and not so small that the noise scale overflows.
+    epsilon: float | None = Field(default=None, ge=MIN_EPSILON, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _epsilon_only_for_dp(self) -> "GenerationConfig":
+        if (self.generator == "dp") != (self.epsilon is not None):
+            raise ValueError("The dp generator needs an epsilon, and only it takes one.")
+        return self
 
 
 class TextClass(_Frozen):

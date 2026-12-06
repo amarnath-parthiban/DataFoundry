@@ -31,7 +31,7 @@ modules/pipeline_autopsy/
     application/                   the ingest and investigate use cases, the report model, ports and events
     infrastructure/                PostgreSQL and in-memory repositories, the investigation page
     evaluation/                    the simulated Chinook pipeline, its Failure scenarios, the harness and pass bar (ticket 206)
-packages/ai/                       ask a local Ollama model pinned by digest, and check its answer's numbers (ADR 0013)
+packages/ai/                       ask a local Ollama model pinned by digest, and check its answer's numbers (ADR 0014)
 packages/report_kit/               the look and navigation every report page shares (ADR 0012)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
 migrations/                        Alembic revisions for the app database (0001-0004)
@@ -52,7 +52,7 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 
-Data Mirage's ports follow the same pattern: `Catalog`, `ValueReader` and `ValueSession`, `DatasetWriter`, and `DatasetRepository`. A fifth port, `Generator`, makes the synthetic rows ([ticket 105](../.wayfinder/105-dm-sdv.md)). `api.generate` wires the built-in one, the domain's `generate`, or, with `--generator sdv` and the optional `sdv` extra, `infrastructure.sdv_generator` ([ADR 0011](adr/0011-sdv-as-an-optional-generator.md)). Its output is checked for integrity, measured and audited like the built-in output. The baseline it is compared with stays the built-in independent-marginals generator.
+Data Mirage's ports follow the same pattern: `Catalog`, `ValueReader` and `ValueSession`, `DatasetWriter`, and `DatasetRepository`. A fifth port, `Generator`, makes the synthetic rows ([ticket 105](../.wayfinder/105-dm-sdv.md)). `api.generate` wires the built-in one, the domain's `generate`, or, with `--generator sdv` and the optional `sdv` extra, `infrastructure.sdv_generator` ([ADR 0011](adr/0011-sdv-as-an-optional-generator.md)), or, with `--generator dp --epsilon <e>`, the experimental `domain.dp` ([ADR 0013](adr/0013-dp-generator-stays-an-experiment.md)), whose noise comes from the operating system's random source rather than the seed. Its output is checked for integrity, measured and audited like the built-in output. The baseline it is compared with stays the built-in independent-marginals generator.
 
 ## A run, end to end
 

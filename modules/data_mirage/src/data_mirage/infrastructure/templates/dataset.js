@@ -66,9 +66,24 @@
     ["Data Mirage", data.data_mirage_version],
     ["SQLite SHA-256", data.sha256],
     ["Held out for the audit", percent(config.holdout_share)],
-    ["Rare labels", `seen in fewer than ${config.rare_label_min_rows} source rows are never generated`],
     ["Trace ID", data.trace_id],
   ];
+  const generator = config.generator ?? "gaussian_copula";
+  const minRows = config.rare_label_min_rows;
+  // Only the built-in generators drop every rare label; sdv keeps them (ADR 0011).
+  if (generator === "gaussian_copula" || generator === "independent_marginals") {
+    facts.splice(-1, 0, ["Rare labels", `seen in fewer than ${minRows} source rows are never generated`]);
+  } else if (generator === "dp") {
+    facts.splice(-1, 0, ["Rare values",
+      `dropped when their noisy count is under ${minRows}; a rare one can survive`]);
+  }
+  if (config.epsilon != null) {  // the experimental dp generator (ADR 0013)
+    facts.splice(3, 0, ["Privacy budget",
+      `epsilon ${config.epsilon} per table (experimental), on the noisy value shares and rank` +
+      ` correlations of the modelled columns. Value sets (labels and columns with at most` +
+      ` ${config.categorical_max_distinct} distinct values), ranges, decimal places, row counts,` +
+      ` keys, links and this record are not covered`]);
+  }
   document.getElementById("facts").replaceChildren(
     ...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", { class: "mono" }, v)]));
 

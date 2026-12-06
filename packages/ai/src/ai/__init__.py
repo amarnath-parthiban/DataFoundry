@@ -1,4 +1,4 @@
-"""What DataFoundry's modules share to ask a local language model and check its answer (ADR 0013,
+"""What DataFoundry's modules share to ask a local language model and check its answer (ADR 0014,
 `docs/AI_ENGINEERING.md`).
 
 The model never decides anything. Each module builds its own prompt from Evidence it already

@@ -1,4 +1,4 @@
-# 13. Asking a local model is shared in `packages/ai`
+# 14. Asking a local model is shared in `packages/ai`
 
 Date: 2026-12-05. Status: accepted.
 
