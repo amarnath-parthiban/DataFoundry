@@ -19,6 +19,7 @@ from data_mirage.domain.generation import (
     Generated,
     GenerationError,
     _Gap,
+    _gaps,
     _Marginal,
     _repaired,
     _without_repeats,
@@ -809,6 +810,17 @@ def test_held_out_rows_never_decide_an_order() -> None:
     assert _orders("gaussian_copula", 0, broken(held_out))[(None, "booked", "left")] == 0
     assert (None, "booked", "left") not in _orders("gaussian_copula", 0, broken(fitted_row))
 
+    # A held-out trip comes back ten years after it left: no copy's gap comes near it.
+    far = timedelta(days=3650)
+    columns = {name: list(v) for name, v in source["s.trip"].columns.items()}
+    columns["back"][held_out] = columns["left"][held_out] + far  # type: ignore[operator]
+    sealed = {**source, "s.trip": SourceTable(120, columns)}
+    for seed in range(3):
+        trip = generate(TRIPS, sealed, GenerationConfig(seed=seed)).tables[1].columns
+        for booked, left, back in zip(trip["booked"], trip["left"], trip["back"], strict=True):
+            start = max(s for s in (booked, left) if isinstance(s, date))
+            assert not isinstance(back, date) or back - start < far
+
 
 @settings(max_examples=40, deadline=None)
 @given(
@@ -841,9 +853,11 @@ def test_an_ordered_datetime_pair_holds_in_every_generated_row(
         keys=(Key(table="s.t", columns=("id",), primary=True),),
     )
     source = {"s.t": SourceTable(len(rows), {"id": list(range(len(rows))), "a": start, "b": end})}
-    generated = generate(blueprint, source, GenerationConfig(seed=seed))
-    if sum(end[i] is not None for i in generated.fitted["s.t"]) < ORDER_MIN_ROWS:
-        return  # too few fitted rows to call the pair ordered
+    config = GenerationConfig(seed=seed)
+    generated = generate(blueprint, source, config)
+    gaps = sum(end[i] is not None for i in generated.fitted["s.t"])
+    if gaps < max(ORDER_MIN_ROWS, config.rare_label_min_rows):
+        return  # too few fitted gaps to keep the pair ordered: it is measured only
     made = generated.tables[0].columns
     assert all(a <= b for a, b in zip(made["a"], made["b"], strict=True) if a and b)  # type: ignore[operator]
 
@@ -894,6 +908,24 @@ def test_an_ordered_column_keeps_its_own_draw_unless_it_breaks_the_order(
             else:
                 assert made[name][row] == drawn
     assert moved  # the copula alone breaks the order somewhere
+
+
+def test_a_pair_with_too_few_gaps_is_measured_not_moved() -> None:
+    # 4 fitted gaps: under rare_label_min_rows, moving a date would read one of them back.
+    d: list[object] = [date(2024, 1, day) for day in range(1, 9)]
+    columns = {"a": d[:4], "b": d[4:]}
+    own = _Marginal("marginal", 0.0, lambda _: 0.0, lambda u: [])
+    modelled = {name: (own, values, i) for i, (name, values) in enumerate(columns.items())}
+    source = {"s.t": SourceTable(4, columns)}
+    assert not _gaps("s.t", modelled, source, range(4), 5)
+    assert list(_gaps("s.t", modelled, source, range(4), 4)) == ["b"]
+    config = GenerationConfig(holdout_share=0)
+    blueprint = Blueprint(
+        tables=(_table("s.t", ("a", "temporal", False), ("b", "temporal", False)),)
+    )
+    fidelity = measure(config.generator, source, generate(blueprint, source, config))
+    assert fidelity.date_orders is not None
+    assert [o.columns for o in fidelity.date_orders] == [("a", "b")]  # still measured
 
 
 def test_a_moved_date_reads_the_gaps_of_its_starts_weekday() -> None:

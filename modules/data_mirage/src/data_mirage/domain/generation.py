@@ -911,7 +911,8 @@ def _gaps(
     """The table's date columns kept after starts in the same table (issue 62), each after its
     own starts. Orders can form a cycle only through nulls; a column in one waits for no start
     that is not drawn yet. A child's dates are not kept after its parent's: the parent's date is
-    not in the child's copula, so the gap would be drawn blind to it. A weekday's own gaps are
+    not in the child's copula, so the gap would be drawn blind to it. A column is kept after its
+    starts only when at least `min_rows` fitted rows have a gap, and a weekday's own gaps are
     read only when at least `min_rows` fitted rows start on it."""
     names = [c for c, (m, _, _) in modelled.items() if m.method == "marginal"]
     orders = date_orders(table, {table: names}, source, {table: fit}, ())
@@ -930,12 +931,15 @@ def _gaps(
         latest = latest_start(starts, real, table, {})[fit]
         # Never negative: every start is never after the column in a fitted row.
         offsets = _numbers(real[table][name])[fit] - latest
+        pool = np.sort(offsets[~np.isnan(offsets)])
+        if len(pool) < min_rows:  # too few gaps to read without copying one: measured only
+            continue
         kind = date_kind(values) or date
         weekday = np.where(np.isnan(offsets), np.nan, weekdays(latest, kind))
         by_weekday = {day: np.sort(offsets[weekday == day]) for day in range(7)}
         gaps[name] = _Gap(
             starts=starts,
-            gaps=np.sort(offsets[~np.isnan(offsets)]),  # at least ORDER_MIN_ROWS of them
+            gaps=pool,
             decode=number_decoder(values),
             kind=kind,
             by_weekday={day: o for day, o in by_weekday.items() if len(o) >= min_rows},
