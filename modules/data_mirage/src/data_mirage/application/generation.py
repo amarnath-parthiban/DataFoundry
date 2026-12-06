@@ -4,6 +4,7 @@ Events carry IDs, counts and timings only, never values (ADR 0008).
 """
 
 import logging
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -28,6 +29,9 @@ from data_mirage.domain.model import GenerationConfig, SyntheticDataset
 from data_mirage.domain.privacy import audit
 
 logger = logging.getLogger(__name__)
+
+# A series name follows the rule for source names (ticket 109).
+_SERIES = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,62}")
 
 
 def data_mirage_version() -> str:
@@ -56,9 +60,16 @@ def generate_dataset(
     target: str,
     record_path: Path,
     trace_id: str,
+    series: str | None = None,
 ) -> Generation:
     """Generate a SyntheticDataset from an AnalysisRun into new output at `target`, its JSON
-    record at `record_path`, and its stored record."""
+    record at `record_path`, and its stored record. With `series`, it is that series' next
+    DatasetVersion, whose parent is the series' latest (ticket 109)."""
+    if series is not None and not _SERIES.fullmatch(series):
+        raise GenerationError(
+            "A series name is 1-63 letters, digits, '_', '.' or '-',"
+            " starting with a letter or digit."
+        )
     if record_path.exists():
         raise GenerationError(f"{record_path} already exists; datasets are never overwritten.")
     logger.info(
@@ -83,6 +94,7 @@ def generate_dataset(
 
     try:
         source, blueprint = catalog.load(run_id)
+        parent = _latest(datasets, series, source.name)
         writer.check(target, source)  # before the slow part
         with reader.open(source, password_of(source.password_env)) as session:
             data = {table.name: session.read(table) for table in blueprint.tables}
@@ -138,6 +150,8 @@ def generate_dataset(
             baseline_fidelity=baseline_fidelity,
             privacy_risk=privacy_risk,
             charts=charts,
+            series=series,
+            parent_id=parent,
         )
         writer.write_record(record_path, dataset)
         datasets.add(dataset)  # last, so a stored record always has its file (ticket 108)
@@ -166,3 +180,18 @@ def generate_dataset(
         },
     )
     return Generation(dataset=dataset, target=target, record_path=record_path, phase_ms=phase_ms)
+
+
+def _latest(datasets: DatasetRepository, series: str | None, source: str) -> UUID | None:
+    """The series' latest version, the parent of the next; None outside a series or for its
+    first version. A series holds one source's datasets."""
+    if series is None:
+        return None
+    latest = next(iter(datasets.list(series=series)), None)
+    if latest is None:
+        return None
+    if latest.data_source != source:
+        raise GenerationError(
+            f"Series {series!r} holds datasets of source {latest.data_source!r}, not {source!r}."
+        )
+    return latest.id

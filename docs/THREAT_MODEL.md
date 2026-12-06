@@ -157,7 +157,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role. Since migration `0006`, a SyntheticDataset's series and parent are columns of its own immutable row, set when it is stored: a new DatasetVersion points at its parent and never changes it, and the series name is checked against the source-name rule before anything is read.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code

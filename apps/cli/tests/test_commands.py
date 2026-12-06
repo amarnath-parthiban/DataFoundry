@@ -515,6 +515,7 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
         {
             "id": dataset_id,
             "run": run_id,
+            "series": None,
             "seed": 0,
             "generator": "gaussian_copula",
             "rows": 39,
@@ -537,6 +538,42 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
         False,
         False,
     ]
+
+
+def test_generate_into_a_series_lists_and_diffs_its_versions(
+    backend: None, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    name, series = f"versioned-{uuid.uuid4().hex[:8]}", f"nightly-{uuid.uuid4().hex[:8]}"
+    path = _shop(tmp_path / "shop.db")
+    main.run(["source", "add", name, f"sqlite:///{path.as_posix()}"])
+    main.run(["snapshot", "take", name])
+    main.run(["analyze", name])
+    run_id = capsys.readouterr().out.split()[-2]
+    ids = []
+    for seed in (0, 1):
+        out = tmp_path / f"seed{seed}.sqlite"
+        args = ["generate", run_id, "--seed", str(seed), "--out", str(out), "--series", series]
+        assert main.run(args) == 0
+        captured = capsys.readouterr()
+        ids.append(captured.out.strip())
+        assert f"Series {series}: " in captured.err
+    assert f"parent {ids[0]}." in captured.err
+
+    assert main.run(["dataset", "list", "--series", series, "--json"]) == 0
+    rows = json.loads(capsys.readouterr().out)
+    assert [(r["id"], r["series"], r["seed"]) for r in rows] == [
+        (ids[1], series, 1),
+        (ids[0], series, 0),
+    ]
+    assert main.run(["dataset", "diff", *ids]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert f"parent: none -> {ids[0]}" in lines
+    assert lines[lines.index("config:") + 1] == "  seed: 0 -> 1"
+    assert "rows: 39" in lines
+    assert main.run(["dataset", "diff", ids[0], str(uuid.uuid4())]) == 1
+    assert "No SyntheticDataset" in capsys.readouterr().err
+    assert main.run(["generate", run_id, "--series", "no/slash"]) == 1
+    assert "series name" in capsys.readouterr().err
 
 
 def _tiny_chinook() -> autopsy.Chinook:

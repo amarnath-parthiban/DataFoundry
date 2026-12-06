@@ -27,6 +27,7 @@ A build-ready spec for the Data Mirage MVP: what it generates, how it reads Sche
 
 ## Decisions so far
 
+- [Dataset versions and lineage](109-dm-dataset-versions.md) (after the MVP, #64): a DatasetVersion is a SyntheticDataset in a series the user names with `generate --series`; its parent is the series' latest; one source per series; two nullable columns in migration 0006, applied only on request; `dataset diff` prints lineage, config, rows, median Fidelity per metric family and the worst judged table's Privacy risk, as text.
 - [Data Mirage persistence](108-dm-persistence.md): a SyntheticDataset record in a new immutable `synthetic_dataset` table (migration 0003, applied only on request); SQLite output with its SHA-256, never overwritten; fitted parameters never stored.
 - [Data Mirage interface](107-dm-interface.md): `generate <run-id>` and `dataset report <id>`; one SQLite file with keys declared; offline HTML and JSON report with aggregate charts and a privacy section; Pagila round-trip demo.
 - [Data Mirage evaluation suite](106-dm-evaluation.md): the five benchmarks; integrity, fidelity, baseline and privacy pass bars per database; three seeds; Chinook and Northwind in CI; Pagila under 60 s; no sealed holdout.

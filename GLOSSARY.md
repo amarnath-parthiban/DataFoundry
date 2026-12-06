@@ -92,7 +92,11 @@ _Avoid_: Corrupted copy, noisy benchmark
 
 **SyntheticDataset**:
 One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file, Parquet folder or PostgreSQL database, identified by a SHA-256; its record holds no rows, only the Fidelity of its generator and of the baseline, its Privacy risk, and aggregate charts of the source and the copy (binned shares, common labels, correlations). Immutable: generating again makes a new SyntheticDataset.
-_Avoid_: Dataset version, fake data, mock data
+_Avoid_: Fake data, mock data
+
+**DatasetVersion**:
+A SyntheticDataset generated into a series: a line of SyntheticDatasets of one DataSource, named by the user. Each version records its series and its parent, the series' latest version when it was generated (none for the first). Its AnalysisRun and that run's SchemaSnapshot are its lineage, and its config diff is taken against its parent's config. A SyntheticDataset generated without a series is in none, and a version is as immutable as any SyntheticDataset.
+_Avoid_: Revision, dataset snapshot, branch
 
 **Text class**:
 The shape Data Mirage infers for a text column it does not model (too many distinct labels): email, URL, postal code, phone, person name or free text. It picks the built-in generator, so values look like the source's without being taken from it. Its Evidence is the share of fitted values each class's pattern matches; the first class matching at least 80% wins.

@@ -320,6 +320,11 @@ class SyntheticDataset(_Frozen):
     baseline_fidelity: Fidelity
     privacy_risk: PrivacyRisk
     charts: Charts
+    # A DatasetVersion's series and the series' latest version when it was generated (ticket
+    # 109). Both None outside a series and in records written before it; parent_id is None for
+    # a series' first version.
+    series: str | None = None
+    parent_id: UUID | None = None
 
 
 @dataclass(frozen=True)
