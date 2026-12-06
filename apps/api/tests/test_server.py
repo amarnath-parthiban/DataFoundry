@@ -26,10 +26,18 @@ def state() -> State:
 
 
 def _client(
-    state: State, peer: str = "127.0.0.1", base_url: str = "http://127.0.0.1:8000"
+    state: State,
+    peer: str = "127.0.0.1",
+    base_url: str = "http://127.0.0.1:8000",
+    raise_server_exceptions: bool = True,
 ) -> TestClient:
     app = server.create_app(state.adapters, state.datasets, state.store)
-    return TestClient(app, base_url=base_url, client=(peer, 50000))
+    return TestClient(
+        app,
+        base_url=base_url,
+        client=(peer, 50000),
+        raise_server_exceptions=raise_server_exceptions,
+    )
 
 
 @pytest.fixture
@@ -119,6 +127,19 @@ def test_unknown_records_are_404_and_malformed_ids_422(client: TestClient) -> No
     assert client.get("/api/runs/not-a-run").status_code == 422
 
 
+@pytest.mark.parametrize("error", [KeyError("main.secret_table"), IndexError("main.secret_table")])
+def test_a_key_or_index_error_is_a_plain_500_not_a_404_with_the_key(
+    state: State, monkeypatch: pytest.MonkeyPatch, error: LookupError
+) -> None:
+    def build_report(adapters: api.Adapters, run_id: uuid.UUID) -> None:
+        raise error
+
+    monkeypatch.setattr(api, "build_report", build_report)
+    response = _client(state, raise_server_exceptions=False).get(f"/api/runs/{uuid.uuid4()}")
+    assert response.status_code == 500
+    assert "secret_table" not in response.text
+
+
 def test_a_verdict_needs_the_csrf_token(
     state: State, client: TestClient, run_id: uuid.UUID
 ) -> None:
@@ -128,9 +149,22 @@ def test_a_verdict_needs_the_csrf_token(
     assert client.post("/api/verdicts", json=body).status_code == 403
     wrong = {"X-CSRF-Token": "guess"}
     assert client.post("/api/verdicts", json=body, headers=wrong).status_code == 403
+    # Refused before the body is read: an invalid body is not even validated (no 422).
+    assert client.post("/api/verdicts", content=b"not json", headers=wrong).status_code == 403
     token = {"X-CSRF-Token": client.get("/api/csrf").json()["token"]}
     other = _client(state).get("/api/csrf").json()["token"]
     assert other != token["X-CSRF-Token"]  # one secret per process, never a constant
+    assert client.get(f"/api/runs/{run_id}").json()["verdicts"] == {}
+
+    # A page from another origin, or a sandboxed one ("null"), cannot write.
+    for origin in ("http://attacker.example", "null", "https://localhost:5173"):
+        refused = client.post("/api/verdicts", json=body, headers={**token, "Origin": origin})
+        assert refused.status_code == 403
+    too_long = {**token, "Content-Type": "application/json"}
+    oversized = client.post("/api/verdicts", content=b" " * (server.MAX_BODY + 1), headers=too_long)
+    assert oversized.status_code == 413
+    chunked = client.post("/api/verdicts", content=iter([b"{}"]), headers=too_long)
+    assert chunked.status_code == 411
     assert client.get(f"/api/runs/{run_id}").json()["verdicts"] == {}
 
     response = client.post("/api/verdicts", json={**body, "decided_by": "ana"}, headers=token)
@@ -152,6 +186,8 @@ def test_a_verdict_needs_the_csrf_token(
         {**body, "score": 1},
     ):
         assert client.post("/api/verdicts", json=invalid, headers=token).status_code == 422
+    local = {**token, "Origin": "http://localhost:5173"}  # the page, through Vite's proxy
+    assert client.post("/api/verdicts", json=body, headers=local).status_code == 201
 
 
 def test_only_this_machine_is_answered_and_no_origin_is_allowed(state: State) -> None:
@@ -173,3 +209,18 @@ def test_only_this_machine_is_answered_and_no_origin_is_allowed(state: State) ->
     )
     assert "access-control-allow-origin" not in preflight.headers
     assert _client(state).get("/docs").status_code == 404
+
+
+def test_every_response_forbids_sniffing_caching_and_framing(state: State) -> None:
+    hardening = {"x-content-type-options", "cache-control", "x-frame-options"}
+    for response in (
+        _client(state).get("/api/sources"),  # 200
+        _client(state).get(f"/api/runs/{uuid.uuid4()}"),  # 404
+        _client(state, peer="192.168.1.20").get("/api/sources"),  # 403, refused early
+        _client(state).post("/api/verdicts", json={}),  # 403, no token
+    ):
+        assert {k: response.headers[k] for k in hardening} == {
+            "x-content-type-options": "nosniff",
+            "cache-control": "no-store",
+            "x-frame-options": "DENY",
+        }

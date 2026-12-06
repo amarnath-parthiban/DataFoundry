@@ -11,6 +11,9 @@ updates:
     directory: /apps/web
     schedule:
       interval: monthly
+    # A release must be a week old before it is proposed, so a hijacked one is likely pulled first.
+    cooldown:
+      default-days: 7
     groups:
       web:
         patterns: ["*"]

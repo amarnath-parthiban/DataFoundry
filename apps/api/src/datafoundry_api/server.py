@@ -1,8 +1,9 @@
 """The HTTP API: the modules' use cases as JSON, for one person on this machine.
 
 Ticket 019 and ADR 0015. It listens on 127.0.0.1 only and has no authentication, so every
-request must come from a loopback address with a local Host header, and a Verdict post must
-carry the per-process CSRF token. There is no CORS: other origins cannot read a response.
+request must come from a loopback address with a local Host header, and every write must carry
+the per-process CSRF token and no foreign Origin. There is no CORS: other origins cannot read a
+response.
 """
 
 import getpass
@@ -10,10 +11,10 @@ import ipaddress
 import secrets
 import uuid
 from collections.abc import Awaitable, Callable
-from typing import Annotated
+from urllib.parse import urlsplit
 
 import uvicorn
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,6 +27,13 @@ HOST = "127.0.0.1"
 # The names a page served from this machine sends as its Host. Any other name is a page whose
 # DNS name was pointed at 127.0.0.1 (DNS rebinding), and would otherwise count as same-origin.
 _LOCAL_NAMES = frozenset({"127.0.0.1", "localhost"})
+# A Verdict with a 2,000-character note, every character escaped, fits in this.
+MAX_BODY = 32 * 1024
+_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+    "X-Frame-Options": "DENY",
+}
 
 
 class VerdictPost(BaseModel):
@@ -49,15 +57,15 @@ def create_app(
     async def local_only(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        host = request.headers.get("host", "").rsplit(":", 1)[0]
-        peer = request.client.host if request.client else ""
-        if host not in _LOCAL_NAMES or not _loopback(peer):
-            return JSONResponse({"detail": "Only this machine may call the API."}, 403)
-        return await call_next(request)
+        response = _refusal(request, csrf_token) or await call_next(request)
+        response.headers.update(_HEADERS)
+        return response
 
     @app.exception_handler(api.CatalogError)
     @app.exception_handler(LookupError)
     async def not_found(request: Request, error: Exception) -> JSONResponse:
+        if isinstance(error, KeyError | IndexError):
+            raise error  # a bug, not a missing record: a plain 500, without the raw key
         return JSONResponse({"detail": str(error)}, 404)
 
     @app.get("/api/sources")
@@ -97,12 +105,9 @@ def create_app(
         return {"token": csrf_token}
 
     @app.post("/api/verdicts", status_code=201)
-    def post_verdict(
-        verdict: VerdictPost, x_csrf_token: Annotated[str, Header()] = ""
-    ) -> dict[str, str]:
-        """Record a Verdict, as `datafoundry verdict` does. Verdicts never change scores."""
-        if not secrets.compare_digest(x_csrf_token.encode(), csrf_token.encode()):
-            raise HTTPException(403, "Send the token from GET /api/csrf as X-CSRF-Token.")
+    def post_verdict(verdict: VerdictPost) -> dict[str, str]:
+        """Record a Verdict, as `datafoundry verdict` does. Verdicts never change scores. The
+        middleware has checked the CSRF token and the body's length."""
         recorded = api.record_verdict(
             adapters,
             verdict.claim_id,
@@ -121,11 +126,42 @@ def serve(app: FastAPI, *, port: int) -> None:
     uvicorn.run(app, host=HOST, port=port, proxy_headers=False)
 
 
+def _refusal(request: Request, csrf_token: str) -> Response | None:
+    """The response that refuses `request`, or None. Checked before the body is read."""
+    host = request.headers.get("host", "").rsplit(":", 1)[0]
+    if host not in _LOCAL_NAMES or not _loopback(request.client.host if request.client else ""):
+        return _error(403, "Only this machine may call the API.")
+    if request.method in ("GET", "HEAD"):
+        return None
+    origin = request.headers.get("origin")
+    if origin is not None and not _local_origin(origin):
+        return _error(403, "Writes from another origin are refused.")
+    token = request.headers.get("x-csrf-token", "")
+    if not secrets.compare_digest(token.encode(), csrf_token.encode()):
+        return _error(403, "Send the token from GET /api/csrf as X-CSRF-Token.")
+    length = request.headers.get("content-length", "")
+    if not (length.isascii() and length.isdigit()):
+        return _error(411, "Send a Content-Length.")
+    if int(length) > MAX_BODY:
+        return _error(413, f"The body may be at most {MAX_BODY} bytes.")
+    return None
+
+
+def _local_origin(origin: str) -> bool:
+    """`http://127.0.0.1` or `http://localhost`, any port. `null` and other origins are not."""
+    parts = urlsplit(origin)
+    return parts.scheme == "http" and parts.hostname in _LOCAL_NAMES
+
+
 def _loopback(address: str) -> bool:
     try:
         return ipaddress.ip_address(address).is_loopback
     except ValueError:
         return False
+
+
+def _error(status: int, detail: str) -> Response:
+    return JSONResponse({"detail": detail}, status)
 
 
 def _json(document: str) -> Response:

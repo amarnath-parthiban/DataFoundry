@@ -19,4 +19,5 @@ DataFoundry's surfaces were the `datafoundry` CLI and offline HTML pages. The us
 - The threat model gains a listening surface; its section "The HTTP API" lists the controls, and "Not covered" now says a network-exposed service, a tunnel or a reverse proxy are unsupported.
 - Adding authentication later (several users, or a network-facing deployment) is a new decision: the CSRF token is not a credential, and the loopback check would have to give way to it.
 - A later worker or separate API process brings per-request trace IDs and OpenTelemetry (ticket 013); until then `serve` logs under one trace ID.
-- The repo gains a Node toolchain for `apps/web`, outside the uv workspace and its checks.
+- The repo gains a Node toolchain for `apps/web`, outside the uv workspace; CI type-checks and bundles it in its own job.
+- Loopback is not one user: every local process and account can call the API, so `serve` is not for shared machines (threat model, "Not covered").
