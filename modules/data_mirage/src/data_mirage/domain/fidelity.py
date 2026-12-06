@@ -15,19 +15,26 @@ from scipy.stats import rankdata
 from data_mirage.domain.generation import (
     Generated,
     as_numbers,
+    date_kind,
+    date_orders,
+    epoch_days,
     fully_distinct,
     key_tuples,
+    latest_start,
     parent_rows,
     unique_rule,
+    weekdays,
 )
 from data_mirage.domain.model import (
     ColumnFidelity,
     CrossPairFidelity,
+    DateOrder,
     Fidelity,
     GeneratorName,
     PairFidelity,
     Relationship,
     RelationshipFidelity,
+    Seasonality,
     SourceTable,
     UniqueColumn,
 )
@@ -48,6 +55,7 @@ def measure(
     pairs: list[PairFidelity] = []
     measured: dict[str, tuple[dict[str, _Numbers], dict[str, _Labels]]] = {}
     unique: list[UniqueColumn] = []
+    seasons: list[Seasonality] = []
     for summary in generated.summaries:
         real, fake = source[summary.name].columns, tables[summary.name]
         numbers: dict[str, _Numbers] = {}
@@ -67,6 +75,8 @@ def measure(
         for name, (a, b) in numbers.items():
             if (score := _ks_complement(a, b)) is not None:
                 columns.append(_column(summary.name, name, "ks_complement", score, a, b))
+            if (kind := date_kind(real[name])) and (s := _seasonality(kind, a, b)) is not None:
+                seasons.append(Seasonality(table=summary.name, column=name, **s))
         for name, (x, y) in labels.items():
             if (score := _tv_complement(x, y)) is not None:
                 columns.append(_column(summary.name, name, "tv_complement", score, x, y))
@@ -89,7 +99,67 @@ def measure(
         uniqueness_preserved=(
             round(sum(u.kept for u in unique) / len(unique), _DIGITS) if unique else None
         ),
+        date_orders=tuple(_date_orders(source, generated, tables)),
+        seasonality=tuple(seasons),
     )
+
+
+def _date_orders(
+    source: Mapping[str, SourceTable],
+    generated: Generated,
+    tables: Mapping[str, Mapping[str, Sequence[object]]],
+) -> list[DateOrder]:
+    """Each pair of date columns ordered in every fitted source row, and the share of the
+    copy's rows that break the order (issue 62)."""
+    columns = {
+        s.name: [c for c, m in s.columns.items() if m == "marginal" and c in source[s.name].columns]
+        for s in generated.summaries
+    }
+    found = []
+    for table in columns:
+        orders = date_orders(table, columns, source, generated.fitted, generated.relationships)
+        joins = {
+            r: parent_rows(r, tables[r.parent], tables[table])
+            for r in {r for r, _, _ in orders if r is not None}
+        }
+        for r, first, then in orders:
+            start = latest_start([(r, first)], tables, table, joins)
+            end = latest_start([(None, then)], tables, table, joins)  # the column's own values
+            both = ~np.isnan(start) & ~np.isnan(end)
+            found.append(
+                DateOrder(
+                    table=table,
+                    relationship=r.describe() if r else None,
+                    columns=(first, then),
+                    violation_rate=(
+                        round(float((start[both] > end[both]).mean()), _DIGITS)
+                        if both.any()
+                        else None
+                    ),
+                )
+            )
+    return found
+
+
+def _seasonality(kind: type, real: np.ndarray, fake: np.ndarray) -> dict[str, float] | None:
+    """1 - total variation distance between the shares per weekday and per month (issue 62)."""
+    a, b = real[~np.isnan(real)], fake[~np.isnan(fake)]
+    if not len(a) or not len(b):
+        return None
+    day = [weekdays(x, kind).astype(np.int64) for x in (a, b)]
+    month = [
+        epoch_days(x, kind).astype("datetime64[D]").astype("datetime64[M]").astype(np.int64) % 12
+        for x in (a, b)
+    ]
+    return {
+        "weekday_score": round(_share_similarity(day[0], day[1], 7), _DIGITS),
+        "month_score": round(_share_similarity(month[0], month[1], 12), _DIGITS),
+    }
+
+
+def _share_similarity(a: np.ndarray, b: np.ndarray, bins: int) -> float:
+    gap = np.bincount(a, minlength=bins) / len(a) - np.bincount(b, minlength=bins) / len(b)
+    return 1 - float(np.abs(gap).sum()) / 2
 
 
 def _column(

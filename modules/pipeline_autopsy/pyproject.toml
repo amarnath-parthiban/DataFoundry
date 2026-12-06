@@ -5,6 +5,7 @@ description = "Evidence-backed root-cause ranking for failed pipeline runs, from
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "datafoundry-ai",
     "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
     "duckdb>=1.4,<2",
@@ -14,6 +15,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
+datafoundry-ai = { workspace = true }
 datafoundry-report-kit = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
 

@@ -8,6 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from ai import ModelReply
 from pipeline_autopsy.anomaly_detection.detectors import FailureClass, InvestigationConfig
 from pipeline_autopsy.ingestion.openlineage import RunEvent
 from pipeline_autopsy.root_cause.narration import NarrationPrompt, NarrationStatement
@@ -88,22 +89,6 @@ class Narration(BaseModel):
     valid: bool
     statements: tuple[NarrationStatement, ...]
     rejection_reason: str | None
-
-
-@dataclass(frozen=True)
-class ModelReply:
-    """A model's raw answer and what it cost."""
-
-    text: str | None  # None on a timeout
-    model: str
-    digest: str
-    latency_ms: int
-    prompt_tokens: int | None = None
-    response_tokens: int | None = None
-
-
-class ModelUnavailableError(RuntimeError):
-    """The model server cannot be reached, or the model is not the pinned one."""
 
 
 class NarrationModel(Protocol):

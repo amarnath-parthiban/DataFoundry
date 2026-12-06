@@ -66,6 +66,20 @@
       <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Copula</th><th scope="col">Baseline</th></tr></thead>
       <tbody></tbody>
     </table></div>
+    <h3>Date order</h3>
+    <p class="lede">Pairs of date columns where the first is never after the second in any fitted source row: two of a table's columns, or a parent's and a child's across a Relationship. The rate is the share of the copy's rows with both dates where the first is after the second. The copula draws a later date of the same table as an earlier one plus a gap, so those rates are 0; across a Relationship they are measured, not kept.</p>
+    <p id="order-summary"></p>
+    <div class="table-wrap"><table id="orders">
+      <thead><tr><th scope="col">Table or Relationship</th><th scope="col">Never after</th><th scope="col">Column</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Seasonality</h3>
+    <p class="lede">Each date column's shares per weekday and per month (UTC days), copy against source, as 1 minus the total variation distance.</p>
+    <p id="seasonality-summary"></p>
+    <div class="table-wrap"><table id="seasonality">
+      <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col" class="num">Weekday, copula</th><th scope="col" class="num">Weekday, baseline</th><th scope="col" class="num">Month, copula</th><th scope="col" class="num">Month, baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
     <h3 id="distributions-title">Distributions</h3>
     <p class="lede">Source and copy, as shares of each column's non-null values. Bin edges are rounded and leave out the extremes, which count in the end bins; labels seen in fewer than <span id="k-rows"></span> source rows count as other.</p>
     <p class="legend"><span class="swatch source"></span>Source <span class="swatch copy"></span>Copy (Gaussian copula)</p>

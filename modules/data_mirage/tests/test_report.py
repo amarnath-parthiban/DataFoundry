@@ -121,3 +121,22 @@ def test_the_record_and_page_report_unique_columns(
     for fidelity in (old["fidelity"], old["baseline_fidelity"]):
         del fidelity["unique_columns"], fidelity["uniqueness_preserved"]
     assert api.SyntheticDataset.model_validate(old).fidelity.unique_columns is None
+
+
+def test_the_record_and_page_report_date_order_and_seasonality(
+    dataset: api.SyntheticDataset, tmp_path: Path
+) -> None:
+    # The shop has no date column: both measures are empty, not missing (issue 62).
+    assert dataset.fidelity.date_orders == ()
+    assert dataset.fidelity.seasonality == ()
+    page = api.write_html_report(dataset, tmp_path).read_text(encoding="utf-8")
+    assert 'id="orders"' in page
+    assert 'id="seasonality"' in page
+
+    # A record written before issue 62 has neither field, and still reads.
+    old = json.loads(dataset.model_dump_json())
+    for fidelity in (old["fidelity"], old["baseline_fidelity"]):
+        del fidelity["date_orders"], fidelity["seasonality"]
+    read = api.SyntheticDataset.model_validate(old).fidelity
+    assert read.date_orders is None
+    assert read.seasonality is None

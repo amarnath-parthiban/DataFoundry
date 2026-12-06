@@ -107,7 +107,7 @@ The shape Data Mirage infers for a text column it does not model (too many disti
 _Avoid_: Semantic type, column type
 
 **Fidelity**:
-How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs), and the share of the columns generated as unique that stay unique (uniqueness preservation). Never one overall score, and not evidence of privacy.
+How close a SyntheticDataset is to its source, as named metrics in [0, 1] where 1 is identical: per column, per pair of columns, per Relationship (children per parent) and per pair of a parent's and a child's columns across a Relationship (cross pairs), and the share of the columns generated as unique that stay unique (uniqueness preservation). Two time measures sit beside them: for each pair of date columns ordered in every fitted source row, the share of the copy's rows that break the order (order-violation rate, where 0 is best), and each date column's weekday and month shares (seasonality). Never one overall score, and not evidence of privacy.
 _Avoid_: Quality score, similarity score, accuracy
 
 **Privacy risk**:
@@ -151,7 +151,7 @@ A job run or lineage dataset that an investigation ranks as a possible root caus
 _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
 **Narration**:
-A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation.
+A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation. In Schema Archaeologist, a narration is a plain-language account of why one relationship was selected, written from its evidence during an analysis run that asks for it, and kept with its text only if every number and name it writes is in that evidence; it never changes the claim.
 _Avoid_: Explanation (alone), summary, diagnosis
 
 **Model invocation**:

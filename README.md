@@ -78,6 +78,8 @@ uv run datafoundry run list --source chinook        # ID, snapshot, model, statu
 
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
 
+`analyze --narrate` also asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship in two sentences. An explanation is kept, and shown in `run.html`, only if every number and name it writes is in the Relationship's Evidence. It is optional: without Ollama the run completes without it. `uv run datafoundry narrate-eval` scores the model on the Chinook and TPC-H Relationships ([AI engineering](docs/AI_ENGINEERING.md)).
+
 A Verdict records whether a person agrees with a claim. It never changes a score. The next report shows it on the claim, and on the same claim in later runs of that source. Verdicts need the `verdict` table from migration `0002`: if your app database predates it, run `uv run alembic upgrade head` again.
 
 Measure inference on the benchmark databases with leave-one-database-out training. It needs no app database:
