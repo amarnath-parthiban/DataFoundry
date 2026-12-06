@@ -147,7 +147,7 @@ A job run or lineage dataset that an investigation ranks as a possible root caus
 _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
 **Narration**:
-A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation.
+A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation. In Schema Archaeologist, a narration is a plain-language account of why one relationship was selected, written from its evidence during an analysis run that asks for it, and kept with its text only if every number and name it writes is in that evidence; it never changes the claim.
 _Avoid_: Explanation (alone), summary, diagnosis
 
 **Model invocation**:

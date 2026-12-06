@@ -9,11 +9,11 @@ import logging
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+from ai import ModelUnavailableError
 from pipeline_autopsy.application import events
 from pipeline_autopsy.application.ports import (
     InvestigationRepository,
     ModelInvocation,
-    ModelUnavailableError,
     Narration,
     NarrationModel,
     NarrationRepository,

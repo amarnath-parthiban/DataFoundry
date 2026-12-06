@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from schema_archaeologist.domain.narration import RunNarration
 from schema_archaeologist.domain.scoring import ScoringModel
 
 RUN_SCHEMA_VERSION: Literal[1] = 1
@@ -47,6 +48,8 @@ class RunMetadata(_Frozen):
     trace_id: str
     phases: tuple[PhaseTiming, ...] = ()
     row_counts: dict[str, int] = Field(default_factory=dict)
+    # Only with `analyze --narrate` and a reachable model (ticket 018); it never changes a claim.
+    narration: RunNarration | None = None
 
 
 class AnalysisRun(_Frozen):
