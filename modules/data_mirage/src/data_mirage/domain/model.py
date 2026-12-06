@@ -13,6 +13,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DATASET_SCHEMA_VERSION: Literal[1] = 1
+# A DatasetVersion series name follows the rule for source names (ticket 110).
+SERIES_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
 # The fewest held-out rows at which the 95% Wilson upper bound of a natural rare-copy rate of 0
 # is below a tolerance of 0.03, so that chance alone rarely crosses it (ticket 104, amended
 # 2026-12-05). test_privacy.py checks the derivation.
@@ -382,6 +384,11 @@ class SyntheticDataset(_Frozen):
     baseline_fidelity: Fidelity
     privacy_risk: PrivacyRisk
     charts: Charts
+    # A DatasetVersion's series and the series' latest version when it was generated (ticket
+    # 110). Both None outside a series and in records written before it; parent_id is None for
+    # a series' first version.
+    series: str | None = Field(default=None, pattern=SERIES_PATTERN)
+    parent_id: UUID | None = None
 
 
 @dataclass(frozen=True)

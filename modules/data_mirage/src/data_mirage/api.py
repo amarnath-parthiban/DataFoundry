@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 
 from data_mirage.application.generation import Generation, generate_dataset
 from data_mirage.application.ports import DatasetRepository, DatasetWriter
+from data_mirage.domain.diff import diff_datasets as _diff
 from data_mirage.domain.generation import GenerationError
 from data_mirage.domain.model import MAX_ROWS, GenerationConfig, GeneratorName, SyntheticDataset
 from data_mirage.evaluation.harness import (
@@ -67,6 +68,7 @@ def generate(
     keep: Collection[str] = (),
     max_rows: int = MAX_ROWS,
     epsilon: float | None = None,
+    series: str | None = None,
 ) -> Generation:
     """Generate a synthetic copy of the run's source and store its record.
 
@@ -79,7 +81,10 @@ def generate(
     junction and history tables that reference a scaled table; lookup tables and the tables
     `keep` names keep the source's (issue 57). Generation is refused when the scaled row counts
     add up to more than `max_rows`. `epsilon` is the experimental `dp` generator's budget
-    per table, and only it takes one (ADR 0013)."""
+    per table, and only it takes one (ADR 0013).
+
+    With `series`, the copy is that series' next DatasetVersion: its parent is the series'
+    latest, and a series holds one source's datasets (ticket 110)."""
     if out_format not in _WRITERS:
         raise GenerationError(f"{out_format!r} is not sqlite, parquet or postgresql.")
     if not 0 < scale < math.inf:
@@ -113,6 +118,7 @@ def generate(
         record_path=record_path,
         trace_id=trace_id,
         keep=keep,
+        series=series,
     )
 
 
@@ -121,6 +127,18 @@ def get_dataset(datasets: DatasetRepository, dataset_id: UUID) -> SyntheticDatas
     if dataset is None:
         raise LookupError(f"No SyntheticDataset {dataset_id}.")
     return dataset
+
+
+def diff_datasets(
+    adapters: sa.Adapters, datasets: DatasetRepository, old_id: UUID, new_id: UUID
+) -> tuple[str, ...]:
+    """What changed between two SyntheticDatasets: series, parent, run and snapshot, config,
+    row counts, and the Fidelity and Privacy-risk deltas, one line each (ticket 110)."""
+    old, new = get_dataset(datasets, old_id), get_dataset(datasets, new_id)
+    snapshots = {
+        d.analysis_run_id: sa.get_run(adapters, d.analysis_run_id).snapshot_id for d in (old, new)
+    }
+    return _diff(old, new, snapshots)
 
 
 __all__ = [
@@ -135,6 +153,7 @@ __all__ = [
     "PassBar",
     "SyntheticDataset",
     "connect",
+    "diff_datasets",
     "evaluate_benchmarks",
     "generate",
     "get_dataset",

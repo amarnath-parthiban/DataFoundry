@@ -72,7 +72,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 
 ### Synthetic data (Data Mirage)
 
-Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the generated data, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores and the report's aggregates, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
+Data Mirage reads every row of a source's supported columns into memory, through the same read-only DuckDB attach (`packages/source_access`, ADR 0006). Nothing it logs holds a value: events carry IDs, counts and timings. The record (the JSON file beside the generated data, the `synthetic_dataset` row, `dataset.json` and `dataset.html`) holds structure, config, checks, scores, the report's aggregates, and the series and parent of a DatasetVersion, never a row ([ADR 0008](adr/0008-data-mirage-shows-aggregate-values.md)). The aggregates are:
 
 - per numeric, date or time column, the source's and the copy's shares in bins whose edges are multiples of a rounded step around the 5th smallest and 5th largest source values, so no extreme value shows;
 - per label column, the shares of at most 10 labels seen in at least 5 source rows, with every other label counted as other;
@@ -137,6 +137,11 @@ The default generators give no differential privacy. An experimental `dp` genera
 
 A person with several rows, in one table or across tables, spends epsilon once per row. Each `dp` generation from the same source spends epsilon again: k datasets cost k times epsilon, `dataset eval`'s three seeds included, and nothing tracks the total. The noise comes from the operating system's random source, not from the recorded seed, so the data cannot be made again from the record. It is drawn in floating point, which in theory leaks through its low bits (Mironov, 2012), and each draw starts from a 53-bit uniform, which caps how far the noise reaches: the guarantee is (epsilon, delta of about 2^-53) at best until an exact discrete sampler replaces it. This is a prototype, not an audited DP library: treat its output like the default generator's, with less detail in the modelled columns.
 
+Dataset versions ([ticket 110](../.wayfinder/110-dm-dataset-versions.md)):
+
+- The series name given to `generate --series` is checked against the source-name rule before anything is read, and it is never logged.
+- `dataset diff` prints only what the two records already hold: their IDs, series and parents, the source name, run, snapshot, Data Mirage version and SHA-256; the config fields that differ, which can include table names in `table_rules`; row counts per table; the median of each Fidelity metric family; the worst judged table's privacy rates; and the warning count. It prints no value, label, bin or chart. Control characters are stripped from the table names it prints. It stores nothing.
+
 The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-optional-generator.md)) goes through the same audit, but it keeps labels seen in fewer than 5 rows, which the built-in generator drops. Expect rare-label warnings from it. Installing its extra adds SDV (Business Source License 1.1), torch, pandas and about 40 other packages from PyPI, unpinned beyond `uv.lock`. The adapter turns SDV's own INFO logging off; those events carry counts and IDs, not values.
 
 ### Reports
@@ -173,7 +178,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`), `synthetic_dataset` (migration `0003`), and Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `model_invocation` and `narration` (migration `0004`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role. Since migration `0006`, a SyntheticDataset's series and parent are columns of its own immutable row, set when it is stored: a new DatasetVersion points at its parent and never changes it.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code
