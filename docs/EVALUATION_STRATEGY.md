@@ -423,6 +423,10 @@ Under version "1", Chinook and Northwind missed exact-copy in every seed, and No
 
 Northwind's remaining miss is `customers` (`contact_title`, `region`, `country`; 18 held-out rows). There the copula reproduces rare fitted combinations more often than held-out rows match them: 0.548 against 0.394 on average over ten seeds, over the bound in 4 of 10. Two of Northwind's columns have unsupported types and are not generated.
 
+### Differential privacy (issue #60)
+
+`scripts/dp_experiment.py` runs the experimental `dp` generator ([ADR 0013](adr/0013-dp-generator-stays-an-experiment.md)) on a 1-2-5 grid of epsilon from 0.1 to 10 per table, with three seeds, beside the copula, and writes [`reports/mirage/dp-experiment/`](../reports/mirage/dp-experiment/curves.md). On Chinook and TPC-H, on 2026-12-05, epsilon 2 is the smallest value that met both fidelity bars in every seed. At every epsilon, the distance attack's AUC on TPC-H was 0.515 to 0.535, against 0.596 for the copula. [docs/research/060-differentially-private-generator.md](research/060-differentially-private-generator.md) has the curves and what the guarantee leaves out. Each seed in `mirage_evaluation.json` now also reports `max_assessed_membership_auc`, over the tables with at least 100 held-out rows. It is not a bar.
+
 ### Dependencies across tables (issue 55)
 
 Cross pairs measure a parent's column against a child's column, over the child rows joined to their parent through a Relationship, with the pair metrics. The record, the page and `mirage_evaluation.json` (`median_cross_pair_fidelity`, and the baseline's) report them. They are not a bar.

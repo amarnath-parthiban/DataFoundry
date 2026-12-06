@@ -87,6 +87,9 @@ def test_each_seed_is_measured_and_summarised(tmp_path: Path) -> None:
         assert run.median_pair_fidelity is not None
         assert run.median_cross_pair_fidelity is not None
         assert run.max_dcr_share is not None
+        # customer has 40 held-out rows and purchase 120: only purchase's AUC is judged.
+        assert run.max_assessed_membership_auc is not None
+        assert 0 <= run.max_assessed_membership_auc <= 1
         assert {"read", "generate", "fidelity", "privacy", "write"} <= set(run.phase_ms)
         assert "integrity" not in run.missed
     assert {"seconds", "median_column_fidelity"} <= set(result.summary)
