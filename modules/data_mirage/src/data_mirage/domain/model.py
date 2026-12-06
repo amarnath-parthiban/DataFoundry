@@ -226,6 +226,28 @@ class UniqueColumn(_Frozen):
     kept: bool
 
 
+class DateOrder(_Frozen):
+    """Two date or datetime columns, the first never after the second in any fitted source row
+    where both have a value: two of a table's columns, or a parent's and a child's across a
+    Relationship. `violation_rate` is the share of the copy's rows with both values where the
+    first is after the second; None when there are none (issue 62)."""
+
+    table: str  # the table of the second column, the child's across a Relationship
+    relationship: str | None = None
+    columns: tuple[str, str]
+    violation_rate: float | None = Field(ge=0, le=1)
+
+
+class Seasonality(_Frozen):
+    """A date or datetime column's shares per weekday and per month, copy against source, as
+    1 - total variation distance; days are UTC days (issue 62)."""
+
+    table: str
+    column: str
+    weekday_score: float = Field(ge=0, le=1)
+    month_score: float = Field(ge=0, le=1)
+
+
 class Fidelity(_Frozen):
     """One generator's named metrics. There is deliberately no overall score (ticket 103)."""
 
@@ -238,6 +260,9 @@ class Fidelity(_Frozen):
     # (None without any). Both None in records written before it.
     unique_columns: tuple[UniqueColumn, ...] | None = None
     uniqueness_preserved: float | None = Field(default=None, ge=0, le=1)
+    # Issue 62: both None in records written before it.
+    date_orders: tuple[DateOrder, ...] | None = None
+    seasonality: tuple[Seasonality, ...] | None = None
 
 
 class TablePrivacy(_Frozen):

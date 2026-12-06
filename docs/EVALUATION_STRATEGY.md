@@ -483,6 +483,36 @@ Pair and column figures are this table's, means over seeds.
 
 **The generator is unchanged.** Every option that passes either breaks a correlation the copula exists to keep or defeats the equality test without moving rows away from the source. None of them is a privacy gain. The 0.1.0 figures stand, and the miss stays reported. The fix belongs in the measure: when a table's rows are cells of a grid, held-out rows cannot estimate the natural rate. Comparing copies per fitted row with copies per held-out row, as the table above does, tests what the bar means to test. That changes ticket 104's measure and ticket 106's bar, so it needs its own decision first.
 
+### Date order and seasonality (issue 62)
+
+Measured on 2026-12-06 with seeds 0, 1 and 2, without a PostgreSQL server. Chinook and TPC-H SF0.01 come from their SQLite files and Northwind from a SQLite copy. Pagila and AdventureWorks were parsed from their dump files with guessed types. "Main" is the same code with no date moved, which draws what main's copula draws. Seasonality is the lowest score over the date columns with at least 100 source rows. The record and the page hold every pair and column; `mirage_evaluation.json` does not.
+
+| Database | Ordered pairs within a table | Worst violation, main | Shipped | Pairs across a Relationship (measured only) | Weekday, main | Weekday, shipped | Month, main | Month, shipped | Median column, main | Median column, shipped |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Chinook | 1 | 0 | 0 | 0 | 0.908 to 0.942 | unchanged | 0.920 to 0.939 | unchanged | 0.959 to 0.975 | unchanged |
+| TPC-H SF0.01 | 1 | 0.19 | 0 | 3, at about 0.48 | 0.989 to 0.990 | unchanged | 0.984 to 0.991 | unchanged | 0.991 to 0.993 | 0.991 to 0.993 |
+| Northwind | 3 | 0.48 to 0.54 | 0 | 6, at 0 | 0.854 to 0.887 | 0.854 to 0.892 | 0.923 to 0.939 | 0.903 to 0.928 | 0.883, 0.909, 0.948 | 0.876, 0.888, 0.929 |
+| Pagila | 1 | 0 | 0 | 14 to 16, at 0 | 0.991 to 0.994 | unchanged | 0.992 to 0.996 | unchanged | 1.000 | unchanged |
+| AdventureWorks | 38 | 0.53 to 0.67 | 0, except one pair measured only: 0.25 to 0.67 | 119 to 124, up to 0.93 | 0.856 to 0.875 | 0.813 to 0.848 | 0.854 to 0.899 | 0.762 to 0.814 | 0.988 to 0.991 | 0.987 to 0.990 |
+
+- **Pairs measured only:** a column is moved only when at least 5 fitted rows have a gap. Below that, reading among the gaps would copy one of a few source gaps. Two AdventureWorks columns fall under this limit. `sales.shoppingcartitem.modifieddate` stays in order anyway. `sales.salesterritoryhistory.enddate` (17 rows) breaks its order after `modifieddate` in 0.25 to 0.67 of its few rows with both values. The other figures here are the same with or without the limit, but for a 0.0001 move in one median.
+- **Fidelity:** Northwind's median column fidelity falls by 0.008, 0.021 and 0.019 on seeds 0 to 2, and its median pair fidelity rises from 0.925–0.947 to 0.942–0.950. AdventureWorks' median pair falls from 0.984–0.986 to 0.980–0.983. TPC-H moves by under 0.002, and Chinook and Pagila do not move: no row there breaks an order.
+- **Privacy:** on every benchmark and seed, the warnings, the largest exact-copy rate and the largest rare-copy excess equal main's. Every warning is 0, except AdventureWorks' 1, from `sales.currencyrate`. Distance shares move by under 0.02 (Northwind's seed 2: 0.553 to 0.571). On AdventureWorks, some rare-copy rates rise but stay under their bounds. `purchasing.purchaseorderheader` goes from 0.20–0.22% to 2.0–2.2% (bound 3.2–4.0%), and `production.workorder` from 1.3–1.4% to 4.1–4.2% (bound 23%). In a moved row, a gap that is fixed in the source carries over.
+- **AdventureWorks misses the tolerance on 3 columns, where main did not.** `production.billofmaterials.enddate` scores 0.76 to 0.81 on months (main 0.85 to 0.94). The `modifieddate` of `production.productcosthistory` and `production.productlistpricehistory` score 0.81 to 0.85 on weekdays (main 0.95 to 0.98). The likely cause, not tested: a moved row's start can fall on a weekday the source never starts on, and its gap then comes from all gaps.
+
+**Decided 2026-12-06 by the maintainer: the column's own draw plus a repair, for privacy.** Three designs were measured over the same seeds:
+
+| Design | Northwind median column | Northwind median pair | Northwind lowest month | AdventureWorks `purchaseorderheader` rare-copy rate | AdventureWorks warnings | AdventureWorks lowest month |
+|---|---|---|---|---|---|---|
+| Main (no order) | 0.883 to 0.948 | 0.925 to 0.947 | 0.923 to 0.939 | 0.20 to 0.22% | 1 | 0.854 to 0.899 |
+| Start plus a gap, in the copula | 0.909 to 0.948 | 0.950 to 0.967 | 0.922 to 0.960 | 6.8 to 7.4% | 2 | 0.400 to 0.490 |
+| Own draw, gap only where the order breaks (shipped) | 0.876 to 0.929 | 0.942 to 0.950 | 0.903 to 0.928 | 2.0 to 2.2% | 1 | 0.762 to 0.814 |
+| Own draw, redrawn above the start where the order breaks | 0.876 to 0.925 | 0.925 to 0.945 | 0.781 to 0.839 | 0.20 to 0.22% | 1 | 0.696 to 0.704 |
+
+- **Start plus a gap** draws the gap in the column's place in the copula, as SDV's inequality constraint does. It keeps every lag. But the source's fixed gaps made a copied order date bring the row's later dates with it, and `purchaseorderheader` gained a rare-copy warning on every seed. The copy re-made 0.079 rows per held-out row against 0.093 per fitted row over seeds 0 to 4, so most of that was the table's pattern, as for `sales.currencyrate`. `hiredate`, drawn decades after `birthdate`, also lost its months (0.40).
+- **Redrawing above the start** restores main's privacy figures, but moved ship dates take any later date the column has. Northwind's `shipped_date` then falls below the tolerance on months.
+- The shipped design costs Northwind 0.008 to 0.021 of median column fidelity against main, and 0.02 to 0.04 against start plus a gap; the maintainer accepted that cost.
+
 ### Larger sources (issue 65)
 
 Generation still holds a source's values in memory, with the same algorithms and the same output: decided 2026-12-04, over fitting from DuckDB aggregates and samples, which would change every score. Four changes cut the memory:
