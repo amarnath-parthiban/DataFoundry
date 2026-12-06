@@ -2,13 +2,13 @@
 id: "220"
 title: LLM re-ranking of Suspects (#85)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #85. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #85.
 
 ## Question
 
@@ -58,4 +58,9 @@ Portfolio value: high for B as a written negative or positive result with number
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option A now:** the one-hour headroom check. Option B only if A finds misses worth the effort; option C not planned.
+- Any re-ranker stays a separate, optional, validated result and never replaces the stored ranking (ADR 0009).
+- Open before building B: questions 2-5.
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.

@@ -2,13 +2,13 @@
 id: "215"
 title: Incidents, grouping failures across runs (#76)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #76. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #76.
 
 ## Question
 
@@ -64,4 +64,10 @@ Portfolio value: medium. It turns single-run reports into something a person on 
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option A first:** an Incident groups Investigations in one Workflow whose top Suspect has the same node and failure class, inside the window. The grouping function is written so option B is a later change of that function only.
+- **Rule for B:** connected failed assets within a window, where connected means a shared lineage dataset or a direct read edge, never the same namespace, and grouping goes one hop, not transitively.
+- **Window:** 3 consecutive scheduled runs. A wall-clock window, if ever used, defaults to 48 hours and is recorded in the Incident's config.
+- Open before building: questions 3 (a second simulated Workflow), 4 (Incident lifecycle) and 5 (the glossary's _Avoid_ entry).
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.

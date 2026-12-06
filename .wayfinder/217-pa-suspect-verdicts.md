@@ -2,13 +2,13 @@
 id: "217"
 title: Verdicts on Suspects (#82)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #82. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #82.
 
 ## Question
 
@@ -61,4 +61,10 @@ Portfolio value: low to medium. It shows rule 10 applied to a second module, and
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option A:** Verdicts on Suspects are a separate append-only record.
+- **No carry-forward as a decision.** A later Investigation may show earlier Verdicts on the same node and class as a read-only history line; its Suspects stay unjudged.
+- **Order:** after Incidents (ticket 215).
+- The proposals in questions 3 and 4 are accepted: a Verdict judges a Suspect, and `autopsy eval` counts ground truth only. Open before building: questions 1 and 5.
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.

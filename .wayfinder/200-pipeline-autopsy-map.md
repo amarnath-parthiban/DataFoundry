@@ -47,9 +47,9 @@ A build-ready spec for the Pipeline Autopsy MVP: which failures it investigates,
 
 - Nothing left in the MVP. Every MVP ticket is closed.
 
-## Post-MVP triage (2026-12-06, proposed)
+## Post-MVP triage (2026-12-06, decided)
 
-Tickets 214-220 are draft decisions for the issues ruled out of this map (#75, #76, #78, #82, #83, #84, #85). Each is "proposed, needs the maintainer's decision"; none is decided.
+Tickets 214-220 decide the issues ruled out of this map (#75, #76, #78, #82, #83, #84, #85). The maintainer accepted each ticket's Recommendation on 2026-12-06; each Resolution lists the questions still open before building. #75 and #83 are deferred.
 
 Priority order (value for the portfolio against cost):
 
@@ -58,7 +58,7 @@ Priority order (value for the portfolio against cost):
 3. [#76 Incidents](215-pa-incidents.md): the most visible product feature; build the single-Workflow grouping first.
 4. [#82 Verdicts on Suspects](217-pa-suspect-verdicts.md): after #76, because a Verdict is most meaningful on a recurring failure.
 5. [#78 calibrated confidence](216-pa-calibrated-confidence.md): report-only, and only if #85 shows the benchmark has wrong rankings to calibrate.
-6. [#75 recovery planning](214-pa-recovery-planning.md): a rule-based plan or nothing; verification in the simulator is close to circular.
+6. [#75 recovery planning](214-pa-recovery-planning.md): deferred; if taken up, a rule-based plan only. Verification in the simulator is close to circular.
 7. [#83 Schema Archaeologist check step](218-pa-sa-check-step.md): defer until an external pipeline lacks quality facets.
 
 Dependencies: #85 informs #78 (headroom); #76 comes before #82 and #75 (both are stronger on a group of failures); #84 and #83 are independent, and #83 only matters once #77's external sources are real. #84 and #85 are cheap enough to do first.

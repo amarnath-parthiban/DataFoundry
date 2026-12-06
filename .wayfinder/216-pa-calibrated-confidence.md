@@ -2,13 +2,13 @@
 id: "216"
 title: Calibrated confidence for Suspects (#78)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #78. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #78.
 
 ## Question
 
@@ -56,4 +56,9 @@ A, as a small research ticket, and only after the evaluation has headroom (see #
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option A:** a report-only calibration study, built only after ticket 220 shows the evaluation has headroom. No stored confidence.
+- **Option B waits** for real external incidents (#77).
+- Open before building: questions 2, 3 and 4 (simulated fitting, which cases, the unit).
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.

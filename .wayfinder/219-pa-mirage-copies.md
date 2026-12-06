@@ -2,13 +2,13 @@
 id: "219"
 title: Investigating failures on Data Mirage copies (#84)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #84. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #84.
 
 ## Question
 
@@ -56,4 +56,8 @@ A, followed by the evaluation run as a small report. It uses the existing module
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option A:** Pipeline Autopsy reads a Data Mirage SQLite copy as a file; the module boundary contract is unchanged. The evaluation on the copy is run and reported.
+- Open before building: questions 2, 3 and 4.
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.

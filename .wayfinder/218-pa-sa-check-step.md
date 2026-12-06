@@ -2,13 +2,13 @@
 id: "218"
 title: A Schema Archaeologist analysis as a pipeline check step (#83)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #83. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #83.
 
 ## Question
 
@@ -56,4 +56,8 @@ C. The benefit is real only for a pipeline that does not emit its own quality fa
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option C: defer.** No Schema Archaeologist check step is added.
+- If it is taken up later, option A on one detector class (broken references), with the report stating whether AC@k changes.
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.

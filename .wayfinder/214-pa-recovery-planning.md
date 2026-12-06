@@ -2,13 +2,13 @@
 id: "214"
 title: Recovery planning and verification for an Investigation (#75)
 labels: [wayfinder:grilling]
-status: proposed, needs the maintainer's decision
+status: closed
 assignee: Amarnath Parthiban
 parent: "200"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-06 from issue #75. Nothing here is decided; the Resolution section is left for the maintainer.
+Status: decided 2026-12-06 (see Resolution). Drafted 2026-12-06 from issue #75.
 
 ## Question
 
@@ -59,4 +59,8 @@ For the portfolio, A is a modest addition and B is mostly a demo trick. Neither 
 
 ## Resolution
 
-Not decided.
+Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
+
+- **Option C: defer.** No recovery plan is built now.
+- If it is taken up later, it starts from option A: a plan is a recommendation read from the stored Investigation, never an action the platform takes (rule 9, map 200's boundary against replacing an orchestrator).
+- **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
