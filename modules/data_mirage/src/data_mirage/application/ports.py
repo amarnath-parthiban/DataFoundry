@@ -85,6 +85,7 @@ class DatasetRepository(Protocol):
 
     def get(self, dataset_id: UUID) -> SyntheticDataset | None: ...
 
-    def list(self, run_id: UUID | None = None) -> list[SyntheticDataset]:
-        """Every SyntheticDataset, or every one from an AnalysisRun, newest first."""
+    def list(self, run_id: UUID | None = None, series: str | None = None) -> list[SyntheticDataset]:
+        """Every SyntheticDataset, or every one from an AnalysisRun or in a series, newest
+        first."""
         ...

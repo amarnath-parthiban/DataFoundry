@@ -103,7 +103,9 @@ uv run datafoundry generate <run-id> --scale 10   # ten times the rows; lookup t
 PGPASSWORD=... uv run datafoundry generate <run-id> --out-format postgresql \
   --out postgresql+psycopg://datafoundry@127.0.0.1:5432/pagila_synthetic   # creates the database; never an existing one
 uv run datafoundry dataset report <dataset-id>  # writes dataset.json and dataset.html from the stored record
-uv run datafoundry dataset list --run <run-id>  # ID, seed, generator, rows, privacy-risk warning count
+uv run datafoundry dataset list --run <run-id>  # ID, series, seed, generator, rows, privacy-risk warning count
+uv run datafoundry generate <run-id> --series nightly  # the series' next DatasetVersion; its parent is the latest
+uv run datafoundry dataset diff <old-id> <new-id>      # lineage, config, row counts, Fidelity and Privacy-risk deltas
 uv run datafoundry dataset eval                 # five benchmarks, three seeds; writes mirage_evaluation.json
 ```
 

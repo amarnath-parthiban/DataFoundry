@@ -68,16 +68,19 @@ def runs(adapters: api.Adapters, source: str | None = None) -> list[Row]:
     return found
 
 
-def datasets(records: mirage.DatasetRepository, run: uuid.UUID | None = None) -> list[Row]:
-    """SyntheticDatasets, every one or one AnalysisRun's."""
+def datasets(
+    records: mirage.DatasetRepository, run: uuid.UUID | None = None, series: str | None = None
+) -> list[Row]:
+    """SyntheticDatasets, every one or one AnalysisRun's, optionally one series'."""
     return [
         {
             "id": str(d.id),
             "run": str(d.analysis_run_id),
+            "series": d.series,
             "seed": d.config.seed,
             "generator": d.config.generator,
             "rows": sum(t.rows for t in d.tables),
             "privacy_warnings": len(d.privacy_risk.warnings),
         }
-        for d in records.list(run)
+        for d in records.list(run, series)
     ]

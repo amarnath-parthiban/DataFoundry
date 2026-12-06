@@ -13,6 +13,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 DATASET_SCHEMA_VERSION: Literal[1] = 1
+# A DatasetVersion series name follows the rule for source names (ticket 110).
+SERIES_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
 # The fewest held-out rows at which the 95% Wilson upper bound of a natural rare-copy rate of 0
 # is below a tolerance of 0.03, so that chance alone rarely crosses it (ticket 104, amended
 # 2026-12-05). test_privacy.py checks the derivation.
@@ -226,6 +228,28 @@ class UniqueColumn(_Frozen):
     kept: bool
 
 
+class DateOrder(_Frozen):
+    """Two date or datetime columns, the first never after the second in any fitted source row
+    where both have a value: two of a table's columns, or a parent's and a child's across a
+    Relationship. `violation_rate` is the share of the copy's rows with both values where the
+    first is after the second; None when there are none (issue 62)."""
+
+    table: str  # the table of the second column, the child's across a Relationship
+    relationship: str | None = None
+    columns: tuple[str, str]
+    violation_rate: float | None = Field(ge=0, le=1)
+
+
+class Seasonality(_Frozen):
+    """A date or datetime column's shares per weekday and per month, copy against source, as
+    1 - total variation distance; days are UTC days (issue 62)."""
+
+    table: str
+    column: str
+    weekday_score: float = Field(ge=0, le=1)
+    month_score: float = Field(ge=0, le=1)
+
+
 class Fidelity(_Frozen):
     """One generator's named metrics. There is deliberately no overall score (ticket 103)."""
 
@@ -238,6 +262,9 @@ class Fidelity(_Frozen):
     # (None without any). Both None in records written before it.
     unique_columns: tuple[UniqueColumn, ...] | None = None
     uniqueness_preserved: float | None = Field(default=None, ge=0, le=1)
+    # Issue 62: both None in records written before it.
+    date_orders: tuple[DateOrder, ...] | None = None
+    seasonality: tuple[Seasonality, ...] | None = None
 
 
 class TablePrivacy(_Frozen):
@@ -357,6 +384,11 @@ class SyntheticDataset(_Frozen):
     baseline_fidelity: Fidelity
     privacy_risk: PrivacyRisk
     charts: Charts
+    # A DatasetVersion's series and the series' latest version when it was generated (ticket
+    # 110). Both None outside a series and in records written before it; parent_id is None for
+    # a series' first version.
+    series: str | None = Field(default=None, pattern=SERIES_PATTERN)
+    parent_id: UUID | None = None
 
 
 @dataclass(frozen=True)
