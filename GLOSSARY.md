@@ -94,6 +94,10 @@ _Avoid_: Corrupted copy, noisy benchmark
 One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file, Parquet folder or PostgreSQL database, identified by a SHA-256; its record holds no rows, only the Fidelity of its generator and of the baseline, its Privacy risk, and aggregate charts of the source and the copy (binned shares, common labels, correlations). Immutable: generating again makes a new SyntheticDataset.
 _Avoid_: Dataset version, fake data, mock data
 
+**Scale**:
+How many times its source's rows a SyntheticDataset's tables get; below 1 for a smaller copy. Each table's rule comes from its Role: lookups keep their row counts, entities and facts scale, and junction and history tables scale when a table they reference does. `--keep` keeps a table's count whatever its Role, and a table without a Role scales. Recorded in the SyntheticDataset's config with each table's rule.
+_Avoid_: Size, multiplier, scale factor (TPC-H's own term for its data size)
+
 **Text class**:
 The shape Data Mirage infers for a text column it does not model (too many distinct labels): email, URL, postal code, phone, person name or free text. It picks the built-in generator, so values look like the source's without being taken from it. Its Evidence is the share of fitted values each class's pattern matches; the first class matching at least 80% wins.
 _Avoid_: Semantic type, column type
