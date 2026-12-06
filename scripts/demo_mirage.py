@@ -9,7 +9,10 @@ Step 3 strips the copy because `generate` declares its keys: analyzing the copy 
 would hand the Relationships back without looking at the data. Stripped, they come back only
 if the synthetic rows still carry them.
 
-    uv run python scripts/demo_mirage.py <out> [benchmark] [--seed N]
+    uv run python scripts/demo_mirage.py <out> [benchmark] [--seed N] [--scale S]
+
+`--scale` generates a copy with its entity and fact tables S times the source's rows; lookup
+tables keep theirs (issue 57).
 
 The benchmark defaults to pagila, a PostgreSQL dump, which needs
 DATAFOUNDRY_BENCHMARK_DATABASE_URL (a maintenance database URL). Chinook and TPC-H run from
@@ -45,6 +48,7 @@ def main() -> int:
     parser.add_argument("out", type=Path)
     parser.add_argument("benchmark", nargs="?", default="pagila")
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--scale", type=float, default=1.0)
     args = parser.parse_args()
     out: Path = args.out
     if out.exists():
@@ -77,6 +81,7 @@ def main() -> int:
         trace_id=trace_id,
         seed=args.seed,
         out=out / "synthetic.sqlite",
+        scale=args.scale,
     )
     mirage.write_json_report(generation.dataset, out / "dataset")
     print(mirage.write_html_report(generation.dataset, out / "dataset"))
@@ -93,7 +98,7 @@ def main() -> int:
         source_links - copy_links,
         copy_links - source_links,
     )
-    print(f"\n{args.benchmark}, seed {args.seed}:")
+    print(f"\n{args.benchmark}, seed {args.seed}, scale {args.scale:g}:")
     print(f"  {len(source_links)} Relationships inferred from the source")
     print(f"  {len(kept)} inferred again from the stripped synthetic copy")
     for label, links in (("lost", lost), ("gained", gained)):

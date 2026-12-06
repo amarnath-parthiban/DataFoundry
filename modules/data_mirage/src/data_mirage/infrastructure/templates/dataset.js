@@ -53,10 +53,16 @@
     `${plural(data.tables.length, "table")}, ${plural(rows, "row")}, ` +
     `${plural(data.relationships.length, "Relationship")}. Generated ${new Date(data.created_at).toLocaleString()}.`;
   const config = data.config;
+  // Records before issue 57 have no scale: the source's row counts.
+  const scale = config.scale ?? 1;
+  const unscaled = Object.entries(config.table_rules || {})
+    .filter(([, r]) => r.rule === "keep").map(([t, r]) => `${short(t)} (${r.reason.replace("_", " ")})`);
   const facts = [
     ["SyntheticDataset", data.id],
     ["AnalysisRun", data.analysis_run_id],
     ["Seed", config.seed],
+    ["Scale", scale === 1 ? "the source's row counts"
+      : `${scale} × the source's row counts; kept: ${unscaled.join(", ") || "none"}`],
     ["Data Mirage", data.data_mirage_version],
     ["SQLite SHA-256", data.sha256],
     ["Held out for the audit", percent(config.holdout_share)],

@@ -98,6 +98,10 @@ _Avoid_: Fake data, mock data
 A SyntheticDataset generated into a series: a line of SyntheticDatasets of one DataSource, named by the user. Each version records its series and its parent, the series' latest version when it was generated (none for the first). Its AnalysisRun and that run's SchemaSnapshot are its lineage, and its config diff is taken against its parent's config. A SyntheticDataset generated without a series is in none, and a version is as immutable as any SyntheticDataset.
 _Avoid_: Revision, dataset snapshot, branch
 
+**Scale**:
+How many times its source's rows a SyntheticDataset's tables get; below 1 for a smaller copy. Each table's rule comes from its Role: lookups keep their row counts, entities and facts scale, and junction and history tables scale when a table they reference does. `--keep` keeps a table's count whatever its Role, and a table without a Role scales. Recorded in the SyntheticDataset's config with each table's rule.
+_Avoid_: Size, multiplier, scale factor (TPC-H's own term for its data size)
+
 **Text class**:
 The shape Data Mirage infers for a text column it does not model (too many distinct labels): email, URL, postal code, phone, person name or free text. It picks the built-in generator, so values look like the source's without being taken from it. Its Evidence is the share of fitted values each class's pattern matches; the first class matching at least 80% wins.
 _Avoid_: Semantic type, column type
