@@ -18,6 +18,8 @@ _SCALARS = {
     "trace_id",
     "data_mirage_version",
     "sha256",
+    "series",
+    "parent_id",
 }
 
 
@@ -43,10 +45,12 @@ class PostgresDatasetRepository:
             )
         return None if row is None else _dataset(dict(row))
 
-    def list(self, run_id: UUID | None = None) -> list[SyntheticDataset]:
+    def list(self, run_id: UUID | None = None, series: str | None = None) -> list[SyntheticDataset]:
         query = select(synthetic_dataset).order_by(synthetic_dataset.c.created_at.desc())
         if run_id is not None:
             query = query.where(synthetic_dataset.c.analysis_run_id == run_id)
+        if series is not None:
+            query = query.where(synthetic_dataset.c.series == series)
         with self._engine.connect() as connection:
             return [_dataset(dict(row)) for row in connection.execute(query).mappings()]
 
@@ -68,6 +72,10 @@ class InMemoryDatasetRepository:
     def get(self, dataset_id: UUID) -> SyntheticDataset | None:
         return self._rows.get(dataset_id)
 
-    def list(self, run_id: UUID | None = None) -> list[SyntheticDataset]:
-        mine = [d for d in self._rows.values() if run_id in (None, d.analysis_run_id)]
+    def list(self, run_id: UUID | None = None, series: str | None = None) -> list[SyntheticDataset]:
+        mine = [
+            d
+            for d in self._rows.values()
+            if run_id in (None, d.analysis_run_id) and series in (None, d.series)
+        ]
         return sorted(mine, key=lambda d: d.created_at, reverse=True)

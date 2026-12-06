@@ -4,6 +4,7 @@ stored record and PostgreSQL output on a real PostgreSQL."""
 import hashlib
 import json
 import logging
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -19,6 +20,7 @@ from sqlalchemy.exc import DBAPIError
 
 from data_mirage import api
 from data_mirage.infrastructure.catalog import SchemaArchaeologistCatalog
+from data_mirage.infrastructure.repositories import InMemoryDatasetRepository
 from schema_archaeologist import api as sa
 
 SHOP = """
@@ -325,6 +327,188 @@ def test_inferred_relationships_drive_generation_unless_rejected(tmp_path: Path)
         out=tmp_path / "two.db",
     )
     assert rejected.describe() not in {r.describe() for r in again.dataset.relationships}
+
+
+def _versions(
+    adapters: sa.Adapters, run_id: UUID, datasets: api.DatasetRepository, out: Path, series: str
+) -> list[api.SyntheticDataset]:
+    """Seeds 0 and 1 in `series`, and seed 2 in no series."""
+    return [
+        api.generate(
+            adapters,
+            run_id,
+            datasets=datasets,
+            password_of=_no_password,
+            trace_id="a" * 32,
+            seed=seed,
+            out=out / f"seed{seed}.sqlite",
+            series=in_series,
+        ).dataset
+        for seed, in_series in ((0, series), (1, series), (2, None))
+    ]
+
+
+def test_a_series_chains_its_versions_and_diff_shows_what_changed(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    datasets = api.in_memory()
+    first, second, loose = _versions(adapters, run_id, datasets, tmp_path, "nightly")
+    assert (first.series, first.parent_id) == ("nightly", None)
+    assert (second.series, second.parent_id) == ("nightly", first.id)
+    assert (loose.series, loose.parent_id) == (None, None)
+    assert datasets.list(series="nightly") == [second, first]
+    record = json.loads((tmp_path / "seed1.json").read_text(encoding="utf-8"))
+    assert (record["series"], record["parent_id"]) == ("nightly", str(first.id))
+
+    snapshot = sa.get_run(adapters, run_id).snapshot_id
+    lines = api.diff_datasets(adapters, datasets, first.id, second.id)
+    assert lines[:11] == (
+        f"dataset: {first.id} -> {second.id}",
+        "series: nightly",
+        f"parent: none -> {first.id}",
+        "source: shop",
+        f"run: {run_id}",
+        f"snapshot: {snapshot}",
+        f"data mirage version: {first.data_mirage_version}",
+        f"sha256: {first.sha256} -> {second.sha256}",
+        "config:",
+        "  seed: 0 -> 1",
+        "rows: 255",
+    )
+    fidelity = lines.index("fidelity, median of each metric family:")
+    assert [line.split(":")[0] for line in lines[fidelity + 1 : fidelity + 6]] == [
+        "  column",
+        "  pair",
+        "  relationship",
+        "  cross pair",
+        "  uniqueness preserved",
+    ]
+    assert re.fullmatch(r"  column: \d\.\d{3} -> \d\.\d{3} \([+-]\d\.\d{3}\)", lines[fidelity + 1])
+    assert lines[-1].startswith("  warnings: ")
+    same = api.diff_datasets(adapters, datasets, first.id, first.id)
+    assert "config: unchanged" in same
+    assert all(not line.endswith(")") or line.endswith("(+0.000)") for line in same)
+
+
+def test_a_series_refuses_a_bad_name_and_another_source(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    datasets = api.in_memory()
+    for name in ("", "-nightly", "night/ly", "x" * 64):
+        with pytest.raises(api.GenerationError, match="series name"):
+            api.generate(
+                adapters,
+                run_id,
+                datasets=datasets,
+                password_of=_no_password,
+                trace_id="a" * 32,
+                out=tmp_path / "bad.sqlite",
+                series=name,
+            )
+    _versions(adapters, run_id, datasets, tmp_path, "nightly")
+    other = sa.add_source(
+        adapters, name="other", url=f"sqlite:///{(tmp_path / 'shop.db').as_posix()}"
+    )
+    sa.take_snapshot(adapters, other, None)
+    other_run = sa.analyze(adapters, other, None, trace_id="t" * 32)
+    with pytest.raises(api.GenerationError, match="holds datasets of source 'shop'"):
+        api.generate(
+            adapters,
+            other_run.id,
+            datasets=datasets,
+            password_of=_no_password,
+            trace_id="b" * 32,
+            out=tmp_path / "other.sqlite",
+            series="nightly",
+        )
+    assert not (tmp_path / "other.sqlite").exists()
+
+
+class _Overlapping(InMemoryDatasetRepository):
+    """Another run stores `other` into the series right after this run's first look at it."""
+
+    def __init__(self, other: api.SyntheticDataset) -> None:
+        super().__init__()
+        self._other: api.SyntheticDataset | None = other
+
+    def list(
+        self, run_id: UUID | None = None, series: str | None = None
+    ) -> list[api.SyntheticDataset]:
+        found = super().list(run_id, series)
+        if self._other is not None:
+            self.add(self._other)
+            self._other = None
+        return found
+
+
+def test_the_parent_is_the_latest_version_when_the_record_is_stored(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    first, *_ = _versions(adapters, run_id, api.in_memory(), tmp_path, "nightly")
+    datasets = _Overlapping(first)
+    made = api.generate(
+        adapters,
+        run_id,
+        datasets=datasets,
+        password_of=_no_password,
+        trace_id="b" * 32,
+        seed=5,
+        out=tmp_path / "late.sqlite",
+        series="nightly",
+    ).dataset
+    # The series was empty when generation started; the overlapping run's version is the parent.
+    assert made.parent_id == first.id
+    assert datasets.list(series="nightly") == [made, first]
+
+
+@pytest.mark.postgres
+def test_postgres_stores_a_series_and_refuses_a_missing_parent(
+    postgres_url: str, tmp_path: Path
+) -> None:
+    config = Config(Path(__file__).parents[3] / "alembic.ini")
+    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
+    command.upgrade(config, "head")
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    datasets = api.connect(postgres_url)
+    series = f"pg-{uuid4().hex}"
+    first, second, loose = _versions(adapters, run_id, datasets, tmp_path, series)
+    assert datasets.list(series=series) == [second, first]
+    assert api.get_dataset(datasets, second.id).parent_id == first.id
+    assert api.get_dataset(datasets, loose.id) == loose
+
+    orphan = second.model_copy(update={"id": uuid4(), "parent_id": uuid4()})
+    with pytest.raises(DBAPIError, match="foreign key"):
+        datasets.add(orphan)
+
+
+@pytest.mark.postgres
+def test_dataset_version_revision_downgrades_and_upgrades(
+    postgres_url: str, tmp_path: Path
+) -> None:
+    """0006 only adds the two columns: going back to 0005 keeps every dataset, still immutable,
+    and going forward again restores the columns, with the series and parents lost."""
+    config = Config(Path(__file__).parents[3] / "alembic.ini")
+    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
+    command.upgrade(config, "head")
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    first, *_ = _versions(adapters, run_id, api.connect(postgres_url), tmp_path, uuid4().hex)
+    columns = text(
+        "SELECT count(*) FROM information_schema.columns WHERE table_name = 'synthetic_dataset'"
+        " AND column_name IN ('series', 'parent_id')"
+    )
+    stored = text("SELECT count(*) FROM synthetic_dataset WHERE id = :id")
+    engine = create_engine(postgres_url)
+    try:
+        command.downgrade(config, "0005")
+        with engine.connect() as connection:
+            assert connection.execute(columns).scalar() == 0
+            assert connection.execute(stored, {"id": first.id}).scalar() == 1
+        with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
+            connection.execute(text("UPDATE synthetic_dataset SET sha256 = sha256"))
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            assert connection.execute(columns).scalar() == 2
+    finally:
+        command.upgrade(config, "head")
+        engine.dispose()
+    assert api.get_dataset(api.connect(postgres_url), first.id).series is None
 
 
 def test_a_scaled_copy_records_its_scale_and_each_tables_rule(tmp_path: Path) -> None:

@@ -59,6 +59,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("dataset", "report"): "dataset report",
     ("dataset", "eval"): "dataset eval",
     ("dataset", "list"): "dataset list",
+    ("dataset", "diff"): "dataset diff",
     ("autopsy", "simulate"): "autopsy simulate",
     ("autopsy", "ingest"): "autopsy ingest",
     ("autopsy", "split"): "autopsy split",
@@ -528,6 +529,13 @@ def generate(
             " memory while generating.",
         ),
     ] = mirage.MAX_ROWS,
+    series: Annotated[
+        str | None,
+        typer.Option(
+            help="Add the copy to this named series of one source's datasets; its parent is"
+            " the series' latest version.",
+        ),
+    ] = None,
 ) -> None:
     """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
@@ -553,6 +561,7 @@ def generate(
         keep=keep or (),
         max_rows=max_rows,
         epsilon=epsilon,
+        series=series,
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
@@ -565,6 +574,12 @@ def generate(
         )
     if generator == "dp":
         typer.echo(_DP_LIMITS, err=True)
+    if series is not None:
+        parent = generation.dataset.parent_id
+        typer.echo(
+            f"Series {series}: " + (f"parent {parent}." if parent else "its first version."),
+            err=True,
+        )
     k = generation.dataset.config.rare_label_min_rows
     warnings = generation.dataset.privacy_risk.warnings
     for warning in warnings:
@@ -608,6 +623,7 @@ def dataset_report(
 @dataset_app.command("list")
 def dataset_list(
     run: Annotated[str | None, typer.Option(help="Only this AnalysisRun's, by ID.")] = None,
+    series: Annotated[str | None, typer.Option(help="Only this series' versions.")] = None,
     as_json: AsJson = False,
 ) -> None:
     """List SyntheticDatasets, newest first."""
@@ -616,15 +632,29 @@ def dataset_list(
             {
                 "id": str(d.id),
                 "run": str(d.analysis_run_id),
+                "series": d.series,
                 "seed": d.config.seed,
                 "generator": d.config.generator,
                 "rows": sum(t.rows for t in d.tables),
                 "privacy_warnings": len(d.privacy_risk.warnings),
             }
-            for d in datasets().list(None if run is None else _uuid(run, "run"))
+            for d in datasets().list(None if run is None else _uuid(run, "run"), series)
         ],
         as_json,
     )
+
+
+@dataset_app.command("diff")
+def dataset_diff(
+    old: Annotated[str, typer.Argument(help="The earlier SyntheticDataset's ID.")],
+    new: Annotated[str, typer.Argument(help="The later SyntheticDataset's ID.")],
+) -> None:
+    """Print what changed between two SyntheticDatasets: series, parent, run and snapshot,
+    config, row counts, and the Fidelity and Privacy-risk deltas."""
+    lines = mirage.diff_datasets(
+        adapters(), datasets(), _uuid(old, "dataset"), _uuid(new, "dataset")
+    )
+    typer.echo("\n".join(lines))
 
 
 @dataset_app.command("eval")
