@@ -172,6 +172,15 @@ Limits ([ticket 212](.wayfinder/212-pa-external-sources.md)):
 - A task that retries runs twice in one DAG run, and `ingest` refuses such a run.
 - This was tested on a hand-built file in the shape the provider documents, not on a recording from a real Airflow run.
 
+### The web page
+
+`datafoundry serve` runs a local HTTP API over the same app state ([ticket 019](.wayfinder/019-local-http-api.md)): sources, snapshots, runs with their reports, datasets and Investigations, and Verdict posts. It listens on 127.0.0.1 only and has no login, so it answers this machine only. `apps/web` is a page over it that lists sources and runs and records Verdicts on a run's claims; it needs Node.js.
+
+```sh
+uv run datafoundry serve            # the API on http://127.0.0.1:8000 (--port to change; apps/web proxies to 8000)
+cd apps/web && npm ci && npm run dev  # the page on http://127.0.0.1:5173
+```
+
 A source URL must not contain a password. Pass the name of an environment variable that holds it instead. Every connection to a source is read-only.
 
 Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never rotated or deleted, and they contain asset and column names. Delete the directory to remove them. See the [threat model](docs/THREAT_MODEL.md).

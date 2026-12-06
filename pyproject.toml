@@ -5,6 +5,7 @@ required-version = ">=0.13.10,<0.14"
 
 [tool.uv.workspace]
 members = [
+    "apps/api",
     "apps/cli",
     "modules/data_mirage",
     "modules/pipeline_autopsy",
@@ -14,6 +15,7 @@ members = [
 ]
 
 [tool.uv.sources]
+datafoundry-api = { workspace = true }
 datafoundry-cli = { workspace = true }
 datafoundry-data-mirage = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
@@ -26,6 +28,7 @@ name = "datafoundry-workspace"
 version = "0.2.0"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "datafoundry-api",
     "datafoundry-cli",
     "datafoundry-data-mirage",
     "datafoundry-pipeline-autopsy",
@@ -41,6 +44,7 @@ sdv = ["datafoundry-data-mirage[sdv]"]
 [dependency-groups]
 dev = [
     "alembic>=1.16",
+    "httpx>=0.29",
     "hypothesis>=6.140",
     "import-linter>=2.5",
     "mypy>=1.18",
@@ -68,7 +72,7 @@ ignore = ["S101"]
 "modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/simulator.py" = ["S608"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_cli"]
+known-first-party = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
 
 [tool.mypy]
 strict = true
@@ -76,6 +80,7 @@ python_version = "3.13"
 files = ["apps", "modules", "packages", "migrations", "scripts", "conftest.py", ".claude/hooks"]
 explicit_package_bases = true
 mypy_path = [
+    "apps/api/src",
     "apps/cli/src",
     "modules/data_mirage/src",
     "modules/pipeline_autopsy/src",
@@ -108,6 +113,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = [
     ".claude/hooks",
+    "apps/api/tests",
     "apps/cli/tests",
     "modules/data_mirage/tests",
     "modules/pipeline_autopsy/tests",
@@ -123,7 +129,7 @@ markers = [
 ]
 
 [tool.importlinter]
-root_packages = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_cli"]
+root_packages = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -145,7 +151,7 @@ forbidden_modules = ["sqlalchemy", "duckdb", "typer", "fastapi", "sklearn", "jin
 [[tool.importlinter.contracts]]
 name = "Apps use only the module api"
 type = "forbidden"
-source_modules = ["datafoundry_cli"]
+source_modules = ["datafoundry_api", "datafoundry_cli"]
 forbidden_modules = [
     "schema_archaeologist.domain",
     "schema_archaeologist.application",
@@ -213,7 +219,13 @@ forbidden_modules = ["data_mirage", "pipeline_autopsy"]
 name = "Packages never import modules or apps"
 type = "forbidden"
 source_modules = ["source_access", "report_kit"]
-forbidden_modules = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "datafoundry_cli"]
+forbidden_modules = [
+    "schema_archaeologist",
+    "data_mirage",
+    "pipeline_autopsy",
+    "datafoundry_api",
+    "datafoundry_cli",
+]
 
 [[tool.importlinter.contracts]]
 name = "Pipeline Autopsy layers"

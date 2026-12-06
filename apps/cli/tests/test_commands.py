@@ -733,3 +733,18 @@ def test_autopsy_eval_writes_its_reports_once(
     assert (out / "autopsy_evaluation.html").exists()
     assert main.run(["autopsy", "eval", "--out", str(out)]) == 1
     assert "never overwritten" in capsys.readouterr().err
+
+
+def test_serve_listens_on_127_0_0_1_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: calls.append(options))
+
+    assert main.run(["serve", "--port", "8123"]) == 0
+    assert (calls[0]["host"], calls[0]["port"]) == ("127.0.0.1", 8123)
+    assert [line["event"] for line in _log_lines(tmp_path, "serve")] == [
+        "command.started",
+        "command.completed",
+    ]
+    assert main.run(["serve", "--host", "0.0.0.0"]) == 2  # noqa: S104
+    assert main.run(["serve", "--port", "0"]) == 2
+    assert len(calls) == 1
