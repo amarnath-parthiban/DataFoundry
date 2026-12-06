@@ -1,7 +1,8 @@
 """Relational generation: a Gaussian copula per table, or independent marginals as the baseline
 (tickets 101 and 104, ADR 0007).
 
-Every table keeps its source row count. Key columns get fresh surrogate values. A foreign key
+Every table keeps its source row count, or that count times the scale where its rule scales it
+(issue 57). Key columns get fresh surrogate values. A foreign key
 copies the referenced values of a generated parent row: the driving Relationship of each table
 hands out the source's children-per-parent counts, shuffled over the generated parents; every
 other foreign key gets its own counts the same way, shuffled over the rows (issue 56). Every
@@ -15,9 +16,10 @@ holds in every row (issue 62). All randomness comes from numpy PCG64 streams see
 table, purpose), so the output depends only on the inputs.
 """
 
+import math
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from functools import reduce
@@ -37,6 +39,7 @@ from data_mirage.domain.model import (
     Relationship,
     SourceTable,
     Table,
+    TableRule,
     TableSummary,
     TextClass,
 )
@@ -81,6 +84,8 @@ class Generated:
     relationships: tuple[Relationship, ...]
     # Per table, the source row positions the generators were fitted on; the rest is held out.
     fitted: Mapping[str, tuple[int, ...]]
+    # Per table, the scale its rule gives it, 1 where it keeps the source's row count (issue 57).
+    scales: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,15 @@ class _Plan:
     def linked(self) -> set[str]:
         used = [self.driving, *self.others] if self.driving else list(self.others)
         return {column for r in used for column in r.child_columns}
+
+    @property
+    def joint(self) -> tuple[Relationship, ...]:
+        """The other foreign keys inside a grouped primary Key with no column of its own, as in
+        a junction table: drawn without replacement per group, so the Key stays unique."""
+        key_columns = set(self.primary.columns) if self.primary else set()
+        if not self.grouped or key_columns - self.linked:
+            return ()
+        return tuple(r for r in self.others if set(r.child_columns) <= key_columns)
 
 
 @dataclass(frozen=True)
@@ -149,9 +163,11 @@ def generate(
     blueprint: Blueprint, source: Mapping[str, SourceTable], config: GenerationConfig
 ) -> Generated:
     tables = sorted(blueprint.tables, key=lambda t: t.name)
-    rows = {t.name: source[t.name].rows for t in tables}
+    scales = {t.name: scale_of(config, t.name) for t in tables}
     relationships = usable_relationships(blueprint)
     keys = usable_keys(blueprint, relationships)
+    plans = {t.name: _plan(t, keys, relationships) for t in tables}
+    rows, drives = _settle(tables, plans, source, scales, config.seed)
     values: dict[str, dict[str, list[object]]] = {t.name: {} for t in tables}
     methods: dict[str, dict[str, Method]] = {t.name: {} for t in tables}
     texts: dict[str, dict[str, TextClass]] = {t.name: {} for t in tables}
@@ -159,9 +175,9 @@ def generate(
     fit_rows: dict[str, tuple[int, ...]] = {}
 
     for index, table in enumerate(tables):
-        plan = _plan(table, keys, relationships)
+        plan = plans[table.name]
         stream = _streams(config.seed, index)
-        drive = _drive(plan.driving, source, stream(_DRIVE)) if plan.driving else None
+        drive = drives.get(table.name)
         if plan.driving and drive is not None:  # both or neither; the check narrows the type
             links.append((plan.driving, drive))
         _fill_keys(table, plan, source[table.name], rows[table.name], drive, stream(_KEYS), values)
@@ -174,7 +190,7 @@ def generate(
     for index, table in enumerate(tables):
         stream = _streams(config.seed, index)
         n = rows[table.name]
-        fit = _fit_rows(n, config.holdout_share, stream(_SPLIT))
+        fit = _fit_rows(source[table.name].rows, config.holdout_share, stream(_SPLIT))
         fit_rows[table.name] = tuple(fit)
         modelled: dict[str, tuple[_Marginal, list[object], int]] = {}
         for position, column in enumerate(table.columns):
@@ -244,6 +260,7 @@ def generate(
         keys=keys,
         relationships=relationships,
         fitted=fit_rows,
+        scales=scales,
     )
 
 
@@ -286,6 +303,49 @@ def usable_keys(blueprint: Blueprint, relationships: Sequence[Relationship]) -> 
         if identity not in found or (key.primary and not found[identity].primary):
             found[identity] = key
     return tuple(sorted(found.values(), key=lambda k: (k.table, not k.primary, k.columns)))
+
+
+def table_rules(blueprint: Blueprint, keep: Collection[str] = ()) -> dict[str, TableRule]:
+    """Each table's row-count rule under a scale (ticket 101, amended for issue 57). Tables
+    `keep` names and lookups keep the source's count; entities and facts scale, and so does a
+    table without a role claim. A junction or history table scales when a table it references
+    scales, so each parent row keeps the source's pairings or versions per row."""
+    names = {t.name for t in blueprint.tables}
+    if unknown := sorted(set(keep) - names):
+        raise GenerationError(f"--keep names no table of the run: {', '.join(unknown)}.")
+    rules: dict[str, TableRule] = {}
+    for name in sorted(names):
+        role = blueprint.roles.get(name)
+        if name in keep:
+            rules[name] = TableRule(rule="keep", reason="keep_option")
+        elif role is None:
+            rules[name] = TableRule(rule="scale", reason="no_role")
+        else:
+            scaled = role in ("entity", "fact")
+            rules[name] = TableRule(rule="scale" if scaled else "keep", reason=role)
+    links = [(r.child, r.parent) for r in usable_relationships(blueprint) if r.child != r.parent]
+    changed = True
+    while changed:  # a junction or history table can reference another one
+        changed = False
+        for child, parent in links:
+            was = rules[child]
+            follows = was.reason in ("junction", "history") and was.rule == "keep"
+            if follows and rules[parent].rule == "scale":
+                rules[child] = TableRule(rule="scale", reason=was.reason)
+                changed = True
+    return rules
+
+
+def scale_of(config: GenerationConfig, table: str) -> float:
+    """The scale a table's rule gives it: 1 when it keeps the source's row count."""
+    rule = config.table_rules.get(table)
+    return 1.0 if rule is not None and rule.rule == "keep" else config.scale
+
+
+def scaled_rows(rows: int, scale: float) -> int:
+    """The source's rows times the scale. A table with rows keeps at least one, so a smaller
+    copy still has parents for its children."""
+    return max(min(rows, 1), round(rows * scale))
 
 
 def _plan(table: Table, keys: Sequence[Key], relationships: Sequence[Relationship]) -> _Plan:
@@ -352,14 +412,57 @@ def parent_rows(
     )
 
 
+def _settle(
+    tables: Sequence[Table],
+    plans: Mapping[str, _Plan],
+    source: Mapping[str, SourceTable],
+    scales: Mapping[str, float],
+    seed: int,
+) -> tuple[dict[str, int], dict[str, np.ndarray]]:
+    """Each table's generated row count, and the parent row of each of its rows along its
+    driving Relationship. A table has its source's rows times its scale, except that one whose
+    driving parent has the same scale takes the children its generated parents draw (issue
+    57), once its parents' counts are settled. A junction's parent row never gets more children
+    than there are pairs to give it, so its Key holds even where its other parent shrank.
+    Tables whose driving Relationships form a ring keep the scaled count, as do the tables
+    below them."""
+    rows = {t.name: scaled_rows(source[t.name].rows, scales[t.name]) for t in tables}
+    index = {t.name: i for i, t in enumerate(tables)}
+    driving = {name: plan.driving for name, plan in plans.items() if plan.driving}
+    needs = {n: {r.parent for r in (d, *plans[n].joint)} - {n} for n, d in driving.items()}
+    drives: dict[str, np.ndarray] = {}
+    waiting = set(driving)
+    while waiting:
+        ready = sorted(n for n in waiting if not needs[n] & waiting)
+        for name in ready or sorted(waiting):
+            parent = driving[name].parent
+            follow = bool(ready) and parent != name and scales[parent] == scales[name]
+            rng = _streams(seed, index[name])(_DRIVE)
+            drive = _drive(driving[name], source, rows, rng, follow)
+            if joint := plans[name].joint:
+                space = math.prod(rows[r.parent] for r in joint)
+                counts = np.bincount(drive[drive >= 0], minlength=rows[parent])
+                if (counts > space).any():
+                    drive = _parent_rows(np.minimum(counts, space), int((drive < 0).sum()))
+            drives[name], rows[name] = drive, len(drive)
+            waiting.discard(name)
+    return rows, drives
+
+
 def _drive(
     relationship: Relationship,
     source: Mapping[str, SourceTable],
+    rows: Mapping[str, int],
     rng: np.random.Generator,
+    follow: bool = False,
 ) -> np.ndarray:
     """A parent row per child row (-1 for null): the source's children-per-parent counts,
     shuffled over the generated parents. Children whose parent is missing in the source go to
-    random parents; grouped rows stay contiguous."""
+    random parents; grouped rows stay contiguous. When a scale changes the parent's row count
+    (issue 57), the generated parents draw their counts from the source's, whole copies first,
+    then without replacement. With `follow` those are the children, and nulls grow with the
+    parents; otherwise the children are drawn the same way to the child's row count, nulls
+    keeping their share."""
     child = key_tuples(source[relationship.child].columns, relationship.child_columns)
     parents = key_tuples(source[relationship.parent].columns, relationship.parent_columns)
     nulls = sum(None in t for t in child)
@@ -375,9 +478,33 @@ def _drive(
         np.add.at(shuffled, rng.integers(0, len(shuffled), orphans), 1)
     else:
         nulls += orphans
+    parent_count, child_count = rows[relationship.parent], rows[relationship.child]
+    if parent_count == len(shuffled) and (follow or child_count == len(child)):
+        return _parent_rows(shuffled, nulls)
+    drawn = rng.permutation(_resample(shuffled, parent_count, rng))
+    if follow:
+        return _parent_rows(drawn, round(nulls * parent_count / len(shuffled)))
+    nulls = round(nulls * child_count / len(child)) if parent_count and child else child_count
+    # Every drawn parent childless: the children spread over all of them.
+    picks = np.repeat(np.arange(parent_count), drawn) if drawn.sum() else np.arange(parent_count)
+    spread = np.bincount(_resample(picks, child_count - nulls, rng), minlength=parent_count)
+    return _parent_rows(spread, nulls)
+
+
+def _parent_rows(counts: np.ndarray, nulls: int) -> np.ndarray:
+    """Each parent's index once per child it gets, in parent order, then -1 per null."""
     return np.concatenate(
-        [np.repeat(np.arange(len(shuffled)), shuffled), np.full(nulls, -1, dtype=np.int64)]
+        [np.repeat(np.arange(len(counts)), counts), np.full(nulls, -1, dtype=np.int64)]
     )
+
+
+def _resample(values: np.ndarray, size: int, rng: np.random.Generator) -> np.ndarray:
+    """`size` entries of `values`: whole copies, then a sample without replacement for the
+    rest. `values` itself when the sizes match; empty only when `size` is 0."""
+    if size == len(values):
+        return values
+    whole, rest = divmod(size, len(values))
+    return np.concatenate([np.tile(values, whole), rng.choice(values, rest, replace=False)])
 
 
 def _fill_keys(
@@ -452,16 +579,13 @@ def _link_others(
     """Parents for the non-driving foreign keys, each with the source's children-per-parent
     counts shuffled over the rows. Those inside a grouped primary Key with no column of its own
     are drawn without replacement per group, so the Key stays unique."""
-    key_columns = set(plan.primary.columns) if plan.primary else set()
-    joint = [r for r in plan.others if set(r.child_columns) <= key_columns] if plan.grouped else []
-    if key_columns - plan.linked:
-        joint = []
+    joint = plan.joint
     links: list[tuple[Relationship, np.ndarray]] = []
     if joint and drive is not None:
         links.extend(zip(joint, _joint_parents(joint, source, rows, drive, rng), strict=True))
     for relationship in plan.others:
         if relationship not in joint:
-            links.append((relationship, rng.permutation(_drive(relationship, source, rng))))
+            links.append((relationship, rng.permutation(_drive(relationship, source, rows, rng))))
     return links
 
 
@@ -475,16 +599,16 @@ def _joint_parents(
     sizes = [rows[r.parent] for r in joint]
     space = int(np.prod(sizes, dtype=object))
     out = [np.full(len(drive), -1, dtype=np.int64) for _ in joint]
-    if space == 0:
+    if space == 0 or not len(drive):  # an empty table, as a small scale can leave a junction
         return out
     # One parent besides the driving one, as in a junction table: weight each group's draw by
     # the children each parent has still to get, so its children-per-parent shape is kept.
     # shortcut: two or more such parents draw uniformly, upgrade if a benchmark needs them.
     left = None
     if len(joint) == 1:
-        target = _drive(joint[0], source, rng)
+        target = _drive(joint[0], source, rows, rng)
         left = np.bincount(target[target >= 0], minlength=space).astype(float)
-    starts = np.flatnonzero(np.r_[True, drive[1:] != drive[:-1]]).tolist() if len(drive) else []
+    starts = np.flatnonzero(np.r_[True, drive[1:] != drive[:-1]]).tolist()
     for start, end in zip(starts, [*starts[1:], len(drive)], strict=True):
         k = int(end - start)
         if space < 2**62:
@@ -924,6 +1048,11 @@ def _correlation_root(scores: np.ndarray) -> np.ndarray:
     column has no correlation and stays independent."""
     with np.errstate(invalid="ignore", divide="ignore"):
         correlation = np.nan_to_num(np.atleast_2d(np.corrcoef(scores, rowvar=False)), nan=0.0)
+    return correlation_root(correlation)
+
+
+def correlation_root(correlation: np.ndarray) -> np.ndarray:
+    """A matrix R with R @ R.T the correlation, made positive definite."""
     np.fill_diagonal(correlation, 1.0)
     eigenvalues, vectors = np.linalg.eigh(correlation)
     root = vectors * np.sqrt(np.clip(eigenvalues, 1e-9, None))

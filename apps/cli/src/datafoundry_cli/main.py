@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 
@@ -53,6 +53,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("export",): "export",
     ("run", "diff"): "run diff",
     ("eval",): "eval",
+    ("narrate-eval",): "narrate-eval",
     ("verdict", "accept"): "verdict accept",
     ("verdict", "reject"): "verdict reject",
     ("generate",): "generate",
@@ -115,12 +116,21 @@ def autopsy_store() -> autopsy.Store:
     return autopsy.connect(url)
 
 
-def autopsy_narrator(model: str) -> autopsy.NarrationModel:
-    """The local Ollama model; OLLAMA_HOST, when set, is its URL. Tests replace this function."""
+def _ollama_url() -> str | None:
     host = os.environ.get("OLLAMA_HOST")
     if host and not host.startswith("http"):
         host = f"http://{host}"
-    return autopsy.narrator(model, url=host or None)
+    return host or None
+
+
+def autopsy_narrator(model: str) -> autopsy.NarrationModel:
+    """The local Ollama model; OLLAMA_HOST, when set, is its URL. Tests replace this function."""
+    return autopsy.narrator(model, url=_ollama_url())
+
+
+def narrator(model: str) -> api.NarrationModel:
+    """Schema Archaeologist's local Ollama model, like `autopsy_narrator`. Tests replace it."""
+    return api.narrator(model, url=_ollama_url())
 
 
 @source_app.command("add")
@@ -220,6 +230,14 @@ def analyze(
         Path | None,
         typer.Option(help="A scoring model file to use instead of the one this release ships."),
     ] = None,
+    narrate: Annotated[
+        bool,
+        typer.Option(
+            help=f"Ask the local Ollama model ({api.NARRATION_MODEL}) to explain each selected"
+            " Relationship; only answers that pass the checks against its Evidence are kept."
+            " Optional: with Ollama down the run completes without them."
+        ),
+    ] = False,
 ) -> None:
     """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
     wired = adapters()
@@ -234,6 +252,7 @@ def analyze(
         _password(data_source),
         trace_id=logs.trace_id_var.get(),
         config=config,
+        narrator=narrator(api.NARRATION_MODEL) if narrate else None,
     )
     claims = api.get_claims(wired, run.id)
     counts = {
@@ -247,6 +266,13 @@ def analyze(
         f"Inspect them with `datafoundry report {run.id}`.",
         err=True,
     )
+    narration = run.metadata.narration
+    if narration is not None:
+        valid = sum(n.valid for n in narration.claims)
+        typer.echo(
+            f"Narrated {valid} of {len(narration.claims)} Relationships; the report shows them.",
+            err=True,
+        )
 
 
 @app.command("report")
@@ -416,31 +442,9 @@ def evaluate(
     Needs no app database. Downloads pinned benchmark files on first use. On PostgreSQL, each
     benchmark gets its own database on the server at DATAFOUNDRY_BENCHMARK_DATABASE_URL.
     """
-    known = api.benchmark_names()
-    names = benchmark or known
-    unknown = sorted(set(names) - set(known))
-    if unknown:
-        raise api.EvaluationError(
-            f"Unknown benchmark {', '.join(unknown)}. Choose from {', '.join(known)}."
-        )
-    if out is not None and out.exists():
-        raise api.EvaluationError(
-            f"{out} already exists; evaluation reports are never overwritten."
-        )
-    server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
-    chosen = engine or ("postgresql" if server_url else "sqlite")
-    if chosen not in ("postgresql", "sqlite"):
-        raise typer.BadParameter(f"{chosen!r} is not postgresql or sqlite.")
-    if chosen == "postgresql" and not server_url:
-        raise api.EvaluationError(
-            "Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL maintenance database URL."
-        )
-    typer.echo(f"Evaluating on {chosen}.", err=True)
+    names, chosen, server_url = _benchmarks(benchmark or api.benchmark_names(), out, engine)
     report = api.evaluate(
-        names,
-        trace_id=logs.trace_id_var.get(),
-        engine="postgresql" if chosen == "postgresql" else "sqlite",
-        server_url=server_url,
+        names, trace_id=logs.trace_id_var.get(), engine=chosen, server_url=server_url
     )
     directory = out or Path.home() / ".datafoundry" / "evaluations" / str(report.id)
     for check in report.pass_bar:
@@ -462,14 +466,111 @@ def evaluate(
     typer.echo(api.write_evaluation(report, directory))
 
 
+def _benchmarks(
+    names: Sequence[str], out: Path | None, engine: str | None
+) -> tuple[list[str], Literal["sqlite", "postgresql"], str | None]:
+    """The benchmarks and engine an evaluation runs on, checked before it starts."""
+    known = api.benchmark_names()
+    unknown = sorted(set(names) - set(known))
+    if unknown:
+        raise api.EvaluationError(
+            f"Unknown benchmark {', '.join(unknown)}. Choose from {', '.join(known)}."
+        )
+    if out is not None and out.exists():
+        raise api.EvaluationError(
+            f"{out} already exists; evaluation reports are never overwritten."
+        )
+    server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+    chosen = engine or ("postgresql" if server_url else "sqlite")
+    if chosen not in ("postgresql", "sqlite"):
+        raise typer.BadParameter(f"{chosen!r} is not postgresql or sqlite.")
+    if chosen == "postgresql" and not server_url:
+        raise api.EvaluationError(
+            "Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL maintenance database URL."
+        )
+    typer.echo(f"Evaluating on {chosen}.", err=True)
+    return list(names), "postgresql" if chosen == "postgresql" else "sqlite", server_url
+
+
+@app.command("narrate-eval")
+def narrate_eval(
+    model: Annotated[str, typer.Option(help="A pinned Ollama model.")] = api.NARRATION_MODEL,
+    benchmark: Annotated[
+        list[str] | None,
+        typer.Option(
+            help="A benchmark to include; repeat it. Default: the development set, Chinook and"
+            " TPC-H. Score the others once per prompt version; never tune on them."
+        ),
+    ] = None,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New directory to write to."
+            " Default: ~/.datafoundry/evaluations/sa-narration-<trace>/."
+        ),
+    ] = None,
+    engine: Annotated[
+        str | None,
+        typer.Option(
+            help="postgresql or sqlite. Default: postgresql when "
+            "DATAFOUNDRY_BENCHMARK_DATABASE_URL is set, else sqlite."
+        ),
+    ] = None,
+) -> None:
+    """Evaluate Narrations of every Relationship `analyze` selects on the benchmarks, with one
+    model, against ticket 018's pass bar (validity at least 0.95). Writes
+    narration_evaluation.json and prints its path. Local only: needs Ollama and the pinned
+    model."""
+    names, chosen, server_url = _benchmarks(benchmark or list(api.DEVELOPMENT_SET), out, engine)
+    trace_id = logs.trace_id_var.get()
+    directory = out or Path.home() / ".datafoundry" / "evaluations" / f"sa-narration-{trace_id}"
+    report = api.evaluate_narration(
+        names,
+        narrator(model),
+        trace_id=trace_id,
+        engine=chosen,
+        server_url=server_url,
+        progress=lambda line: typer.echo(line, err=True),
+    )
+    typer.echo(
+        f"{'pass' if report.passed else 'MISS'}  validity {report.validity:.2f},"
+        f" median {report.median_latency_ms / 1000:.2f} s, {len(report.cases)} cases",
+        err=True,
+    )
+    for failure, count in sorted(report.failures.items()):
+        typer.echo(f"{failure}: {count}", err=True)
+    typer.echo(api.write_narration_evaluation(report, directory))
+
+
+GeneratorOption = Annotated[
+    mirage.GeneratorName,
+    typer.Option(
+        help="sdv needs the optional sdv extra (ADR 0011). dp is experimental and needs"
+        " --epsilon (ADR 0013).",
+    ),
+]
+Epsilon = Annotated[
+    float | None,
+    typer.Option(
+        help="Experimental: the dp generator's privacy-loss budget per table, from 1e-6. It"
+        " covers the noisy value shares and rank correlations of the modelled columns; value"
+        " sets (labels and columns with at most 50 distinct values), ranges, decimal places,"
+        " row counts, keys, links and the record are not covered (ADR 0013).",
+    ),
+]
+
+
 @app.command("generate")
 def generate(
     run_id: Annotated[str, typer.Argument(help="The AnalysisRun to generate from.")],
-    seed: Annotated[int, typer.Option(min=0, help="Seed; the same seed gives the same data.")] = 0,
-    generator: Annotated[
-        mirage.GeneratorName,
-        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
-    ] = "gaussian_copula",
+    seed: Annotated[
+        int,
+        typer.Option(
+            min=0, help="Seed; the same seed gives the same data (not with --generator dp)."
+        ),
+    ] = 0,
+    generator: GeneratorOption = "gaussian_copula",
+    epsilon: Epsilon = None,
     out_format: Annotated[
         str,
         typer.Option(
@@ -484,10 +585,35 @@ def generate(
             " Default: ~/.datafoundry/datasets/<dataset-id>[.sqlite].",
         ),
     ] = None,
+    scale: Annotated[
+        float,
+        typer.Option(
+            help="Row counts over the source's: 10 for a copy ten times larger, 0.5 for one"
+            " half the size. Lookup tables keep theirs; a run without role claims scales"
+            " every table.",
+        ),
+    ] = 1.0,
+    keep: Annotated[
+        list[str] | None,
+        typer.Option(
+            help="A table that keeps the source's row count at any scale, by its qualified"
+            " name (schema.table); repeat it.",
+        ),
+    ] = None,
+    max_rows: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            help="Refuse to generate more rows than this in all; each takes about 1 KB of"
+            " memory while generating.",
+        ),
+    ] = mirage.MAX_ROWS,
 ) -> None:
     """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
     Keys and Relationships come from the run: declared ones plus inferred ones not rejected.
+    With --scale, entity and fact tables scale, junction and history tables scale with the
+    tables they reference, and lookup tables keep their row counts (the run's role claims).
     A Parquet folder holds one file per table and a manifest with the Keys and Relationships.
     A PostgreSQL database is created, never reused, and never the source's. The JSON record
     goes beside the file or folder, or for a database to ~/.datafoundry/datasets/. Nothing is
@@ -503,9 +629,22 @@ def generate(
         generator=generator,
         out=out,
         out_format=out_format,
+        scale=scale,
+        keep=keep or (),
+        max_rows=max_rows,
+        epsilon=epsilon,
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
+    if scale != 1:
+        rules = generation.dataset.config.table_rules
+        kept = [name for name, rule in rules.items() if rule.rule == "keep"]
+        typer.echo(
+            f"Scale {scale:g}; source row counts kept for {', '.join(kept) or 'no table'}.",
+            err=True,
+        )
+    if generator == "dp":
+        typer.echo(_DP_LIMITS, err=True)
     k = generation.dataset.config.rare_label_min_rows
     warnings = generation.dataset.privacy_risk.warnings
     for warning in warnings:
@@ -575,10 +714,8 @@ def dataset_eval(
         typer.Option(help="A benchmark to include; repeat it. Default: every benchmark."),
     ] = None,
     seeds: Annotated[int, typer.Option(min=1, help="Seeds per benchmark: 0, 1, ...")] = 3,
-    generator: Annotated[
-        mirage.GeneratorName,
-        typer.Option(help="sdv needs the optional sdv extra (ADR 0011)."),
-    ] = "gaussian_copula",
+    generator: GeneratorOption = "gaussian_copula",
+    epsilon: Epsilon = None,
     out: Annotated[
         Path | None,
         typer.Option(
@@ -608,6 +745,7 @@ def dataset_eval(
         trace_id=trace_id,
         server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
         generator=generator,
+        epsilon=epsilon,
     )
     for database in report.databases:
         missed = sorted({m for run in database.seeds for m in run.missed})
@@ -837,6 +975,13 @@ _PRIVACY_WARNINGS = {
     "dcr_share": "generated rows sit closer to the fitted rows than to the held-out rows",
     "rare_label": "labels seen in fewer than {k} source rows carry over",
 }
+_DP_LIMITS = (
+    "The dp generator is an experiment (ADR 0013): its epsilon covers the noisy value shares"
+    " and rank correlations of the modelled columns, per table. Value sets (labels and columns"
+    " with at most 50 distinct values), ranges, decimal places, row counts, keys, links, the"
+    " shapes of random text and the record are not covered. Each dp generation from the same"
+    " source spends epsilon again."
+)
 
 
 def _password(source: api.DataSource) -> str | None:

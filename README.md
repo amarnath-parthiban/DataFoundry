@@ -78,6 +78,8 @@ uv run datafoundry run list --source chinook        # ID, snapshot, model, statu
 
 `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since: take a new snapshot first.
 
+`analyze --narrate` also asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship in two sentences. An explanation is kept, and shown in `run.html`, only if every number and name it writes is in the Relationship's Evidence. It is optional: without Ollama the run completes without it. `uv run datafoundry narrate-eval` scores the model on the Chinook and TPC-H Relationships ([AI engineering](docs/AI_ENGINEERING.md)).
+
 A Verdict records whether a person agrees with a claim. It never changes a score. The next report shows it on the claim, and on the same claim in later runs of that source. Verdicts need the `verdict` table from migration `0002`: if your app database predates it, run `uv run alembic upgrade head` again.
 
 Measure inference on the benchmark databases with leave-one-database-out training. It needs no app database:
@@ -97,6 +99,7 @@ Generate a synthetic copy from an AnalysisRun: a SQLite file by default, a Parqu
 ```sh
 uv run datafoundry generate <run-id> --seed 1   # prints the dataset ID; writes the SQLite copy and its JSON record
 uv run datafoundry generate <run-id> --out-format parquet --out out/pagila
+uv run datafoundry generate <run-id> --scale 10   # ten times the rows; lookup tables keep theirs (--keep <table> keeps another)
 PGPASSWORD=... uv run datafoundry generate <run-id> --out-format postgresql \
   --out postgresql+psycopg://datafoundry@127.0.0.1:5432/pagila_synthetic   # creates the database; never an existing one
 uv run datafoundry dataset report <dataset-id>  # writes dataset.json and dataset.html from the stored record
@@ -114,7 +117,9 @@ uv run python scripts/sdv_comparison.py ~/mirage-sdv-comparison  # both generato
 
 On seeds 0 to 2, SDV passes the bar on 2 of 5 databases (Pagila, TPC-H) and the built-in copula on 3 (Chinook too). SDV's column fidelity is lower on Chinook, Northwind and AdventureWorks, it copies rare combinations more often, and it takes about twice as long. See [`reports/mirage/sdv-comparison/`](reports/mirage/sdv-comparison/comparison.md).
 
-The same seed gives the same file, or for PostgreSQL the same digest. The page shows per-column and pairwise fidelity, within each table and across each Relationship, beside the baseline, relational checks, and the privacy-risk measurements. Those measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
+An experimental generator adds differentially private noise to the value shares and rank correlations of the modelled columns: `generate <run-id> --generator dp --epsilon 2`. Value sets (labels and columns with at most 50 distinct values), ranges, decimal places, row counts, keys, links and the record are not covered, and each generation spends epsilon again ([ADR 0013](docs/adr/0013-dp-generator-stays-an-experiment.md), [threat model](docs/THREAT_MODEL.md)); its curves are in [`reports/mirage/dp-experiment/`](reports/mirage/dp-experiment/curves.md).
+
+Except with `dp`, whose noise does not come from the seed, the same seed gives the same file, or for PostgreSQL the same digest. The page shows per-column and pairwise fidelity, within each table and across each Relationship, beside the baseline, relational checks, and the privacy-risk measurements. Those measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
 
 The round-trip demo infers Pagila's Relationships with its stripped keys and generates a copy from that run. It strips the copy's keys and infers them again, then lists any Relationship lost or gained. Pagila needs `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; Chinook and TPC-H need no server:
 

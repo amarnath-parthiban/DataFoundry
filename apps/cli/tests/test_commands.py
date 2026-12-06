@@ -191,6 +191,93 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
     assert run.metadata.row_counts == {"main.artist": 0}
 
 
+@pytest.fixture
+def shop_db(tmp_path: Path) -> Path:
+    """A database with one Relationship to narrate: orders (customer_id) -> customer."""
+    path = tmp_path / "shop.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript("""
+            CREATE TABLE customer (customer_id INTEGER PRIMARY KEY, email TEXT);
+            CREATE TABLE orders (order_id INTEGER PRIMARY KEY, customer_id INTEGER);
+        """)
+        connection.executemany(
+            "INSERT INTO customer VALUES (?, ?)", [(i, f"c{i}") for i in range(20)]
+        )
+        connection.executemany("INSERT INTO orders VALUES (?, ?)", [(i, i % 20) for i in range(60)])
+    connection.close()
+    return path
+
+
+class _Explains:
+    """Schema Archaeologist's NarrationModel: two plain sentences that quote nothing."""
+
+    temperature = 0.0
+
+    def answer(self, prompt: Any) -> api.ModelReply:
+        text = json.dumps({"reason": "The names match.", "contrast": "It beat its rivals."})
+        return api.ModelReply(text, "fake", "sha256:fake", 1)
+
+
+def test_analyze_narrates_only_when_asked_and_goes_on_without_ollama(
+    app_state: api.Adapters,
+    shop_db: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main.run(["source", "add", "shop", f"sqlite:///{shop_db.as_posix()}"])
+    main.run(["snapshot", "take", "shop"])
+    monkeypatch.setattr(main, "narrator", lambda model: _Explains())
+    capsys.readouterr()
+
+    assert main.run(["analyze", "shop"]) == 0
+    assert "Narrated" not in capsys.readouterr().err
+    assert main.run(["analyze", "shop", "--narrate"]) == 0
+    printed = capsys.readouterr()
+    assert "Narrated 1 of 1 Relationships" in printed.err
+    narration = api.get_run(app_state, uuid.UUID(printed.out.split()[0])).metadata.narration
+    assert narration is not None
+    assert [n.text for n in narration.claims] == ["The names match. It beat its rivals."]
+
+    monkeypatch.setattr(main, "narrator", lambda model: _Down())
+    assert main.run(["analyze", "shop", "--narrate"]) == 0
+    printed = capsys.readouterr()
+    assert "Narration skipped: Ollama is not reachable" in printed.err
+    assert api.get_run(app_state, uuid.UUID(printed.out.split()[0])).metadata.narration is None
+
+
+def test_narrate_eval_writes_its_report_once(
+    shop_db: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(main, "narrator", lambda model: _Explains())
+    monkeypatch.setattr(api, "evaluate_narration", _on(shop_db, api.evaluate_narration))
+    out = tmp_path / "narration"
+
+    assert main.run(["narrate-eval", "--benchmark", "chinook", "--out", str(out)]) == 0
+    printed = capsys.readouterr()
+    assert printed.out.strip() == str(out / "narration_evaluation.json")
+    assert "pass  validity 1.00" in printed.err
+    assert main.run(["narrate-eval", "--benchmark", "chinook", "--out", str(out)]) == 1
+    assert "never overwritten" in capsys.readouterr().err
+    assert main.run(["narrate-eval", "--benchmark", "nope"]) == 1
+    assert "Unknown benchmark nope" in capsys.readouterr().err
+
+
+def _on(database: Path, evaluate: Any) -> Any:
+    """`evaluate_narration` with every benchmark replaced by `database`."""
+    from schema_archaeologist.evaluation import narration
+
+    def run(*args: Any, **kwargs: Any) -> Any:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(narration, "load_benchmark", lambda name: None)
+            patch.setattr(narration, "prepare", lambda benchmark, cache: database)
+            return evaluate(*args, **kwargs)
+
+    return run
+
+
 def test_analyze_needs_a_snapshot(music_db: Path, capsys: pytest.CaptureFixture[str]) -> None:
     main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
     assert main.run(["analyze", "music"]) == 1
@@ -331,6 +418,17 @@ def test_generate_names_the_tables_too_small_to_judge_copying(
     assert main.run(["generate", run_id, "--out", str(tmp_path / "copy.sqlite")]) == 0
     # 10 held-out rows, under the minimum of 125, so the copy check is skipped and says so.
     assert "Copying not judged (too few held-out rows): main.visit." in capsys.readouterr().err
+    # The experimental DP generator (ADR 0013) needs an epsilon and says what it leaves out.
+    dp = ["generate", run_id, "--generator", "dp"]
+    assert main.run([*dp, "--out", str(tmp_path / "a.sqlite")]) == 1
+    assert "needs an epsilon" in capsys.readouterr().err
+    # No noise (inf), NaN, and an epsilon so small the noise scale overflows are all refused.
+    for bad in ("inf", "nan", "1e-320"):
+        assert main.run([*dp, "--epsilon", bad, "--out", str(tmp_path / f"{bad}.sqlite")]) == 1
+        assert "epsilon" in capsys.readouterr().err
+        assert not (tmp_path / f"{bad}.sqlite").exists()
+    assert main.run([*dp, "--epsilon", "1", "--out", str(tmp_path / "b.sqlite")]) == 0
+    assert "The dp generator is an experiment" in capsys.readouterr().err
 
 
 def test_verdicts_are_recorded_logged_and_reported(
@@ -422,6 +520,19 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert (parquet / "manifest.json").is_file()
     assert main.run(["generate", run_id, "--out-format", "postgresql"]) == 1
     assert "needs the new database's URL" in capsys.readouterr().err
+    scaled = tmp_path / "scaled.sqlite"
+    command = ["generate", run_id, "--scale", "3", "--keep", "main.owner", "--out", str(scaled)]
+    assert main.run(command) == 0
+    assert "Scale 3; source row counts kept for main.owner." in capsys.readouterr().err
+    config = json.loads(scaled.with_suffix(".json").read_text(encoding="utf-8"))["config"]
+    assert (config["scale"], config["table_rules"]["main.owner"]) == (
+        3,
+        {"rule": "keep", "reason": "keep_option"},
+    )
+    assert main.run(["generate", run_id, "--keep", "main.nope"]) == 1
+    assert "main.nope" in capsys.readouterr().err
+    assert main.run(["generate", run_id, "--scale", "2", "--max-rows", "10"]) == 1
+    assert "raise --max-rows" in capsys.readouterr().err
 
     reports = tmp_path / "reports"
     assert main.run(["dataset", "report", dataset_id, "--out", str(reports)]) == 0

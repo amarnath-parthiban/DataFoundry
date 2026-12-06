@@ -94,6 +94,10 @@ _Avoid_: Corrupted copy, noisy benchmark
 One generated copy of a DataSource, made by Data Mirage from one AnalysisRun's Keys and Relationships with a recorded seed, config and version. Its data is a new SQLite file, Parquet folder or PostgreSQL database, identified by a SHA-256; its record holds no rows, only the Fidelity of its generator and of the baseline, its Privacy risk, and aggregate charts of the source and the copy (binned shares, common labels, correlations). Immutable: generating again makes a new SyntheticDataset.
 _Avoid_: Dataset version, fake data, mock data
 
+**Scale**:
+How many times its source's rows a SyntheticDataset's tables get; below 1 for a smaller copy. Each table's rule comes from its Role: lookups keep their row counts, entities and facts scale, and junction and history tables scale when a table they reference does. `--keep` keeps a table's count whatever its Role, and a table without a Role scales. Recorded in the SyntheticDataset's config with each table's rule.
+_Avoid_: Size, multiplier, scale factor (TPC-H's own term for its data size)
+
 **Text class**:
 The shape Data Mirage infers for a text column it does not model (too many distinct labels): email, URL, postal code, phone, person name or free text. It picks the built-in generator, so values look like the source's without being taken from it. Its Evidence is the share of fitted values each class's pattern matches; the first class matching at least 80% wins.
 _Avoid_: Semantic type, column type
@@ -105,6 +109,10 @@ _Avoid_: Quality score, similarity score, accuracy
 **Privacy risk**:
 Bounded measurements of how much a SyntheticDataset reveals of its source, per table: exact copies, distance to closest record against held-out rows, a distance-based membership-inference test, and rare labels carried over. Reported with warnings, never blocking. Not a privacy guarantee or proof of anonymity.
 _Avoid_: Privacy score, anonymity, privacy guarantee
+
+**Privacy budget**:
+The epsilon of Data Mirage's experimental `dp` generator, per table: one row's values change the probability of any noisy value shares and rank correlations of that table's modelled columns by at most a factor of e^epsilon. Value sets (labels and columns with at most 50 distinct values), ranges, decimal places, row counts, keys, links and the record are not covered (ADR 0013), so it is not a guarantee for a SyntheticDataset. Each `dp` generation from the same source spends it again: k datasets cost k times epsilon, `dataset eval`'s three seeds included, and nothing tracks the total.
+_Avoid_: Privacy level, anonymity level
 
 **Workflow**:
 A named pipeline whose executions Pipeline Autopsy investigates.
@@ -139,7 +147,7 @@ A job run or lineage dataset that an investigation ranks as a possible root caus
 _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
 **Narration**:
-A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation.
+A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation. In Schema Archaeologist, a narration is a plain-language account of why one relationship was selected, written from its evidence during an analysis run that asks for it, and kept with its text only if every number and name it writes is in that evidence; it never changes the claim.
 _Avoid_: Explanation (alone), summary, diagnosis
 
 **Model invocation**:

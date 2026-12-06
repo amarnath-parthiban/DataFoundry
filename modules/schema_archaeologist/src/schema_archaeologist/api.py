@@ -2,6 +2,8 @@
 
 from sqlalchemy import create_engine
 
+from ai import ModelReply, ModelUnavailableError
+from ai.ollama import OllamaNarrator
 from schema_archaeologist.application.analysis import (
     analyze,
     get_claims,
@@ -21,7 +23,7 @@ from schema_archaeologist.application.catalog import (
     take_snapshot,
 )
 from schema_archaeologist.application.export import export_run
-from schema_archaeologist.application.ports import DataProbe, SchemaReader
+from schema_archaeologist.application.ports import DataProbe, NarrationModel, SchemaReader
 from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
 from schema_archaeologist.application.verdicts import record_verdict
 from schema_archaeologist.domain.claims import (
@@ -58,6 +60,12 @@ from schema_archaeologist.evaluation.harness import (
     evaluate_holdout,
     file_parity,
     write_evaluation,
+)
+from schema_archaeologist.evaluation.narration import (
+    DEVELOPMENT_SET,
+    NarrationEvaluation,
+    evaluate_narration,
+    write_narration_evaluation,
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres
 from schema_archaeologist.infrastructure.catalog_reader import SourceSchemaReader
@@ -113,7 +121,18 @@ def in_memory(reader: SchemaReader | None = None, probe: DataProbe | None = None
     )
 
 
+# Chosen by ticket 018's evaluation of the pinned models; a change needs a new run.
+NARRATION_MODEL = "qwen3:8b"
+
+
+def narrator(model: str = NARRATION_MODEL, *, url: str | None = None) -> NarrationModel:
+    """The local Ollama model, pinned by digest; `url` defaults to 127.0.0.1:11434."""
+    return OllamaNarrator(model) if url is None else OllamaNarrator(model, url=url)
+
+
 __all__ = [
+    "DEVELOPMENT_SET",
+    "NARRATION_MODEL",
     "RETIRED_HOLDOUTS",
     "SEALED_HOLDOUT",
     "Adapters",
@@ -133,6 +152,10 @@ __all__ = [
     "InferredKey",
     "InferredRelationship",
     "InferredRole",
+    "ModelReply",
+    "ModelUnavailableError",
+    "NarrationEvaluation",
+    "NarrationModel",
     "Parity",
     "RunConfig",
     "RunDiff",
@@ -153,6 +176,7 @@ __all__ = [
     "engine_parity",
     "evaluate",
     "evaluate_holdout",
+    "evaluate_narration",
     "export_run",
     "file_parity",
     "get_claims",
@@ -167,6 +191,7 @@ __all__ = [
     "load_benchmark",
     "load_model",
     "metadata",
+    "narrator",
     "prepare_benchmark",
     "prepare_dirty",
     "prepare_postgres",
@@ -179,4 +204,5 @@ __all__ = [
     "write_evaluation",
     "write_html_report",
     "write_json_report",
+    "write_narration_evaluation",
 ]

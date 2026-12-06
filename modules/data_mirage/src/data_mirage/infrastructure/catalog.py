@@ -3,7 +3,15 @@
 from uuid import UUID
 
 from data_mirage.domain.generation import GenerationError
-from data_mirage.domain.model import Blueprint, Column, Key, Relationship, SourceRef, Table
+from data_mirage.domain.model import (
+    Blueprint,
+    Column,
+    Key,
+    Relationship,
+    Role,
+    SourceRef,
+    Table,
+)
 from schema_archaeologist import api as sa
 
 
@@ -38,6 +46,7 @@ class SchemaArchaeologistCatalog:
             )
             for r in structure.relationships
         ]
+        roles: dict[str, Role] = {}
         for claim in report.claims:
             if claim.id in rejected:
                 continue
@@ -52,9 +61,13 @@ class SchemaArchaeologistCatalog:
                         parent_columns=claim.referenced_columns,
                     )
                 )
+            elif isinstance(claim, sa.InferredRole):
+                roles[claim.asset] = claim.role
         return (
             source_ref(source),
-            Blueprint(tables=tables, keys=tuple(keys), relationships=tuple(relationships)),
+            Blueprint(
+                tables=tables, keys=tuple(keys), relationships=tuple(relationships), roles=roles
+            ),
         )
 
 

@@ -1,3 +1,5 @@
+import math
+import random
 import sys
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
@@ -7,7 +9,10 @@ import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from pydantic import ValidationError
 
+from data_mirage.domain import dp
+from data_mirage.domain.dp import generate_dp
 from data_mirage.domain.fidelity import measure
 from data_mirage.domain.generation import (
     ORDER_MIN_ROWS,
@@ -19,6 +24,7 @@ from data_mirage.domain.generation import (
 )
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
+    MIN_EPSILON,
     Blueprint,
     Column,
     Family,
@@ -410,8 +416,111 @@ def test_sdv_keeps_column_types_and_its_seed() -> None:
     assert _sdv(7) != _sdv(8)
 
 
+def _dp(epsilon: float = 1.0, seed: int = 0, noise: int = 0) -> Generated:
+    """The experimental DP generator (ADR 0013), its noise from a seeded source for the test."""
+    config = GenerationConfig(seed=seed, generator="dp", epsilon=epsilon)
+    return generate_dp(BLUEPRINT, _source(), config, random.Random(noise))  # noqa: S311
+
+
+def test_dp_keeps_the_built_in_keys_links_holdout_and_random_columns() -> None:
+    made = _dp()
+    built_in = generate(BLUEPRINT, _source(), GenerationConfig(generator="independent_marginals"))
+    assert made.fitted == built_in.fitted
+    checks = check_integrity({t.name: t for t in made.tables}, made.keys, made.relationships)
+    assert all(c.violations == 0 for c in checks), checks
+    for table, same, summary in zip(made.tables, built_in.tables, built_in.summaries, strict=True):
+        for name, method in summary.columns.items():
+            if method not in ("marginal", "categorical"):
+                assert table.columns[name] == same.columns[name], (table.name, name)
+
+
+def test_dp_noise_comes_from_its_own_source_and_the_rows_from_the_seed() -> None:
+    assert _dp(seed=7, noise=1) == _dp(seed=7, noise=1)
+    assert _dp(seed=7, noise=1) != _dp(seed=7, noise=2)
+
+
+def test_dp_draws_few_valued_columns_by_value_and_drops_values_under_k_noisy_rows() -> None:
+    made = {t.name: t.columns for t in _dp(epsilon=1e9).tables}
+    source = _source()
+    assert "vip" not in made["s.customer"]["segment"]
+    for table, column in [("s.line", "qty"), ("s.orders", "placed"), ("s.orders", "amount")]:
+        drawn = [v for v in made[table][column] if v is not None]
+        assert drawn
+        assert set(drawn) <= set(source[table].columns[column]), column
+
+
+def test_dp_bins_a_long_tailed_column_by_ratio() -> None:
+    sizes = [round(10 ** (i / 100)) for i in range(1000)]  # 1 to about 1e10, mostly distinct
+    blueprint = Blueprint(
+        tables=(_table("s.t", ("id", "integer", False), ("size", "integer", False)),),
+        keys=(Key(table="s.t", columns=("id",), primary=True),),
+    )
+    source = {"s.t": SourceTable(1000, {"id": list(range(1000)), "size": sizes})}
+    config = GenerationConfig(generator="dp", epsilon=1e9)
+    (made,) = generate_dp(blueprint, source, config, random.Random(0)).tables  # noqa: S311
+    drawn = [v for v in made.columns["size"] if isinstance(v, int) and 1 <= v <= max(sizes)]
+    assert len(drawn) == len(made.columns["size"])
+    # Equal-width bins would put the median near 1e8, three decades off; equal-ratio ones
+    # keep it within a decade of the source's 1e5.
+    assert abs(np.log10(float(np.median(drawn)) / float(np.median(sizes)))) < 1
+
+
+def test_only_the_dp_generator_takes_an_epsilon() -> None:
+    with pytest.raises(ValidationError, match="needs an epsilon"):
+        GenerationConfig(generator="dp")
+    with pytest.raises(ValidationError, match="needs an epsilon"):
+        GenerationConfig(epsilon=1.0)
+    # Infinity would add no noise and NaN none either; a subnormal overflows the noise scale.
+    for bad in (0, -1.0, math.inf, math.nan, 1e-320, MIN_EPSILON / 2):
+        with pytest.raises(ValidationError):
+            GenerationConfig(generator="dp", epsilon=bad)
+    assert GenerationConfig(generator="dp", epsilon=MIN_EPSILON).epsilon == MIN_EPSILON
+
+
+def test_the_smallest_epsilon_still_generates() -> None:
+    generated = _dp(epsilon=MIN_EPSILON)
+    assert all(t.rows > 0 for t in generated.tables)
+
+
+def test_geometric_noise_has_the_spread_its_epsilon_sets() -> None:
+    noise = dp.geometric(20_000, 1.0, random.Random(0))  # noqa: S311
+    alpha = math.exp(-1.0 / 2)  # sensitivity 2
+    assert abs(noise.mean()) < 0.1
+    assert noise.var() == pytest.approx(2 * alpha / (1 - alpha) ** 2, rel=0.1)
+
+
+_PAIRS = st.lists(st.tuples(st.integers(0, 3), st.integers(0, 3)), min_size=2, max_size=25)
+
+
+@given(_PAIRS)
+def test_tau_a_is_concordant_minus_discordant_pairs_over_all_pairs(
+    rows: list[tuple[int, int]],
+) -> None:
+    x, y = (np.asarray(column, dtype=float) for column in zip(*rows, strict=True))
+    n = len(rows)
+    signed = sum(
+        np.sign(x[i] - x[j]) * np.sign(y[i] - y[j]) for i in range(n) for j in range(i + 1, n)
+    )
+    assert dp.tau_a(x, y) == pytest.approx(signed / (n * (n - 1) / 2), abs=1e-9)
+
+
+@given(_PAIRS, st.integers(0, 24), st.tuples(st.integers(0, 3), st.integers(0, 3)))
+def test_one_row_moves_tau_a_by_at_most_4_over_n(
+    rows: list[tuple[int, int]], row: int, other: tuple[int, int]
+) -> None:
+    """The sensitivity the DP generator's correlation noise is calibrated to."""
+    changed = list(rows)
+    changed[row % len(rows)] = other
+    before, after = (
+        dp.tau_a(*(np.asarray(c, dtype=float) for c in zip(*r, strict=True)))
+        for r in (rows, changed)
+    )
+    assert abs(before - after) <= 4 / len(rows) + 1e-9
+
+
 def test_the_harness_imports_sdv_only_when_asked() -> None:
     assert generator_for("gaussian_copula") is generate
+    assert generator_for("dp") is generate_dp
     pytest.importorskip("sdv")
     from data_mirage.infrastructure.sdv_generator import generate_with_sdv
 
