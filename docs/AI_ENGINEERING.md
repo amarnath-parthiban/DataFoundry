@@ -1,10 +1,15 @@
 # AI engineering
 
-How DataFoundry uses a language model, and how it keeps the model from deciding anything. Decided in [ticket 208](../.wayfinder/208-pa-llm-role.md).
+How DataFoundry uses a language model, and how it keeps the model from deciding anything. Decided in [ticket 208](../.wayfinder/208-pa-llm-role.md) for Pipeline Autopsy and [ticket 018](../.wayfinder/018-sa-narration.md) for Schema Archaeologist.
 
 ## Where a model is used
 
-Only in one place: `datafoundry autopsy narrate <investigation-id>`. It asks a local Ollama model to explain the top 3 Suspects of a stored Investigation in plain language. Nothing else calls a model.
+In two places, both narration:
+
+- `datafoundry autopsy narrate <investigation-id>` asks a local Ollama model to explain the top 3 Suspects of a stored Investigation in plain language. The sections below, up to [Schema Archaeologist's narration](#schema-archaeologists-narration), describe it.
+- `datafoundry analyze <source> --narrate` asks it to explain why each selected Relationship was selected, from that claim's Evidence. It follows the same rules; [its own section](#schema-archaeologists-narration) gives the differences.
+
+Nothing else calls a model. Both share the adapter, the pins and the checks on sentences and numbers in `packages/ai` ([ADR 0013](adr/0013-shared-ai-package.md)).
 
 - **The ranking is the result.** The deterministic ranker (ticket 210) decides the Suspects and their order. The model narrates that ranking; it never re-ranks, and the Investigation is never changed. Re-ranking is a later, separate decision ([#85](https://github.com/amarnath-parthiban/DataFoundry/issues/85)).
 - **Optional (rule 11).** Narration is its own command, run on an Investigation that already exists. `ingest`, `investigate`, `report` and `eval` never call a model. With Ollama down, `narrate` exits 1 with "Ollama is not reachable", and stores nothing.
@@ -26,16 +31,16 @@ The system prompt, the user prompt's layout and the answer schema live in `modul
 
 ## Models are pinned by digest
 
-`PINNED` in `infrastructure/ollama.py` maps each allowed model name to its Ollama digest. The adapter checks the server's copy before the first call. A name that is not pinned, a model that is not pulled, or a pulled model whose digest has changed are all refused with ModelUnavailableError, and nothing is stored.
+`PINNED` in `packages/ai/src/ai/ollama.py` maps each allowed model name to its Ollama digest, for both modules. The adapter checks the server's copy before the first call. A name that is not pinned, a model that is not pulled, or a pulled model whose digest has changed are all refused with ModelUnavailableError, and nothing is stored.
 
 | Model | Digest | Role |
 |---|---|---|
-| `qwen3:8b` | `500a1f067a9f…4b2b8b41` | Default: passed the bar |
-| `gemma3:12b` | `b92b218582c5…e58ec3` | Compared; missed the bar. Kept pinned so the comparison can be rerun |
+| `qwen3:8b` | `500a1f067a9f…4b2b8b41` | Default of both modules: passed both bars |
+| `gemma3:12b` | `b92b218582c5…e58ec3` | Compared in both; missed Pipeline Autopsy's bar, passed Schema Archaeologist's but is slower. Kept pinned so the comparisons can be rerun |
 
-Each call uses temperature 0, seed 0, thinking off (`"think": false`), and at most 1,024 response tokens. The timeout is 120 s.
+Each call uses temperature 0, seed 0, thinking off (`"think": false`), and at most 512 response tokens (1,024 before Pipeline Autopsy's prompt version 2). The timeout is 120 s.
 
-To try another model: ask the user before pulling it (each pull is a download), add its digest to `PINNED`, run `autopsy narrate-eval --model <name>`, and record the result here.
+To try another model: ask the user before pulling it (each pull is a download), add its digest to `PINNED`, run `autopsy narrate-eval --model <name>` and `narrate-eval --model <name>`, and record the results here.
 
 ## Validation (rule 4)
 
@@ -121,3 +126,74 @@ The first structural change reached the bar on the benchmark, so no further chan
 | Timeout | stored as failed (`timeout`); exit 1 |
 | An answer that fails a check | stored as failed with its class; exit 1 |
 | A valid answer | statements printed to stderr, the Narration's id to stdout; exit 0 |
+
+## Schema Archaeologist's narration
+
+Decided in [ticket 018](../.wayfinder/018-sa-narration.md) (issue #49). `datafoundry analyze <source> --narrate` explains, after selection, why each selected Relationship was selected. It uses the same adapter, pins, temperature, seed, token cap and timeout as above, and the same checks on sentences and quoted numbers. The differences:
+
+- **Optional inside `analyze` (rule 11).** Narration is off by default. With it on and Ollama down, the model not pulled or its digest changed, the run completes and is stored without a Narration, and a warning says why. The claims and their scores are the same with or without it: the model is asked after selection, about claims that are already final.
+- **What the model sees.** One Relationship at a time, built by `domain/narration.py` from the claim alone: its tables and columns, its confidence, whether it matches a declared constraint, its 5 strongest features by the size of their push on the score (value and push), its 2 strongest rivals (subject, confidence, the feature it lost most on) and its observed counts. Numbers are rounded to 2 decimals. Evidence holds statistics only, so no row value is sent. The system prompt says what each feature means; it is the same for every claim.
+- **What it writes.** `{"reason": "...", "contrast": "..."}`: two sentences of at most 200 characters, why the Relationship is supported and why it beat its strongest rival (or what counted against it). The text is the two joined by a space. The prompt version is `PROMPT_VERSION` in `modules/schema_archaeologist/src/schema_archaeologist/domain/narration.py`; change it with any change to the prompt or the schema, and run the evaluation again.
+
+### Validation (rule 4)
+
+`check` tests every answer; the first failure decides the class:
+
+| Failure class | The answer is rejected when |
+|---|---|
+| `timeout` | the model did not answer within the timeout |
+| `invalid_json` | it does not parse, has extra fields, or a sentence has a control character or does not end a sentence |
+| `number_mismatch` | it quotes a number the claim's Evidence, as shown, does not hold at the precision written (a percentage is checked against the value times 100; signs are ignored) |
+| `unknown_name` | it writes a name the Evidence does not hold: a word with an underscore or an inner capital, such as `l_orderkey` or `InvoiceLine`, compared exactly |
+
+A plain word such as `Track` or `orders` cannot be told from prose, so it is not checked; neither are the words around the names and numbers. A valid Narration can still say something untrue, and the claim and its score, never the Narration, are the result.
+
+### Records and events
+
+- The Narrations go into the run's `run_metadata` (`RunMetadata.narration`), so no migration was needed: once per run the model, its digest, the prompt version and the temperature, and per Relationship its claim id, whether it is valid, the text only when it is, the failure class and a detail naming the number or name at fault, latency and token counts. The run is stored once and never changed (rule 10).
+- A rejected answer's text is not kept. The run's JSON is exported as `run.json` and embedded in `run.html`, so only checked text goes there. `run.html` shows a Narration under the claim, with the model's name, only when it passed.
+- `analyze` emits a `narrate` phase, then `narration.completed` (model, digest, prompt version, claim and valid counts, failure classes, total latency) or, with the model unavailable, `narration.failed` at WARNING. Never the prompt or the model's text.
+
+### Evaluation (rule 6)
+
+`datafoundry narrate-eval [--model <name>] [--benchmark <name> ...] [--out <dir>]` analyzes each benchmark in memory with the shipped scoring model, exactly as `analyze --narrate` does, and writes `narration_evaluation.json`.
+
+- **Dataset** (`DATASET_VERSION` 1): the benchmarks' pinned files, stripped of their declarations, and every Relationship the shipped scoring model selects on them. The development set, and the default, is Chinook and TPC-H (SF 0.01) on SQLite: 19 Relationships at scoring model 0.2.0. Northwind, Pagila and AdventureWorks on PostgreSQL are the held-out set: never tuned on, scored once per prompt version.
+- **Expected outcome:** every case passes every check. **Validity** is the share that does.
+- **Pass bar** (`NarrationPassBar`, version 1): validity of at least 0.95, ticket 208's bar. On 19 cases that means none may fail.
+- **Recorded:** the dataset version, benchmarks and engine, the algorithm and scoring model versions, the model, its digest, the prompt version and the temperature; per case the Relationship, validity, failure class and detail, latency, token counts and the valid text; the median latency and a count of each failure class. **Names its columns**, the share of valid texts that name every dependent column, is reported and not in the bar.
+
+It runs locally, not in CI, because it needs Ollama and a GPU.
+
+### Model choice (2026-12-05)
+
+Prompt version 1, as first written: it was not changed after it was scored. Dataset version 1, the development set (Chinook and TPC-H on SQLite, 19 Relationships), algorithm and scoring model 0.2.0, Ollama 0.40.21, an RTX 4070 Ti SUPER (16 GB). The reports are in `reports/archaeologist/narration-model-choice/`.
+
+| Model | Validity | Failures | Median latency | Slowest | Median response tokens | Names its columns | Bar |
+|---|---|---|---|---|---|---|---|
+| `qwen3:8b` | 1.00 (19/19) | none | 0.63 s | 0.86 s | 53 | 0.95 | pass |
+| `gemma3:12b` | 1.00 (19/19) | none | 1.25 s | 6.91 s (the model loading) | 57 | 0.79 | pass |
+
+**`qwen3:8b` is the default** (`NARRATION_MODEL` in `schema_archaeologist.api`). Both passed every check, so the choice rests on the rest:
+
+- It is twice as fast, at a median of 0.63 s a Relationship against 1.25 s. A run narrates every selected Relationship, about 0.6 s each.
+- Reading the 19 valid texts of each: 13 of `gemma3:12b`'s say the column's *values* have a high name similarity ("The ArtistId values have perfect name similarity"), which is wrong in words and which no check can catch. 12 of `qwen3:8b`'s say a rival had a confidence of 0, which is what the Evidence shows: those rivals scored below 0.005, and the prompt and `run.html` round them to 0.
+- `qwen3:8b` named the Relationship's own columns in 18 of 19 texts, `gemma3:12b` in 15.
+- Pipeline Autopsy already uses `qwen3:8b`, so one model stays loaded in the 16 GB of VRAM, and one pin covers both features. `gemma3:12b` missed Pipeline Autopsy's bar on the form of its sentences.
+
+**Limits of this result:**
+
+- 19 cases from two databases, both with tidy names: the sentences are short and similar, and the result says little about schemas with cryptic names. The held-out PostgreSQL benchmarks have not been scored yet.
+- Validity says every number and name-like word is in the Evidence and the sentences are well formed. It does not say the words are right; reading the texts found one wrong pattern in `gemma3:12b`'s.
+- Each case was asked once, at temperature 0; Ollama on a GPU is not fully deterministic, so a case near the edge could flip on another run.
+
+### Failure handling
+
+| What happens | Result |
+|---|---|
+| `analyze` without `--narrate` | no model is asked; the run has no Narration |
+| Ollama not running, the connection drops, or the model is not pinned, not pulled or changed | warning `Narration skipped: ...`; the run completes and is stored without a Narration; exit 0 |
+| No Relationship selected | the model is not asked; no Narration |
+| Timeout, or an answer that fails a check | kept as failed with its class and no text; the run completes; exit 0 |
+| A valid answer | kept with its text and shown in `run.html`; `analyze` prints how many passed |
+| `narrate-eval` with the model unavailable | ModelUnavailableError; no report; exit 1 |

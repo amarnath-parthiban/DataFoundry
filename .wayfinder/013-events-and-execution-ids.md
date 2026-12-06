@@ -37,6 +37,7 @@ Grilled 2026-11-28. Inputs: [Persistence of snapshots, runs and results](010-per
   - DuckDB probe: `probe.batch` at DEBUG (batch size, duration).
   - `generate` (added 2026-11-30, [Data Mirage map](100-data-mirage-map.md)): `generation.started` (dataset ID, run ID, seed), then `generation.completed` (table and row counts, duration_ms) or `generation.failed` (error class). No values. Amended 2026-12-04 (issue 65): `generation.completed` also carries `phase_ms`, each phase's duration (read, baseline, generate, fidelity, integrity, privacy, charts, write, record).
   - Pipeline Autopsy (added 2026-12-02, [Pipeline Autopsy map](200-pipeline-autopsy-map.md)): `ingest.completed`, `investigation.started`, `investigation.completed`, `investigation.failed`, `narration.completed` and `narration.failed`. No values, and never an `errorMessage`.
+  - `analyze --narrate` (added 2026-12-05, [ticket 018](018-sa-narration.md)): a `narrate` phase, then `narration.completed` (model, digest, prompt version, claim and valid counts, failure classes, latency_ms) or `narration.failed` at WARNING when the model is unavailable. Never the prompt or the model's text.
   - `verdict.recorded`, `source.added`.
   - `eval`: `eval.fold.completed` per held-out database (metrics), `eval.completed` (pass-bar status, report ID).
 - **Never logged:** raw argv, connection URLs, sample values, row data. Allowed: IDs, counts, durations, names of DataSources, assets and columns, error class and message. Driver messages may echo a value; record that in `THREAT_MODEL.md`.

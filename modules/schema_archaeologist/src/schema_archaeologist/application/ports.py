@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
+from ai import ModelReply
 from schema_archaeologist.domain.claims import Claim
+from schema_archaeologist.domain.narration import NarrationPrompt
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
     AttributeAgreement,
@@ -65,6 +67,17 @@ class DataProbe(Protocol):
         self, source: DataSource, password: str | None
     ) -> AbstractContextManager[ProbeSession]:
         """Attach the source read-only for the length of the `with` block."""
+        ...
+
+
+class NarrationModel(Protocol):
+    """A language model that answers a NarrationPrompt with JSON, at temperature 0."""
+
+    temperature: float
+
+    def answer(self, prompt: NarrationPrompt) -> ModelReply:
+        """Raises ModelUnavailableError when the model cannot be asked at all; a timeout is
+        a reply with no text."""
         ...
 
 

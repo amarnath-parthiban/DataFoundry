@@ -7,19 +7,26 @@ end (`.wayfinder/010-persistence.md`). A caught failure is recorded as a failed 
 import logging
 import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import version
 from uuid import UUID, uuid4
 
+from ai import ModelUnavailableError
 from schema_archaeologist.application import events
 from schema_archaeologist.application.catalog import Adapters
-from schema_archaeologist.application.ports import ProbeSession
+from schema_archaeologist.application.ports import NarrationModel, ProbeSession
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
-from schema_archaeologist.domain.claims import AssetRole, Claim, Finding, InferredRole
+from schema_archaeologist.domain.claims import (
+    AssetRole,
+    Claim,
+    Finding,
+    InferredRelationship,
+    InferredRole,
+)
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.features import (
     FeatureContext,
@@ -31,6 +38,13 @@ from schema_archaeologist.domain.findings import (
     dependency_candidates,
     derive_findings,
     history_candidates,
+)
+from schema_archaeologist.domain.narration import (
+    PROMPT_VERSION,
+    ClaimNarration,
+    RunNarration,
+    build_prompt,
+    check,
 )
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
@@ -291,6 +305,68 @@ def _label_roles(
     return roles
 
 
+def _narrate(
+    relationships: Sequence[InferredRelationship],
+    narrator: NarrationModel,
+    phases: Phases,
+    log: logging.LoggerAdapter[logging.Logger],
+) -> RunNarration | None:
+    """Ask the model to explain each selected Relationship and check each answer (ticket 018).
+    With the model unavailable the run goes on without a Narration (rule 11)."""
+    if not relationships:
+        return None
+    narrated: list[ClaimNarration] = []
+    try:
+        with phases.phase("narrate", count_in=len(relationships)) as step:
+            for relationship in relationships:
+                prompt = build_prompt(relationship)
+                reply = narrator.answer(prompt)
+                checked = check(prompt, reply.text)
+                narrated.append(
+                    ClaimNarration(
+                        claim_id=relationship.id,
+                        valid=checked.valid,
+                        text=checked.text,
+                        failure=checked.failure,
+                        detail=checked.detail,
+                        latency_ms=reply.latency_ms,
+                        prompt_tokens=reply.prompt_tokens,
+                        response_tokens=reply.response_tokens,
+                    )
+                )
+            step.count_out = sum(n.valid for n in narrated)
+    except ModelUnavailableError as error:
+        log.warning(
+            "Narration skipped: %s",
+            error,
+            extra={"event": events.NARRATION_FAILED, "reason": "model_unavailable"},
+        )
+        return None
+    narration = RunNarration(
+        model=reply.model,
+        model_digest=reply.digest,
+        prompt_version=PROMPT_VERSION,
+        temperature=narrator.temperature,
+        claims=tuple(narrated),
+    )
+    log.info(
+        "Narrated %s of %s Relationships validly",
+        step.count_out,
+        len(narrated),
+        extra={
+            "event": events.NARRATION_COMPLETED,
+            "model": narration.model,
+            "model_digest": narration.model_digest,
+            "prompt_version": PROMPT_VERSION,
+            "claim_count": len(narrated),
+            "valid_count": step.count_out,
+            "failures": dict(Counter(n.failure for n in narrated if n.failure is not None)),
+            "latency_ms": sum(n.latency_ms for n in narrated),
+        },
+    )
+    return narration
+
+
 def analyze(
     adapters: Adapters,
     source: DataSource,
@@ -298,7 +374,10 @@ def analyze(
     *,
     trace_id: str,
     config: RunConfig | None = None,
+    narrator: NarrationModel | None = None,
 ) -> AnalysisRun:
+    """With a `narrator`, each selected Relationship is explained in plain language and the
+    checked Narrations are kept in the run's metadata; nothing else depends on them."""
     config = config or RunConfig(model=adapters.model, model_sha256=adapters.model_sha256)
     snapshot = adapters.snapshots.latest(source.id)
     if snapshot is None:
@@ -324,7 +403,9 @@ def analyze(
     assets = snapshot.structure.assets
 
     def record(
-        row_counts: dict[str, int] | None = None, error: Exception | None = None
+        row_counts: dict[str, int] | None = None,
+        error: Exception | None = None,
+        narration: RunNarration | None = None,
     ) -> AnalysisRun:
         return AnalysisRun(
             id=run_id,
@@ -335,7 +416,10 @@ def analyze(
             algorithm_version=algorithm_version(),
             config=config,
             metadata=RunMetadata(
-                trace_id=trace_id, phases=tuple(phases.timings), row_counts=row_counts or {}
+                trace_id=trace_id,
+                phases=tuple(phases.timings),
+                row_counts=row_counts or {},
+                narration=narration,
             ),
             error_class=None if error is None else type(error).__name__,
             error_message=None if error is None else str(error),
@@ -375,7 +459,10 @@ def analyze(
     asset_profiles = inference.asset_profiles
     profiles: list[ColumnProfile] = [c for a in asset_profiles for c in a.columns]
     claims: list[Claim] = [*selection.keys, *selection.relationships, *findings, *roles]
-    run = record(row_counts={a.asset: a.row_count for a in asset_profiles})
+    narration = (
+        None if narrator is None else _narrate(selection.relationships, narrator, phases, log)
+    )
+    run = record(row_counts={a.asset: a.row_count for a in asset_profiles}, narration=narration)
     with phases.phase("persist", count_in=len(profiles) + len(claims)) as step:
         adapters.runs.add(run, profiles, claims, data_source_id=source.id)
         step.count_out = len(profiles) + len(claims)
