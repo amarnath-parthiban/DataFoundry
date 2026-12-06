@@ -6,6 +6,8 @@ from uuid import UUID
 
 from sqlalchemy import create_engine
 
+from ai import ModelReply, ModelUnavailableError
+from ai.ollama import DEFAULT_MODEL, OllamaNarrator
 from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig, Observation
 from pipeline_autopsy.application.ingest import IngestError
 from pipeline_autopsy.application.ingest import ingest as _ingest
@@ -15,8 +17,6 @@ from pipeline_autopsy.application.narrate import narrate as _narrate
 from pipeline_autopsy.application.ports import (
     Investigation,
     ModelInvocation,
-    ModelReply,
-    ModelUnavailableError,
     Narration,
     NarrationModel,
     Store,
@@ -45,7 +45,6 @@ from pipeline_autopsy.evaluation.simulator import (
     load_scenarios,
 )
 from pipeline_autopsy.evaluation.simulator import simulate as _simulate
-from pipeline_autopsy.infrastructure.ollama import DEFAULT_MODEL, OllamaNarrator
 from pipeline_autopsy.infrastructure.report import write_investigation_report
 from pipeline_autopsy.infrastructure.repositories import (
     InMemoryInvestigationRepository,
