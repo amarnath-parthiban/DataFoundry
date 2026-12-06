@@ -17,6 +17,9 @@ DATASET_SCHEMA_VERSION: Literal[1] = 1
 # is below a tolerance of 0.03, so that chance alone rarely crosses it (ticket 104, amended
 # 2026-12-05). test_privacy.py checks the derivation.
 RARE_COPY_MIN_HELD_OUT_ROWS = 125
+# The most rows one run generates unless `--max-rows` says otherwise (issue #57): about 10 GB of
+# memory at roughly 1 KB a row, above TPC-H SF1's 8.7 million rows (issue 65).
+MAX_ROWS = 10_000_000
 
 # Schema Archaeologist's type families, by reflected type name.
 Family = Literal[
@@ -31,6 +34,9 @@ TextKind = Literal["email", "url", "postal_code", "phone", "person_name", "free_
 
 # Which generator made the rows; `sdv` needs the optional `sdv` extra (ADR 0011).
 GeneratorName = Literal["gaussian_copula", "independent_marginals", "sdv"]
+
+# A table's role in its AnalysisRun (ticket 016), as Schema Archaeologist's api names it.
+Role = Literal["lookup", "junction", "fact", "history", "entity"]
 
 
 class _Frozen(BaseModel):
@@ -96,6 +102,16 @@ class Blueprint(_Frozen):
     tables: tuple[Table, ...]
     keys: tuple[Key, ...] = ()
     relationships: tuple[Relationship, ...] = ()
+    # Each table's role from the run's role claims, rejected ones left out (issue #57).
+    roles: dict[str, Role] = {}
+
+
+class TableRule(_Frozen):
+    """Whether a table's row count follows the scale, and why: its role, `keep_option` when
+    `--keep` names it, or `no_role` when the run has no role claim for it (issue #57)."""
+
+    rule: Literal["keep", "scale"]
+    reason: Role | Literal["keep_option", "no_role"]
 
 
 class GenerationConfig(_Frozen):
@@ -115,6 +131,13 @@ class GenerationConfig(_Frozen):
     # The rare-copy rate warns only with at least this many held-out rows (ticket 104, amended
     # 2026-12-05): a separate rule from the distance share's.
     rare_copy_min_held_out_rows: int = Field(default=RARE_COPY_MIN_HELD_OUT_ROWS, ge=1)
+    # Issue #57: each table's row count is the source's times `scale`, unless its rule keeps
+    # the source's count; a table missing from `table_rules` scales. Records written before it
+    # have scale 1 and no rules.
+    scale: float = Field(default=1, gt=0, allow_inf_nan=False)
+    table_rules: dict[str, TableRule] = {}
+    # Generation is refused when the scaled row counts add up to more than this.
+    max_rows: int = Field(default=MAX_ROWS, ge=1)
 
 
 class TextClass(_Frozen):

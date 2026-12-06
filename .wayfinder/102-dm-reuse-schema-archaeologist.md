@@ -20,6 +20,6 @@ How does Data Mirage get the structure, Keys, Relationships and value distributi
 
 Grilled 2026-11-30.
 
-- **Input:** one AnalysisRun. Generation uses the snapshot's declared Keys and Relationships plus the run's inferred ones, minus any whose latest Verdict is `reject`. Declared-only generation means running `analyze` first.
+- **Input:** one AnalysisRun. Generation uses the snapshot's declared Keys and Relationships plus the run's inferred ones, minus any whose latest Verdict is `reject`. Declared-only generation means running `analyze` first. *Amended 2026-12-05 (issue #57):* the run's role claims, minus those whose latest Verdict is `reject`, set each table's rule under a scale ([ticket 101](101-dm-mvp-scope.md)); they are read from the same report, through `schema_archaeologist.api`.
 - **Reading values:** the read-only DuckDB attach code moves from Schema Archaeologist's `infrastructure/probe.py` into the first shared package, `packages/source_access`. Schema Archaeologist's probe and Data Mirage's reader both import it. Schema Archaeologist's `ProbeSession` stays statistics only; only Data Mirage's reader returns values, which stay in memory and never reach a log. Recorded in an ADR.
 - **Contracts:** `data_mirage` joins `root_packages`; Data Mirage gets a layers contract and a framework-free contract for its domain and application (numpy and scipy allowed there); modules import each other only through `api`; `packages` never imports `modules`; the CLI imports only `schema_archaeologist.api` and `data_mirage.api`.

@@ -163,31 +163,41 @@ class SqliteDatasetWriter(_FileWriter):
         names = sqlite_names([t.name for t in tables])
         structure = {t.name: t for t in blueprint.tables}
         methods = {s.name: s.columns for s in summaries}
-        with closing(sqlite3.connect(partial)) as connection, connection:
-            for generated in tables:
-                table = structure[generated.name]
-                types = {c.name: _sqlite_type(c.data_type) for c in table.columns}
-                lines = _definition(table, methods[generated.name], keys, types)
-                lines += [
-                    _references(r, _quote(names[r.parent]))
-                    for r in relationships
-                    if r.child == generated.name
-                ]
-                connection.execute(
-                    f"CREATE TABLE {_quote(names[generated.name])} (\n  "
-                    + ",\n  ".join(lines)
-                    + "\n)"
-                )
-                connection.executemany(
-                    f"INSERT INTO {_quote(names[generated.name])} "  # noqa: S608 - quoted names
-                    f"VALUES ({', '.join('?' for _ in generated.columns)})",
-                    (
-                        tuple(_sqlite_value(v) for v in row)
-                        for row in zip(*generated.columns.values(), strict=True)
-                    ),
-                )
-        partial.rename(path)  # fails rather than replace a file that appeared meanwhile
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        try:
+            with closing(sqlite3.connect(partial)) as connection, connection:
+                for generated in tables:
+                    table = structure[generated.name]
+                    types = {c.name: _sqlite_type(c.data_type) for c in table.columns}
+                    lines = _definition(table, methods[generated.name], keys, types)
+                    lines += [
+                        _references(r, _quote(names[r.parent]))
+                        for r in relationships
+                        if r.child == generated.name
+                    ]
+                    connection.execute(
+                        f"CREATE TABLE {_quote(names[generated.name])} (\n  "
+                        + ",\n  ".join(lines)
+                        + "\n)"
+                    )
+                    connection.executemany(
+                        f"INSERT INTO {_quote(names[generated.name])} "  # noqa: S608 - quoted
+                        f"VALUES ({', '.join('?' for _ in generated.columns)})",
+                        (
+                            tuple(_sqlite_value(v) for v in row)
+                            for row in zip(*generated.columns.values(), strict=True)
+                        ),
+                    )
+            partial.rename(path)  # fails rather than replace a file that appeared meanwhile
+        except BaseException:
+            partial.unlink(missing_ok=True)  # made by this call
+            raise
+        return _sha256(path)
+
+
+def _sha256(path: Path) -> str:
+    """A file's SHA-256, read in chunks rather than whole into memory."""
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def _text(value: object) -> str | None:
@@ -246,9 +256,7 @@ class ParquetDatasetWriter(_FileWriter):
                     {
                         "name": t.name,
                         "file": files[t.name],
-                        "sha256": hashlib.sha256(
-                            (partial / files[t.name]).read_bytes()
-                        ).hexdigest(),
+                        "sha256": _sha256(partial / files[t.name]),
                     }
                     for t in tables
                 ],

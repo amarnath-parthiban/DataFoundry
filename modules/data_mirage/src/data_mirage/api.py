@@ -1,6 +1,7 @@
 """Data Mirage's public interface. Nothing outside the module imports anything else."""
 
-from collections.abc import Callable
+import math
+from collections.abc import Callable, Collection
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -9,7 +10,7 @@ from sqlalchemy import create_engine
 from data_mirage.application.generation import Generation, generate_dataset
 from data_mirage.application.ports import DatasetRepository, DatasetWriter
 from data_mirage.domain.generation import GenerationError
-from data_mirage.domain.model import GenerationConfig, GeneratorName, SyntheticDataset
+from data_mirage.domain.model import MAX_ROWS, GenerationConfig, GeneratorName, SyntheticDataset
 from data_mirage.evaluation.harness import (
     PASS_BAR_V2,
     MirageEvaluation,
@@ -62,15 +63,27 @@ def generate(
     generator: GeneratorName = "gaussian_copula",
     out: Path | str | None = None,
     out_format: str = "sqlite",
+    scale: float = 1,
+    keep: Collection[str] = (),
+    max_rows: int = MAX_ROWS,
 ) -> Generation:
     """Generate a synthetic copy of the run's source and store its record.
 
     `out_format` is `sqlite` (a new file), `parquet` (a new folder) or `postgresql` (a new
     database: `out` is its URL, without a password). A file or folder defaults to
     `~/.datafoundry/datasets/<dataset-id>[.sqlite]`, with its JSON record beside it; a database's
-    record goes to `~/.datafoundry/datasets/<dataset-id>.json`."""
+    record goes to `~/.datafoundry/datasets/<dataset-id>.json`.
+
+    `scale` multiplies the row counts of entity and fact tables, of tables without a role, and of
+    junction and history tables that reference a scaled table; lookup tables and the tables
+    `keep` names keep the source's (issue 57). Generation is refused when the scaled row counts
+    add up to more than `max_rows`."""
     if out_format not in _WRITERS:
         raise GenerationError(f"{out_format!r} is not sqlite, parquet or postgresql.")
+    if not 0 < scale < math.inf:
+        raise GenerationError(f"The scale must be a positive number, not {scale}.")
+    if max_rows < 1:
+        raise GenerationError(f"The row limit must be at least 1, not {max_rows}.")
     dataset_id = uuid4()
     home = Path.home() / ".datafoundry" / "datasets"
     if out_format == "postgresql":
@@ -90,10 +103,11 @@ def generate(
         dataset_id=dataset_id,
         run_id=run_id,
         password_of=password_of,
-        config=GenerationConfig(seed=seed, generator=generator),
+        config=GenerationConfig(seed=seed, generator=generator, scale=scale, max_rows=max_rows),
         target=target,
         record_path=record_path,
         trace_id=trace_id,
+        keep=keep,
     )
 
 
@@ -105,6 +119,7 @@ def get_dataset(datasets: DatasetRepository, dataset_id: UUID) -> SyntheticDatas
 
 
 __all__ = [
+    "MAX_ROWS",
     "PASS_BAR_V2",
     "DatasetRepository",
     "Generation",

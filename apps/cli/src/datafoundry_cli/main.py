@@ -484,10 +484,35 @@ def generate(
             " Default: ~/.datafoundry/datasets/<dataset-id>[.sqlite].",
         ),
     ] = None,
+    scale: Annotated[
+        float,
+        typer.Option(
+            help="Row counts over the source's: 10 for a copy ten times larger, 0.5 for one"
+            " half the size. Lookup tables keep theirs; a run without role claims scales"
+            " every table.",
+        ),
+    ] = 1.0,
+    keep: Annotated[
+        list[str] | None,
+        typer.Option(
+            help="A table that keeps the source's row count at any scale, by its qualified"
+            " name (schema.table); repeat it.",
+        ),
+    ] = None,
+    max_rows: Annotated[
+        int,
+        typer.Option(
+            min=1,
+            help="Refuse to generate more rows than this in all; each takes about 1 KB of"
+            " memory while generating.",
+        ),
+    ] = mirage.MAX_ROWS,
 ) -> None:
     """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
     Keys and Relationships come from the run: declared ones plus inferred ones not rejected.
+    With --scale, entity and fact tables scale, junction and history tables scale with the
+    tables they reference, and lookup tables keep their row counts (the run's role claims).
     A Parquet folder holds one file per table and a manifest with the Keys and Relationships.
     A PostgreSQL database is created, never reused, and never the source's. The JSON record
     goes beside the file or folder, or for a database to ~/.datafoundry/datasets/. Nothing is
@@ -503,9 +528,19 @@ def generate(
         generator=generator,
         out=out,
         out_format=out_format,
+        scale=scale,
+        keep=keep or (),
+        max_rows=max_rows,
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
+    if scale != 1:
+        rules = generation.dataset.config.table_rules
+        kept = [name for name, rule in rules.items() if rule.rule == "keep"]
+        typer.echo(
+            f"Scale {scale:g}; source row counts kept for {', '.join(kept) or 'no table'}.",
+            err=True,
+        )
     k = generation.dataset.config.rare_label_min_rows
     warnings = generation.dataset.privacy_risk.warnings
     for warning in warnings:
