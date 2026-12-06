@@ -1,11 +1,13 @@
 # Architecture
 
-DataFoundry is one modular monolith. It has three modules, Schema Archaeologist, Data Mirage and Pipeline Autopsy (its first slice), one shared package, and one app, the `datafoundry` CLI. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
+DataFoundry is one modular monolith. It has three modules, Schema Archaeologist, Data Mirage and Pipeline Autopsy (its first slice), one shared package, and two apps, the `datafoundry` CLI and the local HTTP API it serves, plus a web page over that API. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
 
 ## Layout
 
 ```
 apps/cli/                          datafoundry_cli: the composition root (Typer)
+apps/api/                          datafoundry_api: the HTTP API (FastAPI) and the list rows the CLI prints
+apps/web/                          a Vite, React and TypeScript page over the HTTP API
 modules/schema_archaeologist/
   src/schema_archaeologist/
     api.py                         the only import the CLI may use
@@ -46,9 +48,11 @@ Code moves into `packages/` only when a second module needs the code itself. `so
 
 1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `infrastructure`, `application`, `root_cause`, `anomaly_detection`, `reconstruction`, `ingestion`; the last five import no framework and no other module.
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed.
-3. **The app uses the APIs:** `datafoundry_cli` imports only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
+3. **The apps use the APIs:** `datafoundry_cli` and `datafoundry_api` import only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api` and `pipeline_autopsy.api`.
 4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)).
 5. **Packages stay below modules:** `ai`, `source_access` and `report_kit` import no module and no app.
+
+`datafoundry serve` passes the app state it builds from `DATAFOUNDRY_DATABASE_URL` to `datafoundry_api.server.create_app`, which reads no configuration, and serves it on 127.0.0.1 ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)). The API's endpoints call the same use-case functions as the CLI's commands: lists, the run, dataset and investigation reports, and Verdicts.
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 
@@ -145,4 +149,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no FastAPI, no web app and no worker. The use-case functions are the seam a later API would wrap ([ticket 009](../.wayfinder/009-phase1-interface.md)). A model is asked only by `autopsy narrate`, a separate command over a stored Investigation, and by `analyze --narrate`, which completes without it when Ollama is down; nothing else needs Ollama (rule 11).
+There is no worker. The HTTP API browses and records Verdicts only: analysis, generation and investigation stay CLI commands. A model is asked only by `autopsy narrate`, a separate command over a stored Investigation, and by `analyze --narrate`, which completes without it when Ollama is down; nothing else needs Ollama (rule 11).

@@ -1,0 +1,25 @@
+[project]
+name = "datafoundry-api"
+version = "0.2.0"
+description = "DataFoundry's local HTTP API over the modules' use cases."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "datafoundry-data-mirage",
+    "datafoundry-pipeline-autopsy",
+    "datafoundry-schema-archaeologist",
+    "fastapi>=0.165",
+    "uvicorn>=0.55",
+]
+
+[tool.uv.sources]
+datafoundry-data-mirage = { workspace = true }
+datafoundry-pipeline-autopsy = { workspace = true }
+datafoundry-schema-archaeologist = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "datafoundry_api"

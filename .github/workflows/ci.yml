@@ -62,6 +62,22 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest
 
+  # Ticket 019: the web page type-checks and bundles. No dependency's install script runs.
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+
   # Ticket 008: the benchmark run on every push to main. AdventureWorks runs weekly in
   # benchmark-full.yml; the TPC-H SF1 latency run and the sealed holdout run locally. Missing the
   # pass bar does not fail this job; a crash, a ground-truth mismatch or a broken guard does.

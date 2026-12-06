@@ -1,0 +1,168 @@
+"""The HTTP API: the modules' use cases as JSON, for one person on this machine.
+
+Ticket 019 and ADR 0015. It listens on 127.0.0.1 only and has no authentication, so every
+request must come from a loopback address with a local Host header, and every write must carry
+the per-process CSRF token and no foreign Origin. There is no CORS: other origins cannot read a
+response.
+"""
+
+import getpass
+import ipaddress
+import secrets
+import uuid
+from collections.abc import Awaitable, Callable
+from urllib.parse import urlsplit
+
+import uvicorn
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from data_mirage import api as mirage
+from datafoundry_api import rows
+from pipeline_autopsy import api as autopsy
+from schema_archaeologist import api
+
+HOST = "127.0.0.1"
+# The names a page served from this machine sends as its Host. Any other name is a page whose
+# DNS name was pointed at 127.0.0.1 (DNS rebinding), and would otherwise count as same-origin.
+_LOCAL_NAMES = frozenset({"127.0.0.1", "localhost"})
+# A Verdict with a 2,000-character note, every character escaped, fits in this.
+MAX_BODY = 32 * 1024
+_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store",
+    "X-Frame-Options": "DENY",
+}
+
+
+class VerdictPost(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    claim_id: uuid.UUID
+    decision: api.Decision
+    note: str | None = Field(default=None, max_length=2000)
+    decided_by: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+def create_app(
+    adapters: api.Adapters, datasets: mirage.DatasetRepository, store: autopsy.Store
+) -> FastAPI:
+    """The API over the given app state. Only the CLI reads configuration, so it passes them."""
+    # No /docs or /redoc: their pages load scripts from a CDN.
+    app = FastAPI(title="DataFoundry", docs_url=None, redoc_url=None)
+    csrf_token = secrets.token_urlsafe(32)
+
+    @app.middleware("http")
+    async def local_only(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = _refusal(request, csrf_token) or await call_next(request)
+        response.headers.update(_HEADERS)
+        return response
+
+    @app.exception_handler(api.CatalogError)
+    @app.exception_handler(LookupError)
+    async def not_found(request: Request, error: Exception) -> JSONResponse:
+        if isinstance(error, KeyError | IndexError):
+            raise error  # a bug, not a missing record: a plain 500, without the raw key
+        return JSONResponse({"detail": str(error)}, 404)
+
+    @app.get("/api/sources")
+    def list_sources() -> list[rows.Row]:
+        return rows.sources(adapters)
+
+    @app.get("/api/snapshots")
+    def list_snapshots(source: str | None = None) -> list[rows.Row]:
+        return rows.snapshots(adapters, source)
+
+    @app.get("/api/runs")
+    def list_runs(source: str | None = None) -> list[rows.Row]:
+        return rows.runs(adapters, source)
+
+    @app.get("/api/runs/{run_id}")
+    def run_report(run_id: uuid.UUID) -> Response:
+        """The run's report, as `datafoundry report` writes it to run.json."""
+        return _json(api.build_report(adapters, run_id).model_dump_json())
+
+    @app.get("/api/datasets")
+    def list_datasets(run: uuid.UUID | None = None) -> list[rows.Row]:
+        return rows.datasets(datasets, run)
+
+    @app.get("/api/datasets/{dataset_id}")
+    def dataset_record(dataset_id: uuid.UUID) -> Response:
+        """The SyntheticDataset's record, as `datafoundry dataset report` writes it."""
+        return _json(mirage.get_dataset(datasets, dataset_id).model_dump_json())
+
+    @app.get("/api/investigations/{investigation_id}")
+    def investigation_report(investigation_id: uuid.UUID) -> Response:
+        """The Investigation's report, as `datafoundry autopsy report` writes it."""
+        return _json(autopsy.build_report(store, investigation_id).model_dump_json())
+
+    @app.get("/api/csrf")
+    def csrf() -> dict[str, str]:
+        """The token a Verdict post sends as X-CSRF-Token. Other origins cannot read it."""
+        return {"token": csrf_token}
+
+    @app.post("/api/verdicts", status_code=201)
+    def post_verdict(verdict: VerdictPost) -> dict[str, str]:
+        """Record a Verdict, as `datafoundry verdict` does. Verdicts never change scores. The
+        middleware has checked the CSRF token and the body's length."""
+        recorded = api.record_verdict(
+            adapters,
+            verdict.claim_id,
+            verdict.decision,
+            decided_by=verdict.decided_by or getpass.getuser(),
+            note=verdict.note,
+        )
+        return {"id": str(recorded.id)}
+
+    return app
+
+
+def serve(app: FastAPI, *, port: int) -> None:
+    """Serve `app` on 127.0.0.1 until interrupted. There is deliberately no host argument."""
+    # No proxy headers: the peer the loopback check sees is the TCP peer.
+    uvicorn.run(app, host=HOST, port=port, proxy_headers=False)
+
+
+def _refusal(request: Request, csrf_token: str) -> Response | None:
+    """The response that refuses `request`, or None. Checked before the body is read."""
+    host = request.headers.get("host", "").rsplit(":", 1)[0]
+    if host not in _LOCAL_NAMES or not _loopback(request.client.host if request.client else ""):
+        return _error(403, "Only this machine may call the API.")
+    if request.method in ("GET", "HEAD"):
+        return None
+    origin = request.headers.get("origin")
+    if origin is not None and not _local_origin(origin):
+        return _error(403, "Writes from another origin are refused.")
+    token = request.headers.get("x-csrf-token", "")
+    if not secrets.compare_digest(token.encode(), csrf_token.encode()):
+        return _error(403, "Send the token from GET /api/csrf as X-CSRF-Token.")
+    length = request.headers.get("content-length", "")
+    if not (length.isascii() and length.isdigit()):
+        return _error(411, "Send a Content-Length.")
+    if int(length) > MAX_BODY:
+        return _error(413, f"The body may be at most {MAX_BODY} bytes.")
+    return None
+
+
+def _local_origin(origin: str) -> bool:
+    """`http://127.0.0.1` or `http://localhost`, any port. `null` and other origins are not."""
+    parts = urlsplit(origin)
+    return parts.scheme == "http" and parts.hostname in _LOCAL_NAMES
+
+
+def _loopback(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address).is_loopback
+    except ValueError:
+        return False
+
+
+def _error(status: int, detail: str) -> Response:
+    return JSONResponse({"detail": detail}, status)
+
+
+def _json(document: str) -> Response:
+    return Response(document, media_type="application/json")
