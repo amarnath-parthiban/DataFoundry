@@ -312,13 +312,25 @@ def _narrate(
     log: logging.LoggerAdapter[logging.Logger],
 ) -> RunNarration | None:
     """Ask the model to explain each selected Relationship and check each answer (ticket 018).
-    With the model unavailable the run goes on without a Narration (rule 11)."""
+    With the model unavailable the run goes on without a Narration (rule 11). After one timeout
+    the rest are not asked, so a stuck model costs one timeout, not one per Relationship."""
     if not relationships:
         return None
     narrated: list[ClaimNarration] = []
     try:
         with phases.phase("narrate", count_in=len(relationships)) as step:
             for relationship in relationships:
+                if narrated and narrated[-1].failure == "timeout":
+                    narrated.append(
+                        ClaimNarration(
+                            claim_id=relationship.id,
+                            valid=False,
+                            failure="timeout",
+                            detail="not asked: an earlier answer timed out",
+                            latency_ms=0,
+                        )
+                    )
+                    continue
                 prompt = build_prompt(relationship)
                 reply = narrator.answer(prompt)
                 checked = check(prompt, reply.text)

@@ -24,8 +24,10 @@ __all__ = [
 ]
 
 # One sentence, with no control characters: the text is printed to terminals, where escapes
-# could act. It must end a sentence, so a sentence cut off at a length cap is rejected.
-SENTENCE = r"^[^\x00-\x1f\x7f-\x9f]*[.!?][\"')]*$"
+# could act. Nor zero-width or bidirectional marks (U+200B-U+200F, U+202A-U+202E,
+# U+2066-U+2069), which hide or reorder what a reader sees. It must end a sentence, so a
+# sentence cut off at a length cap is rejected.
+SENTENCE = r"^[^\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069]*[.!?][\"')]*$"
 
 
 @dataclass(frozen=True)

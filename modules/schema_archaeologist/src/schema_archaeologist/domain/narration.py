@@ -183,7 +183,9 @@ def check(prompt: NarrationPrompt, response: str | None) -> NarrationCheck:
         answer = Answer.model_validate_json(response)
     except ValidationError as error:
         first = error.errors()[0]  # where and what kind, never the model's text
-        where = ".".join(str(part) for part in first["loc"]) or "answer"
+        loc = first["loc"]
+        # An extra field's loc is a key the model wrote: name only the fields we defined.
+        where = str(loc[0]) if loc and loc[0] in Answer.model_fields else "answer"
         return NarrationCheck(None, "invalid_json", f"{first['type']} at {where}")
     text = answer.text
     for quoted, percent in quoted_numbers(text):

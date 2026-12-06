@@ -142,16 +142,23 @@ Decided in [ticket 018](../.wayfinder/018-sa-narration.md) (issue #49). `datafou
 | Failure class | The answer is rejected when |
 |---|---|
 | `timeout` | the model did not answer within the timeout |
-| `invalid_json` | it does not parse, has extra fields, or a sentence has a control character or does not end a sentence |
+| `invalid_json` | it does not parse, has extra fields, or a sentence has a control character, a zero-width or bidirectional mark, or does not end a sentence |
 | `number_mismatch` | it quotes a number the claim's Evidence, as shown, does not hold at the precision written (a percentage is checked against the value times 100; signs are ignored) |
 | `unknown_name` | it writes a name the Evidence does not hold: a word with an underscore or an inner capital, such as `l_orderkey` or `InvoiceLine`, compared exactly |
 
 A plain word such as `Track` or `orders` cannot be told from prose, so it is not checked; neither are the words around the names and numbers. A valid Narration can still say something untrue, and the claim and its score, never the Narration, are the result.
 
+The number check is looser than it looks, in two ways (both in `ai.matches` and `ai.numbers_in`, so Pipeline Autopsy's check shares them):
+
+- A number is compared at the precision it is written, so a quoted `0` or `1` matches any Evidence value that rounds to it: `0` matches a rival's confidence of 0.02, and `1` matches a containment of 0.74.
+- Every number written in the Evidence block is allowed, and that includes digits inside a name unless a letter, digit, underscore or dot comes right before them. Names such as `2024_sales`, `Q1 2024` or `order-2` add 2024 or 2 to the numbers an answer may quote; `Table1` and `l_orderkey2` add nothing.
+
+The detail of a rejected answer never repeats its text: `invalid_json` names a field of the schema, or `answer` for a key the model wrote, and the other classes name only the number or the name-like word at fault.
+
 ### Records and events
 
 - The Narrations go into the run's `run_metadata` (`RunMetadata.narration`), so no migration was needed: once per run the model, its digest, the prompt version and the temperature, and per Relationship its claim id, whether it is valid, the text only when it is, the failure class and a detail naming the number or name at fault, latency and token counts. The run is stored once and never changed (rule 10).
-- A rejected answer's text is not kept. The run's JSON is exported as `run.json` and embedded in `run.html`, so only checked text goes there. `run.html` shows a Narration under the claim, with the model's name, only when it passed.
+- A rejected answer's text is not kept, only its class and detail. The run's JSON is exported as `run.json` and embedded in `run.html`, so no rejected text goes there. `run.html` shows a Narration under the claim, with the model's name, only when it passed, and a caption that says only its numbers and identifier-like names were checked.
 - `analyze` emits a `narrate` phase, then `narration.completed` (model, digest, prompt version, claim and valid counts, failure classes, total latency) or, with the model unavailable, `narration.failed` at WARNING. Never the prompt or the model's text.
 
 ### Evaluation (rule 6)
@@ -192,8 +199,9 @@ Prompt version 1, as first written: it was not changed after it was scored. Data
 | What happens | Result |
 |---|---|
 | `analyze` without `--narrate` | no model is asked; the run has no Narration |
-| Ollama not running, the connection drops, or the model is not pinned, not pulled or changed | warning `Narration skipped: ...`; the run completes and is stored without a Narration; exit 0 |
+| Ollama not running, the connection drops, the server sends something that is not a JSON object, or the model is not pinned, not pulled or changed | warning `Narration skipped: ...`; the run completes and is stored without a Narration; exit 0 |
 | No Relationship selected | the model is not asked; no Narration |
 | Timeout, or an answer that fails a check | kept as failed with its class and no text; the run completes; exit 0 |
+| A timeout | the Relationships after it are not asked; each is kept as a `timeout` with the detail "not asked: an earlier answer timed out", so a stuck model costs one timeout, not one per Relationship |
 | A valid answer | kept with its text and shown in `run.html`; `analyze` prints how many passed |
 | `narrate-eval` with the model unavailable | ModelUnavailableError; no report; exit 1 |

@@ -276,7 +276,7 @@
       narrations[c.id] ? [
         el("h4", {}, "In plain words"),
         el("p", {}, shortText(narrations[c.id])),
-        el("p", { class: "sum" }, `Written by ${narration.model} from this Evidence and checked against it: every number and name it quotes is in the Evidence. The score, not this text, is the result.`),
+        el("p", { class: "sum" }, `Written by ${narration.model}; its numbers and identifier-like names were checked against the Evidence, its other words were not. The score, not this text, is the result.`),
       ] : null,
       scored ? el("h4", {}, "Why: each feature's push on the score") : null,
       scored ? contributionChart(c) : null,

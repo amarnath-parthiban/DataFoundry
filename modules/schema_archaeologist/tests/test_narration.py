@@ -108,9 +108,14 @@ def test_a_faithful_answer_is_valid() -> None:
     [
         (None, "timeout", "the model did not answer in time"),
         ("not json", "invalid_json", "json_invalid at answer"),
-        ('{"reason": "It fits.", "contrast": "Yes.", "x": 1}', "invalid_json", "extra_forbidden"),
-        ('{"reason": "It was cut off at the", "contrast": "Yes."}', "invalid_json", "pattern"),
+        (  # the extra key is the model's text: it is not repeated
+            '{"reason": "It fits.", "contrast": "Yes.", "\\u001b[2Jrm -rf": 1}',
+            "invalid_json",
+            "extra_forbidden at answer",
+        ),
+        ('{"reason": "It was cut off at the", "contrast": "Yes."}', "invalid_json", "at reason"),
         ('{"reason": "Two\\nlines.", "contrast": "Yes."}', "invalid_json", "pattern"),
+        ('{"reason": "It \\u202efits.", "contrast": "Yes."}', "invalid_json", "pattern"),
         ('{"reason": "It holds 4321.5 values.", "contrast": "Yes."}', "number_mismatch", "4321.5"),
         ('{"reason": "Its containment is 0.5.", "contrast": "Yes."}', "number_mismatch", "0.5,"),
         (
@@ -128,6 +133,7 @@ def test_an_unfaithful_answer_is_rejected_with_its_failure_class(
 
     assert (checked.valid, checked.failure, checked.text) == (False, failure, None)
     assert detail in str(checked.detail)
+    assert "rm -rf" not in str(checked.detail)
 
 
 @given(word=st.from_regex(r"[A-Za-z]{1,6}(_[a-z]{1,6}|[a-z][A-Z][a-z]{0,4})", fullmatch=True))
@@ -217,6 +223,21 @@ def test_a_rejected_answer_is_kept_as_failed_without_its_text(
     }
     report = api.build_report(adapters, run.id).model_dump_json()
     assert "4321.5 values" not in report  # the model's text: only its failure class is kept
+
+
+def test_after_one_timeout_the_other_relationships_are_not_asked(
+    school_source: tuple[api.Adapters, api.DataSource],
+) -> None:
+    adapters, source = school_source
+    model = Scripted(lambda p: None)
+    run = api.analyze(adapters, source, None, trace_id="a" * 32, narrator=model)
+
+    narration = run.metadata.narration
+    assert narration is not None
+    assert len(model.prompts) == 1
+    assert len(narration.claims) > 1
+    assert {(n.valid, n.failure) for n in narration.claims} == {(False, "timeout")}
+    assert {n.detail for n in narration.claims[1:]} == {"not asked: an earlier answer timed out"}
 
 
 def test_with_the_model_down_analyze_completes_without_narration(
