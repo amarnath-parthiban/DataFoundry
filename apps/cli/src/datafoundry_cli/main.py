@@ -8,7 +8,6 @@ import platform
 import sys
 import time
 import uuid
-from collections import Counter
 from collections.abc import Sequence
 from importlib.metadata import version
 from pathlib import Path
@@ -17,6 +16,7 @@ from typing import Annotated, Literal
 import typer
 
 from data_mirage import api as mirage
+from datafoundry_api import rows, server
 from datafoundry_cli import logs
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
@@ -68,6 +68,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "report"): "autopsy report",
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
+    ("serve",): "serve",
 }
 
 
@@ -160,19 +161,7 @@ SourceName = Annotated[str | None, typer.Option("--source", help="Only this sour
 @source_app.command("list")
 def source_list(as_json: AsJson = False) -> None:
     """List DataSources, newest first."""
-    _print_rows(
-        [
-            {
-                "name": s.name,
-                "kind": s.kind.value,
-                # No password is stored, but a query string may hold another secret.
-                "url": s.url.split("?")[0],
-                "created": s.added_at.isoformat(timespec="seconds"),
-            }
-            for s in api.list_sources(adapters())
-        ],
-        as_json,
-    )
+    _print_rows(rows.sources(adapters()), as_json)
 
 
 @snapshot_app.command("take")
@@ -200,27 +189,7 @@ def snapshot_diff(
 def snapshot_list(source: SourceName = None, as_json: AsJson = False) -> None:
     """List SchemaSnapshots, newest first. `unchanged` means the same structure as the
     source's previous snapshot."""
-    wired = adapters()
-    names = {s.id: s.name for s in api.list_sources(wired)}
-    snapshots = api.list_snapshots(wired, source)
-    previous: dict[uuid.UUID, str] = {}
-    unchanged: dict[uuid.UUID, bool] = {}
-    for snapshot in reversed(snapshots):
-        unchanged[snapshot.id] = previous.get(snapshot.data_source_id) == snapshot.content_hash
-        previous[snapshot.data_source_id] = snapshot.content_hash
-    _print_rows(
-        [
-            {
-                "id": str(s.id),
-                "source": names[s.data_source_id],
-                "created": s.taken_at.isoformat(timespec="seconds"),
-                "assets": len(s.structure.assets),
-                "unchanged": unchanged[s.id],
-            }
-            for s in snapshots
-        ],
-        as_json,
-    )
+    _print_rows(rows.snapshots(adapters(), source), as_json)
 
 
 @app.command("analyze")
@@ -336,28 +305,7 @@ def export(
 @run_app.command("list")
 def run_list(source: SourceName = None, as_json: AsJson = False) -> None:
     """List AnalysisRuns, newest first, with their Key, Relationship and Finding counts."""
-    wired = adapters()
-    names = {s.id: s.name for s in api.list_sources(wired)}
-    # shortcut: reads every snapshot and every listed run's claims; count in SQL if it gets slow.
-    sources = {s.id: names[s.data_source_id] for s in api.list_snapshots(wired, source)}
-    rows: list[dict[str, object]] = []
-    for run in api.list_runs(wired):
-        if run.snapshot_id not in sources:
-            continue
-        kinds = Counter(c.kind for c in api.get_claims(wired, run.id))
-        rows.append(
-            {
-                "id": str(run.id),
-                "source": sources[run.snapshot_id],
-                "snapshot": str(run.snapshot_id),
-                "model": run.config.model.version,
-                "status": run.status,
-                "keys": kinds["key"],
-                "relationships": kinds["relationship"],
-                "findings": kinds["finding"],
-            }
-        )
-    _print_rows(rows, as_json)
+    _print_rows(rows.runs(adapters(), source), as_json)
 
 
 @run_app.command("diff")
@@ -691,20 +639,7 @@ def dataset_list(
     as_json: AsJson = False,
 ) -> None:
     """List SyntheticDatasets, newest first."""
-    _print_rows(
-        [
-            {
-                "id": str(d.id),
-                "run": str(d.analysis_run_id),
-                "seed": d.config.seed,
-                "generator": d.config.generator,
-                "rows": sum(t.rows for t in d.tables),
-                "privacy_warnings": len(d.privacy_risk.warnings),
-            }
-            for d in datasets().list(None if run is None else _uuid(run, "run"))
-        ],
-        as_json,
-    )
+    _print_rows(rows.datasets(datasets(), None if run is None else _uuid(run, "run")), as_json)
 
 
 @dataset_app.command("eval")
@@ -968,6 +903,15 @@ def autopsy_narrate_eval(
     for failure, count in sorted(report.failures.items()):
         typer.echo(f"{failure}: {count}", err=True)
     typer.echo(autopsy.write_narration_evaluation(report, directory))
+
+
+@app.command("serve")
+def serve(
+    port: Annotated[int, typer.Option(min=1, max=65535, help="The port on 127.0.0.1.")] = 8000,
+) -> None:
+    """Serve the HTTP API on 127.0.0.1 until Ctrl+C. It has no authentication, so it never
+    listens on another address and answers only this machine (ticket 019)."""
+    server.serve(server.create_app(adapters(), datasets(), autopsy_store()), port=port)
 
 
 _PRIVACY_WARNINGS = {

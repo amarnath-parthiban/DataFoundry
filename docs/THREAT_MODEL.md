@@ -14,6 +14,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - **A DataSource is untrusted input.** Its asset names, column names, type names and values may contain anything, including markup or text crafted to mislead a reader.
 - **The user and the local machine are trusted.** Anyone with the user's OS account can read `~/.datafoundry/` and the environment variables that hold passwords. DataFoundry does not defend against them.
 - **The app database is trusted** but is not allowed to forget: see Immutability below.
+- **Web pages in the user's browser are untrusted.** While `datafoundry serve` runs, any page the user opens can send requests to `127.0.0.1`. See The HTTP API below.
 
 ## Controls
 
@@ -162,6 +163,22 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 - A Verdict stores who decided (the OS username, or `--by`) and an optional note of up to 2,000 characters. Both appear in later `run.json` and `run.html` files of the same source.
 - The note is free text, so it is never logged: the `verdict.recorded` event carries only IDs and the decision.
+- A Verdict posted through the HTTP API is recorded by the same use case, so the same holds. Its `decided_by` defaults to the OS user running `datafoundry serve`.
+
+### The HTTP API
+
+`datafoundry serve` ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)) is the one thing that listens on a port. It serves the same sources, snapshots, runs (with the run's report), SyntheticDatasets and Investigations the CLI shows, and records Verdicts. It has no authentication, so it relies on these controls instead:
+
+- **Localhost only.** It listens on `127.0.0.1` only; there is no option to choose another address. The app also answers only requests whose TCP peer is a loopback address, so serving it another way on another address still answers no other machine. Proxy headers are ignored.
+- **Every local process is trusted with it.** Loopback is not the user: any process on the machine, under any OS account, and possibly a container reaching the host through `host.docker.internal` (which can send any `Host` it likes), can call the API. It can read every report the CLI can, fetch the CSRF token from `GET /api/csrf`, and post Verdicts, which are recorded under the name of the user running `serve`. Do not run `serve` on a machine you share.
+- **DNS rebinding.** A page on a name the attacker controls can point that name at `127.0.0.1` and become same-origin with the API. Every request must carry a `Host` of `127.0.0.1` or `localhost` (any port), or it gets a 403, so such a page can neither read nor post.
+- **No CORS.** No response carries an `Access-Control-Allow-Origin` header, so a page from another origin, another local port included, cannot read any response. The web page in `apps/web` reaches the API through its own dev server's proxy, so it is same-origin. That dev server listens on 127.0.0.1, turns its CORS off, checks its own `Host` header and passes the browser's `Host` on to the API, so the API's rebinding check still sees it.
+- **Framing.** Every API response and the web page carry `X-Frame-Options: DENY` (the page also sends `Content-Security-Policy: frame-ancestors 'none'`), so no other page can frame them and trick a click into a Verdict, which cannot be undone. API responses also carry `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
+- **CSRF.** The only write is `POST /api/verdicts`. Before any body is read, every request other than a GET or HEAD must carry an `X-CSRF-Token` header equal to a secret made at startup (32 random bytes), which only `GET /api/csrf` returns, compared in constant time; an `Origin`, when present, must be `http://127.0.0.1` or `http://localhost` on any port (`null` is refused); and a `Content-Length` of at most 32 KiB is required. Without CORS no other origin can read the secret, and a custom header cannot be sent cross-origin without a preflight, which fails. A double-submit cookie was not used: cookies are not isolated by port, so any other site on `127.0.0.1` could read or set it.
+- **Input.** Every record ID in a path or query is parsed as a UUID. `?source=` takes a source name, and a 404 echoes it back in its JSON `detail`. A Verdict body is validated (decision `accept` or `reject`, a note of at most 2,000 characters, no other fields) before the use case runs. An unexpected `KeyError` or `IndexError` gives a plain 500 that shows no key. No endpoint takes a URL, a path or a password, and none analyzes, generates or reads a source.
+- **Output.** Responses are JSON. Lists show a source's URL without its query string, as the CLI does. Run, dataset and investigation responses are the same documents as `run.json`, `dataset.json` and `investigation.json`, so they hold the same names and statistics as those files. The web page inserts every name as text, never as HTML.
+- **Logs.** `serve` is one invocation with one trace ID; a Verdict posted through it logs `verdict.recorded` under that ID. Reads log nothing. Uvicorn's access lines, which name the path, go to stderr only.
+- **No third-party scripts.** FastAPI's `/docs` and `/redoc` pages, which load scripts from a CDN, are turned off.
 
 ### Untrusted names in output
 
@@ -193,7 +210,8 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 ## Not covered
 
 - Encryption at rest of the app database, logs or reports. Use full-disk encryption.
-- Several users or a network-exposed service. There is no authentication because nothing listens on a port.
+- Several users or a network-exposed service. The HTTP API has no authentication and no TLS because it answers this machine only; exposing it through a tunnel or a reverse proxy is not supported.
+- Other local processes and accounts calling the API. Any of them can read through it and post Verdicts under the serving user's name, so do not run `datafoundry serve` on a shared machine. Handing the CSRF token only to the user (printed at startup, or in a file only they can read) instead of from `GET /api/csrf` would stop other accounts posting Verdicts; it is a follow-up.
 - Differential privacy for a whole SyntheticDataset. The experimental `dp` generator covers part of each table only (above).
 - A malicious SQLite, DuckDB, Parquet or CSV file that targets a parser bug. DataFoundry relies on the SQLite library bundled with Python and on DuckDB's own readers.
 - A malicious `.tar.xz` archive that targets a bug in Python's `tarfile` or `lzma` modules, which read the MusicBrainz holdout's archive. The caps above bound what it unpacks to, not the parsers themselves.

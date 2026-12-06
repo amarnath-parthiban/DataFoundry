@@ -43,3 +43,4 @@ Grilled 2026-11-28. Also resolves the map's "Demo plan" fog.
   6. Cut to the evaluation page: the calibration plot, the baselines beaten, and the AdventureWorks numbers.
 
   The README embeds a GIF of steps 3 and 6 and links sample reports, committed for a tagged release.
+- **Amended 2026-12-05** ([A local HTTP API and web page over the use cases](019-local-http-api.md), issue #70): FastAPI and a minimal React page now wrap the use cases, read-only plus Verdict posts, on 127.0.0.1 only.
