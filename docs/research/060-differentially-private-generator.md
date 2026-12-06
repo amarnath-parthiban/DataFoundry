@@ -33,10 +33,13 @@ The guarantee holds only if every step is DP. In this prototype, the steps below
 | The 80/20 split | not private, and not needed: held-out rows are never used to fit |
 | The record: fidelity, privacy audit, charts | no: computed from the source without noise |
 | A person with several rows, in one table or across tables | covered at epsilon once per row at best (group privacy) |
+| Several generations from the same source | each spends epsilon again: k datasets cost k times epsilon (`dataset eval`'s three seeds too), and nothing tracks the total |
+
+The private rows hold for neighbouring sources that agree on every non-private row of the table above. They give no protection to a row that alone sets a column's range or holds a value no other row holds. The privacy audit's rare-label check covers non-number columns only, so a rare value of a few-valued number or date column that survives the noise raises no warning.
 
 Two further limits:
 
-- **Floating-point noise.** The geometric and Laplace draws use floating-point exponentials from `SystemRandom`. Textbook floating-point Laplace samplers leak through the low bits of their output (Mironov, "On significance of the least significant bits for differential privacy", CCS 2012). Here the noisy values are never released directly; they become histogram shares and correlations, and only rows drawn from them are released. The gap is still unproven, so the code marks it as a `shortcut:`, to be replaced by an exact discrete sampler before the generator could ship.
+- **Floating-point noise.** The geometric and Laplace draws use floating-point exponentials from `SystemRandom`. Textbook floating-point Laplace samplers leak through the low bits of their output (Mironov, "On significance of the least significant bits for differential privacy", CCS 2012). Here the noisy values are never released directly; they become histogram shares and correlations, and only rows drawn from them are released. Each exponential also starts from a 53-bit uniform, which caps how far a draw reaches, so the guarantee is (epsilon, delta of about 2^-53) at best. The gap is still unproven, so the code marks it as a `shortcut:`, to be replaced by an exact discrete sampler before the generator could ship.
 - **Not an audited library.** The arithmetic is tested, including tau-a's sensitivity as a Hypothesis property, but nobody has reviewed it as a DP implementation.
 
 ## Epsilon range

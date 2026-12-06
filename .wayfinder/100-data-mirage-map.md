@@ -27,7 +27,7 @@ A build-ready spec for the Data Mirage MVP: what it generates, how it reads Sche
 
 ## Decisions so far
 
-- [Differentially private generator](109-dm-differential-privacy.md) (after the map, issue #60): an experimental `dp` generator behind the `Generator` port, epsilon per table; it covers the modelled columns' values only; kept as an experiment ([ADR 0013](../docs/adr/0013-dp-generator-stays-an-experiment.md)).
+- [Differentially private generator](109-dm-differential-privacy.md) (after the map, issue #60): an experimental `dp` generator behind the `Generator` port, epsilon per table; it covers the modelled columns' noisy value shares and rank correlations only; kept as an experiment ([ADR 0013](../docs/adr/0013-dp-generator-stays-an-experiment.md)).
 
 - [Data Mirage persistence](108-dm-persistence.md): a SyntheticDataset record in a new immutable `synthetic_dataset` table (migration 0003, applied only on request); SQLite output with its SHA-256, never overwritten; fitted parameters never stored.
 - [Data Mirage interface](107-dm-interface.md): `generate <run-id>` and `dataset report <id>`; one SQLite file with keys declared; offline HTML and JSON report with aggregate charts and a privacy section; Pagila round-trip demo.

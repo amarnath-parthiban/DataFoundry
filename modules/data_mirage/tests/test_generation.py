@@ -23,6 +23,7 @@ from data_mirage.domain.generation import (
 )
 from data_mirage.domain.integrity import check_integrity
 from data_mirage.domain.model import (
+    MIN_EPSILON,
     Blueprint,
     Column,
     Family,
@@ -466,8 +467,16 @@ def test_only_the_dp_generator_takes_an_epsilon() -> None:
         GenerationConfig(generator="dp")
     with pytest.raises(ValidationError, match="needs an epsilon"):
         GenerationConfig(epsilon=1.0)
-    with pytest.raises(ValidationError):
-        GenerationConfig(generator="dp", epsilon=0)
+    # Infinity would add no noise and NaN none either; a subnormal overflows the noise scale.
+    for bad in (0, -1.0, math.inf, math.nan, 1e-320, MIN_EPSILON / 2):
+        with pytest.raises(ValidationError):
+            GenerationConfig(generator="dp", epsilon=bad)
+    assert GenerationConfig(generator="dp", epsilon=MIN_EPSILON).epsilon == MIN_EPSILON
+
+
+def test_the_smallest_epsilon_still_generates() -> None:
+    generated = _dp(epsilon=MIN_EPSILON)
+    assert all(t.rows > 0 for t in generated.tables)
 
 
 def test_geometric_noise_has_the_spread_its_epsilon_sets() -> None:

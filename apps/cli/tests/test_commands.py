@@ -335,6 +335,11 @@ def test_generate_names_the_tables_too_small_to_judge_copying(
     dp = ["generate", run_id, "--generator", "dp"]
     assert main.run([*dp, "--out", str(tmp_path / "a.sqlite")]) == 1
     assert "needs an epsilon" in capsys.readouterr().err
+    # No noise (inf), NaN, and an epsilon so small the noise scale overflows are all refused.
+    for bad in ("inf", "nan", "1e-320"):
+        assert main.run([*dp, "--epsilon", bad, "--out", str(tmp_path / f"{bad}.sqlite")]) == 1
+        assert "epsilon" in capsys.readouterr().err
+        assert not (tmp_path / f"{bad}.sqlite").exists()
     assert main.run([*dp, "--epsilon", "1", "--out", str(tmp_path / "b.sqlite")]) == 0
     assert "The dp generator is an experiment" in capsys.readouterr().err
 

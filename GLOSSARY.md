@@ -111,7 +111,7 @@ Bounded measurements of how much a SyntheticDataset reveals of its source, per t
 _Avoid_: Privacy score, anonymity, privacy guarantee
 
 **Privacy budget**:
-The epsilon of Data Mirage's experimental `dp` generator, per table: one row's values change the probability of any output of that table's model of its modelled columns by at most a factor of e^epsilon. Row counts, keys, links, value ranges, label sets and the record are outside it (ADR 0013), so it is not a guarantee for a SyntheticDataset.
+The epsilon of Data Mirage's experimental `dp` generator, per table: one row's values change the probability of any noisy value shares and rank correlations of that table's modelled columns by at most a factor of e^epsilon. Value sets (labels and columns with at most 50 distinct values), ranges, decimal places, row counts, keys, links and the record are not covered (ADR 0013), so it is not a guarantee for a SyntheticDataset. Each `dp` generation from the same source spends it again: k datasets cost k times epsilon, `dataset eval`'s three seeds included, and nothing tracks the total.
 _Avoid_: Privacy level, anonymity level
 
 **Workflow**:

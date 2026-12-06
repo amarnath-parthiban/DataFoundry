@@ -8,7 +8,9 @@ sin(pi tau / 2). Half the table's epsilon goes to the histograms, split evenly o
 columns, and half to the taus, split evenly over the pairs. A table with one modelled column
 spends all of it on that column. Two tables are neighbours when one row's values differ
 (bounded differential privacy), so the row count is public. Under that definition each table's
-model is epsilon-DP, if everything listed below is public.
+noisy value shares and rank correlations are epsilon-DP for neighbours that agree on everything
+listed below; a row that alone sets a column's range or holds a value no other row holds is not
+protected.
 
 Not private, so the guarantee assumes it public: each table's row count; keys and links, whose
 children-per-parent counts are the source's own; the columns made at random (text shapes, byte
@@ -16,7 +18,8 @@ lengths); which columns are modelled, and how; each number, date or time column'
 sets its bins, and its decimal places; the set of values of each label column and of each
 other column with at most `categorical_max_distinct` of them; the 80/20 split. A value under
 `rare_label_min_rows` noisy rows is dropped, which is post-processing. A person with rows in
-several tables, or several rows in one, spends epsilon once per row. The record's fidelity scores,
+several tables, or several rows in one, spends epsilon once per row, and each generation from
+the same source spends it again; nothing tracks the total. The record's fidelity scores,
 privacy audit and charts are computed from the source, so they are not private: the guarantee,
 where it holds, covers the written rows only.
 
@@ -57,7 +60,9 @@ from data_mirage.domain.model import (
 BINS = 32
 _LONG_TAIL = 100
 # shortcut: floating-point noise from the OS random source, not an exact discrete sampler or
-# snapping (Mironov 2012); upgrade before the generator leaves its experiment (ADR 0013).
+# snapping (Mironov 2012). expovariate starts from a 53-bit uniform, which caps each draw, so
+# the guarantee is (epsilon, delta ~ 2^-53) at best; upgrade to an exact sampler before the
+# generator leaves its experiment (ADR 0013).
 _SYSTEM = random.SystemRandom()
 
 Reader = Callable[[np.ndarray], list[object]]

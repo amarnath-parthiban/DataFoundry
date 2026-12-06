@@ -127,7 +127,8 @@ class GenerationConfig(_Frozen):
     holdout_share: float = Field(default=0.2, ge=0, lt=1)
     # Text with at most this many distinct values is categorical (ticket 101).
     categorical_max_distinct: int = Field(default=50, ge=1)
-    # Labels seen in fewer source rows than this are never generated (ticket 104).
+    # Labels seen in fewer source rows than this are never generated (ticket 104); `dp` drops
+    # values under this many noisy rows instead, so a rare one can survive (ticket 109).
     rare_label_min_rows: int = Field(default=5, ge=1)
     # The distance-to-closest-record share warns only with at least this many held-out rows;
     # below it the share is noise (ticket 104, amended 2026-12-01).
