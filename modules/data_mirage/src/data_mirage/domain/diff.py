@@ -5,11 +5,15 @@ Fidelity is summarised by the median of each metric family and Privacy risk by i
 table, as ticket 106's pass bar does. Neither becomes one overall score (ticket 103).
 """
 
+import re
 import statistics
 from collections.abc import Iterable, Mapping, Sequence
 from uuid import UUID
 
 from data_mirage.domain.model import Fidelity, SyntheticDataset, TablePrivacy
+
+# C0 and C1 control characters: a table name comes from the source and goes to a terminal.
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
 
 def _text(value: object) -> str:
@@ -100,7 +104,7 @@ def diff_datasets(
     new_rows = {t.name: t.rows for t in new.tables}
     lines.append(_change("rows", sum(old_rows.values()), sum(new_rows.values())))
     lines += [
-        f"  {_change(name, old_rows.get(name), new_rows.get(name))}"
+        f"  {_change(_CONTROL.sub('', name), old_rows.get(name), new_rows.get(name))}"
         for name in sorted(old_rows.keys() | new_rows.keys())
         if old_rows.get(name) != new_rows.get(name)
     ]

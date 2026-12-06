@@ -32,13 +32,10 @@ from data_mirage.domain.generation import (
     table_rules,
 )
 from data_mirage.domain.integrity import check_integrity
-from data_mirage.domain.model import GenerationConfig, SyntheticDataset
+from data_mirage.domain.model import SERIES_PATTERN, GenerationConfig, SyntheticDataset
 from data_mirage.domain.privacy import audit
 
 logger = logging.getLogger(__name__)
-
-# A series name follows the rule for source names (ticket 110).
-_SERIES = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,62}")
 
 
 def data_mirage_version() -> str:
@@ -75,7 +72,7 @@ def generate_dataset(
     row count at any scale; the record's config holds every table's rule (issue 57). With
     `series`, it is that series' next DatasetVersion, whose parent is the series' latest
     (ticket 110)."""
-    if series is not None and not _SERIES.fullmatch(series):
+    if series is not None and not re.fullmatch(SERIES_PATTERN, series):
         raise GenerationError(
             "A series name is 1-63 letters, digits, '_', '.' or '-',"
             " starting with a letter or digit."
@@ -105,7 +102,9 @@ def generate_dataset(
 
     try:
         source, blueprint = catalog.load(run_id)
-        parent = _latest(datasets, series, source.name)
+        _latest(
+            datasets, series, source.name
+        )  # refuse another source's series before the slow part
         config = config.model_copy(update={"table_rules": table_rules(blueprint, keep)})
         writer.check(target, source)  # before the slow part
         with reader.open(source, password_of(source.password_env)) as session:
@@ -169,7 +168,9 @@ def generate_dataset(
             privacy_risk=privacy_risk,
             charts=charts,
             series=series,
-            parent_id=parent,
+            # Looked up again here, not at the start: a run that overlaps this one may have
+            # stored a version since, and the parent is the latest when this record is stored.
+            parent_id=_latest(datasets, series, source.name),
         )
         writer.write_record(record_path, dataset)
         datasets.add(dataset)  # last, so a stored record always has its file (ticket 108)

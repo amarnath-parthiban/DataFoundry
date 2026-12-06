@@ -1,10 +1,13 @@
 """`diff_datasets` (ticket 110) on hand-built records: what it reports and how it reads."""
 
+import re
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from pydantic import ValidationError
 
 from data_mirage.domain.diff import diff_datasets
 from data_mirage.domain.model import (
@@ -110,3 +113,19 @@ def test_rows_fidelity_and_privacy_deltas_read_old_to_new() -> None:
     assert lines[-1] == "  warnings: 0 -> 2"
     assert "series: none" in lines
     assert "parent: none" in lines
+
+
+def test_a_table_name_cannot_send_control_characters_to_the_terminal() -> None:
+    config = GenerationConfig()
+    old = _dataset(config, {"evil\x1b]0;owned\x07\x9b": 1}, 0.9, 0, 0)
+    lines = diff_datasets(old, _dataset(config, {}, 0.9, 0, 0), SNAPSHOTS)
+    assert "  evil]0;owned: 1 -> none" in lines
+    assert not any(re.search(r"[\x00-\x1f\x7f-\x9f]", line) for line in lines)
+
+
+def test_a_record_refuses_a_series_name_outside_the_rule() -> None:
+    record = _dataset(GenerationConfig(), {}, 0.9, 0, 0).model_dump()
+    assert SyntheticDataset.model_validate(record | {"series": "nightly-1.b_2"}).series
+    for name in ("", "-x", "a/b", "a\n", "x" * 64):
+        with pytest.raises(ValidationError):
+            SyntheticDataset.model_validate(record | {"series": name})

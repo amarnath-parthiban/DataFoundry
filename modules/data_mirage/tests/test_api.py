@@ -20,6 +20,7 @@ from sqlalchemy.exc import DBAPIError
 
 from data_mirage import api
 from data_mirage.infrastructure.catalog import SchemaArchaeologistCatalog
+from data_mirage.infrastructure.repositories import InMemoryDatasetRepository
 from schema_archaeologist import api as sa
 
 SHOP = """
@@ -421,6 +422,42 @@ def test_a_series_refuses_a_bad_name_and_another_source(tmp_path: Path) -> None:
     assert not (tmp_path / "other.sqlite").exists()
 
 
+class _Overlapping(InMemoryDatasetRepository):
+    """Another run stores `other` into the series right after this run's first look at it."""
+
+    def __init__(self, other: api.SyntheticDataset) -> None:
+        super().__init__()
+        self._other: api.SyntheticDataset | None = other
+
+    def list(
+        self, run_id: UUID | None = None, series: str | None = None
+    ) -> list[api.SyntheticDataset]:
+        found = super().list(run_id, series)
+        if self._other is not None:
+            self.add(self._other)
+            self._other = None
+        return found
+
+
+def test_the_parent_is_the_latest_version_when_the_record_is_stored(tmp_path: Path) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    first, *_ = _versions(adapters, run_id, api.in_memory(), tmp_path, "nightly")
+    datasets = _Overlapping(first)
+    made = api.generate(
+        adapters,
+        run_id,
+        datasets=datasets,
+        password_of=_no_password,
+        trace_id="b" * 32,
+        seed=5,
+        out=tmp_path / "late.sqlite",
+        series="nightly",
+    ).dataset
+    # The series was empty when generation started; the overlapping run's version is the parent.
+    assert made.parent_id == first.id
+    assert datasets.list(series="nightly") == [made, first]
+
+
 @pytest.mark.postgres
 def test_postgres_stores_a_series_and_refuses_a_missing_parent(
     postgres_url: str, tmp_path: Path
@@ -439,6 +476,39 @@ def test_postgres_stores_a_series_and_refuses_a_missing_parent(
     orphan = second.model_copy(update={"id": uuid4(), "parent_id": uuid4()})
     with pytest.raises(DBAPIError, match="foreign key"):
         datasets.add(orphan)
+
+
+@pytest.mark.postgres
+def test_dataset_version_revision_downgrades_and_upgrades(
+    postgres_url: str, tmp_path: Path
+) -> None:
+    """0006 only adds the two columns: going back to 0005 keeps every dataset, still immutable,
+    and going forward again restores the columns, with the series and parents lost."""
+    config = Config(Path(__file__).parents[3] / "alembic.ini")
+    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
+    command.upgrade(config, "head")
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    first, *_ = _versions(adapters, run_id, api.connect(postgres_url), tmp_path, uuid4().hex)
+    columns = text(
+        "SELECT count(*) FROM information_schema.columns WHERE table_name = 'synthetic_dataset'"
+        " AND column_name IN ('series', 'parent_id')"
+    )
+    stored = text("SELECT count(*) FROM synthetic_dataset WHERE id = :id")
+    engine = create_engine(postgres_url)
+    try:
+        command.downgrade(config, "0005")
+        with engine.connect() as connection:
+            assert connection.execute(columns).scalar() == 0
+            assert connection.execute(stored, {"id": first.id}).scalar() == 1
+        with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
+            connection.execute(text("UPDATE synthetic_dataset SET sha256 = sha256"))
+        command.upgrade(config, "head")
+        with engine.connect() as connection:
+            assert connection.execute(columns).scalar() == 2
+    finally:
+        command.upgrade(config, "head")
+        engine.dispose()
+    assert api.get_dataset(api.connect(postgres_url), first.id).series is None
 
 
 def test_a_scaled_copy_records_its_scale_and_each_tables_rule(tmp_path: Path) -> None:
