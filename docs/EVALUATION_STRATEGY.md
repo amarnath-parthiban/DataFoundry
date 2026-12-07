@@ -498,7 +498,7 @@ Measured on 2026-12-06 with seeds 0, 1 and 2, without a PostgreSQL server. Chino
 - **Pairs measured only:** a column is moved only when at least 5 fitted rows have a gap. Below that, reading among the gaps would copy one of a few source gaps. Two AdventureWorks columns fall under this limit. `sales.shoppingcartitem.modifieddate` stays in order anyway. `sales.salesterritoryhistory.enddate` (17 rows) breaks its order after `modifieddate` in 0.25 to 0.67 of its few rows with both values. The other figures here are the same with or without the limit, but for a 0.0001 move in one median.
 - **Fidelity:** Northwind's median column fidelity falls by 0.008, 0.021 and 0.019 on seeds 0 to 2, and its median pair fidelity rises from 0.925–0.947 to 0.942–0.950. AdventureWorks' median pair falls from 0.984–0.986 to 0.980–0.983. TPC-H moves by under 0.002, and Chinook and Pagila do not move: no row there breaks an order.
 - **Privacy:** on every benchmark and seed, the warnings, the largest exact-copy rate and the largest rare-copy excess equal main's. Every warning is 0, except AdventureWorks' 1, from `sales.currencyrate`. Distance shares move by under 0.02 (Northwind's seed 2: 0.553 to 0.571). On AdventureWorks, some rare-copy rates rise but stay under their bounds. `purchasing.purchaseorderheader` goes from 0.20–0.22% to 2.0–2.2% (bound 3.2–4.0%), and `production.workorder` from 1.3–1.4% to 4.1–4.2% (bound 23%). In a moved row, a gap that is fixed in the source carries over.
-- **AdventureWorks misses the tolerance on 3 columns, where main did not.** `production.billofmaterials.enddate` scores 0.76 to 0.81 on months (main 0.85 to 0.94). The `modifieddate` of `production.productcosthistory` and `production.productlistpricehistory` score 0.81 to 0.85 on weekdays (main 0.95 to 0.98). The likely cause, not tested: a moved row's start can fall on a weekday the source never starts on, and its gap then comes from all gaps.
+- **AdventureWorks missed the tolerance on 3 columns, where main did not; fixed the same day (below).** `production.billofmaterials.enddate` scored 0.76 to 0.81 on months (main 0.85 to 0.94). The `modifieddate` of `production.productcosthistory` and `production.productlistpricehistory` scored 0.81 to 0.85 on weekdays (main 0.95 to 0.98).
 
 **Decided 2026-12-06 by the maintainer: the column's own draw plus a repair, for privacy.** Three designs were measured over the same seeds:
 
@@ -512,6 +512,21 @@ Measured on 2026-12-06 with seeds 0, 1 and 2, without a PostgreSQL server. Chino
 - **Start plus a gap** draws the gap in the column's place in the copula, as SDV's inequality constraint does. It keeps every lag. But the source's fixed gaps made a copied order date bring the row's later dates with it, and `purchaseorderheader` gained a rare-copy warning on every seed. The copy re-made 0.079 rows per held-out row against 0.093 per fitted row over seeds 0 to 4, so most of that was the table's pattern, as for `sales.currencyrate`. `hiredate`, drawn decades after `birthdate`, also lost its months (0.40).
 - **Redrawing above the start** restores main's privacy figures, but moved ship dates take any later date the column has. Northwind's `shipped_date` then falls below the tolerance on months.
 - The shipped design costs Northwind 0.008 to 0.021 of median column fidelity against main, and 0.02 to 0.04 against start plus a gap; the maintainer accepted that cost.
+
+**Fixed 2026-12-06: a moved row swaps draws where it can.** Measured the same way, the cause of the 3 misses was not the pooled gaps. The two `modifieddate` columns read none: their one start is `enddate`, every fitted gap is 0, and all 49 to 67 moved rows land on their start's weekday, a Tuesday. `billofmaterials.enddate` reads pooled gaps in 7 to 10 of its 67 to 72 moved rows, but 25 to 28 of them start in December, when no fitted row with an end date starts, and a 60-day gap puts them in February, a month the column never has. A moved row now swaps draws with a row that keeps its order, when that row's draw is the moved row's start plus gap, or null, and its start is not after the moved row's draw. Only a moved row with no such partner takes its start plus gap. The column keeps the values it drew, and their shares.
+
+| Seeds 0, 1, 2 | Main | First build | Swaps |
+|---|---|---|---|
+| `billofmaterials.enddate`, months | 0.943, 0.912, 0.854 | 0.799, 0.762, 0.814 | 0.943, 0.912, 0.854 |
+| `productcosthistory.modifieddate`, weekdays | 0.985, 0.982, 0.962 | 0.889, 0.848, 0.813 | 0.985, 0.982, 0.957 |
+| `productlistpricehistory.modifieddate`, weekdays | 0.952, 0.962, 0.952 | 0.848, 0.823, 0.815 | 0.952, 0.962, 0.944 |
+| `purchaseorderheader` rare-copy rate (bound 3.4%, 4.0%, 3.2%) | 0.20%, 0.20%, 0.22% | 2.02%, 2.19%, 2.14% | 2.09%, 2.32%, 2.14% |
+| AdventureWorks median pair | 0.986, 0.984, 0.985 | 0.980, 0.983, 0.982 | 0.984, 0.984, 0.983 |
+
+- No date column with at least 100 rows misses the tolerance on any benchmark or seed. AdventureWorks' lowest scores equal main's: 0.856 to 0.875 on weekdays, 0.854 to 0.899 on months. Every within-table pair with at least 5 fitted gaps keeps 0 violations.
+- Warnings, the largest exact-copy rate, the largest rare-copy excess and the largest membership AUC equal main's on every benchmark and seed. The largest distance share moves by under 0.014 against main (Northwind's seed 1: 0.530 to 0.517) and under 0.016 against the first build (Northwind's seed 2: 0.571 to 0.555). `production.workorder`'s rare-copy rate is 4.2–4.3% (bound 23%).
+- Northwind's median column is 0.876, 0.902 and 0.929 (first build 0.876, 0.888, 0.929), its lowest month 0.910 to 0.939, and its lowest weekday 0.851 to 0.892: `required_date` on seed 0 falls from 0.854 to 0.851. TPC-H's median column on seed 0 is 0.9927 (first build 0.9917, main 0.9934). Chinook and Pagila do not move.
+- A row that keeps its order can now take a moved row's draw, which is not before its own start. On a 600,000-row table shaped like TPC-H's `lineitem`, the repair takes 3.5 s instead of 1.7 s, and 42 MB instead of 28 MB at its peak.
 
 ### Larger sources (issue 65)
 

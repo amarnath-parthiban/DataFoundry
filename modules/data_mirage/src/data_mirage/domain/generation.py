@@ -12,9 +12,9 @@ correlation of the columns' normal scores; the baseline draws them independently
 date or time column whose fitted values all differ stays unique: its repeats are drawn again
 (issue 53). In the copula, a date column that is never before another date column of its table
 in any fitted row keeps its own draw, except in rows where that draw falls before the latest of
-those starts: there it becomes that start plus a non-negative gap, so the order holds in every
-row (issue 62). All randomness comes from numpy PCG64 streams seeded by (seed,
-table, purpose), so the output depends only on the inputs.
+those starts: there it becomes that start plus a non-negative gap, or swaps draws with a row
+that can take it, so the order holds in every row (issue 62). All randomness comes from numpy
+PCG64 streams seeded by (seed, table, purpose), so the output depends only on the inputs.
 """
 
 import math
@@ -955,16 +955,28 @@ def _repaired(
     rng: np.random.Generator,
 ) -> list[object]:
     """The column's own draw, except in rows where it falls before the latest of its starts
-    (issue 62): there it becomes that start plus a gap read at a fresh position. A unique
-    column draws a moved row's gap again while its value repeats, at most `_REDRAWS` times;
-    the order holds either way."""
-    rows = np.flatnonzero(_numbers(drawn) < latest)  # NaN, a null on either side, compares false
+    (issue 62): there it becomes that start plus a gap read at a fresh position. When another
+    row's own draw is that value, or is null, and that row's start is not after the moved
+    row's draw, the two rows swap their draws instead, so the column keeps the values it drew
+    and their weekday and month shares. A unique column draws a moved row's gap again while
+    its value repeats, at most `_REDRAWS` times; the order holds either way."""
+    numbers = _numbers(drawn)
+    rows = np.flatnonzero(numbers < latest)  # NaN, a null on either side, compares false
     at = latest[rows] + gap.offsets(rng.random(rows.size), latest[rows])
+    wanted = [gap.decode(float(t)) for t in at]
+    targets = _numbers(wanted)
+    starts = np.where(np.isnan(latest), -np.inf, latest)
+    partners = _partners(numbers, starts, rows, targets)
     out = list(drawn)
     used = set(out) if unique else set()
     for i, row in enumerate(rows.tolist()):
+        lists = (partners.get(float(targets[i])), partners.get(None))
+        other = next((p.pop() for p in lists if p and starts[p[-1]] <= numbers[row]), None)
+        if other is not None:
+            out[row], out[other] = out[other], out[row]
+            continue
         used.discard(out[row])
-        value = gap.decode(float(at[i]))
+        value = wanted[i]
         for _ in range(_REDRAWS if unique else 0):
             if value not in used:
                 break
@@ -972,6 +984,24 @@ def _repaired(
         out[row] = value
         used.add(value)
     return out
+
+
+def _partners(
+    numbers: np.ndarray, starts: np.ndarray, moved: np.ndarray, targets: np.ndarray
+) -> dict[float | None, list[int]]:
+    """The rows that keep their draw and could swap it with a moved row's (issue 62): those
+    whose draw is null (key None) or a moved row's target, by draw, the earliest start last."""
+    if not moved.size:  # nothing to swap: skip the pass over every null row
+        return {}
+    keep = np.ones(len(numbers), dtype=bool)
+    keep[moved] = False
+    keep &= np.isnan(numbers) | np.isin(numbers, targets)
+    rows = np.flatnonzero(keep)
+    found: dict[float | None, list[int]] = {}
+    for row in rows[np.argsort(-starts[rows], kind="stable")].tolist():
+        value = float(numbers[row])
+        found.setdefault(None if math.isnan(value) else value, []).append(row)
+    return found
 
 
 def _uniforms(

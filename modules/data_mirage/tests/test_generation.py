@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
@@ -895,18 +895,20 @@ def test_an_ordered_column_keeps_its_own_draw_unless_it_breaks_the_order(
     made = generate(TRIPS, _trips(), config).tables[1].columns
     monkeypatch.setattr("data_mirage.domain.generation._gaps", lambda *_: {})
     own = generate(TRIPS, _trips(), config).tables[1].columns  # the same draws, none moved
+    assert made["booked"] == own["booked"]
     moved = 0
-    rows = zip(own["booked"], own["left"], own["back"], strict=True)
-    for row, (booked, left, back) in enumerate(rows):
-        assert made["booked"][row] == booked
-        starts = {"left": [booked], "back": [booked, made["left"][row]]}
-        for name, drawn in (("left", left), ("back", back)):
-            latest = max((s for s in starts[name] if isinstance(s, date)), default=None)
-            if isinstance(drawn, date) and latest is not None and drawn < latest:
-                moved += 1
-                assert made[name][row] >= latest  # type: ignore[operator]
-            else:
-                assert made[name][row] == drawn
+    for name, starts in (("left", ("booked",)), ("back", ("booked", "left"))):
+        breaks = []
+        for row, drawn in enumerate(own[name]):
+            latest = max((s for c in starts if isinstance(s := made[c][row], date)), default=None)
+            breaks.append(isinstance(drawn, date) and latest is not None and drawn < latest)
+            if breaks[-1]:  # moved after its start, or swapped for another row's null
+                assert made[name][row] is None or made[name][row] >= latest  # type: ignore[operator]
+        taken = [d for d, broke in zip(own[name], breaks, strict=True) if broke]
+        for row, drawn in enumerate(own[name]):
+            # Kept, or swapped for the draw of a row that breaks the order.
+            assert breaks[row] or made[name][row] in (drawn, *taken)
+        moved += sum(breaks)
     assert moved  # the copula alone breaks the order somewhere
 
 
@@ -938,12 +940,83 @@ def test_a_moved_date_reads_the_gaps_of_its_starts_weekday() -> None:
         kind=date,
         by_weekday={0: np.arange(5.0), 4: np.arange(3.0, 8.0)},
     )
-    latest = np.asarray([monday.toordinal()] * 50 + [friday.toordinal()] * 50 + [np.nan] * 2)
+    # The last row has no value, and a start too late to take a moved row's draw in a swap.
+    days = [monday.toordinal()] * 50 + [friday.toordinal()] * 50
+    latest = np.asarray([*days, np.nan, friday.toordinal()])
     drawn: list[object] = [date(2023, 12, 1)] * 100 + [date(2023, 12, 1), None]
     out = _repaired(drawn, gap, latest, False, np.random.default_rng(0))
     assert all(monday <= d <= date(2024, 1, 5) for d in out[:50])  # type: ignore[operator]
     assert all(date(2024, 1, 8) <= d <= date(2024, 1, 12) for d in out[50:100])  # type: ignore[operator]
     assert out[100:] == [date(2023, 12, 1), None]  # no start, or no value: left as drawn
+
+
+def test_a_moved_date_swaps_draws_with_a_row_that_can_take_its_own() -> None:
+    # AdventureWorks' shapes (issue 62): a history row's modified date is its end date, and a
+    # bill of materials has no end date where it starts in December. Start plus gap alone put
+    # every moved row on its start's weekday, or in a month the column never has.
+    mon, tue, wed, dec = (date(2024, 1, d) for d in (1, 2, 3, 31))
+    gap = _Gap(
+        starts=((None, "a"),),
+        gaps=np.zeros(5),
+        decode=number_decoder([mon]),
+        kind=date,
+        by_weekday={},
+    )
+    starts = [tue, tue, None, mon, dec, mon, tue, tue, wed]
+    latest = np.asarray([np.nan if s is None else s.toordinal() for s in starts])
+    drawn: list[object] = [mon, mon, tue, tue, wed, None, mon, tue, None]
+    out = _repaired(drawn, gap, latest, False, np.random.default_rng(0))
+    # Rows 0 and 1 take the Tuesdays of rows 2 and 3, whose starts allow a Monday. Row 4 takes
+    # row 5's null. No row left can take row 6's Monday: it moves to its start plus gap.
+    assert out == [tue, tue, mon, mon, None, wed, tue, tue, None]
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    rows=st.lists(
+        st.tuples(
+            st.one_of(st.none(), st.integers(0, 20)), st.one_of(st.none(), st.integers(0, 20))
+        ),
+        min_size=1,
+        max_size=30,
+    ),
+    gaps=st.lists(st.integers(0, 5), min_size=1, max_size=8),
+    seed=st.integers(0, 2**32 - 1),
+    unique=st.booleans(),
+)
+# A unique column whose one moved row swaps with the row that drew its start plus gap.
+@example(rows=[(5, 1), (None, 5)], gaps=[0], seed=0, unique=True)
+def test_a_repair_keeps_the_order_and_loses_a_drawn_value_only_where_no_swap_is_found(
+    rows: list[tuple[int | None, int | None]], gaps: list[int], seed: int, unique: bool
+) -> None:
+    first = date(2024, 1, 1)
+    starts = [None if s is None else first + timedelta(days=s) for s, _ in rows]
+    drawn: list[object] = [None if v is None else first + timedelta(days=v) for _, v in rows]
+    if unique:  # a unique column's draws all differ
+        drawn = [None if v in drawn[:i] else v for i, v in enumerate(drawn)]
+    gap = _Gap(
+        starts=((None, "a"),),
+        gaps=np.sort(np.asarray(gaps, dtype=float)),
+        decode=number_decoder([first]),
+        kind=date,
+        by_weekday={},
+    )
+    latest = np.asarray([np.nan if s is None else s.toordinal() for s in starts])
+    out = _repaired(drawn, gap, latest, unique, np.random.default_rng(seed))
+    pairs = zip(starts, drawn, strict=True)
+    broken = [s is not None and isinstance(v, date) and v < s for s, v in pairs]
+    taken = {v for v, broke in zip(drawn, broken, strict=True) if broke}
+    swapped = 0
+    for start, own, made, broke in zip(starts, drawn, out, broken, strict=True):
+        assert start is None or made is None or start <= made  # type: ignore[operator]
+        if not broke and made != own:
+            assert made in taken  # a row that keeps its order changes only in a swap
+            swapped += 1
+    # Each swap keeps both draws; only a moved row with no partner loses its own.
+    assert (Counter(drawn) - Counter(out)).total() <= sum(broken) - swapped
+    if unique and swapped == sum(broken):  # every moved row swapped: a swap never repeats
+        values = [v for v in out if v is not None]
+        assert len(set(values)) == len(values)
 
 
 def test_orders_in_a_cycle_through_nulls_still_generate() -> None:
