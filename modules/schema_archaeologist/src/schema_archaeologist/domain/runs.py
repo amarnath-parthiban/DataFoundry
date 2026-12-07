@@ -31,6 +31,8 @@ class RunConfig(_Frozen):
     # The whole model (version, training provenance, coefficients) and its file's sha256.
     model: ScoringModel
     model_sha256: str
+    # The reject Verdicts that lowered a candidate below its selection threshold (ticket 017).
+    verdict_ids: tuple[UUID, ...] = ()
 
 
 class PhaseTiming(_Frozen):

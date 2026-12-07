@@ -80,7 +80,7 @@ uv run datafoundry run list --source chinook        # ID, snapshot, model, statu
 
 `analyze --narrate` also asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship in two sentences. An explanation is kept, and shown in `run.html`, only if every number and name it writes is in the Relationship's Evidence. It is optional: without Ollama the run completes without it. `uv run datafoundry narrate-eval` scores the model on the Chinook and TPC-H Relationships ([AI engineering](docs/AI_ENGINEERING.md)).
 
-A Verdict records whether a person agrees with a claim. It never changes a score. The next report shows it on the claim, and on the same claim in later runs of that source. Verdicts need the `verdict` table from migration `0002`: if your app database predates it, run `uv run alembic upgrade head` again.
+A Verdict records whether a person agrees with a claim. The next report shows it on the claim, and on the same claim in later runs of that source. A rejected claim is not selected again in later runs of that source: its confidence is set just below the threshold, a rival can win instead, and the report shows it among the winner's rivals with its original score. A rejected Key also takes out the Relationships that reference it. A later accept undoes a reject. Verdicts never retrain the scoring model. Verdicts, and so `analyze`, need the `verdict` table from migration `0002`: if your app database predates it, run `uv run alembic upgrade head` again.
 
 Measure inference on the benchmark databases with leave-one-database-out training. It needs no app database:
 

@@ -1,6 +1,6 @@
 """The ports the use cases orchestrate through. Repositories offer no update or delete (rule 10)."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
@@ -141,6 +141,7 @@ class RunRepository(Protocol):
 class VerdictRepository(Protocol):
     def add(self, verdict: Verdict) -> None: ...
 
-    def for_subjects(self, data_source_id: UUID, subject_keys: Collection[str]) -> list[Verdict]:
-        """Every Verdict in the DataSource on any of these subjects, in no particular order."""
+    def for_source(self, data_source_id: UUID) -> list[Verdict]:
+        """Every Verdict in the DataSource, in no particular order. Callers filter by subject
+        in memory: an `IN` list of every subject could pass PostgreSQL's bind limit."""
         ...

@@ -27,7 +27,7 @@ Grilled 2026-11-28. Also resolves the map's "Demo plan" fog.
   - A detail panel per Key and Relationship: feature contributions, rejected rivals and why they lost, and whether the claim matches a declared constraint.
   - The Findings list.
   - Run metadata: algorithm version, config and timings.
-- **Verdicts:** recorded with `datafoundry verdict accept|reject <claim-id> [--note]`. The report shows each claim's ID with a copyable command, and the next report shows recorded Verdicts. Verdicts never change scores, and the MVP does not retrain on them.
+- **Verdicts:** recorded with `datafoundry verdict accept|reject <claim-id> [--note]`. The report shows each claim's ID with a copyable command, and the next report shows recorded Verdicts. Verdicts never change scores, and the MVP does not retrain on them. (Amended 2026-12-06 by [ticket 017](017-sa-verdict-learning.md), issue #152: a rejected claim is not selected again in later runs of its DataSource; nothing retrains on Verdicts.)
 - **Evaluation report:** `datafoundry eval` writes an HTML page next to its JSON report. The page shows:
   - Per-database and pooled precision, recall and F1 against both baselines.
   - The calibration (reliability) plot.

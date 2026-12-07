@@ -32,7 +32,9 @@ app.add_typer(source_app, name="source")
 app.add_typer(snapshot_app, name="snapshot")
 app.add_typer(run_app, name="run")
 verdict_app = typer.Typer(
-    no_args_is_help=True, help="Accept or reject a claim. Verdicts never change scores."
+    no_args_is_help=True,
+    help="Accept or reject a claim. A rejected claim is not selected again in later runs of "
+    "its source, until a later accept.",
 )
 app.add_typer(verdict_app, name="verdict")
 dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and list SyntheticDatasets.")

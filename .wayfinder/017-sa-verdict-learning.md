@@ -68,3 +68,7 @@ The maintainer approved building follow-ups 1-3 and decided their open points:
 - **Latest Verdict wins:** an accept made after a reject on the same subject undoes the suppression. `verdicts_for` already returns the latest Verdict per subject.
 - **A rejected Key also takes out the Relationships that reference it** in later runs of the same DataSource.
 - Follow-up 4 (per-source recalibration) is dropped, as recorded above.
+
+## Built (2026-12-06, issue #152)
+
+Follow-ups 1-3 are built. `analyze` lowers each candidate whose latest Verdict in the DataSource is a reject to the largest float below its kind's threshold, after scoring and before selection; a candidate already that low is left alone. A Verdict counts only for a candidate with exactly the names of the claim it was made on, because a `subject_key` joins names unescaped (a column named `a, b` shares one with the Key `(a, b)`). The run config's `verdict_ids` lists the Verdicts that lowered a candidate (older runs load with none), and `run.completed` carries their count as `verdicts_applied`. A Rival keeps the model's score as `original_confidence`, and `run.html` shows it beside the lowered one, and, in the run facts, each applied Verdict's ID with who decided it and when. The scoring model, `eval` and the algorithm version are unchanged.

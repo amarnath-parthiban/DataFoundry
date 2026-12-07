@@ -1,6 +1,6 @@
 """PostgreSQL and in-memory repositories. Neither offers update or delete (rule 10)."""
 
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -287,15 +287,10 @@ class PostgresVerdictRepository:
                 verdict.insert().values(**item.model_dump(exclude={"schema_version"}))
             )
 
-    def for_subjects(self, data_source_id: UUID, subject_keys: Collection[str]) -> list[Verdict]:
-        if not subject_keys:
-            return []
+    def for_source(self, data_source_id: UUID) -> list[Verdict]:
         with self._engine.connect() as connection:
             rows = connection.execute(
-                select(verdict).where(
-                    verdict.c.data_source_id == data_source_id,
-                    verdict.c.subject_key.in_(list(subject_keys)),
-                )
+                select(verdict).where(verdict.c.data_source_id == data_source_id)
             ).mappings()
             return [Verdict.model_validate(dict(row)) for row in rows]
 
@@ -307,9 +302,5 @@ class InMemoryVerdictRepository:
     def add(self, item: Verdict) -> None:
         self._rows.append(item)
 
-    def for_subjects(self, data_source_id: UUID, subject_keys: Collection[str]) -> list[Verdict]:
-        return [
-            v
-            for v in self._rows
-            if v.data_source_id == data_source_id and v.subject_key in subject_keys
-        ]
+    def for_source(self, data_source_id: UUID) -> list[Verdict]:
+        return [v for v in self._rows if v.data_source_id == data_source_id]

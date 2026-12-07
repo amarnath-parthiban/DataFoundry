@@ -52,6 +52,8 @@ class Score(_Frozen):
     confidence: float
     features: dict[str, float]
     contributions: dict[str, float]
+    # The model's confidence, when a reject Verdict lowered `confidence` (ticket 017).
+    original_confidence: float | None = None
 
 
 def _sigmoid(logit: float) -> float:

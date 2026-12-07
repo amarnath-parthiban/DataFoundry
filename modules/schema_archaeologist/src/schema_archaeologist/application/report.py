@@ -1,6 +1,7 @@
 """A run's report, and the diff of two runs' claims: documents built from app state with the
 same models (ticket 010)."""
 
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -18,6 +19,15 @@ from schema_archaeologist.domain.verdicts import Verdict
 REPORT_SCHEMA_VERSION: Literal[1] = 1
 
 
+class AppliedVerdict(BaseModel):
+    """Who made a reject that shaped a run, and when. Its note stays with the judged claim."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    decided_by: str
+    decided_at: datetime
+
+
 class RunReport(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -28,6 +38,8 @@ class RunReport(BaseModel):
     claims: list[Claim]
     # For each claim with one, the Verdict that counts, from this run or an earlier one.
     verdicts: dict[UUID, Verdict] = Field(default_factory=dict)
+    # For each ID in `run.config.verdict_ids` (ticket 017).
+    applied_verdicts: dict[UUID, AppliedVerdict] = Field(default_factory=dict)
 
 
 class RunDiff(BaseModel):
@@ -66,7 +78,9 @@ def diff_runs(
         threshold=threshold,
         claims=diff,
         verdicts=verdicts_for(
-            adapters, source_id, [*diff.added, *diff.removed, *(c.new for c in diff.changed)]
+            adapters,
+            adapters.verdicts.for_source(source_id),
+            [*diff.added, *diff.removed, *(c.new for c in diff.changed)],
         ),
     )
 
@@ -76,10 +90,17 @@ def build_report(adapters: Adapters, run_id: UUID) -> RunReport:
     snapshot = get_snapshot(adapters, run.snapshot_id)
     source = adapters.sources.get(snapshot.data_source_id)
     claims = adapters.runs.claims(run_id)
+    applied = set(run.config.verdict_ids)
+    stored = adapters.verdicts.for_source(snapshot.data_source_id)
     return RunReport(
         source_name=source.name if source else "unknown",
         run=run,
         profiles=adapters.runs.profiles(run_id),
         claims=claims,
-        verdicts=verdicts_for(adapters, snapshot.data_source_id, claims),
+        verdicts=verdicts_for(adapters, stored, claims),
+        applied_verdicts={
+            v.id: AppliedVerdict(decided_by=v.decided_by, decided_at=v.decided_at)
+            for v in stored
+            if v.id in applied
+        },
     )
