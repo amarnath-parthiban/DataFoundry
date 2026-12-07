@@ -19,3 +19,10 @@ What does the ContractBreaker MVP test, and against what? Fit it to a budget the
 - Whether generating a regression test or a CI report (the brief's stretch) is in.
 
 Needs the maintainer's decision: the budget, and API versus data scope.
+
+## Maintainer's decisions (2026-12-06)
+
+- **Budget:** about 60 hours for the MVP.
+- **API contracts only.** Data contracts are out of the MVP: they overlap Schema Archaeologist's Findings, and ticket 304's data contract format is not needed until they come in.
+- **Targets:** see [ticket 310](310-cb-target-safety.md).
+- Still open, after the research of 301 and 302: the defect classes, what a result is, and whether a regression test or CI report is in.

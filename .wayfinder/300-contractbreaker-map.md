@@ -39,7 +39,13 @@ A build-ready spec for the ContractBreaker MVP: which contracts it tests, how it
 
 ## Decisions so far
 
-- None. No ticket is closed.
+The maintainer's decisions of 2026-12-06, recorded in each ticket. No ticket is closed yet: 303 and 305 still wait for the research of 301 and 302.
+
+- [303](303-cb-mvp-scope.md): a budget of about 60 hours; API contracts only in the MVP.
+- [305](305-cb-reuse-hypothesis-schemathesis.md): Schemathesis is a core dependency of the module (MIT-licensed), pinned, installed only when the module is built.
+- [307](307-cb-llm-role.md): no LLM in the MVP.
+- [310](310-cb-target-safety.md): a shipped sample service with injected defects, and a localhost URL behind an explicit flag; safe methods by default.
+- 304 (data contract format) is not needed for the MVP, since data contracts are out of it. 308 (pass bars) and 309 (migration and ADR) are decided after the research.
 
 ## Not yet specified
 

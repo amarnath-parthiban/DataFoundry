@@ -19,3 +19,7 @@ How much of the testing engine is wrapped, and where is the seam? CLAUDE.md and 
 - How the run stays deterministic enough to evaluate (seeds, derandomized mode, a pinned version recorded with each run).
 
 Needs the maintainer's decision: new dependencies and the core-or-extra choice.
+
+## Maintainer's decisions (2026-12-06)
+
+- **Schemathesis is a core dependency of ContractBreaker**, not an optional extra: it is MIT-licensed, unlike SDV, and the module is built on it. Its version is pinned and recorded with each run. It is added only when the module is built; any further dependency still needs the maintainer's OK.

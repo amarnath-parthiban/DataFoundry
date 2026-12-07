@@ -40,3 +40,9 @@ Decided by the maintainer on 2026-12-05. Inputs: [Shared domain model](005-domai
 - **Interface:** `run.completed` gains `role_count`. `run.json` carries the role claims, and `run.html` lists them with their features and shows each table's role in the graph. `schema_archaeologist.api` exports `InferredRole`, `AssetRole` and `get_roles(adapters, run_id)`, a table-to-role map that Data Mirage can read (issue #57 will use it for a scale factor).
 - **Known limits:** roles inherit Key and Relationship misses: a table with no inferred Key cannot be a junction or a history table, and an empty table looks like a lookup. The thresholds were set from the definitions above with the benchmarks in view.
 - **Numbers on 2026-12-05:** PostgreSQL was not reachable, so only Chinook and TPC-H (SQLite) and Northwind (its cached SQLite copy) ran, leave-one-database-out among the three. Pooled over 33 tables: rules 28 right (lookup P 0.80 R 0.80, junction P 1.00 R 0.50, fact P 1.00 R 1.00, entity P 0.80 R 0.92); classifier 19; name-only baseline 23. History has no table in these three; AdventureWorks has all seven. The full run is `uv run datafoundry eval --engine postgresql` (see `docs/EVALUATION_STRATEGY.md`).
+
+## Maintainer review (2026-12-06)
+
+- **The 116 labels are accepted as written**, judgement calls included: `partsupp`, `productinventory` and `billofmaterials` as junctions; `order_details` and `transactionhistory` as facts; `currencyrate` as history; `salestaxrate` and `shipmethod` as lookups; `Playlist` and `store` as entities; `city` as a lookup; `emailaddress`, `personphone` and `password` as entities.
+- **The unbiased check stands:** the next holdout sealed gets role labels from its own documentation when it is sealed, and the rules are frozen before its first scored run.
+- **The full five-database run** (pooled results on #38) shows the rules never label a table as history: 0 of 7. That is the next slice of #38.
