@@ -248,12 +248,15 @@
     const list = c.evidence.rivals;
     if (c.kind === "finding" || c.kind === "role") return [];
     if (!list.length) return [el("h4", {}, "Rivals"), el("p", {}, "No other candidate competed for these columns.")];
+    const threshold = c.kind === "key" ? run.config.min_key_confidence : run.config.min_relationship_confidence;
     return [
       el("h4", {}, `Beat ${plural(list.length, "rival")}`),
       el("ul", { class: "rivals" }, list.map((r) => el("li", {},
         el("span", { class: "subject" }, shortText(r.subject)),
-        el("span", { class: "why" },
-          `Confidence ${two(r.confidence)}` + (r.lost_on ? `, lost most on ${human(r.lost_on).toLowerCase()}` : ""))))),
+        el("span", { class: "why" }, r.original_confidence != null
+          // A reject Verdict set it just below the threshold, so it was not selected (ticket 017).
+          ? `Rejected by a Verdict: confidence ${two(r.original_confidence)}, lowered to just under ${two(threshold)}`
+          : `Confidence ${two(r.confidence)}` + (r.lost_on ? `, lost most on ${human(r.lost_on).toLowerCase()}` : ""))))),
     ];
   }
 
@@ -377,6 +380,10 @@
       : "Nothing: its weights were set by hand"],
     ["Model file sha256", code(config.model_sha256)],
     ["Settings", `Keys of up to ${config.max_key_width} columns. Relationships need a containment of at least ${two(config.min_containment)}. Claims need a confidence of at least ${two(config.min_key_confidence)} for Keys and ${two(config.min_relationship_confidence)} for Relationships.`],
+    // The reject Verdicts that kept a candidate from being selected in this run (ticket 017).
+    ["Reject Verdicts applied", config.verdict_ids.length
+      ? el("span", {}, config.verdict_ids.flatMap((id, i) => (i ? [", ", code(id)] : [code(id)])))
+      : "None"],
     ["Data read", `${plural(totalRows, "row")} in ${plural(Object.keys(run.metadata.row_counts).length, "data asset")}`],
   ];
   if (narration) {

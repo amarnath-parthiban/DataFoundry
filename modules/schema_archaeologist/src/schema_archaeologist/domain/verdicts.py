@@ -1,16 +1,22 @@
-"""Verdicts: a person's accept or reject on a claim (GLOSSARY.md, ticket 010).
+"""Verdicts: a person's accept or reject on a claim (GLOSSARY.md, tickets 010 and 017).
 
-A Verdict is its own append-only record and never changes the claim or its score. The latest
-Verdict on a subject counts, and later claims in the same DataSource with the same
-`subject_key` show it.
+A Verdict is its own append-only record and never changes the stored claim. The latest Verdict
+on a subject counts, and later claims in the same DataSource with the same `subject_key` show
+it. In later runs of that DataSource, a candidate whose latest Verdict is a reject is lowered
+just below its kind's selection threshold, so it is not selected again. The scoring model never
+sees a Verdict.
 """
 
-from collections.abc import Iterable
+import math
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from schema_archaeologist.domain.claims import key_subject_key, relationship_subject_key
+from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship
 
 VERDICT_SCHEMA_VERSION: Literal[1] = 1
 
@@ -44,3 +50,37 @@ def latest_by_subject(verdicts: Iterable[Verdict]) -> dict[str, Verdict]:
         ):
             latest[verdict.subject_key] = verdict
     return latest
+
+
+def candidate_subject(candidate: ScoredKey | ScoredRelationship) -> str:
+    """The `subject_key` the candidate's claim would have."""
+    if isinstance(candidate, ScoredKey):
+        return key_subject_key(candidate.key.asset, candidate.key.columns)
+    c = candidate.containment.candidate
+    return relationship_subject_key(
+        c.dependent_asset, c.dependent_columns, c.referenced_asset, c.referenced_columns
+    )
+
+
+def suppress_rejected[T: (ScoredKey, ScoredRelationship)](
+    candidates: Sequence[T], latest: Mapping[str, Verdict], threshold: float
+) -> tuple[list[T], list[UUID]]:
+    """Each candidate whose latest Verdict is a reject gets a confidence just below
+    `threshold`, its kind's selection threshold, so selection never picks it and a rival can
+    win; its original confidence is kept for the report. A rejected Key's Relationships fall
+    with it, because selection keeps only Relationships that reference a selected Key. Returns
+    the candidates and the IDs of the Verdicts that lowered one."""
+    below = math.nextafter(threshold, -math.inf)
+    kept: list[T] = []
+    applied: list[UUID] = []
+    for candidate in candidates:
+        verdict = latest.get(candidate_subject(candidate))
+        if verdict is None or verdict.decision != "reject" or candidate.score.confidence <= below:
+            kept.append(candidate)
+            continue
+        score = candidate.score.model_copy(
+            update={"confidence": below, "original_confidence": candidate.score.confidence}
+        )
+        kept.append(candidate.model_copy(update={"score": score}))
+        applied.append(verdict.id)
+    return kept, applied

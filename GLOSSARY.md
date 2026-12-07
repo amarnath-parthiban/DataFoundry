@@ -71,7 +71,7 @@ An observable fact that supports or weakens an inferred claim (an inferred relat
 _Avoid_: Reason, justification
 
 **Verdict**:
-A human's accept or reject decision on a claim. It is a separate record and never changes the claim it judges or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source.
+A human's accept or reject decision on a claim. It is a separate record and never changes the stored claim it judges or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it); it still shows among the winner's rivals. The scoring model never learns from verdicts.
 _Avoid_: Review status, approval, label
 
 **Shadow database**:

@@ -92,6 +92,7 @@ def select(
                     subject=_key_subject(loser),
                     confidence=loser.score.confidence,
                     lost_on=_lost_on(winner.score, loser.score),
+                    original_confidence=loser.score.original_confidence,
                 )
                 for loser in losers
             ]
@@ -131,6 +132,7 @@ def select(
                 subject=_relationship_subject(other),
                 confidence=other.score.confidence,
                 lost_on=_lost_on(best.score, other.score),
+                original_confidence=other.score.original_confidence,
             )
             for other in options
             if other is not best

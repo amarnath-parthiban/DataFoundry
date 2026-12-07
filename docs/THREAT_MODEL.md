@@ -171,6 +171,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - A Verdict stores who decided (the OS username, or `--by`) and an optional note of up to 2,000 characters. Both appear in later `run.json` and `run.html` files of the same source.
 - The note is free text, so it is never logged: the `verdict.recorded` event carries only IDs and the decision.
 - A Verdict posted through the HTTP API is recorded by the same use case, so the same holds. Its `decided_by` defaults to the OS user running `datafoundry serve`.
+- A reject changes later runs of its source: the claim is not selected again, and a rejected Key takes its Relationships with it (ticket 017). Each run's config lists the IDs of the Verdicts that did so, and the report shows them, so a suppression is always traceable to who decided it. Verdicts never reach the scoring model or `eval`, so a bad reject cannot skew the evaluation or another source.
 
 ### The HTTP API
 
@@ -218,7 +219,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 - Encryption at rest of the app database, logs or reports. Use full-disk encryption.
 - Several users or a network-exposed service. The HTTP API has no authentication and no TLS because it answers this machine only; exposing it through a tunnel or a reverse proxy is not supported.
-- Other local processes and accounts calling the API. Any of them can read through it and post Verdicts under the serving user's name, so do not run `datafoundry serve` on a shared machine. Handing the CSRF token only to the user (printed at startup, or in a file only they can read) instead of from `GET /api/csrf` would stop other accounts posting Verdicts; it is a follow-up.
+- Other local processes and accounts calling the API. Any of them can read through it and post Verdicts under the serving user's name, and a posted reject keeps its claim from being selected in later runs of that source, so do not run `datafoundry serve` on a shared machine. Handing the CSRF token only to the user (printed at startup, or in a file only they can read) instead of from `GET /api/csrf` would stop other accounts posting Verdicts; it is a follow-up.
 - Differential privacy for a whole SyntheticDataset. The experimental `dp` generator covers part of each table only (above).
 - A malicious SQLite, DuckDB, Parquet or CSV file that targets a parser bug. DataFoundry relies on the SQLite library bundled with Python and on DuckDB's own readers.
 - A malicious `.tar.xz` archive that targets a bug in Python's `tarfile` or `lzma` modules, which read the MusicBrainz holdout's archive. The caps above bound what it unpacks to, not the parsers themselves.

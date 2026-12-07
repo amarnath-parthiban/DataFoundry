@@ -74,8 +74,9 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 
 - `analyze` stripped Chinook, then `verdict reject` a Relationship with a note and `verdict accept` a Key. Both print the Verdict's ID.
 - A Verdict on an unknown claim ID exits 1.
-- `analyze` again: the new run's report shows both Verdicts on its matching claims, as made in the first run, and the claims' confidences are unchanged.
-- `run.html` shows the note, and passes the `report-html` checks.
+- `analyze` again: the new run's report shows the accept on the matching Key, as made in the first run, with its confidence unchanged.
+- A rejected claim is not selected again: the rejected Relationship is not in the new run, and the new run's config lists the reject's ID in `verdict_ids` (ticket 017).
+- The first run's `run.html`, written again, shows the note, and passes the `report-html` checks.
 - `UPDATE verdict` raises: the table is append-only.
 - The log has one `verdict.recorded` event per Verdict, and the note appears in no log line.
 

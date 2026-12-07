@@ -1,4 +1,5 @@
-"""Use cases for Verdicts: record one, and find the ones that count for a run's claims."""
+"""Use cases for Verdicts: record one, and find the ones that count for a run's claims. A
+rejected claim is not selected again in later runs of its DataSource (`analyze`, ticket 017)."""
 
 import logging
 from collections.abc import Sequence
@@ -57,7 +58,8 @@ def verdicts_for(
     adapters: Adapters, data_source_id: UUID, claims: Sequence[Claim]
 ) -> dict[UUID, Verdict]:
     """For each claim with one, the Verdict that counts: the latest on its subject in the
-    DataSource, whichever run's claim it was made on. Display only; scores never change."""
+    DataSource, whichever run's claim it was made on. For display: `analyze` applies rejects
+    to later runs itself (ticket 017), and a stored claim never changes."""
     stored = adapters.verdicts.for_subjects(data_source_id, {c.subject_key for c in claims})
     latest = latest_by_subject(stored)
     return {c.id: latest[c.subject_key] for c in claims if c.subject_key in latest}

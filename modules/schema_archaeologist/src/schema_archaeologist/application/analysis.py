@@ -60,6 +60,11 @@ from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, S
 from schema_archaeologist.domain.selection import Selection, select
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SnapshotStructure
+from schema_archaeologist.domain.verdicts import (
+    candidate_subject,
+    latest_by_subject,
+    suppress_rejected,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -193,6 +198,23 @@ def score_inference(
         ]
         step.count_out = len(keys) + len(relationships)
     return Scored(keys=keys, relationships=relationships)
+
+
+def _apply_verdicts(
+    adapters: Adapters, data_source_id: UUID, scored: Scored, config: RunConfig
+) -> tuple[Scored, RunConfig]:
+    """Lower the candidates whose latest Verdict in the DataSource is a reject (ticket 017),
+    and record the Verdicts that did so in the run's config. The model is untouched."""
+    subjects = {*map(candidate_subject, scored.keys), *map(candidate_subject, scored.relationships)}
+    latest = latest_by_subject(adapters.verdicts.for_subjects(data_source_id, subjects))
+    keys, on_keys = suppress_rejected(scored.keys, latest, config.min_key_confidence)
+    relationships, on_links = suppress_rejected(
+        scored.relationships, latest, config.min_relationship_confidence
+    )
+    verdict_ids = tuple(dict.fromkeys([*on_keys, *on_links]))
+    return Scored(keys=keys, relationships=relationships), config.model_copy(
+        update={"verdict_ids": verdict_ids}
+    )
 
 
 def _select(
@@ -415,6 +437,7 @@ def analyze(
     assets = snapshot.structure.assets
 
     def record(
+        config: RunConfig,
         row_counts: dict[str, int] | None = None,
         error: Exception | None = None,
         narration: RunNarration | None = None,
@@ -449,13 +472,14 @@ def analyze(
         with adapters.probe.open(source, password) as probe:
             inference = infer(probe, snapshot.structure, config, phases)
             scored = score_inference(inference, snapshot.structure, config.model, phases)
+            scored, config = _apply_verdicts(adapters, source.id, scored, config)
             selection = _select(scored, snapshot.structure, config, phases)
             findings = _reconcile_and_derive(
                 probe, selection, snapshot.structure, inference, phases
             )
         roles = _label_roles(selection, snapshot.structure, inference, phases)
     except Exception as error:
-        failed = record(error=error)
+        failed = record(config, error=error)
         adapters.runs.add(failed, [])
         log.info(
             "Run %s failed",
@@ -474,7 +498,9 @@ def analyze(
     narration = (
         None if narrator is None else _narrate(selection.relationships, narrator, phases, log)
     )
-    run = record(row_counts={a.asset: a.row_count for a in asset_profiles}, narration=narration)
+    run = record(
+        config, row_counts={a.asset: a.row_count for a in asset_profiles}, narration=narration
+    )
     with phases.phase("persist", count_in=len(profiles) + len(claims)) as step:
         adapters.runs.add(run, profiles, claims, data_source_id=source.id)
         step.count_out = len(profiles) + len(claims)

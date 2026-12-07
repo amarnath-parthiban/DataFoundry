@@ -825,28 +825,25 @@ def _verdict_steps(v: Verifier, work: Path, database_url: str) -> None:
     second = _datafoundry(v, "verdict", "analyze again", ["analyze", "chinook"], env).split(" ")[0]
     after = _report(v, env, second, work / "verdict-second")
     later = {_subject(c): c for c in after["claims"]}
-    shown = [
-        after["verdicts"].get(later[_subject(c)]["id"]) if _subject(c) in later else None
-        for c in (link, key)
-    ]
+    again: dict[str, Any] = later.get(_subject(key), {})
+    shown: dict[str, Any] = after["verdicts"].get(again.get("id"), {})
     v.record(
         "verdict",
-        "the next run's report shows both Verdicts, made in the first run",
-        all(s and s["run_id"] == first for s in shown)
-        and [s["decision"] for s in shown if s] == ["reject", "accept"]
-        and [s["id"] for s in shown if s] == [rejected, accepted],
-        ", ".join(f"{s['decision']} in {s['run_id'][:8]}" for s in shown if s),
+        "the next run's report shows the accept, made in the first run, and keeps the score",
+        shown.get("id") == accepted
+        and shown.get("run_id") == first
+        and again.get("confidence") == key["confidence"],
+        f"{shown.get('decision')} in {str(shown.get('run_id'))[:8]}",
     )
+    applied = after.get("run", {}).get("config", {}).get("verdict_ids")
     v.record(
         "verdict",
-        "Verdicts never change scores",
-        all(
-            later[_subject(c)]["confidence"] == c["confidence"]
-            for c in (link, key)
-            if _subject(c) in later
-        ),
+        "a rejected claim is not selected again",
+        _subject(link) not in later and applied == [rejected],
+        f"verdict_ids {applied}",
     )
-    v.record("verdict", "run.html shows the note", NOTE in after.get("page", ""))
+    judged = _report(v, env, first, work / "verdict-first-again")
+    v.record("verdict", "run.html shows the note", NOTE in judged.get("page", ""))
     database = make_url(database_url).database or ""
     try:
         with psycopg.connect(_psycopg_url(database_url, database)) as connection:

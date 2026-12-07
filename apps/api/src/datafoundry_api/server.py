@@ -106,8 +106,9 @@ def create_app(
 
     @app.post("/api/verdicts", status_code=201)
     def post_verdict(verdict: VerdictPost) -> dict[str, str]:
-        """Record a Verdict, as `datafoundry verdict` does. Verdicts never change scores. The
-        middleware has checked the CSRF token and the body's length."""
+        """Record a Verdict, as `datafoundry verdict` does: a reject keeps its claim from being
+        selected in later runs of the source (ticket 017). The middleware has checked the CSRF
+        token and the body's length."""
         recorded = api.record_verdict(
             adapters,
             verdict.claim_id,

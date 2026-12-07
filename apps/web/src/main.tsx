@@ -130,7 +130,10 @@ function App() {
           <h2>
             Run {runId} of {report.source_name}
           </h2>
-          <p>Verdicts are recorded for later runs to show. They never change a score.</p>
+          <p>
+            Verdicts are recorded for later runs to show. A rejected claim is not selected again
+            in later runs of this source.
+          </p>
           <table>
             <thead>
               <tr>

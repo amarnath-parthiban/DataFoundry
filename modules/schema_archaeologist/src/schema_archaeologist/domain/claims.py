@@ -24,6 +24,8 @@ class Rival(_Frozen):
     subject: str
     confidence: float
     lost_on: str | None
+    # The model's confidence, when a reject Verdict lowered `confidence` (ticket 017).
+    original_confidence: float | None = None
 
 
 class Evidence(_Frozen):
@@ -39,6 +41,22 @@ def _columns(columns: tuple[str, ...]) -> str:
     return ", ".join(columns)
 
 
+def key_subject_key(asset: str, columns: Sequence[str]) -> str:
+    return f"key:{asset}({_columns(tuple(sorted(columns)))})"
+
+
+def relationship_subject_key(
+    dependent_asset: str,
+    dependent_columns: Sequence[str],
+    referenced_asset: str,
+    referenced_columns: Sequence[str],
+) -> str:
+    pairs = sorted(zip(dependent_columns, referenced_columns, strict=True))
+    dependent = _columns(tuple(d for d, _ in pairs))
+    referenced = _columns(tuple(r for _, r in pairs))
+    return f"relationship:{dependent_asset}({dependent})->{referenced_asset}({referenced})"
+
+
 class InferredKey(_Frozen):
     kind: Literal["key"] = "key"
     id: UUID
@@ -50,7 +68,7 @@ class InferredKey(_Frozen):
 
     @property
     def subject_key(self) -> str:
-        return f"key:{self.asset}({_columns(tuple(sorted(self.columns)))})"
+        return key_subject_key(self.asset, self.columns)
 
     def describe(self) -> str:
         return f"{self.asset} ({_columns(self.columns)})"
@@ -69,12 +87,11 @@ class InferredRelationship(_Frozen):
 
     @property
     def subject_key(self) -> str:
-        pairs = sorted(zip(self.dependent_columns, self.referenced_columns, strict=True))
-        dependent = _columns(tuple(d for d, _ in pairs))
-        referenced = _columns(tuple(r for _, r in pairs))
-        return (
-            f"relationship:{self.dependent_asset}({dependent})"
-            f"->{self.referenced_asset}({referenced})"
+        return relationship_subject_key(
+            self.dependent_asset,
+            self.dependent_columns,
+            self.referenced_asset,
+            self.referenced_columns,
         )
 
     def describe(self) -> str:
