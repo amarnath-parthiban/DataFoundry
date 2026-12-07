@@ -991,6 +991,8 @@ def _partners(
 ) -> dict[float | None, list[int]]:
     """The rows that keep their draw and could swap it with a moved row's (issue 62): those
     whose draw is null (key None) or a moved row's target, by draw, the earliest start last."""
+    if not moved.size:  # nothing to swap: skip the pass over every null row
+        return {}
     keep = np.ones(len(numbers), dtype=bool)
     keep[moved] = False
     keep &= np.isnan(numbers) | np.isin(numbers, targets)

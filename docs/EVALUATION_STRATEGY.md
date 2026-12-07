@@ -524,9 +524,9 @@ Measured on 2026-12-06 with seeds 0, 1 and 2, without a PostgreSQL server. Chino
 | AdventureWorks median pair | 0.986, 0.984, 0.985 | 0.980, 0.983, 0.982 | 0.984, 0.984, 0.983 |
 
 - No date column with at least 100 rows misses the tolerance on any benchmark or seed. AdventureWorks' lowest scores equal main's: 0.856 to 0.875 on weekdays, 0.854 to 0.899 on months. Every within-table pair with at least 5 fitted gaps keeps 0 violations.
-- Warnings, the largest exact-copy rate and the largest rare-copy excess equal main's on every benchmark and seed. `production.workorder`'s rare-copy rate is 4.2–4.3% (bound 23%).
+- Warnings, the largest exact-copy rate, the largest rare-copy excess and the largest membership AUC equal main's on every benchmark and seed. The largest distance share moves by under 0.014 against main (Northwind's seed 1: 0.530 to 0.517) and under 0.016 against the first build (Northwind's seed 2: 0.571 to 0.555). `production.workorder`'s rare-copy rate is 4.2–4.3% (bound 23%).
 - Northwind's median column is 0.876, 0.902 and 0.929 (first build 0.876, 0.888, 0.929), its lowest month 0.910 to 0.939, and its lowest weekday 0.851 to 0.892: `required_date` on seed 0 falls from 0.854 to 0.851. TPC-H's median column on seed 0 is 0.9927 (first build 0.9917, main 0.9934). Chinook and Pagila do not move.
-- A row that keeps its order can now take a moved row's draw, which is still after its own start. On a 600,000-row table shaped like TPC-H's `lineitem`, the repair takes 3.5 s instead of 1.7 s, and 42 MB instead of 28 MB at its peak.
+- A row that keeps its order can now take a moved row's draw, which is not before its own start. On a 600,000-row table shaped like TPC-H's `lineitem`, the repair takes 3.5 s instead of 1.7 s, and 42 MB instead of 28 MB at its peak.
 
 ### Larger sources (issue 65)
 

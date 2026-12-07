@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
@@ -982,13 +982,18 @@ def test_a_moved_date_swaps_draws_with_a_row_that_can_take_its_own() -> None:
     ),
     gaps=st.lists(st.integers(0, 5), min_size=1, max_size=8),
     seed=st.integers(0, 2**32 - 1),
+    unique=st.booleans(),
 )
+# A unique column whose one moved row swaps with the row that drew its start plus gap.
+@example(rows=[(5, 1), (None, 5)], gaps=[0], seed=0, unique=True)
 def test_a_repair_keeps_the_order_and_loses_a_drawn_value_only_where_no_swap_is_found(
-    rows: list[tuple[int | None, int | None]], gaps: list[int], seed: int
+    rows: list[tuple[int | None, int | None]], gaps: list[int], seed: int, unique: bool
 ) -> None:
     first = date(2024, 1, 1)
     starts = [None if s is None else first + timedelta(days=s) for s, _ in rows]
     drawn: list[object] = [None if v is None else first + timedelta(days=v) for _, v in rows]
+    if unique:  # a unique column's draws all differ
+        drawn = [None if v in drawn[:i] else v for i, v in enumerate(drawn)]
     gap = _Gap(
         starts=((None, "a"),),
         gaps=np.sort(np.asarray(gaps, dtype=float)),
@@ -997,7 +1002,7 @@ def test_a_repair_keeps_the_order_and_loses_a_drawn_value_only_where_no_swap_is_
         by_weekday={},
     )
     latest = np.asarray([np.nan if s is None else s.toordinal() for s in starts])
-    out = _repaired(drawn, gap, latest, False, np.random.default_rng(seed))
+    out = _repaired(drawn, gap, latest, unique, np.random.default_rng(seed))
     pairs = zip(starts, drawn, strict=True)
     broken = [s is not None and isinstance(v, date) and v < s for s, v in pairs]
     taken = {v for v, broke in zip(drawn, broken, strict=True) if broke}
@@ -1009,6 +1014,9 @@ def test_a_repair_keeps_the_order_and_loses_a_drawn_value_only_where_no_swap_is_
             swapped += 1
     # Each swap keeps both draws; only a moved row with no partner loses its own.
     assert (Counter(drawn) - Counter(out)).total() <= sum(broken) - swapped
+    if unique and swapped == sum(broken):  # every moved row swapped: a swap never repeats
+        values = [v for v in out if v is not None]
+        assert len(set(values)) == len(values)
 
 
 def test_orders_in_a_cycle_through_nulls_still_generate() -> None:
