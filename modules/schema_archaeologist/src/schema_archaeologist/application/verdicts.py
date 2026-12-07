@@ -2,7 +2,7 @@
 rejected claim is not selected again in later runs of its DataSource (`analyze`, ticket 017)."""
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
@@ -10,7 +10,12 @@ from schema_archaeologist.application import events
 from schema_archaeologist.application.catalog import Adapters
 from schema_archaeologist.domain.claims import Claim
 from schema_archaeologist.domain.errors import CatalogError
-from schema_archaeologist.domain.verdicts import Decision, Verdict, latest_by_subject
+from schema_archaeologist.domain.verdicts import (
+    Decision,
+    Verdict,
+    identity,
+    latest_by_identity,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,11 +59,26 @@ def record_verdict(
     return verdict
 
 
+def judged_claims(
+    adapters: Adapters, verdicts: Sequence[Verdict], subjects: Collection[str]
+) -> list[tuple[Verdict, Claim]]:
+    """Each Verdict on one of these subjects, paired with the stored claim it was made on.
+    Each claim is read once."""
+    on_subjects = [v for v in verdicts if v.subject_key in subjects]
+    claims = {
+        claim_id: stored.claim
+        for claim_id in {v.claim_id for v in on_subjects}
+        if (stored := adapters.runs.claim(claim_id)) is not None
+    }
+    return [(v, claims[v.claim_id]) for v in on_subjects if v.claim_id in claims]
+
+
 def verdicts_for(
-    adapters: Adapters, data_source_id: UUID, claims: Sequence[Claim]
+    adapters: Adapters, verdicts: Sequence[Verdict], claims: Sequence[Claim]
 ) -> dict[UUID, Verdict]:
-    """For each claim with one, the Verdict that counts: the latest on its subject in the
-    DataSource, whichever run's claim it was made on. For display: `analyze` applies rejects
-    to later runs itself (ticket 017), and a stored claim never changes."""
-    latest = latest_by_subject(adapters.verdicts.for_source(data_source_id))
-    return {c.id: latest[c.subject_key] for c in claims if c.subject_key in latest}
+    """For each claim with one, the Verdict that counts: of `verdicts`, the DataSource's, the
+    latest on a claim about exactly the same names, whichever run it was made in. For display:
+    `analyze` applies rejects to later runs itself (ticket 017), and a stored claim never
+    changes."""
+    latest = latest_by_identity(judged_claims(adapters, verdicts, {c.subject_key for c in claims}))
+    return {c.id: latest[identity(c)] for c in claims if identity(c) in latest}

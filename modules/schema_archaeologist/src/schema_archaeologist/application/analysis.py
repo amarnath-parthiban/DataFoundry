@@ -18,6 +18,7 @@ from ai import ModelUnavailableError
 from schema_archaeologist.application import events
 from schema_archaeologist.application.catalog import Adapters
 from schema_archaeologist.application.ports import NarrationModel, ProbeSession
+from schema_archaeologist.application.verdicts import judged_claims
 from schema_archaeologist.domain import candidates
 from schema_archaeologist.domain.candidates import KeyCandidate
 from schema_archaeologist.domain.claims import (
@@ -203,12 +204,7 @@ def _apply_verdicts(
     and record the Verdicts that did so in the run's config. The model is untouched."""
     subjects = {*map(candidate_subject, scored.keys), *map(candidate_subject, scored.relationships)}
     # Each Verdict with the claim it judged, which suppression matches by exact names.
-    judged = [
-        (verdict, stored.claim)
-        for verdict in adapters.verdicts.for_source(data_source_id)
-        if verdict.subject_key in subjects
-        and (stored := adapters.runs.claim(verdict.claim_id)) is not None
-    ]
+    judged = judged_claims(adapters, adapters.verdicts.for_source(data_source_id), subjects)
     keys, on_keys = suppress_rejected(scored.keys, judged, config.min_key_confidence)
     relationships, on_links = suppress_rejected(
         scored.relationships, judged, config.min_relationship_confidence

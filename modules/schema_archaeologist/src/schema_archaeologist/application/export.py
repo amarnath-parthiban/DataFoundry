@@ -16,6 +16,6 @@ def export_run(adapters: Adapters, run_id: UUID, *, min_confidence: float | None
     if source is None:
         raise CatalogError(f"The DataSource of run {run_id} is missing.")
     claims = adapters.runs.claims(run_id)
-    verdicts = verdicts_for(adapters, source.id, claims)
+    verdicts = verdicts_for(adapters, adapters.verdicts.for_source(source.id), claims)
     decisions = {claim_id: verdict.decision for claim_id, verdict in verdicts.items()}
     return plan_export(source.kind, snapshot.structure, claims, decisions, min_confidence)

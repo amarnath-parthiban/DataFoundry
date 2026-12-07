@@ -78,7 +78,9 @@ def diff_runs(
         threshold=threshold,
         claims=diff,
         verdicts=verdicts_for(
-            adapters, source_id, [*diff.added, *diff.removed, *(c.new for c in diff.changed)]
+            adapters,
+            adapters.verdicts.for_source(source_id),
+            [*diff.added, *diff.removed, *(c.new for c in diff.changed)],
         ),
     )
 
@@ -89,13 +91,13 @@ def build_report(adapters: Adapters, run_id: UUID) -> RunReport:
     source = adapters.sources.get(snapshot.data_source_id)
     claims = adapters.runs.claims(run_id)
     applied = set(run.config.verdict_ids)
-    stored = adapters.verdicts.for_source(snapshot.data_source_id) if applied else []
+    stored = adapters.verdicts.for_source(snapshot.data_source_id)
     return RunReport(
         source_name=source.name if source else "unknown",
         run=run,
         profiles=adapters.runs.profiles(run_id),
         claims=claims,
-        verdicts=verdicts_for(adapters, snapshot.data_source_id, claims),
+        verdicts=verdicts_for(adapters, stored, claims),
         applied_verdicts={
             v.id: AppliedVerdict(decided_by=v.decided_by, decided_at=v.decided_at)
             for v in stored

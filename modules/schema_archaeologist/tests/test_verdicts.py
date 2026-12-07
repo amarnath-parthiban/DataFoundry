@@ -14,6 +14,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from schema_archaeologist import api
+from schema_archaeologist.application.ports import StoredClaim
 from schema_archaeologist.domain.candidates import KeyCandidate
 from schema_archaeologist.domain.claims import Evidence, Rival, key_subject_key
 from schema_archaeologist.domain.profiles import Containment, InclusionCandidate
@@ -22,7 +23,8 @@ from schema_archaeologist.domain.selection import select
 from schema_archaeologist.domain.structure import SnapshotStructure
 from schema_archaeologist.domain.verdicts import (
     candidate_subject,
-    latest_by_subject,
+    identity,
+    latest_by_identity,
     suppress_rejected,
 )
 from schema_archaeologist.evaluation import benchmarks, training
@@ -50,15 +52,20 @@ def _verdict(subject: str, minutes: int, decision: api.Decision = "accept") -> a
 def test_the_latest_verdict_counts_whatever_the_order(
     entries: list[tuple[str, int]], shuffle: random.Random
 ) -> None:
-    verdicts = [_verdict(subject, minutes) for subject, minutes in entries]
-    latest = latest_by_subject(verdicts)
-    shuffled = list(verdicts)
+    # Each entry is a Verdict on its own stored claim; claims on one asset share their names.
+    judged = [
+        pair
+        for asset, minutes in entries
+        for pair in _judged([_key(asset, ("id",), 0.9)], "accept", minutes)
+    ]
+    latest = latest_by_identity(judged)
+    shuffled = list(judged)
     shuffle.shuffle(shuffled)
 
-    assert latest_by_subject(shuffled) == latest
-    assert set(latest) == {s for s, _ in entries}
+    assert latest_by_identity(shuffled) == latest
+    assert set(latest) == {("key", asset, ("id",)) for asset, _ in entries}
     for subject, chosen in latest.items():
-        assert chosen.decided_at == max(v.decided_at for v in verdicts if v.subject_key == subject)
+        assert chosen.decided_at == max(v.decided_at for v, c in judged if identity(c) == subject)
 
 
 def _key(asset: str, columns: tuple[str, ...], confidence: float) -> ScoredKey:
@@ -402,3 +409,69 @@ def test_a_reject_in_one_source_never_suppresses_a_claim_in_another(
     assert link.subject_key in _subjects(adapters, in_twin)
     again = api.analyze(adapters, source, None, trace_id="c" * 32)
     assert again.config.verdict_ids == (rejected.id,)  # the reject is live in its own source
+
+
+def test_the_report_shows_a_verdict_only_on_a_claim_with_the_same_names(
+    analyzed: tuple[api.Adapters, api.DataSource, api.AnalysisRun],
+) -> None:
+    """A reject on the Key (a, b) must not show, note and all, on a Key on a column named
+    "a, b", although both have the subject_key key:main.customer(a, b)."""
+    adapters, source, first = analyzed
+
+    def stored_run(*columns: tuple[str, ...]) -> tuple[api.AnalysisRun, list[api.InferredKey]]:
+        run = first.model_copy(update={"id": uuid4()})
+        keys = [
+            api.InferredKey(
+                id=uuid4(),
+                asset="main.customer",
+                columns=c,
+                confidence=0.9,
+                matches_declared=False,
+                evidence=Evidence(),
+            )
+            for c in columns
+        ]
+        adapters.runs.add(run, [], keys, data_source_id=source.id)
+        return run, keys
+
+    _, (composite,) = stored_run(("a", "b"))
+    rejected = api.record_verdict(adapters, composite.id, "reject", decided_by="ana", note="no")
+    later, (single, same) = stored_run(("a, b",), ("a", "b"))
+    assert single.subject_key == same.subject_key == composite.subject_key
+
+    assert api.build_report(adapters, later.id).verdicts == {same.id: rejected}
+
+
+def test_a_report_reads_the_verdicts_once_and_each_judged_claim_once(
+    analyzed: tuple[api.Adapters, api.DataSource, api.AnalysisRun],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    adapters, source, first = analyzed
+    claims = api.get_claims(adapters, first.id)
+    link = next(c for c in claims if c.kind == "relationship")
+    key = next(c for c in claims if c.kind == "key")
+    rejected = api.record_verdict(adapters, link.id, "reject", decided_by="ana")
+    accepts = [api.record_verdict(adapters, key.id, "accept", decided_by="ana") for _ in "abc"]
+    second = api.analyze(adapters, source, None, trace_id="b" * 32)
+
+    source_reads: list[UUID] = []
+    claim_reads: list[UUID] = []
+    read_source, read_claim = adapters.verdicts.for_source, adapters.runs.claim
+
+    def counted_source(data_source_id: UUID) -> list[api.Verdict]:
+        source_reads.append(data_source_id)
+        return read_source(data_source_id)
+
+    def counted_claim(claim_id: UUID) -> StoredClaim | None:
+        claim_reads.append(claim_id)
+        return read_claim(claim_id)
+
+    monkeypatch.setattr(adapters.verdicts, "for_source", counted_source)
+    monkeypatch.setattr(adapters.runs, "claim", counted_claim)
+    report = api.build_report(adapters, second.id)
+
+    assert source_reads == [source.id]
+    assert claim_reads == [key.id]  # three Verdicts on it, one read
+    assert set(report.applied_verdicts) == {rejected.id}
+    (again,) = [c for c in report.claims if c.subject_key == key.subject_key]
+    assert report.verdicts[again.id] == max(accepts, key=lambda v: (v.decided_at, v.id.int))
