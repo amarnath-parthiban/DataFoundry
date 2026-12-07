@@ -701,15 +701,20 @@ def check_offline(v: Verifier, stage: str, json_path: Path, page_path: Path, dat
         f"{name} forbids network fetches (CSP default-src 'none')",
         len(policies) == 1 and "default-src 'none'" in policies[0],
     )
+    # ADR 0012: the top bar links to the JSON written beside the page; a link loads nothing.
     external = [
         f"{name}={value}"
-        for _, attrs in page.tags
+        for tag, attrs in page.tags
         for name, value in attrs.items()
-        if name in ("src", "href", "action") and value and not value.startswith("#")
+        if name in ("src", "href", "action")
+        and value
+        and not value.startswith("#")
+        and not (tag == "a" and name == "href" and value == json_path.name)
     ]
     v.record(
         stage,
-        f"{name} loads nothing from outside the file",
+        f"{name} loads nothing from outside the file (links only to its anchors and"
+        f" {json_path.name})",
         not external and "url(http" not in text and "@import" not in text,
         ", ".join(external)[:160],
     )

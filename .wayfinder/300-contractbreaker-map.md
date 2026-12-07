@@ -39,8 +39,10 @@ A build-ready spec for the ContractBreaker MVP: which contracts it tests, how it
 
 ## Decisions so far
 
-The maintainer's decisions of 2026-12-06, recorded in each ticket. No ticket is closed yet: 303 and 305 still wait for the research of 301 and 302.
+The maintainer's decisions of 2026-12-06, recorded in each ticket, and the research of 301 and 302, closed on 2026-12-06 (issue #154). 303, 305 and 308 can now be decided.
 
+- [Schemathesis, Hypothesis and data-contract tooling](301-cb-tooling-state.md): Schemathesis 4.35.0 (MIT) runs on Python 3.13 and Windows; pin it exactly, since minor releases change behaviour and its engine is not public; run its CLI behind an adapter and add only checks of our own; the lasting reproduction is the stored request. Recommends 303's defect classes and taking the regression test from Schemathesis's own report.
+- [Prior art for contract testing and defect-injection benchmarks](302-cb-prior-art.md): published evaluations count faults per kind per endpoint on real services with no labelled defects; a small service of our own with recorded injected defects, a sealed holdout and the plain-Schemathesis baseline is the honest benchmark. Recommends what a result is and 308's dataset and first-guess pass bars.
 - [303](303-cb-mvp-scope.md): a budget of about 60 hours; API contracts only in the MVP.
 - [305](305-cb-reuse-hypothesis-schemathesis.md): Schemathesis is a core dependency of the module (MIT-licensed), pinned, installed only when the module is built.
 - [307](307-cb-llm-role.md): no LLM in the MVP.
@@ -49,8 +51,6 @@ The maintainer's decisions of 2026-12-06, recorded in each ticket. No ticket is 
 
 ## Not yet specified
 
-- [Schemathesis, Hypothesis and data-contract tooling](301-cb-tooling-state.md) (research)
-- [Prior art for contract testing and defect-injection benchmarks](302-cb-prior-art.md) (research)
 - [ContractBreaker MVP scope](303-cb-mvp-scope.md), blocked by 301, 302
 - [Contract formats and discovery](304-cb-contract-formats.md), blocked by 301, 303
 - [Reusing Hypothesis and Schemathesis](305-cb-reuse-hypothesis-schemathesis.md), blocked by 301, 303
