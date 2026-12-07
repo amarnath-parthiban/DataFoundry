@@ -2,7 +2,7 @@
 id: "308"
 title: ContractBreaker evaluation suite
 labels: [wayfinder:grilling]
-status: open
+status: closed
 assignee:
 parent: "300"
 blocked_by: ["302", "303"]
@@ -19,3 +19,25 @@ How is ContractBreaker shown to work honestly? Decide:
 - What runs in CI and what runs locally.
 
 Needs the maintainer's decision: the pass bars, as they were for the earlier modules.
+
+## Resolution (2026-12-07)
+
+The maintainer accepted the recommendation of the research (`docs/research/302-contractbreaker-prior-art.md`).
+
+- **Sample service:** a small FastAPI service shipped with the module: about 8 to 10 operations over two related resources, state in memory or SQLite and reset for each case, so POST and DELETE are safe to send. Its OpenAPI document is frozen as a versioned file, so a FastAPI upgrade cannot change the contract under test.
+- **Defect catalogue:** each defect is a named switch, off by default, listed in a versioned JSON manifest: id, class, operation, the injection, whether plain Schemathesis is expected to find it, and, for a sequence, the length of the shortest reproduction. It is written from outside taxonomies (WFC fault types, RFC 9110 method semantics, published defect studies) before ContractBreaker's own checks are written, and never edited to fit results; a change bumps its version.
+- **Size:** three development defects for each of ticket 303's six classes (18); a sealed holdout of one more per class (6), written at the same time and run once per release; about 3 known-miss defects outside the classes (a business rule the spec does not state, a defect triggered by one specific value, an authorization flaw), reported as expected misses.
+- **Cases and controls:** one defect switched on per case, with 3 seeds. The clean service (no switch on) is the false-positive control, with the same seeds; any result on it is a false positive.
+- **Metrics:** detection rate per class and overall (a defect counts as found only if a result names its operation and a matching check and reproduces on replay); false positives on the clean service, and results in a case that are not the injected defect; reproduction rate; for sequence defects, the reproduction's length against the manifest's shortest; requests sent and wall time per case. A mutation score on mutmut mutants of the handlers, run weekly, is an extra measure, never a bar.
+- **Baseline:** `st run` with its defaults, on the same pinned version and seeds. Both rows are shown on every report.
+- **Pass bar, version 1** (a first guess; changing it bumps the version):
+  - detection at least 0.90 on the development defects and at least 0.80 on the holdout;
+  - no false positive on the clean service in any seed;
+  - every reported result reproduces on replay;
+  - every sequence reproduction at most one step longer than the manifest's shortest;
+  - ContractBreaker finds every defect the baseline finds, and at least the own-check defects the baseline misses;
+  - the development run takes under about 2 minutes.
+
+  A miss is reported, never tuned away.
+- **Miss classes:** not reached (no valid request got through); reached but not detected (no check for it); detected under the wrong operation or check; not reproducible (flaky); and, for a false positive, the spec or our own check is wrong.
+- **CI and local:** the development benchmark runs in CI, with the sample on `127.0.0.1` on a free port; the holdout runs once per release; a user's localhost service never runs in CI.
