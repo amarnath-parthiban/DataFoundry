@@ -60,11 +60,7 @@ from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, S
 from schema_archaeologist.domain.selection import Selection, select
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SnapshotStructure
-from schema_archaeologist.domain.verdicts import (
-    candidate_subject,
-    latest_by_subject,
-    suppress_rejected,
-)
+from schema_archaeologist.domain.verdicts import candidate_subject, suppress_rejected
 
 logger = logging.getLogger(__name__)
 
@@ -206,10 +202,16 @@ def _apply_verdicts(
     """Lower the candidates whose latest Verdict in the DataSource is a reject (ticket 017),
     and record the Verdicts that did so in the run's config. The model is untouched."""
     subjects = {*map(candidate_subject, scored.keys), *map(candidate_subject, scored.relationships)}
-    latest = latest_by_subject(adapters.verdicts.for_subjects(data_source_id, subjects))
-    keys, on_keys = suppress_rejected(scored.keys, latest, config.min_key_confidence)
+    # Each Verdict with the claim it judged, which suppression matches by exact names.
+    judged = [
+        (verdict, stored.claim)
+        for verdict in adapters.verdicts.for_source(data_source_id)
+        if verdict.subject_key in subjects
+        and (stored := adapters.runs.claim(verdict.claim_id)) is not None
+    ]
+    keys, on_keys = suppress_rejected(scored.keys, judged, config.min_key_confidence)
     relationships, on_links = suppress_rejected(
-        scored.relationships, latest, config.min_relationship_confidence
+        scored.relationships, judged, config.min_relationship_confidence
     )
     verdict_ids = tuple(dict.fromkeys([*on_keys, *on_links]))
     return Scored(keys=keys, relationships=relationships), config.model_copy(
@@ -513,6 +515,7 @@ def analyze(
             "relationship_count": len(selection.relationships),
             "finding_count": len(findings),
             "role_count": len(roles),
+            "verdicts_applied": len(config.verdict_ids),
         },
     )
     return run

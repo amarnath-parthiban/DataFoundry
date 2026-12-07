@@ -1,8 +1,10 @@
 """Verdicts: recorded against a claim, shown on later claims with the same subject, and a
 rejected claim is not selected again in later runs of its DataSource (ticket 017)."""
 
+import logging
 import random
 import sqlite3
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -13,7 +15,7 @@ from hypothesis import strategies as st
 
 from schema_archaeologist import api
 from schema_archaeologist.domain.candidates import KeyCandidate
-from schema_archaeologist.domain.claims import Rival, key_subject_key
+from schema_archaeologist.domain.claims import Evidence, Rival, key_subject_key
 from schema_archaeologist.domain.profiles import Containment, InclusionCandidate
 from schema_archaeologist.domain.scoring import Score, ScoredKey, ScoredRelationship, ScoringModel
 from schema_archaeologist.domain.selection import select
@@ -64,12 +66,14 @@ def _key(asset: str, columns: tuple[str, ...], confidence: float) -> ScoredKey:
     return ScoredKey(key=KeyCandidate(asset=asset, columns=columns), score=score)
 
 
-def _link(dependent: str, column: str, referenced: str, confidence: float) -> ScoredRelationship:
+def _link(
+    dependent: tuple[str, ...], columns: tuple[str, ...], referenced: str, confidence: float
+) -> ScoredRelationship:
     candidate = InclusionCandidate(
         dependent_asset="s.c",
-        dependent_columns=(dependent,),
+        dependent_columns=dependent,
         referenced_asset=referenced,
-        referenced_columns=(column,),
+        referenced_columns=columns,
     )
     score = Score(confidence=confidence, features={"n": 1.0}, contributions={"n": confidence})
     return ScoredRelationship(
@@ -87,15 +91,46 @@ def _candidates(
         _key("s.b", ("id",), confidences[2]),
     ]
     links = [
-        _link("a_id", "id", "s.a", confidences[3]),
-        _link("a_id", "id", "s.b", confidences[4]),
-        _link("b_id", "id", "s.b", confidences[5]),
+        _link(("a_id",), ("id",), "s.a", confidences[3]),
+        _link(("a_id",), ("id",), "s.b", confidences[4]),
+        _link(("b_id",), ("id",), "s.b", confidences[5]),
     ]
     return keys, links
 
 
-def _rejects(subjects: set[str]) -> dict[str, api.Verdict]:
-    return {s: _verdict(s, 0, "reject") for s in subjects}
+def _judged(
+    candidates: Sequence[ScoredKey | ScoredRelationship],
+    decision: api.Decision = "reject",
+    minutes: int = 0,
+) -> list[tuple[api.Verdict, api.Claim]]:
+    """A Verdict on a stored claim with each candidate's names, as an earlier run made it."""
+    pairs: list[tuple[api.Verdict, api.Claim]] = []
+    for candidate in candidates:
+        claim: api.Claim
+        if isinstance(candidate, ScoredKey):
+            claim = api.InferredKey(
+                id=uuid4(),
+                asset=candidate.key.asset,
+                columns=candidate.key.columns,
+                confidence=0.9,
+                matches_declared=False,
+                evidence=Evidence(),
+            )
+        else:
+            c = candidate.containment.candidate
+            claim = api.InferredRelationship(
+                id=uuid4(),
+                dependent_asset=c.dependent_asset,
+                dependent_columns=c.dependent_columns,
+                referenced_asset=c.referenced_asset,
+                referenced_columns=c.referenced_columns,
+                confidence=0.9,
+                matches_declared=False,
+                evidence=Evidence(),
+            )
+        verdict = _verdict(claim.subject_key, minutes, decision)
+        pairs.append((verdict.model_copy(update={"claim_id": claim.id}), claim))
+    return pairs
 
 
 @given(
@@ -109,10 +144,10 @@ def test_a_rejected_subject_is_never_selected_nor_a_relationship_to_a_rejected_k
     keys, links = _candidates(confidences)
     everything: list[ScoredKey | ScoredRelationship] = [*keys, *links]
     rejected = {candidate_subject(everything[i]) for i in picked}
-    latest = _rejects(rejected)
+    judged = _judged([everything[i] for i in picked])
 
-    kept_keys, on_keys = suppress_rejected(keys, latest, threshold)
-    kept_links, on_links = suppress_rejected(links, latest, threshold)
+    kept_keys, on_keys = suppress_rejected(keys, judged, threshold)
+    kept_links, on_links = suppress_rejected(links, judged, threshold)
     selection = select(
         kept_keys,
         kept_links,
@@ -135,12 +170,15 @@ def test_a_rejected_subject_is_never_selected_nor_a_relationship_to_a_rejected_k
 
 def test_a_rejected_key_loses_to_its_rival_and_shows_both_scores_among_its_rivals() -> None:
     keys, links = _candidates([0.9, 0.7, 0.8, 0.95, 0.6, 0.2])
-    rejected = _rejects({"key:s.a(id)", "relationship:s.c(a_id)->s.b(id)"})
-    kept_keys, on_keys = suppress_rejected(keys, rejected, 0.5)
-    kept_links, on_links = suppress_rejected(links, rejected, 0.5)
+    (on_key, _), (on_link, _) = judged = _judged([keys[0], links[1]])
+    kept_keys, on_keys = suppress_rejected(keys, judged, 0.5)
+    kept_links, on_links = suppress_rejected(links, judged, 0.5)
 
-    assert on_keys == [rejected["key:s.a(id)"].id]
-    assert on_links == [rejected["relationship:s.c(a_id)->s.b(id)"].id]
+    assert (on_key.subject_key, on_link.subject_key) == (
+        "key:s.a(id)",
+        "relationship:s.c(a_id)->s.b(id)",
+    )
+    assert (on_keys, on_links) == ([on_key.id], [on_link.id])
     selection = select(
         kept_keys,
         kept_links,
@@ -159,18 +197,35 @@ def test_a_rejected_key_loses_to_its_rival_and_shows_both_scores_among_its_rival
 
 def test_only_a_reject_that_counts_lowers_a_candidate() -> None:
     keys, links = _candidates([0.9, 0.7, 0.8, 0.95, 0.6, 0.3])
-    latest = latest_by_subject(
-        [
-            _verdict("key:s.a(id)", 0, "reject"),
-            _verdict("key:s.a(id)", 1, "accept"),  # a later accept undoes the reject
-            _verdict("key:s.b(id)", 0, "accept"),
-            _verdict(candidate_subject(links[2]), 0, "reject"),
-        ]
-    )
+    judged = [
+        *_judged([keys[0]], "reject", 0),
+        *_judged([keys[0]], "accept", 1),  # a later accept undoes the reject
+        *_judged([keys[2]], "accept"),
+        *_judged([links[2]], "reject"),
+    ]
 
-    assert suppress_rejected(keys, latest, 0.5) == (keys, [])
+    assert suppress_rejected(keys, judged, 0.5) == (keys, [])
     # Already below the threshold: nothing to lower, so the Verdict did not shape the run.
-    assert suppress_rejected(links, latest, 0.5) == (links, [])
+    assert suppress_rejected(links, judged, 0.5) == (links, [])
+
+
+def test_a_reject_counts_only_for_the_names_it_was_made_on() -> None:
+    """A column named "a, b" and the Key (a, b) share a `subject_key`, because names are joined
+    unescaped; a reject on one must not lower the other. Likewise for Relationships."""
+    single = _key("s.t", ("a, b",), 0.9)
+    composite = _key("s.t", ("a", "b"), 0.8)
+    one_link = _link(("x, y",), ("a, b",), "s.t", 0.9)
+    two_links = _link(("x", "y"), ("a", "b"), "s.t", 0.8)
+    assert candidate_subject(single) == candidate_subject(composite)
+    assert candidate_subject(one_link) == candidate_subject(two_links)
+
+    judged = _judged([composite, two_links])
+    kept_keys, on_keys = suppress_rejected([single, composite], judged, 0.5)
+    kept_links, on_links = suppress_rejected([one_link, two_links], judged, 0.5)
+
+    assert (kept_keys[0], kept_links[0]) == (single, one_link)
+    assert kept_keys[1].score.original_confidence == kept_links[1].score.original_confidence == 0.8
+    assert (on_keys, on_links) == ([judged[0][0].id], [judged[1][0].id])
 
 
 @pytest.fixture
@@ -198,6 +253,7 @@ def _subjects(adapters: api.Adapters, run: api.AnalysisRun) -> set[str]:
 
 def test_a_rejected_claim_is_not_selected_again_until_a_later_accept(
     analyzed: tuple[api.Adapters, api.DataSource, api.AnalysisRun],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     adapters, source, first = analyzed
     link = next(c for c in api.get_claims(adapters, first.id) if c.kind == "relationship")
@@ -205,10 +261,19 @@ def test_a_rejected_claim_is_not_selected_again_until_a_later_accept(
 
     assert (rejected.run_id, rejected.subject_key) == (first.id, link.subject_key)
     assert api.build_report(adapters, first.id).verdicts == {link.id: rejected}
+    caplog.set_level(logging.INFO)
     second = api.analyze(adapters, source, None, trace_id="b" * 32)
     assert link.subject_key not in _subjects(adapters, second)
     assert second.config.verdict_ids == (rejected.id,)
-    assert api.build_report(adapters, second.id).run.config.verdict_ids == (rejected.id,)
+    (completed,) = [r for r in caplog.records if getattr(r, "event", None) == "run.completed"]
+    assert getattr(completed, "verdicts_applied", None) == 1
+    report = api.build_report(adapters, second.id)
+    assert report.run.config.verdict_ids == (rejected.id,)
+    # Who rejected it and when, for the run facts; the note stays on the judged claim.
+    (applied,) = report.applied_verdicts.items()
+    assert applied[0] == rejected.id
+    assert applied[1].model_dump() == {"decided_by": "ana", "decided_at": rejected.decided_at}
+    assert api.build_report(adapters, first.id).applied_verdicts == {}
     assert second.config.model == first.config.model  # the model never sees a Verdict
     assert link in api.get_claims(adapters, first.id)  # and the stored claim is unchanged
 
@@ -319,5 +384,21 @@ def test_verdicts_stay_in_their_data_source() -> None:
     repository.add(mine)
     repository.add(mine.model_copy(update={"id": uuid4(), "data_source_id": UUID(int=2)}))
 
-    assert repository.for_subjects(UUID(int=1), {mine.subject_key}) == [mine]
-    assert repository.for_subjects(UUID(int=1), {"other"}) == []
+    assert repository.for_source(UUID(int=1)) == [mine]
+    assert repository.for_source(UUID(int=3)) == []
+
+
+def test_a_reject_in_one_source_never_suppresses_a_claim_in_another(
+    analyzed: tuple[api.Adapters, api.DataSource, api.AnalysisRun],
+) -> None:
+    adapters, source, first = analyzed
+    twin = api.add_source(adapters, name="shop-twin", url=source.url)  # the same SQLite file
+    api.take_snapshot(adapters, twin, None)
+    link = next(c for c in api.get_claims(adapters, first.id) if c.kind == "relationship")
+    rejected = api.record_verdict(adapters, link.id, "reject", decided_by="ana")
+
+    in_twin = api.analyze(adapters, twin, None, trace_id="b" * 32)
+    assert in_twin.config.verdict_ids == ()
+    assert link.subject_key in _subjects(adapters, in_twin)
+    again = api.analyze(adapters, source, None, trace_id="c" * 32)
+    assert again.config.verdict_ids == (rejected.id,)  # the reject is live in its own source

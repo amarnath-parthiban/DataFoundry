@@ -60,6 +60,5 @@ def verdicts_for(
     """For each claim with one, the Verdict that counts: the latest on its subject in the
     DataSource, whichever run's claim it was made on. For display: `analyze` applies rejects
     to later runs itself (ticket 017), and a stored claim never changes."""
-    stored = adapters.verdicts.for_subjects(data_source_id, {c.subject_key for c in claims})
-    latest = latest_by_subject(stored)
+    latest = latest_by_subject(adapters.verdicts.for_source(data_source_id))
     return {c.id: latest[c.subject_key] for c in claims if c.subject_key in latest}
