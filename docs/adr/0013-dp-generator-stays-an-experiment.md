@@ -1,6 +1,6 @@
 # 13. The differentially private generator stays an experiment
 
-Date: 2026-12-05. Status: proposed (recommended by the research in [ticket 109](../../.wayfinder/109-dm-differential-privacy.md); the maintainer decides at review). Amends [ADR 0007](0007-own-generators-no-sdv.md) for this generator only.
+Date: 2026-12-05. Status: accepted by the maintainer on 2026-12-06, after the PostgreSQL run in [ticket 109](../../.wayfinder/109-dm-differential-privacy.md) found no epsilon that meets the whole pass bar on Northwind, Pagila or AdventureWorks. Amends [ADR 0007](0007-own-generators-no-sdv.md) for this generator only.
 
 ## Context
 

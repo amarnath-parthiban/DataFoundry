@@ -59,3 +59,12 @@ All five databases, leave-one-database-out, 20 seeds per fraction: `reports/expe
 | platt | 0.855 | 0.0773 |
 
 **Per-source recalibration is not adopted** (follow-up 4 is dropped): both fits raise the mean per-database log loss, which the rule above requires them to lower. Shift raises pooled F1 through the selection changes it causes, but the criterion is calibration, and a few Verdicts make it worse. Rejection suppression (follow-ups 1-3) stands as recommended.
+
+## Build decisions (2026-12-06)
+
+The maintainer approved building follow-ups 1-3 and decided their open points:
+
+- **Confidence:** a rejected claim's confidence is set just below the selection threshold of its kind (`min_key_confidence` or `min_relationship_confidence`), so it is never selected. The report shows the original score beside the lowered one.
+- **Latest Verdict wins:** an accept made after a reject on the same subject undoes the suppression. `verdicts_for` already returns the latest Verdict per subject.
+- **A rejected Key also takes out the Relationships that reference it** in later runs of the same DataSource.
+- Follow-up 4 (per-source recalibration) is dropped, as recorded above.

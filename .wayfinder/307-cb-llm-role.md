@@ -19,3 +19,7 @@ What does the LLM do in ContractBreaker, if anything? The brief says it generate
 - What `docs/AI_ENGINEERING.md` must add, and what is sent to the model (the spec and observed responses, never real rows).
 
 Needs the maintainer's decision: whether the LLM is in the MVP at all.
+
+## Maintainer's decisions (2026-12-06)
+
+- **No LLM in the MVP.** The deterministic checks and mutations are the MVP. An LLM is considered later only if the evaluation shows defects the deterministic run misses, and then it gets its own evaluation suite (rule 6).
