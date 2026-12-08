@@ -50,6 +50,15 @@ class PostgresContractRunRepository:
                 {**row, "violations": [_violation(dict(found)) for found in violations]}
             )
 
+    def run_of(self, violation_id_: UUID) -> ContractRun | None:
+        with self._engine.connect() as connection:
+            run_id = connection.scalar(
+                select(contract_violation.c.contract_run_id).where(
+                    contract_violation.c.id == violation_id_
+                )
+            )
+        return None if run_id is None else self.get(run_id)
+
     def document(self, sha256: str) -> str | None:
         with self._engine.connect() as connection:
             found: str | None = connection.scalar(
@@ -74,6 +83,15 @@ class InMemoryContractRunRepository:
         stored = self._runs.get(run_id)
         return None if stored is None else ContractRun.model_validate_json(stored)
 
+    def run_of(self, violation_id_: UUID) -> ContractRun | None:
+        for run_id in self._runs:
+            run = self.get(run_id)
+            if run is not None and any(
+                violation_id(run.id, v) == violation_id_ for v in run.violations
+            ):
+                return run
+        return None
+
     def document(self, sha256: str) -> str | None:
         return self._documents.get(sha256)
 
@@ -96,12 +114,12 @@ def _violation_row(run_id: UUID, position: int, violation: Violation) -> dict[st
         "position": position,
         "status_code": response["status_code"],
         "content_type": response["content_type"],
-        "replays_failed": None,
     }
 
 
 def _violation(row: dict[str, Any]) -> Violation:
-    fields = {name: row[name] for name in ("check", "code", "method", "path", "message")}
+    names = ("check", "code", "method", "path", "message", "engine_replay", "replays_failed")
+    fields = {name: row[name] for name in names}
     response = {"status_code": row["status_code"], "content_type": row["content_type"]}
     # From JSON, so each body is read back from base64.
     return Violation.model_validate_json(

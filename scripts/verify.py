@@ -526,10 +526,30 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
         all("evidence" in c for c in report["claims"]),
     )
     _e2e_generate(v, work, env, run_id, report["run"]["metadata"]["row_counts"])
-    contract_run = _datafoundry(
-        v, "e2e", "contract run", ["contract", "run", "--defect", "author_without_name"], env
+    contract_run = v.command(
+        "e2e",
+        "contract run",
+        ["datafoundry", "contract", "run", "--defect", "book_title_server_error"],
+        env,
     )
-    v.record("e2e", "contract run is stored and prints its ID", len(contract_run) == 36)
+    v.record(
+        "e2e", "contract run is stored and prints its ID", len(contract_run.stdout.strip()) == 36
+    )
+    # Each Violation's line on stderr starts with its ID; replayed on a fresh sample.
+    found = [
+        line.split()[0] for line in contract_run.stderr.splitlines() if "  POST /books  " in line
+    ]
+    v.record(
+        "e2e", "contract run reports the defect, replayed", bool(found), contract_run.stderr[-300:]
+    )
+    if found:
+        replayed = _datafoundry(v, "e2e", "contract replay", ["contract", "replay", found[0]], env)
+        v.record(
+            "e2e",
+            "contract replay prints its outcome",
+            replayed.startswith("reproduced "),
+            replayed,
+        )
     password = make_url(database_url).password or ""
     lines = [
         (path.name, json.loads(line))

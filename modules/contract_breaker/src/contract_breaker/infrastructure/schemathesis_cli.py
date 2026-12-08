@@ -4,6 +4,12 @@ Spike on 4.35.0 (2026-12-08): the `json` report holds counts only, no request pe
 the failures come from the `ndjson` report's ScenarioFinished events, which carry each case,
 its checks and the request and response; `json` gives the version and the stop reason. Under
 `--generation-deterministic` Schemathesis ignores `--seed`: the seed is recorded, not used.
+
+Replay (spike, same day): each failure's crash file, written to the run's temporary cache, is
+what `st replay` sends again; it re-extracts linked values from the live responses and runs the
+check again. Schemathesis's own sanitization is off, since it masks any field whose name holds
+`auth` (`author_id` too), which replay then cannot send; this adapter filters credential
+headers and the secret value itself from the reports and the crash files.
 """
 
 import base64
@@ -16,8 +22,11 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from contract_breaker.application.ports import EngineReport, RunSettings
+from contract_breaker.application.ports import EngineReport, ReplayResult, RunSettings
 from contract_breaker.domain.violation import (
+    CREDENTIAL_HEADERS,
+    FILTERED,
+    SAFE_METHODS,
     RecordedRequest,
     ResponseSummary,
     Violation,
@@ -29,6 +38,7 @@ from contract_breaker.domain.violation import (
 # Ticket 310 and the threat model: a user's service gets GET, HEAD and OPTIONS only.
 EXCLUDED_METHODS = ("POST", "PUT", "PATCH", "DELETE", "TRACE")
 STDOUT_TAIL = 2000
+REPLAY_TIMEOUT_S = 120
 
 
 class EngineError(RuntimeError):
@@ -42,38 +52,58 @@ class SchemathesisCli:
         secrets = _secrets(settings)
         with tempfile.TemporaryDirectory(prefix="contractbreaker-") as tmp:
             work = Path(tmp)
-            # shortcut: a $ref to another file is not found beside this copy; pass the
-            # original path to Schemathesis if a multi-file spec is needed.
-            spec = work / ("openapi.json" if document.lstrip().startswith("{") else "openapi.yaml")
-            spec.write_text(document, encoding="utf-8")
-            config = work / "schemathesis.toml"
-            config.write_text(_config(settings), encoding="utf-8")
+            spec, config = _prepare(work, document, settings)
             reports = work / "reports"
             command = _command(str(spec), base_url, settings, config, reports)
             timeout = None if settings.max_time_s is None else settings.max_time_s + 120
-            try:
-                done = subprocess.run(  # noqa: S603 - a fixed command; spec and URL are checked
-                    command,
-                    cwd=work,  # its crash cache and Hypothesis's folder stay in the temp folder
-                    # A proxy from the environment would carry the requests off this machine.
-                    env={**os.environ, "NO_PROXY": "*", "no_proxy": "*"},
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=timeout,
-                    check=False,
-                )
-            except subprocess.TimeoutExpired as error:
-                raise EngineError(f"Schemathesis did not stop within {timeout} s.") from error
+            done = _call(command, work, timeout)
             json_reports = sorted(reports.glob("*.json"))
             ndjson_reports = sorted(reports.glob("*.ndjson"))
             if done.returncode not in (0, 1) or not json_reports or not ndjson_reports:
                 tail = blank(done.stdout[-STDOUT_TAIL:] + done.stderr[-STDOUT_TAIL:], secrets)
                 raise EngineError(f"Schemathesis exited with {done.returncode}:\n{tail}")
             summary = json.loads(json_reports[0].read_text(encoding="utf-8"))
+            crashes = [
+                json.loads(path.read_text(encoding="utf-8"))
+                for path in (work / "cache").rglob("*.json")
+                if path.name != "manifest.json"
+            ]
             with ndjson_reports[0].open(encoding="utf-8") as lines:
-                return parse_reports(summary, lines, settings.filtered_headers, secrets)
+                return parse_reports(summary, lines, settings.filtered_headers, secrets, crashes)
+
+    def replay(
+        self, document: str, base_url: str, settings: RunSettings, engine_replay: str
+    ) -> ReplayResult:
+        """`st replay` on the one crash file: it exits 0 when every check passes, 1 when one
+        fails again (on any of its up to three attempts), 2 when it could not decide."""
+        secrets = _secrets(settings)
+        crash = json.loads(engine_replay)
+        if not settings.destructive and any(
+            step["method"] not in SAFE_METHODS for step in crash["sequence"]
+        ):
+            raise EngineError("Only GET, HEAD and OPTIONS are replayed to a user's service.")
+        with tempfile.TemporaryDirectory(prefix="contractbreaker-") as tmp:
+            work = Path(tmp)
+            spec, config = _prepare(work, document, settings)
+            crash_file = work / "crashes" / "violation.json"
+            crash_file.parent.mkdir()
+            crash_file.write_text(engine_replay, encoding="utf-8")
+            command = [
+                *_cli(config),
+                "replay",
+                str(crash_file),
+                "--url",
+                base_url,
+                "--schema-location",
+                str(spec),
+                "--keep",  # else it deletes a fixed crash file
+            ]
+            done = _call(command, work, REPLAY_TIMEOUT_S)
+        if done.returncode == 2 and done.stderr.lstrip().startswith("Error:"):
+            raise EngineError(f"Schemathesis could not replay: {blank(done.stderr, secrets)}")
+        if done.returncode == 0:
+            return "not_reproduced"
+        return "reproduced" if done.returncode == 1 else "inconclusive"
 
 
 def parse_reports(
@@ -81,8 +111,15 @@ def parse_reports(
     ndjson_lines: Iterable[str],
     filtered_headers: Sequence[str],
     secrets: Sequence[str],
+    crashes: Iterable[Mapping[str, Any]] = (),
 ) -> EngineReport:
-    """The reports of one `st run` as an EngineReport, every credential removed."""
+    """The reports of one `st run` as an EngineReport, every credential removed. A failure
+    keeps the crash file Schemathesis wrote for its case and check, if any, to replay it."""
+    replays = {
+        (crash["case_id"], check["name"]): _replay_file(crash, filtered_headers, secrets)
+        for crash in crashes
+        for check in crash["sequence"][-1]["checks"]
+    }
     violations: list[Violation] = []
     requests = 0
     for line in ndjson_lines:
@@ -99,7 +136,8 @@ def parse_reports(
                     continue
                 violation = _violation(recorder, case_id, check, filtered_headers, secrets)
                 if violation is not None:
-                    violations.append(violation)
+                    replay = replays.get((case_id, check["name"]))
+                    violations.append(violation.model_copy(update={"engine_replay": replay}))
     if summary.get("errors"):
         raise EngineError(f"Schemathesis reported {len(summary['errors'])} errors.")
     return EngineReport(
@@ -161,15 +199,70 @@ def _header(headers: Mapping[str, list[str]], name: str) -> list[str]:
     return next((values for key, values in headers.items() if key.lower() == name), [])
 
 
+def _replay_file(
+    crash: Mapping[str, Any], filtered_headers: Sequence[str], secrets: Sequence[str]
+) -> str:
+    """The crash file as stored: no response body or header, no curl sample, each check's
+    message cut to its headline, credential headers filtered and the secret blanked."""
+    names = CREDENTIAL_HEADERS | {name.lower() for name in filtered_headers}
+
+    def masked(headers: Mapping[str, Any]) -> dict[str, Any]:
+        return {key: FILTERED if key.lower() in names else value for key, value in headers.items()}
+
+    steps = [
+        {
+            **step,
+            "headers": masked(step.get("headers", {})),
+            "case_headers": masked(step.get("case_headers", {})),
+            "response": {"status_code": step["response"]["status_code"], "headers": {}, "body": ""},
+            "checks": [{**c, "message": headline(c.get("message", ""))} for c in step["checks"]],
+        }
+        for step in crash["sequence"]
+    ]
+    text = json.dumps({**crash, "sequence": steps, "code_sample": ""})
+    # Blanked inside the JSON text, so a secret is found however it was quoted.
+    return blank(text, [json.dumps(secret)[1:-1] for secret in secrets])
+
+
+def _prepare(work: Path, document: str, settings: RunSettings) -> tuple[Path, Path]:
+    # shortcut: a $ref to another file is not found beside this copy; pass the original path
+    # to Schemathesis if a multi-file spec is needed.
+    spec = work / ("openapi.json" if document.lstrip().startswith("{") else "openapi.yaml")
+    spec.write_text(document, encoding="utf-8")
+    config = work / "schemathesis.toml"
+    config.write_text(_config(settings, work / "cache"), encoding="utf-8")
+    return spec, config
+
+
+def _call(
+    command: list[str], work: Path, timeout: float | None
+) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(  # noqa: S603 - a fixed command; spec and URL are checked
+            command,
+            cwd=work,  # its cache and Hypothesis's folder stay in the temporary folder
+            # A proxy from the environment would carry the requests off this machine.
+            env={**os.environ, "NO_PROXY": "*", "no_proxy": "*"},
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise EngineError(f"Schemathesis did not stop within {timeout} s.") from error
+
+
+def _cli(config: Path) -> list[str]:
+    return [sys.executable, "-m", "schemathesis.cli", "--config-file", str(config)]
+
+
 def _command(
     spec: str, base_url: str, settings: RunSettings, config: Path, reports: Path
 ) -> list[str]:
     command = [
-        sys.executable,
-        "-m",
-        "schemathesis.cli",
-        "--config-file",
-        str(config),
+        *_cli(config),
         "run",
         spec,
         "--url",
@@ -196,10 +289,21 @@ def _command(
     return command
 
 
-def _config(settings: RunSettings) -> str:
-    """The run's own config. The credential is named, never written: Schemathesis reads it
-    from the environment, so it is in no file, command line or process list."""
-    lines = ["[cache]", "enabled = false"]
+def _config(settings: RunSettings, cache: Path) -> str:
+    """The run's and the replay's own config. The credential is named, never written:
+    Schemathesis reads it from the environment, so it is in no file, command line or process
+    list. The cache, which holds the crash files, is in the temporary folder."""
+    lines = ["max-redirects = 0"]  # ticket 310: a redirect could lead off this machine
+    if settings.rate_per_s is not None:
+        lines.append(f'rate-limit = "{max(1, round(settings.rate_per_s * 60))}/m"')
+    lines += [
+        "[cache]",
+        f"directory = {json.dumps(cache.as_posix())}",
+        # Off: it masks fields such as `author_id`, which replay must send; credentials are
+        # filtered by this adapter instead.
+        "[output.sanitization]",
+        "enabled = false",
+    ]
     if settings.auth_header_env is not None:
         lines += ["[headers]", f'Authorization = "${{{settings.auth_header_env}}}"']
     if not settings.destructive:

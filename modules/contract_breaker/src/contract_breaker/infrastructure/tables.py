@@ -63,8 +63,10 @@ contract_violation = Table(
     Column("reproduction", JSONB, nullable=False),
     Column("status_code", Integer, nullable=False),
     Column("content_type", Text),
-    # Of 3 replays at record time (ticket 303); null until replay is built.
+    # Of 3 replays right after the run (ticket 303); null when it has no replay file.
     Column("replays_failed", Integer),
+    # Schemathesis's crash file, scrubbed like the reproduction (migration 0008).
+    Column("engine_replay", Text),
 )
 
 contract_verdict = Table(

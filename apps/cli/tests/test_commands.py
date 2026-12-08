@@ -889,3 +889,10 @@ def test_contract_run_refuses_a_service_off_this_machine(
     assert "not loopback" in capsys.readouterr().err
     assert main.run(["contract", "run", "--defect", "no_such_defect"]) == 1
     assert "unknown defects" in capsys.readouterr().err
+
+
+def test_contract_replay_needs_a_stored_violation(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main.run(["contract", "replay", "not-an-id"]) == 2
+    assert "is not a Violation ID" in capsys.readouterr().err
+    assert main.run(["contract", "replay", "6f1c2a8e-0000-4000-8000-000000000000"]) == 1
+    assert "No Violation" in capsys.readouterr().err

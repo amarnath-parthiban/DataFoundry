@@ -75,6 +75,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
     ("contract", "run"): "contract run",
+    ("contract", "replay"): "contract replay",
     ("serve",): "serve",
 }
 
@@ -1015,13 +1016,46 @@ def contract_run(
     if not found.violations:
         typer.echo("No violation found.", err=True)
     for violation in found.violations:
+        replayed = (
+            "not replayable"
+            if violation.replays_failed is None
+            else f"reproduced {violation.replays_failed}/{contract.REPLAYS}"
+        )
         typer.echo(
             f"{contract.violation_id(found.id, violation)}  "
             f"{violation.method} {violation.path}  {violation.check}  "
-            f"[{violation.response.status_code}] {violation.message.splitlines()[0]}",
+            f"[{violation.response.status_code}] {violation.message.splitlines()[0]}  "
+            f"({replayed})",
             err=True,
         )
     typer.echo(found.id)
+
+
+@contract_app.command("replay")
+def contract_replay(
+    violation_id: Annotated[
+        str, typer.Argument(help="The Violation's ID, as `contract run` printed it.")
+    ],
+    allow_local: Annotated[
+        bool,
+        typer.Option(
+            "--allow-local",
+            help="Allow replaying to the run's service by URL. It must still resolve to this "
+            "machine; it gets GET, HEAD and OPTIONS only.",
+        ),
+    ] = False,
+    as_json: AsJson = False,
+) -> None:
+    """Send a stored Violation's reproduction again, three times, and run its check each time.
+    A sample run's Violation goes to a fresh sample service with the run's defects on."""
+    report = contract.replay(
+        contract_store(), _uuid(violation_id, "Violation"), allow_local=allow_local
+    )
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+        return
+    typer.echo(", ".join(report.results), err=True)
+    typer.echo(f"reproduced {report.reproduced}/{len(report.results)}")
 
 
 @app.command("serve")

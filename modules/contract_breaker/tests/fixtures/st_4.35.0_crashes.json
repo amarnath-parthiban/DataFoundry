@@ -1,0 +1,836 @@
+[
+ {
+  "operation": "DELETE /books/{book_id}",
+  "method": "DELETE",
+  "path_template": "/books/{book_id}",
+  "fingerprint": "ae346f44",
+  "case_id": "e4zW1h",
+  "code_sample": "curl -X DELETE -H 'Authorization: Bearer fixture-secret-7f3a9c' http://127.0.0.1:56953/books/6",
+  "sequence": [
+   {
+    "method": "DELETE",
+    "url": "http://127.0.0.1:56953/books/6",
+    "url_template": "http://127.0.0.1:56953/books/{book_id}",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "e4zW1h",
+     "Content-Length": "0"
+    },
+    "response": {
+     "status_code": 200,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:19 GMT",
+      "server": "uvicorn",
+      "content-length": "0"
+     },
+     "body": ""
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "status_code_conformance",
+      "status": "failure",
+      "message": "Undocumented status code\n\nReceived: 200\nDocumented: 204, 404, 422"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 5.699999746866524e-05,
+      "mode": "positive"
+     },
+     "components": {
+      "PATH": "positive"
+     },
+     "phase": {
+      "name": "coverage",
+      "data": {
+       "type": "CoveragePhaseData",
+       "description": "Default positive test case",
+       "location": null,
+       "parameter": null,
+       "parameter_location": null,
+       "scenario": "default_positive_test"
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "path",
+       "parameter_name": "book_id",
+       "resource_name": "Book",
+       "resource_field": "id",
+       "source_operation": "PUT /books/{book_id}",
+       "source_status": 200,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {
+      "PATH": {
+       "book_id": 6
+      }
+     }
+    },
+    "path": "/books/{book_id}",
+    "path_parameters": {
+     "book_id": "6"
+    },
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "none"
+    },
+    "media_type": null,
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "DELETE /books/{book_id}",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "GET /authors/{author_id}",
+  "method": "GET",
+  "path_template": "/authors/{author_id}",
+  "fingerprint": "64c2c3a2",
+  "case_id": "5BTxm7",
+  "code_sample": "curl -X GET -H 'Authorization: Bearer fixture-secret-7f3a9c' http://127.0.0.1:56953/authors/1",
+  "sequence": [
+   {
+    "method": "GET",
+    "url": "http://127.0.0.1:56953/authors/1",
+    "url_template": "http://127.0.0.1:56953/authors/{author_id}",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "5BTxm7"
+    },
+    "response": {
+     "status_code": 200,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:19 GMT",
+      "server": "uvicorn",
+      "content-length": "8",
+      "content-type": "application/json"
+     },
+     "body": "{\"id\":1}"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "response_schema_conformance",
+      "status": "failure",
+      "message": "Response violates schema\n\n\"name\" is a required property\n\nValidated against the response schema for status code 200.\n\nSchema:\n\n    {\n        \"required\": [\n            \"id\",\n            \"name\"\n        ],\n        \"type\": \"object\",\n        \"properties\": {\n            \"id\": {\n                \"type\": \"integer\"\n            },\n            \"name\": {\n                \"type\": \"string\",\n                \"minLength\": 1,\n                \"maxLength\": 80\n            }\n        }\n    }\n\nValue:\n\n    {\n        \"id\": 1\n    }"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 0.00010790000669658184,
+      "mode": "positive"
+     },
+     "components": {
+      "PATH": "positive"
+     },
+     "phase": {
+      "name": "coverage",
+      "data": {
+       "type": "CoveragePhaseData",
+       "description": "Default positive test case",
+       "location": null,
+       "parameter": null,
+       "parameter_location": null,
+       "scenario": "default_positive_test"
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "path",
+       "parameter_name": "author_id",
+       "resource_name": "Author",
+       "resource_field": "id",
+       "source_operation": "POST /authors",
+       "source_status": 201,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {
+      "PATH": {
+       "author_id": 1
+      }
+     }
+    },
+    "path": "/authors/{author_id}",
+    "path_parameters": {
+     "author_id": "1"
+    },
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "none"
+    },
+    "media_type": null,
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "GET /authors/{author_id}",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "GET /books/{book_id}",
+  "method": "GET",
+  "path_template": "/books/{book_id}",
+  "fingerprint": "1e941696",
+  "case_id": "KOcTRF",
+  "code_sample": "curl -X GET -H 'Authorization: Bearer fixture-secret-7f3a9c' http://127.0.0.1:56953/books/7",
+  "sequence": [
+   {
+    "method": "GET",
+    "url": "http://127.0.0.1:56953/books/7",
+    "url_template": "http://127.0.0.1:56953/books/{book_id}",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "KOcTRF"
+    },
+    "response": {
+     "status_code": 200,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:20 GMT",
+      "server": "uvicorn",
+      "content-length": "44",
+      "content-type": "application/json"
+     },
+     "body": "{\"title\":\"0\",\"year\":-1,\"author_id\":2,\"id\":7}"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "response_schema_conformance",
+      "status": "failure",
+      "message": "Response violates schema\n\n-1 is less than the minimum of 0\n\nValidated against the response schema for status code 200.\n\nSchema at /properties/year:\n\n    {\n        \"minimum\": 0,\n        \"type\": \"integer\",\n        \"maximum\": 2100\n    }\n\nValue:\n\n    -1"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 0.0008665999921504408,
+      "mode": "positive"
+     },
+     "components": {
+      "PATH": "positive"
+     },
+     "phase": {
+      "name": "fuzzing",
+      "data": {
+       "type": "FuzzingPhaseData",
+       "description": "Positive test case",
+       "location": null,
+       "parameter": null,
+       "parameter_location": null,
+       "mutations": []
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "path",
+       "parameter_name": "book_id",
+       "resource_name": "Book",
+       "resource_field": "id",
+       "source_operation": "POST /books",
+       "source_status": 201,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {}
+    },
+    "path": "/books/{book_id}",
+    "path_parameters": {
+     "book_id": 7
+    },
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "none"
+    },
+    "media_type": null,
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "GET /books/{book_id}",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "GET /books",
+  "method": "GET",
+  "path_template": "/books",
+  "fingerprint": "73b12e0a",
+  "case_id": "HCMKw4",
+  "code_sample": "curl -X GET -H 'Authorization: Bearer fixture-secret-7f3a9c' http://127.0.0.1:56953/books",
+  "sequence": [
+   {
+    "method": "GET",
+    "url": "http://127.0.0.1:56953/books",
+    "url_template": "http://127.0.0.1:56953/books",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "HCMKw4"
+    },
+    "response": {
+     "status_code": 200,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:20 GMT",
+      "server": "uvicorn",
+      "content-length": "46",
+      "content-type": "application/json"
+     },
+     "body": "[{\"title\":\"0\",\"year\":-1,\"author_id\":2,\"id\":7}]"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "response_schema_conformance",
+      "status": "failure",
+      "message": "Response violates schema\n\n-1 is less than the minimum of 0\n\nValidated against the response schema for status code 200.\n\nSchema at /components/schemas/Book/properties/year:\n\n    {\n        \"minimum\": 0,\n        \"type\": \"integer\",\n        \"maximum\": 2100\n    }\n\nValue:\n\n    -1"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 0.00011189997894689441,
+      "mode": "positive"
+     },
+     "components": {},
+     "phase": {
+      "name": "fuzzing",
+      "data": {
+       "type": "FuzzingPhaseData",
+       "description": "Positive test case",
+       "location": null,
+       "parameter": null,
+       "parameter_location": null,
+       "mutations": []
+      }
+     },
+     "pool_draws": [],
+     "pool_misses": [],
+     "semantic_draws": [],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {}
+    },
+    "path": "/books",
+    "path_parameters": {},
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "none"
+    },
+    "media_type": null,
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "GET /books",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "POST /books",
+  "method": "POST",
+  "path_template": "/books",
+  "fingerprint": "79427fbf",
+  "case_id": "FS7m2j",
+  "code_sample": "curl -X POST -H 'Authorization: Bearer fixture-secret-7f3a9c' -H 'Content-Type: application/json' -d '{\"title\": \"0\", \"year\": -1, \"author_id\": 2}' http://127.0.0.1:56953/books",
+  "sequence": [
+   {
+    "method": "POST",
+    "url": "http://127.0.0.1:56953/books",
+    "url_template": "http://127.0.0.1:56953/books",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "FS7m2j",
+     "Content-Type": "application/json",
+     "Content-Length": "42"
+    },
+    "response": {
+     "status_code": 201,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:19 GMT",
+      "server": "uvicorn",
+      "content-length": "44",
+      "content-type": "application/json"
+     },
+     "body": "{\"title\":\"0\",\"year\":-1,\"author_id\":2,\"id\":7}"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "negative_data_rejection",
+      "status": "failure",
+      "message": "Schema-violating request accepted\n\nInvalid data should have been rejected\nExpected: 400, 401, 403, 404, 405, 406, 409, 415, 422, 428, 429, 5xx\nInvalid component: in body - year: Value smaller than minimum"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 1.9500002963468432e-05,
+      "mode": "negative"
+     },
+     "components": {
+      "BODY": "negative"
+     },
+     "phase": {
+      "name": "coverage",
+      "data": {
+       "type": "CoveragePhaseData",
+       "description": "year: Value smaller than minimum",
+       "location": "/properties/year/minimum",
+       "parameter": "application/json",
+       "parameter_location": "BODY",
+       "scenario": "value_below_minimum"
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "body",
+       "parameter_name": "author_id",
+       "resource_name": "Author",
+       "resource_field": "id",
+       "source_operation": "POST /authors",
+       "source_status": 201,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {}
+    },
+    "path": "/books",
+    "path_parameters": {},
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "json",
+     "value": {
+      "title": "0",
+      "year": -1,
+      "author_id": 2
+     }
+    },
+    "media_type": "application/json",
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "POST /books",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "POST /books",
+  "method": "POST",
+  "path_template": "/books",
+  "fingerprint": "62bc5b98",
+  "case_id": "ZYMtTv",
+  "code_sample": "curl -X POST -H 'Authorization: Bearer fixture-secret-7f3a9c' -H 'Content-Type: application/json' -d '{\"author_id\": 19, \"title\": \"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"year\": 0}' http://127.0.0.1:56953/books",
+  "sequence": [
+   {
+    "method": "POST",
+    "url": "http://127.0.0.1:56953/books",
+    "url_template": "http://127.0.0.1:56953/books",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "ZYMtTv",
+     "Content-Type": "application/json",
+     "Content-Length": "141"
+    },
+    "response": {
+     "status_code": 500,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:20 GMT",
+      "server": "uvicorn",
+      "content-length": "27",
+      "content-type": "application/json"
+     },
+     "body": "{\"detail\":\"internal error\"}"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "not_a_server_error",
+      "status": "failure",
+      "message": "Server error"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 0.0015531999815721065,
+      "mode": "positive"
+     },
+     "components": {
+      "BODY": "positive"
+     },
+     "phase": {
+      "name": "fuzzing",
+      "data": {
+       "type": "FuzzingPhaseData",
+       "description": "Positive test case",
+       "location": null,
+       "parameter": null,
+       "parameter_location": null,
+       "mutations": []
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "body",
+       "parameter_name": "author_id",
+       "resource_name": "Author",
+       "resource_field": "id",
+       "source_operation": "POST /authors",
+       "source_status": 201,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [
+      {
+       "path": [
+        "title"
+       ],
+       "type_token": "string",
+       "format_token": null,
+       "pattern_hash": null,
+       "normalized_name": "title",
+       "value": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+       "source_operation": "PUT /books/{book_id}"
+      },
+      {
+       "path": [
+        "year"
+       ],
+       "type_token": "integer",
+       "format_token": null,
+       "pattern_hash": null,
+       "normalized_name": "year",
+       "value": 0,
+       "source_operation": "POST /books"
+      }
+     ],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {}
+    },
+    "path": "/books",
+    "path_parameters": {},
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "json",
+     "value": {
+      "author_id": 19,
+      "title": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "year": 0
+     }
+    },
+    "media_type": "application/json",
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "POST /books",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "POST /books",
+  "method": "POST",
+  "path_template": "/books",
+  "fingerprint": "bf19700a",
+  "case_id": "FS7m2j",
+  "code_sample": "curl -X POST -H 'Authorization: Bearer fixture-secret-7f3a9c' -H 'Content-Type: application/json' -d '{\"title\": \"0\", \"year\": -1, \"author_id\": 2}' http://127.0.0.1:56953/books",
+  "sequence": [
+   {
+    "method": "POST",
+    "url": "http://127.0.0.1:56953/books",
+    "url_template": "http://127.0.0.1:56953/books",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "FS7m2j",
+     "Content-Type": "application/json",
+     "Content-Length": "42"
+    },
+    "response": {
+     "status_code": 201,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:19 GMT",
+      "server": "uvicorn",
+      "content-length": "44",
+      "content-type": "application/json"
+     },
+     "body": "{\"title\":\"0\",\"year\":-1,\"author_id\":2,\"id\":7}"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "response_schema_conformance",
+      "status": "failure",
+      "message": "Response violates schema\n\n-1 is less than the minimum of 0\n\nValidated against the response schema for status code 201.\n\nSchema at /properties/year:\n\n    {\n        \"minimum\": 0,\n        \"type\": \"integer\",\n        \"maximum\": 2100\n    }\n\nValue:\n\n    -1"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 1.9500002963468432e-05,
+      "mode": "negative"
+     },
+     "components": {
+      "BODY": "negative"
+     },
+     "phase": {
+      "name": "coverage",
+      "data": {
+       "type": "CoveragePhaseData",
+       "description": "year: Value smaller than minimum",
+       "location": "/properties/year/minimum",
+       "parameter": "application/json",
+       "parameter_location": "BODY",
+       "scenario": "value_below_minimum"
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "body",
+       "parameter_name": "author_id",
+       "resource_name": "Author",
+       "resource_field": "id",
+       "source_operation": "POST /authors",
+       "source_status": 201,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {}
+    },
+    "path": "/books",
+    "path_parameters": {},
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "json",
+     "value": {
+      "title": "0",
+      "year": -1,
+      "author_id": 2
+     }
+    },
+    "media_type": "application/json",
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "POST /books",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ },
+ {
+  "operation": "POST /books",
+  "method": "POST",
+  "path_template": "/books",
+  "fingerprint": "96c9de10",
+  "case_id": "ZYMtTv",
+  "code_sample": "curl -X POST -H 'Authorization: Bearer fixture-secret-7f3a9c' -H 'Content-Type: application/json' -d '{\"author_id\": 19, \"title\": \"0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"year\": 0}' http://127.0.0.1:56953/books",
+  "sequence": [
+   {
+    "method": "POST",
+    "url": "http://127.0.0.1:56953/books",
+    "url_template": "http://127.0.0.1:56953/books",
+    "headers": {
+     "User-Agent": "schemathesis/4.35.0",
+     "Accept-Encoding": "gzip, deflate",
+     "Accept": "*/*",
+     "Connection": "keep-alive",
+     "Authorization": "Bearer fixture-secret-7f3a9c",
+     "X-Schemathesis-TestCaseId": "ZYMtTv",
+     "Content-Type": "application/json",
+     "Content-Length": "141"
+    },
+    "response": {
+     "status_code": 500,
+     "headers": {
+      "date": "Tue, 08 Dec 2026 22:55:20 GMT",
+      "server": "uvicorn",
+      "content-length": "27",
+      "content-type": "application/json"
+     },
+     "body": "{\"detail\":\"internal error\"}"
+    },
+    "link": null,
+    "checks": [
+     {
+      "name": "status_code_conformance",
+      "status": "failure",
+      "message": "Undocumented status code\n\nReceived: 500\nDocumented: 201, 400, 404, 422"
+     }
+    ],
+    "meta": {
+     "generation": {
+      "time": 0.0015531999815721065,
+      "mode": "positive"
+     },
+     "components": {
+      "BODY": "positive"
+     },
+     "phase": {
+      "name": "fuzzing",
+      "data": {
+       "type": "FuzzingPhaseData",
+       "description": "Positive test case",
+       "location": null,
+       "parameter": null,
+       "parameter_location": null,
+       "mutations": []
+      }
+     },
+     "pool_draws": [
+      {
+       "location": "body",
+       "parameter_name": "author_id",
+       "resource_name": "Author",
+       "resource_field": "id",
+       "source_operation": "POST /authors",
+       "source_status": 201,
+       "source_identity": null,
+       "source_input": false,
+       "source_query": null
+      }
+     ],
+     "pool_misses": [],
+     "semantic_draws": [
+      {
+       "path": [
+        "title"
+       ],
+       "type_token": "string",
+       "format_token": null,
+       "pattern_hash": null,
+       "normalized_name": "title",
+       "value": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+       "source_operation": "PUT /books/{book_id}"
+      },
+      {
+       "path": [
+        "year"
+       ],
+       "type_token": "integer",
+       "format_token": null,
+       "pattern_hash": null,
+       "normalized_name": "year",
+       "value": 0,
+       "source_operation": "POST /books"
+      }
+     ],
+     "dictionary_draws": [],
+     "constants_draws": [],
+     "raw_containers": {}
+    },
+    "path": "/books",
+    "path_parameters": {},
+    "query": {},
+    "case_headers": {
+     "Authorization": "Bearer fixture-secret-7f3a9c"
+    },
+    "cookies": {},
+    "case_body": {
+     "encoding": "json",
+     "value": {
+      "author_id": 19,
+      "title": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "year": 0
+     }
+    },
+    "media_type": "application/json",
+    "parent_index": null,
+    "auth_identity": null,
+    "operation": "POST /books",
+    "sent_by_check": false
+   }
+  ],
+  "aliases": []
+ }
+]
