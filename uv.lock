@@ -394,7 +394,9 @@ name = "datafoundry-contract-breaker"
 version = "0.0.0"
 source = { editable = "modules/contract_breaker" }
 dependencies = [
+    { name = "datafoundry-report-kit" },
     { name = "fastapi" },
+    { name = "jinja2" },
     { name = "pydantic" },
     { name = "schemathesis" },
     { name = "sqlalchemy" },
@@ -403,7 +405,9 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "fastapi", specifier = ">=0.165" },
+    { name = "jinja2", specifier = ">=3.1" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "schemathesis", specifier = "==4.35.0" },
     { name = "sqlalchemy", specifier = ">=2.0" },

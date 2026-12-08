@@ -1,0 +1,106 @@
+"""A ContractRun's report: contract_run.json and the offline page (ticket 309, ADR 0012)."""
+
+import json
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+from contract_breaker import api
+from contract_breaker.application.run import local_settings
+
+HOSTILE = "<script>alert(1)</script>"  # a service under test chooses its paths and messages
+
+
+def _violation(check: str, replays_failed: int | None, body: bytes) -> api.Violation:
+    request = api.RecordedRequest(
+        method="GET",
+        url=f"http://127.0.0.1:9000/books?q={HOSTILE}",
+        headers={"Authorization": "[Filtered]", "Accept": "application/json"},
+        body=body,
+    )
+    return api.Violation(
+        check=check,
+        code="ST101",
+        method="GET",
+        path="/books",
+        message=f"Server error {HOSTILE}",
+        reproduction=(request,),
+        response=api.ResponseSummary(status_code=500, content_type="text/html"),
+        engine_replay='{"case_id": "a"}',
+        replays_failed=replays_failed,
+    )
+
+
+def _stored(runs: api.ContractRunRepository) -> api.ContractRun:
+    run = api.ContractRun(
+        id=uuid4(),
+        trace_id="t" * 32,
+        started_at=datetime(2026, 12, 8, 12, 0, tzinfo=UTC),
+        spec="openapi.json",
+        contract_sha256="a" * 64,
+        target="local",
+        base_url="http://127.0.0.1:9000",
+        defects=(),
+        settings=local_settings(seed=3, auth_header_env="MY_TOKEN", filtered_headers=("X-Key",)),
+        engine_version="4.35.0",
+        cut_short=True,
+        requests=12,
+        elapsed_s=0.5,
+        violations=(
+            _violation("not_a_server_error", 3, b'{"title": "\xc3\xa9"}'),
+            _violation("status_code_conformance", 1, b"\xff\xfe"),  # not text
+            _violation("response_schema_conformance", None, b""),
+        ),
+    )
+    runs.add(run, '{"openapi": "3.1.0", "paths": {}}')
+    return run
+
+
+def test_the_json_holds_the_run_and_each_violations_id(tmp_path: Path) -> None:
+    runs = api.in_memory()
+    run = _stored(runs)
+
+    json_path, _ = api.write_run_report(api.build_report(runs, run.id), tmp_path)
+
+    written = json.loads(json_path.read_text("utf-8"))
+    assert written["schema_version"] == 1
+    assert written["violation_ids"] == [str(api.violation_id(run.id, v)) for v in run.violations]
+    assert all("engine_replay" not in v for v in written["run"]["violations"])
+    report = api.ContractRunReport.model_validate_json(json_path.read_text("utf-8"))
+    assert report.run.violations[0].reproduction == run.violations[0].reproduction
+
+
+def test_the_page_is_offline_scriptless_and_escapes_text(tmp_path: Path) -> None:
+    runs = api.in_memory()
+    run = _stored(runs)
+    report = api.build_report(runs, run.id)
+
+    _, html_path = api.write_run_report(report, tmp_path)
+
+    html = html_path.read_text("utf-8")
+    assert "default-src 'none'" in html
+    assert "<script" not in html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+    links = set(re.findall(r'href="([^"]*)"', html))
+    assert all(link.startswith("#") or link == "contract_run.json" for link in links)
+    for id_ in report.violation_ids:
+        assert f'href="#v-{id_}"' in html
+        assert f"datafoundry contract replay {id_}" in html
+    assert "reproduced 3/3<" in html
+    assert "reproduced 1/3, flaky" in html
+    assert "not replayable" in html
+    assert "é" in html  # a UTF-8 body is shown as text
+    assert "2 bytes, not UTF-8 text" in html
+    assert "A budget stopped the run" in html
+    assert "MY_TOKEN" in html  # the variable's name, never its value
+    assert "authorization, cookie, proxy-authorization, set-cookie, X-Key</dd>" in html
+    again = api.write_run_report(report, tmp_path)
+    assert again[1].read_text("utf-8") == html  # rebuilt from the store: the same page
+
+
+def test_an_unknown_run_has_no_report() -> None:
+    with pytest.raises(LookupError, match="No ContractRun"):
+        api.build_report(api.in_memory(), uuid4())

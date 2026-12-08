@@ -190,7 +190,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 ### Testing a live target (ContractBreaker)
 
-[Ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and `datafoundry contract run` meets them. The `contract report` page and the pytest and JUnit reports are not built yet; the escaping and the size cap apply to them when they are.
+[Ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and `datafoundry contract run` meets them. `datafoundry contract report` writes the run's page with no script and a Content-Security-Policy that forbids every fetch, and escapes every path, message, URL, header and body, since the service under test chose them; a test reports a run that holds `<script>` in them. It shows only what the run stored, and leaves out the replay file. The pytest and JUnit reports are not built yet; the escaping and the size cap apply to them when they are.
 
 - Targets: the sample service shipped with the module, and a service on localhost given by URL behind an explicit flag. Nothing else.
 - The localhost check is made after name resolution: a name that resolves to an address that is not loopback is refused. Redirects are not followed. Neither DNS rebinding nor a redirect can reach another host.
