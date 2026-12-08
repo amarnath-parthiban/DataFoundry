@@ -188,6 +188,18 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - **Logs.** `serve` is one invocation with one trace ID; a Verdict posted through it logs `verdict.recorded` under that ID. Reads log nothing. Uvicorn's access lines, which name the path, go to stderr only.
 - **No third-party scripts.** FastAPI's `/docs` and `/redoc` pages, which load scripts from a CDN, are turned off.
 
+### Testing a live target (ContractBreaker, planned)
+
+ContractBreaker is planned, not built; [ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and the module must meet them when it is built.
+
+- Targets: the sample service shipped with the module, and a service on localhost given by URL behind an explicit flag. Nothing else.
+- The localhost check is made after name resolution: a name that resolves to an address that is not loopback is refused. Redirects are not followed. Neither DNS rebinding nor a redirect can reach another host.
+- Only GET, HEAD and OPTIONS are sent to a user's service by default. POST, PUT, PATCH and DELETE go only to the sample service or to a disposable database (rule 9).
+- Each run against a user's service stops at 1,000 requests or 5 minutes and sends at most 10 requests a second, unless the user raises these.
+- Credentials for the target are read only from an environment variable the user names, never from a command-line value. `Authorization`, `Cookie`, `Set-Cookie` and any header the user lists are removed from stored reproductions, Schemathesis's pytest and JUnit reports, and logs.
+- The spec and every response are untrusted input: escaped in reports and capped at 1 MB per stored body.
+- No LLM reads a spec or a response in the MVP (ticket 307), so neither can carry instructions to one. When an LLM comes in, this section is revisited.
+
 ### Untrusted names in output
 
 - Names from a DataSource are printed to the terminal as plain text.
