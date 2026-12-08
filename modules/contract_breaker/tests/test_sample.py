@@ -1,9 +1,11 @@
 """Real runs of the pinned Schemathesis against the sample service (about 10 s each)."""
 
+import pytest
 from starlette.types import Receive, Scope, Send
 
 from contract_breaker import api
-from contract_breaker.application.run import local_settings, run_contract
+from contract_breaker.application.replay import replay_violation
+from contract_breaker.application.run import local_settings, run_contract, sample_settings
 from contract_breaker.evaluation.sample_service import SPEC_PATH, create_app, serve
 from contract_breaker.infrastructure.network import resolve
 from contract_breaker.infrastructure.repositories import InMemoryContractRunRepository
@@ -30,6 +32,43 @@ def test_one_defect_is_found_on_its_operation_and_nothing_else() -> None:
     ]
     assert run.defects == ("author_without_name",)
     assert api.get_run(runs, run.id) == run
+    # Its crash is one GET of an author made, and later deleted, by other scenarios, so
+    # replayed after the run it does not reproduce (ADR 0017's replay spike).
+    assert run.violations[0].replays_failed == 0
+
+
+def test_a_defect_reproduces_on_replay_against_the_same_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With a credential, which the stored crash file holds only as `[Filtered]`: replay must
+    take it from the environment again, or the outcome would be inconclusive."""
+    monkeypatch.setenv("CB_SAMPLE_TOKEN", "Bearer sample-secret-41")
+    runs = api.in_memory()
+    settings = sample_settings(seed=0).model_copy(update={"auth_header_env": "CB_SAMPLE_TOKEN"})
+    with serve(create_app(frozenset({"book_title_server_error"}))) as url:
+        run = run_contract(
+            SchemathesisCli(),
+            str(SPEC_PATH),
+            url,
+            settings,
+            resolve=resolve,
+            read_spec=read_spec,
+            runs=runs,
+            trace_id="t",
+            defects=("book_title_server_error",),
+            sample=True,
+        )
+        server_error = next(v for v in run.violations if v.check == "not_a_server_error")
+        assert server_error.replays_failed == api.REPLAYS
+        assert "sample-secret-41" not in (server_error.engine_replay or "")
+        found = api.violation_id(run.id, server_error)
+
+        again = replay_violation(SchemathesisCli(), runs, found, url, resolve=resolve, sample=True)
+
+    assert again.results == ("reproduced",) * api.REPLAYS
+    # A fresh sample has no author: the stored POST names one the run had made, so there the
+    # same reproduction does not show the defect.
+    assert api.replay(runs, found).reproduced == 0
 
 
 def test_a_users_service_receives_no_unsafe_method() -> None:

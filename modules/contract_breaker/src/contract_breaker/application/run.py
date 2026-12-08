@@ -15,8 +15,9 @@ from contract_breaker.application.ports import (
     RunSettings,
     SpecReader,
 )
+from contract_breaker.application.replay import replay_results
 from contract_breaker.domain.target import TargetError, pinned_loopback
-from contract_breaker.domain.violation import distinct, violation_id
+from contract_breaker.domain.violation import Violation, distinct, violation_id
 
 logger = logging.getLogger(__name__)
 
@@ -106,7 +107,10 @@ def run_contract(
         cut_short=report.stop_reason != "completed",
         requests=report.requests,
         elapsed_s=report.elapsed_s,
-        violations=distinct(report.violations),
+        violations=tuple(
+            _replayed(engine, document, pinned, settings, violation)
+            for violation in distinct(report.violations)
+        ),
     )
     runs.add(run, document)
     for violation in run.violations:
@@ -117,6 +121,7 @@ def run_contract(
             extra={
                 "event": events.CONTRACT_VIOLATION_RECORDED,
                 "contract_violation_id": str(recorded),
+                "replays_failed": violation.replays_failed,
                 **log,
             },
         )
@@ -133,6 +138,21 @@ def run_contract(
         },
     )
     return run
+
+
+def _replayed(
+    engine: ContractEngine,
+    document: str,
+    base_url: str,
+    settings: RunSettings,
+    violation: Violation,
+) -> Violation:
+    """Replayed against the same service right after the run (ticket 303). A reproduction
+    that needed state other scenarios made and later removed shows as not reproduced."""
+    if violation.engine_replay is None:
+        return violation
+    results = replay_results(engine, document, base_url, settings, violation)
+    return violation.model_copy(update={"replays_failed": results.count("reproduced")})
 
 
 def _pinned(url: str, resolve: Resolver) -> str:

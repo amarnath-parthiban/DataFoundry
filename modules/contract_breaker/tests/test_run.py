@@ -2,19 +2,23 @@
 
 import hashlib
 from collections.abc import Sequence
+from uuid import UUID, uuid4
 
 import pytest
 
-from contract_breaker.application.ports import ContractRun, EngineReport, RunSettings
+from contract_breaker.application.ports import ContractRun, EngineReport, ReplayResult, RunSettings
+from contract_breaker.application.replay import ReplayError, replay_results, replay_violation
 from contract_breaker.application.run import local_settings, run_contract, sample_settings
 from contract_breaker.domain.target import TargetError, pinned_loopback
 from contract_breaker.domain.violation import (
+    REPLAYS,
     RecordedRequest,
     ResponseSummary,
     Violation,
     distinct,
     headline,
     scrub,
+    violation_id,
 )
 from contract_breaker.infrastructure.repositories import InMemoryContractRunRepository
 
@@ -41,16 +45,23 @@ def test_anything_off_this_machine_is_refused(url: str, addresses: list[str]) ->
         pinned_loopback(url, addresses)
 
 
-def _violation(steps: int, body: bytes = b"", check: str = "not_a_server_error") -> Violation:
-    request = RecordedRequest(method="POST", url="http://127.0.0.1/books", headers={}, body=body)
+def _violation(
+    steps: int,
+    body: bytes = b"",
+    check: str = "not_a_server_error",
+    replay: str | None = None,
+    method: str = "POST",
+) -> Violation:
+    request = RecordedRequest(method=method, url="http://127.0.0.1/books", headers={}, body=body)
     return Violation(
         check=check,
         code="ST101",
-        method="POST",
+        method=method,
         path="/books",
         message="Server error",
         reproduction=(request,) * steps,
         response=ResponseSummary(status_code=500, content_type=None),
+        engine_replay=replay,
     )
 
 
@@ -59,6 +70,8 @@ def test_distinct_keeps_the_shortest_reproduction_per_check_and_operation() -> N
     other = _violation(2, check="status_code_conformance")
 
     assert distinct([long, big, short, other]) == (short, other)
+    replayable = _violation(3, replay="{}")
+    assert distinct([short, replayable]) == (replayable,)  # one that can be replayed comes first
 
 
 def test_headline_drops_the_quoted_response() -> None:
@@ -87,8 +100,10 @@ DOCUMENT = '{"openapi": "3.1.0"}'
 
 
 class FakeEngine:
-    def __init__(self) -> None:
+    def __init__(self, *results: ReplayResult) -> None:
         self.calls: list[tuple[str, str, RunSettings]] = []
+        self.replays: list[tuple[str, str]] = []
+        self.results = list(results or ("reproduced", "not_reproduced", "reproduced"))
 
     def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
         self.calls.append((document, base_url, settings))
@@ -97,8 +112,17 @@ class FakeEngine:
             stop_reason="max_time",
             requests=7,
             elapsed_s=1.5,
-            violations=(_violation(2), _violation(1)),
+            violations=(
+                _violation(2, method="GET"),
+                _violation(1, replay='{"case_id": "a"}', method="GET"),
+            ),
         )
+
+    def replay(
+        self, document: str, base_url: str, settings: RunSettings, engine_replay: str
+    ) -> ReplayResult:
+        self.replays.append((document, base_url))
+        return self.results[(len(self.replays) - 1) % len(self.results)]
 
 
 def _loopback(host: str) -> Sequence[str]:
@@ -140,6 +164,65 @@ def test_a_run_pins_its_urls_and_keeps_one_violation_per_key() -> None:
     assert run.cut_short
     assert len(run.violations) == 1
     assert len(run.violations[0].reproduction) == 1
+
+
+def test_each_violation_is_replayed_three_times_right_after_the_run() -> None:
+    engine = FakeEngine()
+
+    run = _run("spec.json", local_settings(seed=1), engine)
+
+    assert engine.replays == [(DOCUMENT, "http://127.0.0.1:9000")] * REPLAYS
+    assert run.violations[0].replays_failed == 2  # reproduced, not, reproduced
+
+
+def _stored(engine: FakeEngine | None = None) -> tuple[InMemoryContractRunRepository, UUID]:
+    runs = InMemoryContractRunRepository()
+    run = _run("spec.json", local_settings(seed=1), engine, runs=runs)
+    return runs, violation_id(run.id, run.violations[0])
+
+
+def test_a_stored_violation_is_replayed_against_its_service() -> None:
+    runs, found = _stored()
+    engine = FakeEngine("reproduced")
+
+    report = replay_violation(
+        engine, runs, found, "http://localhost:9000", resolve=_loopback, sample=False
+    )
+
+    assert report.contract_violation_id == found
+    assert report.reproduced == REPLAYS
+    assert engine.replays == [(DOCUMENT, "http://127.0.0.1:9000")] * REPLAYS
+
+
+def test_a_replay_goes_only_where_the_run_went() -> None:
+    runs, found = _stored()
+
+    with pytest.raises(TargetError, match="local"):
+        replay_violation(
+            FakeEngine(), runs, found, "http://localhost:1", resolve=_loopback, sample=True
+        )
+    with pytest.raises(TargetError):
+        replay_violation(
+            FakeEngine(), runs, found, "http://example.com", resolve=_loopback, sample=False
+        )
+    with pytest.raises(ReplayError, match="No Violation"):
+        replay_violation(
+            FakeEngine(), runs, uuid4(), "http://localhost:1", resolve=_loopback, sample=False
+        )
+
+
+def test_an_unsafe_or_unreplayable_violation_is_not_replayed() -> None:
+    settings = local_settings(seed=0)
+    with pytest.raises(TargetError, match="GET, HEAD and OPTIONS"):
+        replay_results(
+            FakeEngine(),
+            DOCUMENT,
+            "http://127.0.0.1:1",
+            settings,
+            _violation(1, replay="{}", method="DELETE"),
+        )
+    with pytest.raises(ReplayError, match="no replay file"):
+        replay_results(FakeEngine(), DOCUMENT, "http://127.0.0.1:1", settings, _violation(1))
 
 
 def test_a_run_is_stored_with_the_contract_it_tested() -> None:

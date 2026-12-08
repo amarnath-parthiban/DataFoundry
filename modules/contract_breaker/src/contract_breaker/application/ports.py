@@ -36,10 +36,21 @@ class EngineReport(BaseModel):
     violations: tuple[Violation, ...]
 
 
+# reproduced: the check failed again; not_reproduced: it passed; inconclusive: the replay
+# could not decide, such as a value it could not take from an earlier response.
+ReplayResult = Literal["reproduced", "not_reproduced", "inconclusive"]
+
+
 class ContractEngine(Protocol):
     def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
         """Test the service at `base_url` against `document`, the OpenAPI text, so the
         Contract stored is the one tested."""
+        ...
+
+    def replay(
+        self, document: str, base_url: str, settings: RunSettings, engine_replay: str
+    ) -> ReplayResult:
+        """Send a Violation's reproduction to `base_url` once more and run its check again."""
         ...
 
 
@@ -84,6 +95,10 @@ class ContractRunRepository(Protocol):
         ...
 
     def get(self, run_id: UUID) -> ContractRun | None: ...
+
+    def run_of(self, violation_id: UUID) -> ContractRun | None:
+        """The run that holds the Violation with this ID."""
+        ...
 
     def document(self, sha256: str) -> str | None:
         """The Contract's text."""

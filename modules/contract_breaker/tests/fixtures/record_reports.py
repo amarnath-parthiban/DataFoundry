@@ -1,10 +1,10 @@
-"""Record the pinned Schemathesis's reports for the parser test (ADR 0017).
+"""Record the pinned Schemathesis's reports and crash files for the parser test (ADR 0017).
 
 Run again whenever the pin moves:
 `uv run python modules/contract_breaker/tests/fixtures/record_reports.py`.
-The sample runs with every defect on and a made-up Authorization header. Schemathesis masks it in
-its own reports; the test puts it back to check our filter. Passing scenarios are dropped from the
-ndjson to keep the file small; every other event is kept as written.
+The sample runs with every defect on and a made-up Authorization header. Passing scenarios are
+dropped from the ndjson to keep the file small; every other event is kept as written. The crash
+files are kept as written too, response bodies and all: the test checks the parser drops them.
 """
 
 import json
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from contract_breaker.application.run import sample_settings
 from contract_breaker.evaluation.sample_service import DEFECTS, SPEC_PATH, create_app, serve
-from contract_breaker.infrastructure.schemathesis_cli import _command, _config
+from contract_breaker.infrastructure.schemathesis_cli import _command, _prepare
 
 HERE = Path(__file__).parent
 TOKEN_ENV = "CONTRACTBREAKER_FIXTURE_TOKEN"  # noqa: S105 - a variable name
@@ -27,11 +27,10 @@ def main() -> None:
     settings = sample_settings(seed=0).model_copy(update={"auth_header_env": TOKEN_ENV})
     with tempfile.TemporaryDirectory() as tmp, serve(create_app(frozenset(DEFECTS))) as url:
         work = Path(tmp)
-        config = work / "schemathesis.toml"
-        config.write_text(_config(settings), encoding="utf-8")
+        spec, config = _prepare(work, SPEC_PATH.read_text(encoding="utf-8"), settings)
         reports = work / "reports"
         subprocess.run(  # noqa: S603 - the adapter's own command
-            _command(str(SPEC_PATH), url, settings, config, reports),
+            _command(str(spec), url, settings, config, reports),
             cwd=work,
             env={**os.environ, TOKEN_ENV: TOKEN},
             capture_output=True,
@@ -43,9 +42,17 @@ def main() -> None:
             for line in next(reports.glob("*.ndjson")).read_text(encoding="utf-8").splitlines()
             if _failed(json.loads(line))
         ]
+        crashes = [
+            json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((work / "cache").rglob("*.json"))
+            if path.name != "manifest.json"
+        ]
     (HERE / "st_4.35.0_report.json").write_text(summary, encoding="utf-8", newline="\n")
     (HERE / "st_4.35.0_events.ndjson").write_text(
         "\n".join(kept) + "\n", encoding="utf-8", newline="\n"
+    )
+    (HERE / "st_4.35.0_crashes.json").write_text(
+        json.dumps(crashes, indent=1) + "\n", encoding="utf-8", newline="\n"
     )
 
 

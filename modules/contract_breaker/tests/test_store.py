@@ -33,6 +33,8 @@ def _run(violations: int) -> api.ContractRun:
             message="Server error",
             reproduction=(request, request),
             response=api.ResponseSummary(status_code=500, content_type=None),
+            engine_replay='{"case_id": "a", "sequence": [{"b": 1, "a": 2}]}',  # key order kept
+            replays_failed=2,
         )
         for check in ("not_a_server_error", "status_code_conformance")[:violations]
     ]
@@ -63,6 +65,8 @@ def _round_trips(runs: api.ContractRunRepository) -> None:
     assert api.get_run(runs, first.id) == first
     assert api.get_run(runs, second.id) == second
     assert runs.document(first.contract_sha256) == DOCUMENT
+    assert runs.run_of(api.violation_id(first.id, first.violations[1])) == first
+    assert runs.run_of(uuid4()) is None
     with pytest.raises(LookupError):
         api.get_run(runs, uuid4())
 

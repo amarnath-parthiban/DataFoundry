@@ -1,5 +1,5 @@
-"""The adapter: its command, its config, and its parser on reports recorded from the pinned
-Schemathesis (ADR 0017: the module is accepted once this passes)."""
+"""The adapter: its command, its config, and its parser on reports and crash files recorded from
+the pinned Schemathesis (ADR 0017: the module is accepted once this passes)."""
 
 import base64
 import json
@@ -35,12 +35,20 @@ def _events() -> list[str]:
     return (FIXTURES / "st_4.35.0_events.ndjson").read_text(encoding="utf-8").splitlines()
 
 
+def _crashes() -> list[dict[str, Any]]:
+    crashes: list[dict[str, Any]] = json.loads(
+        (FIXTURES / "st_4.35.0_crashes.json").read_text(encoding="utf-8")
+    )
+    return crashes
+
+
 def test_the_recorded_report_parses_to_one_violation_per_check_and_operation() -> None:
-    report = parse_reports(_summary(), _events(), (), SECRETS)
+    report = parse_reports(_summary(), _events(), (), SECRETS, _crashes())
 
     assert report.engine_version == "4.35.0"
     assert report.stop_reason == "completed"
-    assert {v.key for v in distinct(report.violations)} == {
+    found = distinct(report.violations)
+    assert {v.key for v in found} == {
         ("response_schema_conformance", "GET", "/authors/{author_id}"),  # author_without_name
         ("not_a_server_error", "POST", "/books"),  # book_title_server_error
         ("status_code_conformance", "POST", "/books"),  # its 500 is undocumented too
@@ -51,10 +59,11 @@ def test_the_recorded_report_parses_to_one_violation_per_check_and_operation() -
         ("response_schema_conformance", "GET", "/books"),
         ("response_schema_conformance", "GET", "/books/{book_id}"),
     }
+    assert all(v.engine_replay is not None for v in found)  # each kept the case of its crash file
 
 
 def test_a_violation_keeps_its_request_and_no_response_body() -> None:
-    report = parse_reports(_summary(), _events(), (), SECRETS)
+    report = parse_reports(_summary(), _events(), (), SECRETS, _crashes())
     by_key = {v.key: v for v in distinct(report.violations)}
 
     server_error = by_key[("not_a_server_error", "POST", "/books")]
@@ -66,22 +75,42 @@ def test_a_violation_keeps_its_request_and_no_response_body() -> None:
     schema = by_key[("response_schema_conformance", "GET", "/authors/{author_id}")]
     assert schema.message == '"name" is a required property'  # the quoted body is cut off
     assert schema.response.content_type == "application/json"
+    crash = json.loads(schema.engine_replay or "")
+    assert crash["code_sample"] == ""
+    for step in crash["sequence"]:
+        assert step["response"]["body"] == ""
+        assert step["response"]["headers"] == {}
+        assert all("Value:" not in check["message"] for check in step["checks"])
 
 
 def test_no_credential_survives_parsing() -> None:
-    """Schemathesis already masks Authorization; put the raw secret back everywhere it could
-    be, and check our own filter removes it."""
+    """The recording holds the raw token, as Schemathesis's own masking is off; add it
+    everywhere else it could be, and check the filter removes it."""
     secret_body = base64.b64encode(json.dumps({"title": TOKEN}).encode()).decode()
     events = [
         re.sub(r'"\$base64": "[^"]*"', f'"$base64": "{secret_body}"', line, count=1)
-        .replace('"[Filtered]"', json.dumps(TOKEN))
         .replace('"uri": "http://', f'"uri": "http://user:{SECRETS[1]}@')
         .replace('"headers": {}', '"headers": {"X-Api-Key": ["key-123"]}')
         for line in _events()
     ]
+    crashes = [
+        {
+            **crash,
+            "sequence": [
+                {
+                    **step,
+                    "url": f"{step['url']}?token={SECRETS[1]}",
+                    "headers": {**step["headers"], "x-api-key": "key-123"},
+                }
+                for step in crash["sequence"]
+            ],
+        }
+        for crash in _crashes()
+    ]
     assert any(TOKEN in line for line in events)
+    assert TOKEN in json.dumps(crashes)
 
-    report = parse_reports(_summary(), events, ("X-Api-Key",), SECRETS)
+    report = parse_reports(_summary(), events, ("X-Api-Key",), SECRETS, crashes)
 
     dumped = report.model_dump_json()
     assert "fixture-secret" not in dumped
@@ -95,7 +124,7 @@ def test_no_credential_survives_parsing() -> None:
 def test_a_run_on_a_users_service_sends_only_safe_methods() -> None:
     settings = local_settings(seed=3, auth_header_env="MY_TOKEN")
     command = _command("spec.json", "http://127.0.0.1:8000", settings, Path("c"), Path("r"))
-    config = _config(settings)
+    config = _config(settings, Path("cache"))
 
     excluded = {command[i + 1] for i, part in enumerate(command) if part == "--exclude-method"}
     assert excluded == {"POST", "PUT", "PATCH", "DELETE", "TRACE"}
@@ -104,6 +133,8 @@ def test_a_run_on_a_users_service_sends_only_safe_methods() -> None:
     assert command[command.index("--rate-limit") + 1] == "600/m"
     assert command[command.index("--max-time") + 1] == "100"  # 1,000 requests at 10 a second
     assert 'Authorization = "${MY_TOKEN}"' in config  # named, never written
+    # In the file as well, so `st replay`, which has no such flags, keeps them too.
+    assert config.startswith('max-redirects = 0\nrate-limit = "600/m"\n')
 
 
 def test_a_sample_run_sends_every_method_without_a_budget() -> None:
@@ -112,7 +143,7 @@ def test_a_sample_run_sends_every_method_without_a_budget() -> None:
 
     assert "--exclude-method" not in command
     assert "--max-time" not in command
-    assert "unexpected-methods" not in _config(settings)
+    assert "unexpected-methods" not in _config(settings, Path("cache"))
 
 
 def test_a_missing_credential_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -126,3 +157,12 @@ def test_a_missing_credential_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> 
 def test_a_failed_engine_run_is_an_error() -> None:
     with pytest.raises(EngineError, match="exited with"):
         SchemathesisCli().run("{not openapi", "http://127.0.0.1:1", sample_settings(seed=0))
+
+
+def test_an_unsafe_step_is_never_replayed_to_a_users_service() -> None:
+    delete = next(c for c in _crashes() if c["method"] == "DELETE")
+
+    with pytest.raises(EngineError, match="GET, HEAD and OPTIONS"):
+        SchemathesisCli().replay(
+            "{}", "http://127.0.0.1:1", local_settings(seed=0), json.dumps(delete)
+        )

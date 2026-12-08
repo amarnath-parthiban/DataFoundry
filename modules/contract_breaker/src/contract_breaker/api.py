@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import create_engine
 
 from contract_breaker.application.ports import ContractRun, ContractRunRepository, RunSettings
+from contract_breaker.application.replay import ReplayError, ReplayReport, find, replay_violation
 from contract_breaker.application.run import (
     MAX_REQUESTS,
     MAX_TIME_S,
@@ -16,6 +17,7 @@ from contract_breaker.application.run import (
 )
 from contract_breaker.domain.target import TargetError
 from contract_breaker.domain.violation import (
+    REPLAYS,
     RecordedRequest,
     ResponseSummary,
     Violation,
@@ -36,10 +38,13 @@ __all__ = [
     "MAX_REQUESTS",
     "MAX_TIME_S",
     "RATE_PER_S",
+    "REPLAYS",
     "ContractRun",
     "ContractRunRepository",
     "EngineError",
     "RecordedRequest",
+    "ReplayError",
+    "ReplayReport",
     "ResponseSummary",
     "RunSettings",
     "SpecError",
@@ -49,6 +54,7 @@ __all__ = [
     "get_run",
     "in_memory",
     "metadata",
+    "replay",
     "run",
     "violation_id",
 ]
@@ -69,6 +75,30 @@ def get_run(runs: ContractRunRepository, run_id: UUID) -> ContractRun:
     if found is None:
         raise LookupError(f"No ContractRun {run_id}.")
     return found
+
+
+def replay(
+    runs: ContractRunRepository, contract_violation_id: UUID, *, allow_local: bool = False
+) -> ReplayReport:
+    """Send a stored Violation's reproduction REPLAYS times and run its check again. A sample
+    run's Violation goes to a fresh sample service with the run's defects on; a local run's to
+    its service, which needs `allow_local` and gets safe methods only (ticket 310)."""
+    run_, _ = find(runs, contract_violation_id)
+    if run_.target == "sample":
+        with serve(create_app(frozenset(run_.defects))) as base_url:
+            return replay_violation(
+                SchemathesisCli(),
+                runs,
+                contract_violation_id,
+                base_url,
+                resolve=resolve,
+                sample=True,
+            )
+    if not allow_local:
+        raise TargetError("Replaying to a service by URL needs --allow-local.")
+    return replay_violation(
+        SchemathesisCli(), runs, contract_violation_id, run_.base_url, resolve=resolve, sample=False
+    )
 
 
 def run(

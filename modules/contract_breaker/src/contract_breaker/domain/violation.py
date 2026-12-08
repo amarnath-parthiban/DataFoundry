@@ -12,6 +12,8 @@ from pydantic import BaseModel, ConfigDict
 
 MESSAGE_LIMIT = 1024
 FILTERED = "[Filtered]"
+REPLAYS = 3  # a Violation that fails fewer replays than this is flaky (ticket 303)
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})  # all a user's service gets (ticket 310)
 # Ticket 310: removed from every stored request whatever the user lists.
 CREDENTIAL_HEADERS = frozenset({"authorization", "cookie", "set-cookie", "proxy-authorization"})
 
@@ -46,6 +48,11 @@ class Violation(BaseModel):
     message: str
     reproduction: tuple[RecordedRequest, ...]  # in order; the last one failed the check
     response: ResponseSummary
+    # The engine's own replay file for this failure, scrubbed like the reproduction; opaque
+    # here. None when the engine wrote none.
+    engine_replay: str | None = None
+    # Of REPLAYS replays sent right after the run; fewer than all marks it flaky (ticket 303).
+    replays_failed: int | None = None
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -82,8 +89,8 @@ def scrub(
 
 
 def distinct(violations: Iterable[Violation]) -> tuple[Violation, ...]:
-    """One Violation per check and operation: the shortest reproduction, then the smallest
-    body, then the first found."""
+    """One Violation per check and operation: one that can be replayed, then the shortest
+    reproduction, then the smallest body, then the first found."""
     best: dict[tuple[str, str, str], Violation] = {}
     for violation in violations:
         kept = best.get(violation.key)
@@ -92,9 +99,13 @@ def distinct(violations: Iterable[Violation]) -> tuple[Violation, ...]:
     return tuple(sorted(best.values(), key=lambda v: (v.path, v.method, v.check)))
 
 
-def _size(violation: Violation) -> tuple[int, int]:
+def _size(violation: Violation) -> tuple[bool, int, int]:
     steps = violation.reproduction
-    return (len(steps), sum(len(step.body or b"") for step in steps))
+    return (
+        violation.engine_replay is None,
+        len(steps),
+        sum(len(step.body or b"") for step in steps),
+    )
 
 
 def blank(text: str, secrets: Sequence[str]) -> str:
