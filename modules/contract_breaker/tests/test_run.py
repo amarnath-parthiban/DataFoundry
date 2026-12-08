@@ -1,10 +1,11 @@
 """Target safety (ticket 310), deduplication (ticket 303) and the run use case."""
 
+import hashlib
 from collections.abc import Sequence
 
 import pytest
 
-from contract_breaker.application.ports import EngineReport, RunSettings
+from contract_breaker.application.ports import ContractRun, EngineReport, RunSettings
 from contract_breaker.application.run import local_settings, run_contract, sample_settings
 from contract_breaker.domain.target import TargetError, pinned_loopback
 from contract_breaker.domain.violation import (
@@ -15,6 +16,7 @@ from contract_breaker.domain.violation import (
     headline,
     scrub,
 )
+from contract_breaker.infrastructure.repositories import InMemoryContractRunRepository
 
 
 def test_a_loopback_name_is_pinned_to_its_address() -> None:
@@ -81,12 +83,15 @@ def test_scrub_filters_credential_and_listed_headers() -> None:
     assert clean.body == b'{"t": "[Filtered]"}'
 
 
+DOCUMENT = '{"openapi": "3.1.0"}'
+
+
 class FakeEngine:
     def __init__(self) -> None:
         self.calls: list[tuple[str, str, RunSettings]] = []
 
-    def run(self, spec: str, base_url: str, settings: RunSettings) -> EngineReport:
-        self.calls.append((spec, base_url, settings))
+    def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
+        self.calls.append((document, base_url, settings))
         return EngineReport(
             engine_version="4.35.0",
             stop_reason="max_time",
@@ -100,62 +105,75 @@ def _loopback(host: str) -> Sequence[str]:
     return ["127.0.0.1"] if host in ("localhost", "127.0.0.1") else ["10.1.2.3"]
 
 
-def test_a_run_pins_its_urls_and_keeps_one_violation_per_key() -> None:
-    engine = FakeEngine()
+def _run(
+    spec: str,
+    settings: RunSettings,
+    engine: FakeEngine | None = None,
+    runs: InMemoryContractRunRepository | None = None,
+    read: list[str] | None = None,
+) -> ContractRun:
+    def read_spec(location: str) -> str:
+        if read is not None:
+            read.append(location)
+        return DOCUMENT
 
-    run = run_contract(
-        engine,
-        "http://localhost:9000/openapi.json",
+    return run_contract(
+        engine or FakeEngine(),
+        spec,
         "http://localhost:9000",
-        local_settings(seed=1),
+        settings,
         resolve=_loopback,
+        read_spec=read_spec,
+        runs=runs or InMemoryContractRunRepository(),
         trace_id="t-1",
     )
 
-    assert engine.calls[0][:2] == ("http://127.0.0.1:9000/openapi.json", "http://127.0.0.1:9000")
+
+def test_a_run_pins_its_urls_and_keeps_one_violation_per_key() -> None:
+    engine, read = FakeEngine(), list[str]()
+
+    run = _run("http://localhost:9000/openapi.json", local_settings(seed=1), engine, read=read)
+
+    assert read == ["http://127.0.0.1:9000/openapi.json"]
+    assert engine.calls[0][:2] == (DOCUMENT, "http://127.0.0.1:9000")
     assert run.target == "local"
     assert run.cut_short
     assert len(run.violations) == 1
     assert len(run.violations[0].reproduction) == 1
 
 
+def test_a_run_is_stored_with_the_contract_it_tested() -> None:
+    runs = InMemoryContractRunRepository()
+
+    run = _run("spec.json", local_settings(seed=1), runs=runs)
+
+    assert runs.get(run.id) == run
+    assert runs.document(run.contract_sha256) == DOCUMENT
+    assert run.contract_sha256 == hashlib.sha256(DOCUMENT.encode()).hexdigest()
+    with pytest.raises(ValueError, match="already exists"):
+        runs.add(run, DOCUMENT)
+
+
 def test_a_spec_file_is_not_resolved() -> None:
-    engine = FakeEngine()
+    read: list[str] = []
 
-    run_contract(
-        engine,
-        r"C:\specs\openapi.json",
-        "http://127.0.0.1:9000",
-        local_settings(seed=1),
-        resolve=_loopback,
-        trace_id="t",
-    )
+    _run(r"C:\specs\openapi.json", local_settings(seed=1), read=read)
 
-    assert engine.calls[0][0] == r"C:\specs\openapi.json"
+    assert read == [r"C:\specs\openapi.json"]
 
 
 def test_destructive_methods_go_to_the_sample_only() -> None:
     with pytest.raises(TargetError, match="sample"):
-        run_contract(
-            FakeEngine(),
-            "spec.json",
-            "http://127.0.0.1:9000",
-            sample_settings(seed=0),
-            resolve=_loopback,
-            trace_id="t",
-        )
+        _run("spec.json", sample_settings(seed=0))
 
 
 def test_a_remote_spec_url_is_refused() -> None:
+    read: list[str] = []
+
     with pytest.raises(TargetError):
-        run_contract(
-            FakeEngine(),
-            "http://specs.example/openapi.json",
-            "http://127.0.0.1:9000",
-            local_settings(seed=0),
-            resolve=_loopback,
-            trace_id="t",
-        )
+        _run("http://specs.example/openapi.json", local_settings(seed=0), read=read)
+
+    assert read == []
 
 
 def test_budgets_must_be_positive() -> None:

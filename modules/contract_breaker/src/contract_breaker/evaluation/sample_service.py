@@ -6,6 +6,7 @@ and served as is, so a FastAPI upgrade cannot change the contract under test. Ev
 named switch, off by default; with none on, the service keeps its contract (the clean control).
 """
 
+import contextvars
 import json
 import threading
 import time
@@ -175,7 +176,10 @@ def _book_in(body: dict[str, Any], *, allow_negative_year: bool) -> BookIn:
 def serve(app: ASGIApp) -> Iterator[str]:
     """Serve `app` on 127.0.0.1 on a free port for the block; yields its base URL."""
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error"))
-    thread = threading.Thread(target=server.run, daemon=True)
+    # In a copy of this context, so its log lines carry the caller's trace ID (rule 5).
+    thread = threading.Thread(
+        target=contextvars.copy_context().run, args=(server.run,), daemon=True
+    )
     thread.start()
     deadline = time.monotonic() + 10
     while not server.started:

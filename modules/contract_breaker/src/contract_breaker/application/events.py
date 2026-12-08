@@ -5,3 +5,4 @@ Events carry ids, counts and timings only: never a request, a response or a cred
 
 CONTRACT_RUN_STARTED = "contract_run.started"
 CONTRACT_RUN_COMPLETED = "contract_run.completed"
+CONTRACT_VIOLATION_RECORDED = "contract_violation.recorded"

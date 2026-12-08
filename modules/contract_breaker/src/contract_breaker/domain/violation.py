@@ -6,6 +6,7 @@ the status code and content type, and of the check only its first paragraph, at 
 """
 
 from collections.abc import Iterable, Sequence
+from uuid import UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict
 
@@ -49,6 +50,11 @@ class Violation(BaseModel):
     @property
     def key(self) -> tuple[str, str, str]:
         return (self.check, self.method, self.path)
+
+
+def violation_id(run_id: UUID, violation: Violation) -> UUID:
+    """The Violation's ID in its run. A run holds one Violation per key, so it is unique."""
+    return uuid5(run_id, " ".join(violation.key))
 
 
 def headline(message: str) -> str:

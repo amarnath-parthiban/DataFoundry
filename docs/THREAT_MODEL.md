@@ -190,7 +190,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 
 ### Testing a live target (ContractBreaker)
 
-[Ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and `datafoundry contract run` meets them. Storage, the `contract report` page and the pytest and JUnit reports are not built yet; the escaping and the size cap apply to them when they are.
+[Ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and `datafoundry contract run` meets them. The `contract report` page and the pytest and JUnit reports are not built yet; the escaping and the size cap apply to them when they are.
 
 - Targets: the sample service shipped with the module, and a service on localhost given by URL behind an explicit flag. Nothing else.
 - The localhost check is made after name resolution: a name that resolves to an address that is not loopback is refused. Redirects are not followed. Neither DNS rebinding nor a redirect can reach another host.
@@ -199,6 +199,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - Each run against a user's service stops at 1,000 requests or 5 minutes and sends at most 10 requests a second, unless the user raises these.
 - Credentials for the target are read only from an environment variable the user names, never from a command-line value. The adapter writes only the variable's name into Schemathesis's config (`${NAME}`), so the value is on no command line, in no process list and in no file. `Authorization`, `Cookie`, `Set-Cookie` and any header the user lists are removed from stored reproductions, Schemathesis's pytest and JUnit reports, and logs, and the value itself is blanked wherever else it appears; a test puts a raw token back into a recorded report and checks none survives. Schemathesis's crash cache is off and its working folder is a temporary one.
 - The spec and every response are untrusted input: escaped in reports and capped at 1 MB per stored body.
+- What is stored (migration `0007`, ticket 309): the spec's text (at most 10 MB, read once and handed to Schemathesis, so the stored Contract is the one tested), the run's settings, and per Violation the filtered reproduction, the check's first paragraph (at most 1 KB), the status code and the content type. Never a response body. A spec given by URL is fetched with no proxy and no redirect, and Schemathesis runs with `NO_PROXY=*`, so a proxy set in the environment cannot carry requests or the credential off this machine.
 - No LLM reads a spec or a response in the MVP (ticket 307), so neither can carry instructions to one. When an LLM comes in, this section is revisited.
 
 ### Untrusted names in output
@@ -209,7 +210,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete.
-- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`), `synthetic_dataset` (migration `0003`), and Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `model_invocation` and `narration` (migration `0004`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role. Since migration `0006`, a SyntheticDataset's series and parent are columns of its own immutable row, set when it is stored: a new DatasetVersion points at its parent and never changes it.
+- PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`), `synthetic_dataset` (migration `0003`), and Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `model_invocation` and `narration` (migration `0004`), and ContractBreaker's `contract`, `contract_run`, `contract_violation` and `contract_verdict` (migration `0007`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role. Since migration `0006`, a SyntheticDataset's series and parent are columns of its own immutable row, set when it is stored: a new DatasetVersion points at its parent and never changes it.
 - There is no delete command. To reset, drop the app database.
 
 ### Downloaded code

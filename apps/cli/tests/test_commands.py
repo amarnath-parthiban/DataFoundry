@@ -13,6 +13,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
+from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_cli import logs, main
 from pipeline_autopsy import api as autopsy
@@ -27,6 +28,8 @@ def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
     monkeypatch.setattr(main, "datasets", lambda: datasets)
     store = autopsy.in_memory()
     monkeypatch.setattr(main, "autopsy_store", lambda: store)
+    runs = contract.in_memory()
+    monkeypatch.setattr(main, "contract_store", lambda: runs)
     monkeypatch.setenv("DATAFOUNDRY_LOG_DIR", str(tmp_path / "logs"))
     return adapters
 

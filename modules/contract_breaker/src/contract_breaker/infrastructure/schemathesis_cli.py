@@ -38,19 +38,25 @@ class EngineError(RuntimeError):
 class SchemathesisCli:
     """Runs `python -m schemathesis.cli run` with this interpreter, so the pinned version."""
 
-    def run(self, spec: str, base_url: str, settings: RunSettings) -> EngineReport:
+    def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
         secrets = _secrets(settings)
         with tempfile.TemporaryDirectory(prefix="contractbreaker-") as tmp:
             work = Path(tmp)
+            # shortcut: a $ref to another file is not found beside this copy; pass the
+            # original path to Schemathesis if a multi-file spec is needed.
+            spec = work / ("openapi.json" if document.lstrip().startswith("{") else "openapi.yaml")
+            spec.write_text(document, encoding="utf-8")
             config = work / "schemathesis.toml"
             config.write_text(_config(settings), encoding="utf-8")
             reports = work / "reports"
-            command = _command(spec, base_url, settings, config, reports)
+            command = _command(str(spec), base_url, settings, config, reports)
             timeout = None if settings.max_time_s is None else settings.max_time_s + 120
             try:
                 done = subprocess.run(  # noqa: S603 - a fixed command; spec and URL are checked
                     command,
                     cwd=work,  # its crash cache and Hypothesis's folder stay in the temp folder
+                    # A proxy from the environment would carry the requests off this machine.
+                    env={**os.environ, "NO_PROXY": "*", "no_proxy": "*"},
                     capture_output=True,
                     text=True,
                     encoding="utf-8",

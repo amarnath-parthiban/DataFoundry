@@ -123,8 +123,6 @@ def test_a_missing_credential_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> 
         SchemathesisCli().run("spec.json", "http://127.0.0.1:1", settings)
 
 
-def test_a_failed_engine_run_is_an_error(tmp_path: Path) -> None:
-    missing = str(tmp_path / "missing.json")
-
+def test_a_failed_engine_run_is_an_error() -> None:
     with pytest.raises(EngineError, match="exited with"):
-        SchemathesisCli().run(missing, "http://127.0.0.1:1", sample_settings(seed=0))
+        SchemathesisCli().run("{not openapi", "http://127.0.0.1:1", sample_settings(seed=0))
