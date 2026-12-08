@@ -169,3 +169,19 @@ _Avoid_: Summary, explanation (as the record), AI answer
 **ModelInvocation**:
 One recorded LLM request and response, with its latency and metadata.
 _Avoid_: LLM call, prompt
+
+**Contract**:
+An API specification ContractBreaker tested, stored as an immutable record identified by the SHA-256 hash of its text. In the MVP, an OpenAPI 3.0 or 3.1 document.
+_Avoid_: Spec (as the record), schema
+
+**ContractRun**:
+One ContractBreaker run of one Contract against one target, with its settings, seed, budgets and engine version.
+_Avoid_: Test run, scan
+
+**ContractCheck**:
+A rule a response or a sequence of responses must meet: one of Schemathesis's checks, or one of ContractBreaker's own.
+_Avoid_: Assertion, test, oracle
+
+**Violation**:
+One failure of a ContractCheck on one operation in a ContractRun, deduplicated per check per operation, with its minimized reproduction and replay outcome as Evidence. It is called a defect only after a Verdict says the service, not the Contract, is wrong.
+_Avoid_: Defect (before a Verdict), bug, failure
