@@ -5,7 +5,13 @@ from uuid import UUID
 
 from sqlalchemy import create_engine
 
-from contract_breaker.application.ports import ContractRun, ContractRunRepository, RunSettings
+from contract_breaker.application.ports import (
+    ContractRun,
+    ContractRunRepository,
+    ContractVerdict,
+    Decision,
+    RunSettings,
+)
 from contract_breaker.application.replay import ReplayError, ReplayReport, find, replay_violation
 from contract_breaker.application.report import ContractRunReport, build_report
 from contract_breaker.application.run import (
@@ -16,6 +22,7 @@ from contract_breaker.application.run import (
     run_contract,
     sample_settings,
 )
+from contract_breaker.application.verdict import record_verdict
 from contract_breaker.domain.target import TargetError
 from contract_breaker.domain.violation import (
     REPLAYS,
@@ -44,6 +51,8 @@ __all__ = [
     "ContractRun",
     "ContractRunReport",
     "ContractRunRepository",
+    "ContractVerdict",
+    "Decision",
     "EngineError",
     "RecordedRequest",
     "ReplayError",
@@ -58,6 +67,7 @@ __all__ = [
     "get_run",
     "in_memory",
     "metadata",
+    "record_verdict",
     "replay",
     "run",
     "violation_id",

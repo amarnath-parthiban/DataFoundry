@@ -8,9 +8,14 @@ from uuid import UUID
 from sqlalchemy import Engine, select
 from sqlalchemy.dialects.postgresql import insert
 
-from contract_breaker.application.ports import ContractRun
+from contract_breaker.application.ports import ContractRun, ContractVerdict
 from contract_breaker.domain.violation import Violation, violation_id
-from contract_breaker.infrastructure.tables import contract, contract_run, contract_violation
+from contract_breaker.infrastructure.tables import (
+    contract,
+    contract_run,
+    contract_verdict,
+    contract_violation,
+)
 
 
 class PostgresContractRunRepository:
@@ -66,11 +71,26 @@ class PostgresContractRunRepository:
             )
         return found
 
+    def add_verdict(self, verdict: ContractVerdict) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(contract_verdict.insert().values(**verdict.model_dump()))
+
+    def verdicts(self, run_id: UUID) -> tuple[ContractVerdict, ...]:
+        with self._engine.connect() as connection:
+            rows = connection.execute(
+                select(contract_verdict)
+                .join(contract_violation)
+                .where(contract_violation.c.contract_run_id == run_id)
+                .order_by(contract_verdict.c.decided_at, contract_verdict.c.id)
+            ).mappings()
+            return tuple(ContractVerdict.model_validate(dict(row)) for row in rows)
+
 
 class InMemoryContractRunRepository:
     def __init__(self) -> None:
         self._runs: dict[UUID, str] = {}
         self._documents: dict[str, str] = {}
+        self._verdicts: list[ContractVerdict] = []
 
     def add(self, run: ContractRun, document: str) -> None:
         if run.id in self._runs:
@@ -94,6 +114,21 @@ class InMemoryContractRunRepository:
 
     def document(self, sha256: str) -> str | None:
         return self._documents.get(sha256)
+
+    def add_verdict(self, verdict: ContractVerdict) -> None:
+        if self.run_of(verdict.contract_violation_id) is None:  # as the foreign key would
+            raise ValueError(f"No Violation {verdict.contract_violation_id}.")
+        self._verdicts.append(verdict)
+
+    def verdicts(self, run_id: UUID) -> tuple[ContractVerdict, ...]:
+        run = self.get(run_id)
+        ids = set() if run is None else {violation_id(run.id, v) for v in run.violations}
+        return tuple(
+            sorted(
+                (v for v in self._verdicts if v.contract_violation_id in ids),
+                key=lambda v: (v.decided_at, v.id),
+            )
+        )
 
 
 def _run_row(run: ContractRun) -> dict[str, Any]:

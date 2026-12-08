@@ -29,7 +29,7 @@ dl.settings dd { margin: 0; }
   <h1>{% if found %}{{ found | length }} Violation{{ "s" if found | length != 1 }} of the contract{% else %}No Violation found{% endif %}</h1>
   <p class="meta">ContractRun <span class="mono">{{ run.id }}</span>, trace <span class="mono">{{ run.trace_id }}</span>, started {{ run.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. Contract <span class="mono">{{ run.spec }}</span>, SHA-256 <span class="mono">{{ run.contract_sha256[:12] }}</span>. Target {{ run.target }} at <span class="mono">{{ run.base_url }}</span>{% if run.defects %} with the defects {{ run.defects | join(", ") }} on{% endif %}. Schemathesis {{ run.engine_version }} sent {{ run.requests }} requests in {{ "%.1f" | format(run.elapsed_s) }} s.</p>
   {% if run.cut_short %}<p class="meta">A budget stopped the run before every phase finished, so it may have missed Violations.</p>{% endif %}
-  <p class="meta">A Violation is a failed check, not yet a defect: a person's Verdict decides. Each was replayed {{ replays }} times right after the run; one that reproduced fewer times is flaky.</p>
+  <p class="meta">A Violation is a failed check, not yet a defect. A person's Verdict decides: accept if the service is wrong, reject if the Contract or the check is. Each was replayed {{ replays }} times right after the run; one that reproduced fewer times is flaky.</p>
 </div>
 <main id="main">
   <section aria-labelledby="violations-title">
@@ -38,10 +38,10 @@ dl.settings dd { margin: 0; }
     <p>Every check passed.</p>
     {%- else %}
     <div class="table-wrap"><table>
-      <thead><tr><th scope="col">Operation</th><th scope="col">Check</th><th scope="col">Code</th><th scope="col" class="num">Status</th><th scope="col">Replays</th><th scope="col">Violation ID</th></tr></thead>
+      <thead><tr><th scope="col">Operation</th><th scope="col">Check</th><th scope="col">Code</th><th scope="col" class="num">Status</th><th scope="col">Replays</th><th scope="col">Verdict</th><th scope="col">Violation ID</th></tr></thead>
       <tbody>
-      {%- for id, v in found %}
-        <tr><td class="mono"><a href="#v-{{ id }}">{{ v.method }} {{ v.path }}</a></td><td class="mono">{{ v.check }}</td><td class="mono">{{ v.code }}</td><td class="num">{{ v.response.status_code }}</td><td>{% if v.replays_failed is none %}not replayable{% else %}reproduced {{ v.replays_failed }}/{{ replays }}{% if v.replays_failed == 0 %}, not reproduced{% elif v.replays_failed < replays %}, flaky{% endif %}{% endif %}</td><td class="mono">{{ id }}</td></tr>
+      {%- for id, v, verdict in found %}
+        <tr><td class="mono"><a href="#v-{{ id }}">{{ v.method }} {{ v.path }}</a></td><td class="mono">{{ v.check }}</td><td class="mono">{{ v.code }}</td><td class="num">{{ v.response.status_code }}</td><td>{% if v.replays_failed is none %}not replayable{% else %}reproduced {{ v.replays_failed }}/{{ replays }}{% if v.replays_failed == 0 %}, not reproduced{% elif v.replays_failed < replays %}, flaky{% endif %}{% endif %}</td><td>{% if verdict %}{{ "defect" if verdict.decision == "accept" else "rejected" }}{% else %}none yet{% endif %}</td><td class="mono">{{ id }}</td></tr>
       {%- endfor %}
       </tbody>
     </table></div>
@@ -53,9 +53,10 @@ dl.settings dd { margin: 0; }
     {%- if not found %}
     <p>No Violation, so nothing to reproduce.</p>
     {%- endif %}
-    {%- for id, v in found %}
+    {%- for id, v, verdict in found %}
     <h3 id="v-{{ id }}"><span class="mono">{{ v.method }} {{ v.path }}</span>: {{ v.check }}</h3>
     <p class="check-message">{{ v.message }}</p>
+    <p class="violation-meta">{% if verdict %}{{ "Accepted as a defect" if verdict.decision == "accept" else "Rejected: the Contract or the check is wrong" }}, by {{ verdict.decided_by }} on {{ verdict.decided_at.strftime("%Y-%m-%d %H:%M") }} UTC{% if verdict.note %}: {{ verdict.note }}{% endif %}.{% else %}No Verdict yet: record one with <span class="mono">datafoundry contract verdict {{ id }} accept</span> or <span class="mono">reject</span>.{% endif %}</p>
     <p class="violation-meta">The service answered {{ v.response.status_code }}{% if v.response.content_type %} with <span class="mono">{{ v.response.content_type }}</span>{% endif %}; its body is not kept. {{ v.reproduction | length }} request{{ "s" if v.reproduction | length != 1 }}, the last one failed the check. Send {{ "them" if v.reproduction | length != 1 else "it" }} again with <span class="mono">datafoundry contract replay {{ id }}</span>.</p>
     {%- for r in v.reproduction %}
     <pre class="request">{{ r.method }} {{ r.url }}

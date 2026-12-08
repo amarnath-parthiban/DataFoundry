@@ -87,6 +87,24 @@ class ContractRun(BaseModel):
     violations: tuple[Violation, ...]
 
 
+Decision = Literal["accept", "reject"]
+
+
+class ContractVerdict(BaseModel):
+    """A person's decision on a Violation: accept says the service is wrong, so it is a defect;
+    reject says the Contract or the check is. It never changes the Violation (rule 10), and the
+    latest Verdict on a Violation counts."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    contract_violation_id: UUID
+    decision: Decision
+    note: str | None
+    decided_by: str
+    decided_at: datetime
+
+
 class ContractRunRepository(Protocol):
     """Stored ContractRuns and the Contracts they tested; no update or delete (rule 10)."""
 
@@ -102,4 +120,10 @@ class ContractRunRepository(Protocol):
 
     def document(self, sha256: str) -> str | None:
         """The Contract's text."""
+        ...
+
+    def add_verdict(self, verdict: ContractVerdict) -> None: ...
+
+    def verdicts(self, run_id: UUID) -> tuple[ContractVerdict, ...]:
+        """The Verdicts on the run's Violations, oldest first."""
         ...

@@ -6,7 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from contract_breaker.application.ports import ContractRun, ContractRunRepository
+from contract_breaker.application.ports import ContractRun, ContractRunRepository, ContractVerdict
+from contract_breaker.application.verdict import latest
 from contract_breaker.domain.violation import Violation, violation_id
 
 
@@ -15,12 +16,15 @@ class ContractRunReport(BaseModel):
 
     schema_version: Literal[1] = 1
     run: ContractRun
-    violation_ids: tuple[
-        UUID, ...
-    ]  # in the order of run.violations, as `contract replay` takes them
+    # In the order of run.violations, as `contract replay` and `contract verdict` take them.
+    violation_ids: tuple[UUID, ...]
+    verdicts: dict[UUID, ContractVerdict]  # each judged Violation's latest Verdict, by its ID
 
-    def violations(self) -> tuple[tuple[UUID, Violation], ...]:
-        return tuple(zip(self.violation_ids, self.run.violations, strict=True))
+    def violations(self) -> tuple[tuple[UUID, Violation, ContractVerdict | None], ...]:
+        return tuple(
+            (id_, violation, self.verdicts.get(id_))
+            for id_, violation in zip(self.violation_ids, self.run.violations, strict=True)
+        )
 
 
 def build_report(runs: ContractRunRepository, run_id: UUID) -> ContractRunReport:
@@ -28,5 +32,7 @@ def build_report(runs: ContractRunRepository, run_id: UUID) -> ContractRunReport
     if run is None:
         raise LookupError(f"No ContractRun {run_id}.")
     return ContractRunReport(
-        run=run, violation_ids=tuple(violation_id(run.id, v) for v in run.violations)
+        run=run,
+        violation_ids=tuple(violation_id(run.id, v) for v in run.violations),
+        verdicts=latest(runs.verdicts(run.id)),
     )
