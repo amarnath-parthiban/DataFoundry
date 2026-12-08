@@ -896,3 +896,20 @@ def test_contract_replay_needs_a_stored_violation(capsys: pytest.CaptureFixture[
     assert "is not a Violation ID" in capsys.readouterr().err
     assert main.run(["contract", "replay", "6f1c2a8e-0000-4000-8000-000000000000"]) == 1
     assert "No Violation" in capsys.readouterr().err
+
+
+def test_contract_report_needs_a_stored_run(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    assert main.run(["contract", "report", "not-an-id"]) == 2
+    assert "is not a ContractRun ID" in capsys.readouterr().err
+    unknown = [
+        "contract",
+        "report",
+        "6f1c2a8e-0000-4000-8000-000000000000",
+        "--out",
+        str(tmp_path / "r"),
+    ]
+    assert main.run(unknown) == 1
+    assert "No ContractRun" in capsys.readouterr().err
+    assert not (tmp_path / "r").exists()

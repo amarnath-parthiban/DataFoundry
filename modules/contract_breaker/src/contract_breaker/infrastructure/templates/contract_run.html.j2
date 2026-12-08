@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry ContractBreaker">
+{%- set run = report.run %}
+{%- set found = report.violations() %}
+<title>ContractRun {{ run.id }}</title>
+<style>
+{{ kit_css | safe }}
+pre.request { margin: 0 0 14px; padding: 10px 12px; overflow-x: auto; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); font: 13px/1.45 var(--code); white-space: pre-wrap; word-break: break-all; }
+.violation-meta { margin: 0 0 10px; color: var(--ink-2); max-width: 100ch; }
+.check-message { margin: 0 0 6px; white-space: pre-line; max-width: 100ch; }
+dl.settings { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; }
+dl.settings dt { color: var(--ink-2); }
+dl.settings dd { margin: 0; }
+</style>
+</head>
+<body>
+{%- import "kit.html.j2" as kit %}
+{{ kit.topbar("ContractBreaker", "ContractRun", [
+  ("violations-title", "Violations (" ~ (found | length) ~ ")"),
+  ("reproductions-title", "Reproductions"),
+  ("settings-title", "Settings"),
+], "contract_run.json") }}
+<div class="masthead">
+  <h1>{% if found %}{{ found | length }} Violation{{ "s" if found | length != 1 }} of the contract{% else %}No Violation found{% endif %}</h1>
+  <p class="meta">ContractRun <span class="mono">{{ run.id }}</span>, trace <span class="mono">{{ run.trace_id }}</span>, started {{ run.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. Contract <span class="mono">{{ run.spec }}</span>, SHA-256 <span class="mono">{{ run.contract_sha256[:12] }}</span>. Target {{ run.target }} at <span class="mono">{{ run.base_url }}</span>{% if run.defects %} with the defects {{ run.defects | join(", ") }} on{% endif %}. Schemathesis {{ run.engine_version }} sent {{ run.requests }} requests in {{ "%.1f" | format(run.elapsed_s) }} s.</p>
+  {% if run.cut_short %}<p class="meta">A budget stopped the run before every phase finished, so it may have missed Violations.</p>{% endif %}
+  <p class="meta">A Violation is a failed check, not yet a defect: a person's Verdict decides. Each was replayed {{ replays }} times right after the run; one that reproduced fewer times is flaky.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="violations-title">
+    <h2 id="violations-title">Violations</h2>
+    {%- if not found %}
+    <p>Every check passed.</p>
+    {%- else %}
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Operation</th><th scope="col">Check</th><th scope="col">Code</th><th scope="col" class="num">Status</th><th scope="col">Replays</th><th scope="col">Violation ID</th></tr></thead>
+      <tbody>
+      {%- for id, v in found %}
+        <tr><td class="mono"><a href="#v-{{ id }}">{{ v.method }} {{ v.path }}</a></td><td class="mono">{{ v.check }}</td><td class="mono">{{ v.code }}</td><td class="num">{{ v.response.status_code }}</td><td>{% if v.replays_failed is none %}not replayable{% else %}reproduced {{ v.replays_failed }}/{{ replays }}{% if v.replays_failed == 0 %}, not reproduced{% elif v.replays_failed < replays %}, flaky{% endif %}{% endif %}</td><td class="mono">{{ id }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+    {%- endif %}
+  </section>
+
+  <section aria-labelledby="reproductions-title">
+    <h2 id="reproductions-title">Reproductions</h2>
+    {%- if not found %}
+    <p>No Violation, so nothing to reproduce.</p>
+    {%- endif %}
+    {%- for id, v in found %}
+    <h3 id="v-{{ id }}"><span class="mono">{{ v.method }} {{ v.path }}</span>: {{ v.check }}</h3>
+    <p class="check-message">{{ v.message }}</p>
+    <p class="violation-meta">The service answered {{ v.response.status_code }}{% if v.response.content_type %} with <span class="mono">{{ v.response.content_type }}</span>{% endif %}; its body is not kept. {{ v.reproduction | length }} request{{ "s" if v.reproduction | length != 1 }}, the last one failed the check. Send {{ "them" if v.reproduction | length != 1 else "it" }} again with <span class="mono">datafoundry contract replay {{ id }}</span>.</p>
+    {%- for r in v.reproduction %}
+    <pre class="request">{{ r.method }} {{ r.url }}
+{% for name, value in r.headers.items() %}{{ name }}: {{ value }}
+{% endfor %}{% set body = text(r.body) %}{% if body %}
+{{ body }}{% endif %}</pre>
+    {%- endfor %}
+    {%- endfor %}
+  </section>
+
+  <section aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    {%- set s = run.settings %}
+    <dl class="settings">
+      <dt>Seed</dt><dd class="mono">{{ s.seed }}</dd>
+      <dt>Methods</dt><dd>{% if s.destructive %}every method{% else %}GET, HEAD and OPTIONS only{% endif %}</dd>
+      <dt>Request budget</dt><dd>{{ s.max_requests if s.max_requests is not none else "none" }}</dd>
+      <dt>Time budget</dt><dd>{{ ("%g s" | format(s.max_time_s)) if s.max_time_s is not none else "none" }}</dd>
+      <dt>Rate</dt><dd>{{ ("%g a second" | format(s.rate_per_s)) if s.rate_per_s is not none else "unlimited" }}</dd>
+      <dt>Credential</dt><dd>{% if s.auth_header_env %}read from <span class="mono">{{ s.auth_header_env }}</span>, never stored{% else %}none{% endif %}</dd>
+      <dt>Headers filtered</dt><dd class="mono">{{ (credentials + (s.filtered_headers | list)) | join(", ") }}</dd>
+    </dl>
+  </section>
+</main>
+{{ kit.footer("ContractBreaker") }}
+</body>
+</html>

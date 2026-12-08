@@ -550,6 +550,25 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
             replayed.startswith("reproduced "),
             replayed,
         )
+    contract_pages = _datafoundry(
+        v,
+        "e2e",
+        "contract report",
+        ["contract", "report", contract_run.stdout.strip(), "--out", str(work / "contract")],
+        env,
+    ).splitlines()
+    page = Path(contract_pages[-1]) if len(contract_pages) == 2 else None
+    v.record(
+        "e2e",
+        "contract report writes the page, scriptless and naming each Violation",
+        page is not None
+        and page.is_file()
+        and Path(contract_pages[0]).is_file()
+        and "default-src 'none'" in (text := page.read_text("utf-8"))
+        and "<script" not in text
+        and all(id_ in text for id_ in found),
+        " / ".join(contract_pages),
+    )
     password = make_url(database_url).password or ""
     lines = [
         (path.name, json.loads(line))

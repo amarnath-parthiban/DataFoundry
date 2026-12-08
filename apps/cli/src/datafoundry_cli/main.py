@@ -76,6 +76,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
     ("contract", "run"): "contract run",
     ("contract", "replay"): "contract replay",
+    ("contract", "report"): "contract report",
     ("serve",): "serve",
 }
 
@@ -1056,6 +1057,24 @@ def contract_replay(
         return
     typer.echo(", ".join(report.results), err=True)
     typer.echo(f"reproduced {report.reproduced}/{len(report.results)}")
+
+
+@contract_app.command("report")
+def contract_report(
+    run_id: Annotated[str, typer.Argument(help="A stored ContractRun's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<run-id>/."),
+    ] = None,
+) -> None:
+    """Write a ContractRun's report: contract_run.json and the offline page contract_run.html,
+    with each Violation, its replays and the requests that reproduce it. Prints both paths."""
+    found = _uuid(run_id, "ContractRun")
+    directory = out or Path.home() / ".datafoundry" / "reports" / str(found)
+    for path in contract.write_run_report(
+        contract.build_report(contract_store(), found), directory
+    ):
+        typer.echo(path)
 
 
 @app.command("serve")

@@ -5,13 +5,18 @@ description = "API contract testing: runs the pinned Schemathesis CLI against an
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "datafoundry-report-kit",
     "fastapi>=0.165",
+    "jinja2>=3.1",
     "pydantic>=2.11",
     # Pinned exactly and recorded with every ContractRun (ADR 0017); moved only with ticket 308's benchmark.
     "schemathesis==4.35.0",
     "sqlalchemy>=2.0",
     "uvicorn>=0.55",
 ]
+
+[tool.uv.sources]
+datafoundry-report-kit = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]

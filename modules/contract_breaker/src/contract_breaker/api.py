@@ -7,6 +7,7 @@ from sqlalchemy import create_engine
 
 from contract_breaker.application.ports import ContractRun, ContractRunRepository, RunSettings
 from contract_breaker.application.replay import ReplayError, ReplayReport, find, replay_violation
+from contract_breaker.application.report import ContractRunReport, build_report
 from contract_breaker.application.run import (
     MAX_REQUESTS,
     MAX_TIME_S,
@@ -25,6 +26,7 @@ from contract_breaker.domain.violation import (
 )
 from contract_breaker.evaluation.sample_service import DEFECTS, SPEC_PATH, create_app, serve
 from contract_breaker.infrastructure.network import resolve
+from contract_breaker.infrastructure.report import write_run_report
 from contract_breaker.infrastructure.repositories import (
     InMemoryContractRunRepository,
     PostgresContractRunRepository,
@@ -40,6 +42,7 @@ __all__ = [
     "RATE_PER_S",
     "REPLAYS",
     "ContractRun",
+    "ContractRunReport",
     "ContractRunRepository",
     "EngineError",
     "RecordedRequest",
@@ -50,6 +53,7 @@ __all__ = [
     "SpecError",
     "TargetError",
     "Violation",
+    "build_report",
     "connect",
     "get_run",
     "in_memory",
@@ -57,6 +61,7 @@ __all__ = [
     "replay",
     "run",
     "violation_id",
+    "write_run_report",
 ]
 
 
