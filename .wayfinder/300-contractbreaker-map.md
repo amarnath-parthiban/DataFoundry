@@ -46,7 +46,7 @@ The maintainer's decisions of 2026-12-06, recorded in each ticket, and the resea
 - [303](303-cb-mvp-scope.md), closed: a budget of about 60 hours; API contracts only; six defect classes (five of Schemathesis's default checks and ContractBreaker's own method-semantics checks plus at most one declared invariant); a result is one record per check per operation with a minimized reproduction and a replay outcome, called a defect only after a Verdict; the regression test and CI report come from Schemathesis's own reports.
 - [305](305-cb-reuse-hypothesis-schemathesis.md): Schemathesis is a core dependency of the module (MIT-licensed), pinned, installed only when the module is built.
 - [307](307-cb-llm-role.md): no LLM in the MVP.
-- [310](310-cb-target-safety.md): a shipped sample service with injected defects, and a localhost URL behind an explicit flag; safe methods by default.
+- [310](310-cb-target-safety.md), closed: a shipped sample service with injected defects, and a localhost URL behind an explicit flag, checked after name resolution, with no redirects followed; safe methods by default; 1,000 requests, 5 minutes and 10 requests a second by default against a user's service; credentials from a named environment variable, removed from every stored record and log.
 - [308](308-cb-evaluation.md), closed: a FastAPI sample service with a versioned catalogue of injected defects (18 for development, a sealed holdout of 6, about 3 expected misses), the clean service as the false-positive control, plain `st run` as the baseline, and pass bar version 1.
 - 304 (data contract format) is not needed for the MVP, since data contracts are out of it. 309 (migration and ADR) is still to decide.
 
@@ -57,7 +57,6 @@ The maintainer's decisions of 2026-12-06, recorded in each ticket, and the resea
 - [Reusing Schema Archaeologist and Data Mirage](306-cb-reuse-modules.md), blocked by 303
 - [The LLM's role](307-cb-llm-role.md), blocked by 303, 305, 308
 - [ContractBreaker interface and persistence](309-cb-interface-persistence.md), blocked by 304, 305, 306
-- [Safety of testing a live target](310-cb-target-safety.md), blocked by 303
 
 ## Out of scope
 
