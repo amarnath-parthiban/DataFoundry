@@ -101,6 +101,35 @@ def test_the_page_is_offline_scriptless_and_escapes_text(tmp_path: Path) -> None
     assert again[1].read_text("utf-8") == html  # rebuilt from the store: the same page
 
 
+def test_the_latest_verdict_on_each_violation_counts(tmp_path: Path) -> None:
+    runs = api.in_memory()
+    run = _stored(runs)
+    first, second, _ = (api.violation_id(run.id, v) for v in run.violations)
+
+    api.record_verdict(runs, first, "accept", decided_by="ana", note=f"Bad {HOSTILE}")
+    latest = api.record_verdict(runs, first, "reject", decided_by="ben", note="The spec is wrong")
+    api.record_verdict(runs, second, "accept", decided_by="ana")
+    report = api.build_report(runs, run.id)
+    json_path, html_path = api.write_run_report(report, tmp_path)
+
+    assert report.verdicts[first] == latest
+    assert [verdict for _, _, verdict in report.violations()][2] is None
+    written = json.loads(json_path.read_text("utf-8"))
+    assert written["verdicts"][str(first)]["decision"] == "reject"
+    html = html_path.read_text("utf-8")
+    assert "Rejected: the Contract or the check is wrong, by ben" in html
+    assert "The spec is wrong" in html
+    assert "Bad &lt;script" not in html  # only the latest Verdict's note is shown
+    assert html.count("<td>defect</td>") == 1
+    assert html.count("<td>none yet</td>") == 1
+    assert f"datafoundry contract verdict {api.violation_id(run.id, run.violations[2])}" in html
+
+
+def test_a_verdict_needs_a_stored_violation() -> None:
+    with pytest.raises(LookupError, match="No Violation"):
+        api.record_verdict(api.in_memory(), uuid4(), "accept", decided_by="ana")
+
+
 def test_an_unknown_run_has_no_report() -> None:
     with pytest.raises(LookupError, match="No ContractRun"):
         api.build_report(api.in_memory(), uuid4())

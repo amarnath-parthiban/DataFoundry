@@ -77,6 +77,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("contract", "run"): "contract run",
     ("contract", "replay"): "contract replay",
     ("contract", "report"): "contract report",
+    ("contract", "verdict"): "contract verdict",
     ("serve",): "serve",
 }
 
@@ -1057,6 +1058,32 @@ def contract_replay(
         return
     typer.echo(", ".join(report.results), err=True)
     typer.echo(f"reproduced {report.reproduced}/{len(report.results)}")
+
+
+@contract_app.command("verdict")
+def contract_verdict(
+    violation_id: Annotated[
+        str, typer.Argument(help="The Violation's ID, from `contract run` or its report.")
+    ],
+    decision: Annotated[
+        Literal["accept", "reject"],
+        typer.Argument(
+            help="accept: the service is wrong, so it is a defect. reject: the Contract or "
+            "the check is wrong."
+        ),
+    ],
+    note: Note = None,
+    by: By = None,
+) -> None:
+    """Record a person's Verdict on a Violation. The latest one counts. Prints its ID."""
+    verdict = contract.record_verdict(
+        contract_store(),
+        _uuid(violation_id, "Violation"),
+        decision,
+        decided_by=by or getpass.getuser(),
+        note=note,
+    )
+    typer.echo(verdict.id)
 
 
 @contract_app.command("report")

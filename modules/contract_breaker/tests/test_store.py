@@ -70,6 +70,14 @@ def _round_trips(runs: api.ContractRunRepository) -> None:
     with pytest.raises(LookupError):
         api.get_run(runs, uuid4())
 
+    judged = api.violation_id(first.id, first.violations[0])
+    verdicts = [
+        api.record_verdict(runs, judged, "accept", decided_by="ana", note="é, kept as written"),
+        api.record_verdict(runs, judged, "reject", decided_by="ana"),
+    ]
+    assert runs.verdicts(first.id) == tuple(verdicts)  # oldest first
+    assert runs.verdicts(second.id) == ()
+
 
 def test_runs_round_trip_in_memory() -> None:
     _round_trips(api.in_memory())
@@ -91,6 +99,8 @@ def test_postgres_stores_runs_it_cannot_change(postgres_url: str) -> None:
             "DELETE FROM contract_run",
             "UPDATE contract_violation SET id = id",
             "DELETE FROM contract_violation",
+            "UPDATE contract_verdict SET decision = 'accept'",
+            "DELETE FROM contract_verdict",
         ] + [
             f"TRUNCATE {table} CASCADE"
             for table in ("contract", "contract_run", "contract_violation", "contract_verdict")

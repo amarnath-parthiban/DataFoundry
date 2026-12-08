@@ -913,3 +913,52 @@ def test_contract_report_needs_a_stored_run(
     assert main.run(unknown) == 1
     assert "No ContractRun" in capsys.readouterr().err
     assert not (tmp_path / "r").exists()
+
+
+def test_contract_verdict_is_recorded_on_a_stored_violation(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    runs = main.contract_store()
+    violation = contract.Violation(
+        check="not_a_server_error",
+        code="ST101",
+        method="GET",
+        path="/books",
+        message="Server error",
+        reproduction=(contract.RecordedRequest(method="GET", url="http://x/books", headers={}),),
+        response=contract.ResponseSummary(status_code=500, content_type=None),
+    )
+    run = contract.ContractRun(
+        id=uuid.uuid4(),
+        trace_id="t" * 32,
+        started_at=datetime.now(UTC),
+        spec="openapi.json",
+        contract_sha256="a" * 64,
+        target="sample",
+        base_url="http://127.0.0.1:9000",
+        defects=(),
+        settings=contract.RunSettings(
+            seed=0,
+            destructive=True,
+            max_requests=None,
+            max_time_s=None,
+            rate_per_s=None,
+            auth_header_env=None,
+        ),
+        engine_version="4.35.0",
+        cut_short=False,
+        requests=1,
+        elapsed_s=0.1,
+        violations=(violation,),
+    )
+    runs.add(run, "{}")
+    found = str(contract.violation_id(run.id, violation))
+
+    assert main.run(["contract", "verdict", found, "maybe"]) == 2
+    assert main.run(["contract", "verdict", str(uuid.uuid4()), "accept"]) == 1
+    assert "No Violation" in capsys.readouterr().err
+    assert main.run(["contract", "verdict", found, "accept", "--by", "ana", "--note", "Bug"]) == 0
+    printed = capsys.readouterr().out.strip()
+    (verdict,) = runs.verdicts(run.id)
+    assert printed == str(verdict.id)
+    assert (verdict.decision, verdict.decided_by, verdict.note) == ("accept", "ana", "Bug")
