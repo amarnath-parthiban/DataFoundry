@@ -2,7 +2,7 @@
 id: "300"
 title: ContractBreaker spec
 labels: [wayfinder:map]
-status: open
+status: closed
 ---
 
 ## Destination
@@ -39,24 +39,22 @@ A build-ready spec for the ContractBreaker MVP: which contracts it tests, how it
 
 ## Decisions so far
 
-The maintainer's decisions of 2026-12-06, recorded in each ticket, and the research of 301 and 302, closed on 2026-12-06 (issue #154). 303 and 308 closed on 2026-12-07.
+The maintainer's decisions of 2026-12-06, recorded in each ticket, and the research of 301 and 302, closed on 2026-12-06 (issue #154). 303 and 308 closed on 2026-12-07; 304, 305, 306, 307, 309 and 310 on 2026-12-08. The map is closed: the MVP is ready to build.
 
 - [Schemathesis, Hypothesis and data-contract tooling](301-cb-tooling-state.md): Schemathesis 4.35.0 (MIT) runs on Python 3.13 and Windows; pin it exactly, since minor releases change behaviour and its engine is not public; run its CLI behind an adapter and add only checks of our own; the lasting reproduction is the stored request. Recommends 303's defect classes and taking the regression test from Schemathesis's own report.
 - [Prior art for contract testing and defect-injection benchmarks](302-cb-prior-art.md): published evaluations count faults per kind per endpoint on real services with no labelled defects; a small service of our own with recorded injected defects, a sealed holdout and the plain-Schemathesis baseline is the honest benchmark. Recommends what a result is and 308's dataset and first-guess pass bars.
 - [303](303-cb-mvp-scope.md), closed: a budget of about 60 hours; API contracts only; six defect classes (five of Schemathesis's default checks and ContractBreaker's own method-semantics checks plus at most one declared invariant); a result is one record per check per operation with a minimized reproduction and a replay outcome, called a defect only after a Verdict; the regression test and CI report come from Schemathesis's own reports.
-- [305](305-cb-reuse-hypothesis-schemathesis.md): Schemathesis is a core dependency of the module (MIT-licensed), pinned, installed only when the module is built.
-- [307](307-cb-llm-role.md): no LLM in the MVP.
+- [305](305-cb-reuse-hypothesis-schemathesis.md), closed: the pinned Schemathesis CLI behind a port; Schemathesis is a core dependency of the module (MIT-licensed), pinned, installed only when the module is built.
+- [307](307-cb-llm-role.md), closed: no LLM in the MVP.
 - [310](310-cb-target-safety.md), closed: a shipped sample service with injected defects, and a localhost URL behind an explicit flag, checked after name resolution, with no redirects followed; safe methods by default; 1,000 requests, 5 minutes and 10 requests a second by default against a user's service; credentials from a named environment variable, removed from every stored record and log.
 - [308](308-cb-evaluation.md), closed: a FastAPI sample service with a versioned catalogue of injected defects (18 for development, a sealed holdout of 6, about 3 expected misses), the clean service as the false-positive control, plain `st run` as the baseline, and pass bar version 1.
-- 304 (data contract format) is not needed for the MVP, since data contracts are out of it. 309 (migration and ADR) is still to decide.
+- [304](304-cb-contract-formats.md), closed: OpenAPI 3.0 and 3.1 only; behaviour compared with the spec, no proposed contract written; each tested spec stored as an immutable, hashed Contract; the data contract format waits for data contracts.
+- [306](306-cb-reuse-modules.md), closed: nothing taken from the earlier modules in the MVP; ContractBreaker's own Evidence and Violations; the Verdict concept reused in a table of its own.
+- [309](309-cb-interface-persistence.md), closed: `datafoundry contract run|replay|report|verdict|eval`, a demo script, migration `0007` with four append-only tables, no credentials or response bodies stored, and [ADR 0017](../docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md) (proposed).
 
 ## Not yet specified
 
-- [Contract formats and discovery](304-cb-contract-formats.md), blocked by 301, 303
-- [Reusing Hypothesis and Schemathesis](305-cb-reuse-hypothesis-schemathesis.md), blocked by 301, 303
-- [Reusing Schema Archaeologist and Data Mirage](306-cb-reuse-modules.md), blocked by 303
-- [The LLM's role](307-cb-llm-role.md), blocked by 303, 305, 308
-- [ContractBreaker interface and persistence](309-cb-interface-persistence.md), blocked by 304, 305, 306
+Nothing.
 
 ## Out of scope
 

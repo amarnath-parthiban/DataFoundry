@@ -2,7 +2,7 @@
 id: "307"
 title: The LLM's role
 labels: [wayfinder:grilling]
-status: open
+status: closed
 assignee:
 parent: "300"
 blocked_by: ["303", "305", "308"]
@@ -23,3 +23,7 @@ Needs the maintainer's decision: whether the LLM is in the MVP at all.
 ## Maintainer's decisions (2026-12-06)
 
 - **No LLM in the MVP.** The deterministic checks and mutations are the MVP. An LLM is considered later only if the evaluation shows defects the deterministic run misses, and then it gets its own evaluation suite (rule 6).
+
+## Resolution (2026-12-08)
+
+The maintainer's decision of 2026-12-06 above settles the ticket: no LLM in the MVP. The rest of the question (validation, Ollama down, the evaluation suite, `docs/AI_ENGINEERING.md`) applies only when an LLM comes in, which needs the evaluation of ticket 308 to show defects the deterministic run misses, and then a ticket of its own.
