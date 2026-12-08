@@ -23,3 +23,13 @@ Since 4.0, Schemathesis's engine is not a public API, and minor releases change 
 - The report format can change between versions, so the parser is tested on a report recorded from the pinned version.
 - Each run starts a process; its cost is part of ticket 308's run-time bar.
 - Replacing Schemathesis, or moving to its Python API, changes only the adapter.
+
+## Spike on the pinned version (2026-12-08)
+
+Ticket 301 left open whether the `json` report carries each failure's request. On 4.35.0 it does not: it holds counts per failure type, the stop reason and the version. The `ndjson` report does: each `ScenarioFinished` event carries every case, its checks with their codes and messages, and each request and response, with stateful steps linked by `parent_id`. The adapter therefore writes `--report json,ndjson`, not `json,har`: `json` for the run's summary, `ndjson` for the failures. The parser test uses a recording made by `modules/contract_breaker/tests/fixtures/record_reports.py`.
+
+Three more findings, each handled in the adapter:
+
+- `--generation-deterministic` cannot be combined with `--generation-database`, and makes Schemathesis ignore `--seed`. The seed is still recorded with each ContractRun; ticket 308's three seeds give three identical runs until generation is made seeded rather than deterministic.
+- With POST, PUT, PATCH and DELETE operations excluded, the coverage phase still sends those methods to the remaining paths to look for a 405. Against a user's service the adapter sets `phases.coverage.unexpected-methods = []`.
+- Schemathesis already masks `Authorization` in its reports. ContractBreaker filters credentials itself as well, since that masking is not part of the decision.

@@ -15,6 +15,7 @@ from typing import Annotated, Literal
 
 import typer
 
+from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_api import rows, server
 from datafoundry_cli import logs
@@ -41,6 +42,8 @@ dataset_app = typer.Typer(no_args_is_help=True, help="Inspect and list Synthetic
 app.add_typer(dataset_app, name="dataset")
 autopsy_app = typer.Typer(no_args_is_help=True, help="Investigate failed pipeline runs.")
 app.add_typer(autopsy_app, name="autopsy")
+contract_app = typer.Typer(no_args_is_help=True, help="Test an API against its OpenAPI contract.")
+app.add_typer(contract_app, name="contract")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
@@ -71,6 +74,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "report"): "autopsy report",
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
+    ("contract", "run"): "contract run",
     ("serve",): "serve",
 }
 
@@ -936,6 +940,77 @@ def autopsy_narrate_eval(
     for failure, count in sorted(report.failures.items()):
         typer.echo(f"{failure}: {count}", err=True)
     typer.echo(autopsy.write_narration_evaluation(report, directory))
+
+
+@contract_app.command("run")
+def contract_run(
+    target: Annotated[
+        str,
+        typer.Option(help="`sample` (the shipped service) or a service's URL on this machine."),
+    ] = "sample",
+    spec: Annotated[
+        str | None,
+        typer.Option(help="The OpenAPI document: a file or a URL. The sample's by default."),
+    ] = None,
+    allow_local: Annotated[
+        bool,
+        typer.Option(
+            "--allow-local",
+            help="Allow a service by URL. It must resolve to this machine; it gets GET, HEAD "
+            "and OPTIONS only.",
+        ),
+    ] = False,
+    defect: Annotated[
+        list[str] | None,
+        typer.Option(help=f"A sample defect to switch on: {', '.join(contract.DEFECTS)}."),
+    ] = None,
+    seed: Annotated[int, typer.Option(help="Recorded with the run.")] = 0,
+    max_requests: Annotated[int, typer.Option(min=1)] = contract.MAX_REQUESTS,
+    max_time: Annotated[float, typer.Option(min=1, help="Seconds.")] = contract.MAX_TIME_S,
+    rate: Annotated[float, typer.Option(min=0.1, help="Requests a second.")] = contract.RATE_PER_S,
+    auth_header_env: Annotated[
+        str | None,
+        typer.Option(help="The environment variable holding the Authorization header's value."),
+    ] = None,
+    filter_header: Annotated[
+        list[str] | None,
+        typer.Option(help="Another header to remove from records, besides the credential ones."),
+    ] = None,
+    as_json: AsJson = False,
+) -> None:
+    """Test a service against its OpenAPI contract with the pinned Schemathesis, and print one
+    Violation per failing check and operation. Budgets apply to a service by URL only."""
+    found = contract.run(
+        target,
+        trace_id=logs.trace_id_var.get(),
+        spec=spec,
+        allow_local=allow_local,
+        defects=defect or (),
+        seed=seed,
+        max_requests=max_requests,
+        max_time_s=max_time,
+        rate_per_s=rate,
+        auth_header_env=auth_header_env,
+        filtered_headers=filter_header or (),
+    )
+    if as_json:
+        typer.echo(found.model_dump_json(indent=2))
+        return
+    cut = ", cut short by its budget" if found.cut_short else ""
+    typer.echo(
+        f"{found.requests} requests in {found.elapsed_s:.1f} s, Schemathesis "
+        f"{found.engine_version}{cut}",
+        err=True,
+    )
+    if not found.violations:
+        typer.echo("No violation found.", err=True)
+    for violation in found.violations:
+        typer.echo(
+            f"{violation.method} {violation.path}  {violation.check}  "
+            f"[{violation.response.status_code}] {violation.message.splitlines()[0]}",
+            err=True,
+        )
+    typer.echo(found.id)
 
 
 @app.command("serve")

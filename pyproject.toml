@@ -7,6 +7,7 @@ required-version = ">=0.13.10,<0.14"
 members = [
     "apps/api",
     "apps/cli",
+    "modules/contract_breaker",
     "modules/data_mirage",
     "modules/pipeline_autopsy",
     "modules/schema_archaeologist",
@@ -19,6 +20,7 @@ members = [
 datafoundry-ai = { workspace = true }
 datafoundry-api = { workspace = true }
 datafoundry-cli = { workspace = true }
+datafoundry-contract-breaker = { workspace = true }
 datafoundry-data-mirage = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
 datafoundry-report-kit = { workspace = true }
@@ -33,6 +35,7 @@ dependencies = [
     "datafoundry-ai",
     "datafoundry-api",
     "datafoundry-cli",
+    "datafoundry-contract-breaker",
     "datafoundry-data-mirage",
     "datafoundry-pipeline-autopsy",
     "datafoundry-report-kit",
@@ -75,7 +78,7 @@ ignore = ["S101"]
 "modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/simulator.py" = ["S608"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["ai", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
+known-first-party = ["ai", "contract_breaker", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
 
 [tool.mypy]
 strict = true
@@ -85,6 +88,7 @@ explicit_package_bases = true
 mypy_path = [
     "apps/api/src",
     "apps/cli/src",
+    "modules/contract_breaker/src",
     "modules/data_mirage/src",
     "modules/pipeline_autopsy/src",
     "modules/schema_archaeologist/src",
@@ -119,6 +123,7 @@ testpaths = [
     ".claude/hooks",
     "apps/api/tests",
     "apps/cli/tests",
+    "modules/contract_breaker/tests",
     "modules/data_mirage/tests",
     "modules/pipeline_autopsy/tests",
     "modules/schema_archaeologist/tests",
@@ -134,7 +139,7 @@ markers = [
 ]
 
 [tool.importlinter]
-root_packages = ["ai", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
+root_packages = ["ai", "contract_breaker", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -173,6 +178,10 @@ forbidden_modules = [
     "pipeline_autopsy.application",
     "pipeline_autopsy.infrastructure",
     "pipeline_autopsy.evaluation",
+    "contract_breaker.domain",
+    "contract_breaker.application",
+    "contract_breaker.infrastructure",
+    "contract_breaker.evaluation",
 ]
 allow_indirect_imports = true
 
@@ -225,6 +234,7 @@ name = "Packages never import modules or apps"
 type = "forbidden"
 source_modules = ["ai", "source_access", "report_kit"]
 forbidden_modules = [
+    "contract_breaker",
     "schema_archaeologist",
     "data_mirage",
     "pipeline_autopsy",
@@ -277,3 +287,41 @@ name = "Data Mirage never imports Pipeline Autopsy"
 type = "forbidden"
 source_modules = ["data_mirage"]
 forbidden_modules = ["pipeline_autopsy"]
+
+[[tool.importlinter.contracts]]
+name = "ContractBreaker layers"
+type = "layers"
+layers = [
+    "contract_breaker.evaluation",
+    "contract_breaker.infrastructure",
+    "contract_breaker.application",
+    "contract_breaker.domain",
+]
+
+[[tool.importlinter.contracts]]
+# ADR 0017: the domain and the use cases never see the engine; only its adapter runs it.
+name = "ContractBreaker domain and application stay framework-free"
+type = "forbidden"
+source_modules = ["contract_breaker.domain", "contract_breaker.application"]
+forbidden_modules = [
+    "schemathesis",
+    "hypothesis",
+    "requests",
+    "fastapi",
+    "uvicorn",
+    "typer",
+    "sqlalchemy",
+]
+
+[[tool.importlinter.contracts]]
+# Ticket 306: ContractBreaker shares no code with the earlier modules, and they never import it.
+name = "ContractBreaker imports no other module"
+type = "forbidden"
+source_modules = ["contract_breaker"]
+forbidden_modules = ["schema_archaeologist", "data_mirage", "pipeline_autopsy"]
+
+[[tool.importlinter.contracts]]
+name = "No other module imports ContractBreaker"
+type = "forbidden"
+source_modules = ["schema_archaeologist", "data_mirage", "pipeline_autopsy"]
+forbidden_modules = ["contract_breaker"]

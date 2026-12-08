@@ -6,6 +6,7 @@ requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
     "datafoundry-api",
+    "datafoundry-contract-breaker",
     "datafoundry-data-mirage",
     "datafoundry-pipeline-autopsy",
     "datafoundry-schema-archaeologist",
@@ -17,6 +18,7 @@ datafoundry = "datafoundry_cli.main:entrypoint"
 
 [tool.uv.sources]
 datafoundry-api = { workspace = true }
+datafoundry-contract-breaker = { workspace = true }
 datafoundry-data-mirage = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
