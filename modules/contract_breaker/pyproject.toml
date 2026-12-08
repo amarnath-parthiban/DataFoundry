@@ -1,0 +1,20 @@
+[project]
+name = "datafoundry-contract-breaker"
+version = "0.0.0"
+description = "API contract testing: runs the pinned Schemathesis CLI against an OpenAPI spec and keeps each failure as a Violation."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "fastapi>=0.165",
+    "pydantic>=2.11",
+    # Pinned exactly and recorded with every ContractRun (ADR 0017); moved only with ticket 308's benchmark.
+    "schemathesis==4.35.0",
+    "uvicorn>=0.55",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "contract_breaker"

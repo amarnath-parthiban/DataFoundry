@@ -1,0 +1,118 @@
+"""Run a contract test against an allowed target (tickets 303, 309, 310)."""
+
+import logging
+from datetime import UTC, datetime
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from contract_breaker.application import events
+from contract_breaker.application.ports import ContractEngine, ContractRun, Resolver, RunSettings
+from contract_breaker.domain.target import TargetError, pinned_loopback
+from contract_breaker.domain.violation import distinct
+
+logger = logging.getLogger(__name__)
+
+# Ticket 310's defaults for a user's service: 1,000 requests or 5 minutes, 10 requests a second.
+MAX_REQUESTS = 1_000
+MAX_TIME_S = 300.0
+RATE_PER_S = 10.0
+
+
+def local_settings(
+    *,
+    seed: int,
+    max_requests: int = MAX_REQUESTS,
+    max_time_s: float = MAX_TIME_S,
+    rate_per_s: float = RATE_PER_S,
+    auth_header_env: str | None = None,
+    filtered_headers: tuple[str, ...] = (),
+) -> RunSettings:
+    """Safe methods only, inside the budget. At `rate_per_s`, stopping at
+    `max_requests / rate_per_s` seconds sends at most `max_requests` requests."""
+    if min(max_requests, max_time_s, rate_per_s) <= 0:
+        raise ValueError("Budgets and the rate must be positive.")
+    return RunSettings(
+        seed=seed,
+        destructive=False,
+        max_requests=max_requests,
+        max_time_s=min(max_time_s, max_requests / rate_per_s),
+        rate_per_s=rate_per_s,
+        auth_header_env=auth_header_env,
+        filtered_headers=filtered_headers,
+    )
+
+
+def sample_settings(*, seed: int) -> RunSettings:
+    """Every method and no budget: the sample's state is its own (ticket 308)."""
+    return RunSettings(
+        seed=seed,
+        destructive=True,
+        max_requests=None,
+        max_time_s=None,
+        rate_per_s=None,
+        auth_header_env=None,
+    )
+
+
+def run_contract(
+    engine: ContractEngine,
+    spec: str,
+    base_url: str,
+    settings: RunSettings,
+    *,
+    resolve: Resolver,
+    trace_id: str,
+    defects: tuple[str, ...] = (),
+    sample: bool = False,
+) -> ContractRun:
+    """Test the service at `base_url`, which must be on this machine. Destructive methods go
+    only to the sample service (rule 9)."""
+    if settings.destructive and not sample:
+        raise TargetError("POST, PUT, PATCH and DELETE are sent only to the sample service.")
+    pinned = _pinned(base_url, resolve)
+    if urlsplit(spec).scheme in ("http", "https"):  # else a file, C:\ included
+        spec = _pinned(spec, resolve)
+    run_id = uuid4()
+    started_at = datetime.now(UTC)
+    log = {"contract_run_id": str(run_id)}
+    logger.info(
+        "Contract run %s started",
+        run_id,
+        extra={"event": events.CONTRACT_RUN_STARTED, **log},
+    )
+    report = engine.run(spec, pinned, settings)
+    run = ContractRun(
+        id=run_id,
+        trace_id=trace_id,
+        started_at=started_at,
+        spec=spec,
+        target="sample" if sample else "local",
+        base_url=pinned,
+        defects=defects,
+        settings=settings,
+        engine_version=report.engine_version,
+        cut_short=report.stop_reason != "completed",
+        requests=report.requests,
+        elapsed_s=report.elapsed_s,
+        violations=distinct(report.violations),
+    )
+    logger.info(
+        "Contract run %s completed",
+        run_id,
+        extra={
+            "event": events.CONTRACT_RUN_COMPLETED,
+            "violations": len(run.violations),
+            "requests": run.requests,
+            "cut_short": run.cut_short,
+            "duration_ms": round(run.elapsed_s * 1000),
+            **log,
+        },
+    )
+    return run
+
+
+def _pinned(url: str, resolve: Resolver) -> str:
+    host = urlsplit(url).hostname
+    if not host:
+        raise TargetError(f"Not an http(s) URL: {url!r}")
+    return pinned_loopback(url, resolve(host))

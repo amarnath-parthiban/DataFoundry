@@ -872,3 +872,17 @@ def test_serve_listens_on_127_0_0_1_only(monkeypatch: pytest.MonkeyPatch, tmp_pa
     assert main.run(["serve", "--host", "0.0.0.0"]) == 2  # noqa: S104
     assert main.run(["serve", "--port", "0"]) == 2
     assert len(calls) == 1
+
+
+def test_contract_run_refuses_a_service_off_this_machine(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    without_flag = ["contract", "run", "--target", "http://127.0.0.1:9", "--spec", "s.json"]
+    off_machine = ["contract", "run", "--target", "http://192.0.2.1", "--spec", "s.json"]
+
+    assert main.run(without_flag) == 1
+    assert "--allow-local" in capsys.readouterr().err
+    assert main.run([*off_machine, "--allow-local"]) == 1
+    assert "not loopback" in capsys.readouterr().err
+    assert main.run(["contract", "run", "--defect", "no_such_defect"]) == 1
+    assert "unknown defects" in capsys.readouterr().err

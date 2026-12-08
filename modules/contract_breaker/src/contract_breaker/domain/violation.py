@@ -1,0 +1,98 @@
+"""A Violation: one failing check on one operation, with the requests that reproduce it.
+
+Ticket 303: one record per distinct defect, keyed by the check and the operation (method and
+path template). Ticket 309: credentials and response bodies are never kept; of a response only
+the status code and content type, and of the check only its first paragraph, at most 1 KB.
+"""
+
+from collections.abc import Iterable, Sequence
+
+from pydantic import BaseModel, ConfigDict
+
+MESSAGE_LIMIT = 1024
+FILTERED = "[Filtered]"
+# Ticket 310: removed from every stored request whatever the user lists.
+CREDENTIAL_HEADERS = frozenset({"authorization", "cookie", "set-cookie", "proxy-authorization"})
+
+
+class RecordedRequest(BaseModel):
+    """One request as sent; its body is the generated one, needed to replay it."""
+
+    model_config = ConfigDict(frozen=True, ser_json_bytes="base64", val_json_bytes="base64")
+
+    method: str
+    url: str
+    headers: dict[str, str]
+    body: bytes | None = None
+
+
+class ResponseSummary(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    status_code: int
+    content_type: str | None
+
+
+class Violation(BaseModel):
+    """A failed check. Called a defect only once a person's Verdict says the service is wrong."""
+
+    model_config = ConfigDict(frozen=True)
+
+    check: str  # Schemathesis's check name, such as `not_a_server_error`
+    code: str  # its failure code, such as ST101
+    method: str
+    path: str  # the path template, such as /books/{book_id}
+    message: str
+    reproduction: tuple[RecordedRequest, ...]  # in order; the last one failed the check
+    response: ResponseSummary
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return (self.check, self.method, self.path)
+
+
+def headline(message: str) -> str:
+    """The message's first paragraph, capped: what follows it can quote the response body."""
+    first = message.strip().split("\n\n", 1)[0]
+    return first[:MESSAGE_LIMIT]
+
+
+def scrub(
+    request: RecordedRequest, header_names: Iterable[str], secrets: Sequence[str]
+) -> RecordedRequest:
+    """The request with credential headers filtered and every secret value blanked out."""
+    names = CREDENTIAL_HEADERS | {name.lower() for name in header_names}
+    headers = {
+        name: FILTERED if name.lower() in names else blank(value, secrets)
+        for name, value in request.headers.items()
+    }
+    body = request.body
+    for secret in secrets:
+        if body is not None and secret:
+            body = body.replace(secret.encode(), FILTERED.encode())
+    return request.model_copy(
+        update={"url": blank(request.url, secrets), "headers": headers, "body": body}
+    )
+
+
+def distinct(violations: Iterable[Violation]) -> tuple[Violation, ...]:
+    """One Violation per check and operation: the shortest reproduction, then the smallest
+    body, then the first found."""
+    best: dict[tuple[str, str, str], Violation] = {}
+    for violation in violations:
+        kept = best.get(violation.key)
+        if kept is None or _size(violation) < _size(kept):
+            best[violation.key] = violation
+    return tuple(sorted(best.values(), key=lambda v: (v.path, v.method, v.check)))
+
+
+def _size(violation: Violation) -> tuple[int, int]:
+    steps = violation.reproduction
+    return (len(steps), sum(len(step.body or b"") for step in steps))
+
+
+def blank(text: str, secrets: Sequence[str]) -> str:
+    for secret in secrets:
+        if secret:
+            text = text.replace(secret, FILTERED)
+    return text

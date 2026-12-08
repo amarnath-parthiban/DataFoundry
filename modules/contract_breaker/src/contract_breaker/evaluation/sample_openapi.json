@@ -1,0 +1,218 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ContractBreaker sample",
+    "version": "1",
+    "description": "Authors and books. Frozen: the contract under test in ticket 308's benchmark."
+  },
+  "paths": {
+    "/authors": {
+      "get": {
+        "operationId": "list_authors",
+        "responses": {
+          "200": {
+            "description": "Every author.",
+            "content": {
+              "application/json": {
+                "schema": {"type": "array", "items": {"$ref": "#/components/schemas/Author"}}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_author",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuthorIn"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "The new author.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Author"}}},
+            "links": {
+              "GetAuthor": {
+                "operationId": "get_author",
+                "parameters": {"author_id": "$response.body#/id"}
+              },
+              "DeleteAuthor": {
+                "operationId": "delete_author",
+                "parameters": {"author_id": "$response.body#/id"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/Malformed"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/authors/{author_id}": {
+      "parameters": [{"$ref": "#/components/parameters/AuthorId"}],
+      "get": {
+        "operationId": "get_author",
+        "responses": {
+          "200": {
+            "description": "The author.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Author"}}}
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "delete_author",
+        "responses": {
+          "204": {"description": "Deleted."},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "409": {
+            "description": "The author still has books.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+          },
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/books": {
+      "get": {
+        "operationId": "list_books",
+        "responses": {
+          "200": {
+            "description": "Every book.",
+            "content": {
+              "application/json": {
+                "schema": {"type": "array", "items": {"$ref": "#/components/schemas/Book"}}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_book",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BookIn"}}}
+        },
+        "responses": {
+          "201": {
+            "description": "The new book.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Book"}}},
+            "links": {
+              "GetBook": {
+                "operationId": "get_book",
+                "parameters": {"book_id": "$response.body#/id"}
+              },
+              "ReplaceBook": {
+                "operationId": "replace_book",
+                "parameters": {"book_id": "$response.body#/id"}
+              },
+              "DeleteBook": {
+                "operationId": "delete_book",
+                "parameters": {"book_id": "$response.body#/id"}
+              }
+            }
+          },
+          "400": {"$ref": "#/components/responses/Malformed"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      }
+    },
+    "/books/{book_id}": {
+      "parameters": [{"$ref": "#/components/parameters/BookId"}],
+      "get": {
+        "operationId": "get_book",
+        "responses": {
+          "200": {
+            "description": "The book.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Book"}}}
+          },
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      },
+      "put": {
+        "operationId": "replace_book",
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/BookIn"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "The book as replaced.",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Book"}}}
+          },
+          "400": {"$ref": "#/components/responses/Malformed"},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      },
+      "delete": {
+        "operationId": "delete_book",
+        "responses": {
+          "204": {"description": "Deleted."},
+          "404": {"$ref": "#/components/responses/NotFound"},
+          "422": {"$ref": "#/components/responses/Invalid"}
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "AuthorId": {"name": "author_id", "in": "path", "required": true, "schema": {"type": "integer"}},
+      "BookId": {"name": "book_id", "in": "path", "required": true, "schema": {"type": "integer"}}
+    },
+    "responses": {
+      "Malformed": {
+        "description": "The body is not JSON.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+      },
+      "NotFound": {
+        "description": "No such resource.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+      },
+      "Invalid": {
+        "description": "The request breaks the contract.",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}
+      }
+    },
+    "schemas": {
+      "AuthorIn": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {"name": {"type": "string", "minLength": 1, "maxLength": 80}}
+      },
+      "Author": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"type": "integer"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 80}
+        }
+      },
+      "BookIn": {
+        "type": "object",
+        "required": ["title", "year", "author_id"],
+        "properties": {
+          "title": {"type": "string", "minLength": 1, "maxLength": 100},
+          "year": {"type": "integer", "minimum": 0, "maximum": 2100},
+          "author_id": {"type": "integer"}
+        }
+      },
+      "Book": {
+        "type": "object",
+        "required": ["id", "title", "year", "author_id"],
+        "properties": {
+          "id": {"type": "integer"},
+          "title": {"type": "string", "minLength": 1, "maxLength": 100},
+          "year": {"type": "integer", "minimum": 0, "maximum": 2100},
+          "author_id": {"type": "integer"}
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["detail"],
+        "properties": {"detail": {}}
+      }
+    }
+  }
+}

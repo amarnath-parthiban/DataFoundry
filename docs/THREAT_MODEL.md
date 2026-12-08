@@ -188,15 +188,16 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - **Logs.** `serve` is one invocation with one trace ID; a Verdict posted through it logs `verdict.recorded` under that ID. Reads log nothing. Uvicorn's access lines, which name the path, go to stderr only.
 - **No third-party scripts.** FastAPI's `/docs` and `/redoc` pages, which load scripts from a CDN, are turned off.
 
-### Testing a live target (ContractBreaker, planned)
+### Testing a live target (ContractBreaker)
 
-ContractBreaker is planned, not built; [ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and the module must meet them when it is built.
+[Ticket 310](../.wayfinder/310-cb-target-safety.md) decides these controls, and `datafoundry contract run` meets them. Storage, the `contract report` page and the pytest and JUnit reports are not built yet; the escaping and the size cap apply to them when they are.
 
 - Targets: the sample service shipped with the module, and a service on localhost given by URL behind an explicit flag. Nothing else.
 - The localhost check is made after name resolution: a name that resolves to an address that is not loopback is refused. Redirects are not followed. Neither DNS rebinding nor a redirect can reach another host.
-- Only GET, HEAD and OPTIONS are sent to a user's service by default. POST, PUT, PATCH and DELETE go only to the sample service or to a disposable database (rule 9).
+- Only GET, HEAD and OPTIONS are sent to a user's service by default. POST, PUT, PATCH and DELETE go only to the sample service or to a disposable database (rule 9). Filtering operations by method is not enough: Schemathesis 4.35.0's coverage phase also sends undocumented methods, DELETE included, to every path to look for a 405. The adapter turns that off (`unexpected-methods = []`), and a test counts the methods the service itself receives.
+- The adapter is handed the resolved address, not the name, so Schemathesis makes no second lookup. It runs with `--max-redirects 0`.
 - Each run against a user's service stops at 1,000 requests or 5 minutes and sends at most 10 requests a second, unless the user raises these.
-- Credentials for the target are read only from an environment variable the user names, never from a command-line value. `Authorization`, `Cookie`, `Set-Cookie` and any header the user lists are removed from stored reproductions, Schemathesis's pytest and JUnit reports, and logs.
+- Credentials for the target are read only from an environment variable the user names, never from a command-line value. The adapter writes only the variable's name into Schemathesis's config (`${NAME}`), so the value is on no command line, in no process list and in no file. `Authorization`, `Cookie`, `Set-Cookie` and any header the user lists are removed from stored reproductions, Schemathesis's pytest and JUnit reports, and logs, and the value itself is blanked wherever else it appears; a test puts a raw token back into a recorded report and checks none survives. Schemathesis's crash cache is off and its working folder is a temporary one.
 - The spec and every response are untrusted input: escaped in reports and capped at 1 MB per stored body.
 - No LLM reads a spec or a response in the MVP (ticket 307), so neither can carry instructions to one. When an LLM comes in, this section is revisited.
 
