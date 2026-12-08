@@ -526,6 +526,10 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
         all("evidence" in c for c in report["claims"]),
     )
     _e2e_generate(v, work, env, run_id, report["run"]["metadata"]["row_counts"])
+    contract_run = _datafoundry(
+        v, "e2e", "contract run", ["contract", "run", "--defect", "author_without_name"], env
+    )
+    v.record("e2e", "contract run is stored and prints its ID", len(contract_run) == 36)
     password = make_url(database_url).password or ""
     lines = [
         (path.name, json.loads(line))

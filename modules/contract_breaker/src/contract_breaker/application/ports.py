@@ -37,15 +37,21 @@ class EngineReport(BaseModel):
 
 
 class ContractEngine(Protocol):
-    def run(self, spec: str, base_url: str, settings: RunSettings) -> EngineReport:
-        """Test the service at `base_url` against the OpenAPI document at `spec` (a path or
-        a URL already checked by the caller)."""
+    def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
+        """Test the service at `base_url` against `document`, the OpenAPI text, so the
+        Contract stored is the one tested."""
         ...
 
 
 class Resolver(Protocol):
     def __call__(self, host: str) -> Sequence[str]:
         """Every address `host` resolves to."""
+        ...
+
+
+class SpecReader(Protocol):
+    def __call__(self, location: str) -> str:
+        """The OpenAPI text at `location`: a file, or a URL already pinned to loopback."""
         ...
 
 
@@ -57,7 +63,8 @@ class ContractRun(BaseModel):
     id: UUID
     trace_id: str
     started_at: datetime
-    spec: str
+    spec: str  # where the Contract was read from
+    contract_sha256: str  # the Contract tested: the SHA-256 of its text
     target: Literal["sample", "local"]
     base_url: str
     defects: tuple[str, ...]  # the sample's switches turned on; empty for a local target
@@ -67,3 +74,17 @@ class ContractRun(BaseModel):
     requests: int
     elapsed_s: float
     violations: tuple[Violation, ...]
+
+
+class ContractRunRepository(Protocol):
+    """Stored ContractRuns and the Contracts they tested; no update or delete (rule 10)."""
+
+    def add(self, run: ContractRun, document: str) -> None:
+        """Store `run`, its Violations, and `document` unless its Contract is stored."""
+        ...
+
+    def get(self, run_id: UUID) -> ContractRun | None: ...
+
+    def document(self, sha256: str) -> str | None:
+        """The Contract's text."""
+        ...

@@ -1,14 +1,22 @@
 """Run a contract test against an allowed target (tickets 303, 309, 310)."""
 
+import hashlib
 import logging
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import uuid4
 
 from contract_breaker.application import events
-from contract_breaker.application.ports import ContractEngine, ContractRun, Resolver, RunSettings
+from contract_breaker.application.ports import (
+    ContractEngine,
+    ContractRun,
+    ContractRunRepository,
+    Resolver,
+    RunSettings,
+    SpecReader,
+)
 from contract_breaker.domain.target import TargetError, pinned_loopback
-from contract_breaker.domain.violation import distinct
+from contract_breaker.domain.violation import distinct, violation_id
 
 logger = logging.getLogger(__name__)
 
@@ -61,17 +69,20 @@ def run_contract(
     settings: RunSettings,
     *,
     resolve: Resolver,
+    read_spec: SpecReader,
+    runs: ContractRunRepository,
     trace_id: str,
     defects: tuple[str, ...] = (),
     sample: bool = False,
 ) -> ContractRun:
-    """Test the service at `base_url`, which must be on this machine. Destructive methods go
-    only to the sample service (rule 9)."""
+    """Test the service at `base_url`, which must be on this machine, and store the run.
+    Destructive methods go only to the sample service (rule 9)."""
     if settings.destructive and not sample:
         raise TargetError("POST, PUT, PATCH and DELETE are sent only to the sample service.")
     pinned = _pinned(base_url, resolve)
     if urlsplit(spec).scheme in ("http", "https"):  # else a file, C:\ included
         spec = _pinned(spec, resolve)
+    document = read_spec(spec)
     run_id = uuid4()
     started_at = datetime.now(UTC)
     log = {"contract_run_id": str(run_id)}
@@ -80,12 +91,13 @@ def run_contract(
         run_id,
         extra={"event": events.CONTRACT_RUN_STARTED, **log},
     )
-    report = engine.run(spec, pinned, settings)
+    report = engine.run(document, pinned, settings)
     run = ContractRun(
         id=run_id,
         trace_id=trace_id,
         started_at=started_at,
         spec=spec,
+        contract_sha256=hashlib.sha256(document.encode()).hexdigest(),
         target="sample" if sample else "local",
         base_url=pinned,
         defects=defects,
@@ -96,6 +108,18 @@ def run_contract(
         elapsed_s=report.elapsed_s,
         violations=distinct(report.violations),
     )
+    runs.add(run, document)
+    for violation in run.violations:
+        recorded = violation_id(run_id, violation)
+        logger.info(
+            "Violation %s recorded",
+            recorded,
+            extra={
+                "event": events.CONTRACT_VIOLATION_RECORDED,
+                "contract_violation_id": str(recorded),
+                **log,
+            },
+        )
     logger.info(
         "Contract run %s completed",
         run_id,

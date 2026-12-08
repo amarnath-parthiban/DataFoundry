@@ -9,6 +9,7 @@ dependencies = [
     "pydantic>=2.11",
     # Pinned exactly and recorded with every ContractRun (ADR 0017); moved only with ticket 308's benchmark.
     "schemathesis==4.35.0",
+    "sqlalchemy>=2.0",
     "uvicorn>=0.55",
 ]
 

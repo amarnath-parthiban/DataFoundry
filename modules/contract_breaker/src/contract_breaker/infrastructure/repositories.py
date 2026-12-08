@@ -1,0 +1,109 @@
+"""PostgreSQL and in-memory ContractRun repositories. Neither offers update or delete (rule 10)."""
+
+import json
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Engine, select
+from sqlalchemy.dialects.postgresql import insert
+
+from contract_breaker.application.ports import ContractRun
+from contract_breaker.domain.violation import Violation, violation_id
+from contract_breaker.infrastructure.tables import contract, contract_run, contract_violation
+
+
+class PostgresContractRunRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, run: ContractRun, document: str) -> None:
+        rows = [
+            _violation_row(run.id, position, violation)
+            for position, violation in enumerate(run.violations)
+        ]
+        with self._engine.begin() as connection:
+            connection.execute(
+                insert(contract)
+                .values(sha256=run.contract_sha256, document=document, stored_at=datetime.now(UTC))
+                .on_conflict_do_nothing(index_elements=["sha256"])
+            )
+            connection.execute(contract_run.insert().values(**_run_row(run)))
+            if rows:
+                connection.execute(contract_violation.insert(), rows)
+
+    def get(self, run_id: UUID) -> ContractRun | None:
+        with self._engine.connect() as connection:
+            row = (
+                connection.execute(select(contract_run).where(contract_run.c.id == run_id))
+                .mappings()
+                .first()
+            )
+            if row is None:
+                return None
+            violations = connection.execute(
+                select(contract_violation)
+                .where(contract_violation.c.contract_run_id == run_id)
+                .order_by(contract_violation.c.position)
+            ).mappings()
+            return ContractRun.model_validate(
+                {**row, "violations": [_violation(dict(found)) for found in violations]}
+            )
+
+    def document(self, sha256: str) -> str | None:
+        with self._engine.connect() as connection:
+            found: str | None = connection.scalar(
+                select(contract.c.document).where(contract.c.sha256 == sha256)
+            )
+        return found
+
+
+class InMemoryContractRunRepository:
+    def __init__(self) -> None:
+        self._runs: dict[UUID, str] = {}
+        self._documents: dict[str, str] = {}
+
+    def add(self, run: ContractRun, document: str) -> None:
+        if run.id in self._runs:
+            raise ValueError(f"ContractRun {run.id} already exists.")
+        self._documents.setdefault(run.contract_sha256, document)
+        # As JSON, so what comes back is rebuilt like the PostgreSQL repository's.
+        self._runs[run.id] = run.model_dump_json()
+
+    def get(self, run_id: UUID) -> ContractRun | None:
+        stored = self._runs.get(run_id)
+        return None if stored is None else ContractRun.model_validate_json(stored)
+
+    def document(self, sha256: str) -> str | None:
+        return self._documents.get(sha256)
+
+
+def _run_row(run: ContractRun) -> dict[str, Any]:
+    return {
+        **run.model_dump(exclude={"violations", "settings", "defects"}),
+        "defects": list(run.defects),
+        "settings": run.settings.model_dump(mode="json"),
+    }
+
+
+def _violation_row(run_id: UUID, position: int, violation: Violation) -> dict[str, Any]:
+    dumped = json.loads(violation.model_dump_json())  # each body as base64
+    response = dumped.pop("response")
+    return {
+        **dumped,
+        "id": violation_id(run_id, violation),
+        "contract_run_id": run_id,
+        "position": position,
+        "status_code": response["status_code"],
+        "content_type": response["content_type"],
+        "replays_failed": None,
+    }
+
+
+def _violation(row: dict[str, Any]) -> Violation:
+    fields = {name: row[name] for name in ("check", "code", "method", "path", "message")}
+    response = {"status_code": row["status_code"], "content_type": row["content_type"]}
+    # From JSON, so each body is read back from base64.
+    return Violation.model_validate_json(
+        json.dumps({**fields, "reproduction": row["reproduction"], "response": response})
+    )

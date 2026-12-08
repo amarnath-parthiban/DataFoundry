@@ -124,6 +124,14 @@ def autopsy_store() -> autopsy.Store:
     return autopsy.connect(url)
 
 
+def contract_store() -> contract.ContractRunRepository:
+    """ContractBreaker's stored ContractRuns. Tests replace this function."""
+    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
+    if not url:
+        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
+    return contract.connect(url)
+
+
 def _ollama_url() -> str | None:
     host = os.environ.get("OLLAMA_HOST")
     if host and not host.startswith("http"):
@@ -979,8 +987,10 @@ def contract_run(
     as_json: AsJson = False,
 ) -> None:
     """Test a service against its OpenAPI contract with the pinned Schemathesis, and print one
-    Violation per failing check and operation. Budgets apply to a service by URL only."""
+    Violation per failing check and operation, with its ID. The run is stored. Budgets apply
+    to a service by URL only."""
     found = contract.run(
+        contract_store(),
         target,
         trace_id=logs.trace_id_var.get(),
         spec=spec,
@@ -1006,6 +1016,7 @@ def contract_run(
         typer.echo("No violation found.", err=True)
     for violation in found.violations:
         typer.echo(
+            f"{contract.violation_id(found.id, violation)}  "
             f"{violation.method} {violation.path}  {violation.check}  "
             f"[{violation.response.status_code}] {violation.message.splitlines()[0]}",
             err=True,
