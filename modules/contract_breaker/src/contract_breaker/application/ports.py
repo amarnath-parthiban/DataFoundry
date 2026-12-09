@@ -29,6 +29,10 @@ class RunSettings(BaseModel):
     own_checks: bool = True
 
 
+# Ticket 303's regression test and CI report, as the engine wrote them.
+ReportFormat = Literal["junit", "pytest"]
+
+
 class EngineReport(BaseModel):
     """What one engine run found, credentials already removed; Violations not yet deduplicated."""
 
@@ -39,6 +43,8 @@ class EngineReport(BaseModel):
     requests: int
     elapsed_s: float
     violations: tuple[Violation, ...]
+    # The credential blanked; response bodies kept, the one place they are (ticket 309).
+    reports: dict[ReportFormat, str] = {}
 
 
 # reproduced: the check failed again; not_reproduced: it passed; inconclusive: the replay
@@ -90,6 +96,7 @@ class ContractRun(BaseModel):
     requests: int
     elapsed_s: float
     violations: tuple[Violation, ...]
+    reports: dict[ReportFormat, str] = {}  # as in EngineReport
 
 
 Decision = Literal["accept", "reject"]

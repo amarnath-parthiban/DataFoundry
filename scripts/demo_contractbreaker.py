@@ -60,10 +60,9 @@ def main() -> int:
             body = (request.body or b"").decode("utf-8", "replace")
             print(f"  {request.method} {request.url}  {body[:120]}")
         print()
-    json_path, html_path = api.write_run_report(
-        api.build_report(runs, defective.id), out / "report"
-    )
-    print(f"{json_path}\n{html_path}")
+    # The report, then Schemathesis's junit report and pytest regression test (ticket 303).
+    for path in api.write_run_report(api.build_report(runs, defective.id), out / "report"):
+        print(path)
 
     found = [
         v

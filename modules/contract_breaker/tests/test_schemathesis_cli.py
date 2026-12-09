@@ -16,6 +16,7 @@ from contract_breaker.infrastructure.schemathesis_cli import (
     SchemathesisCli,
     _command,
     _config,
+    kept_reports,
     parse_reports,
 )
 
@@ -165,6 +166,30 @@ def test_a_failure_whose_request_got_no_response_is_dropped() -> None:
         lines.append(json.dumps(event))
 
     assert parse_reports(_summary(), lines, (), SECRETS, _crashes()).violations == ()
+
+
+def test_kept_reports_blank_the_secret_however_it_is_quoted(tmp_path: Path) -> None:
+    secret = "Bearer a'b\\c&d"  # noqa: S105 - made up, with characters each format escapes
+    (tmp_path / "junit-1.xml").write_text(
+        "<failure>curl -H 'Authorization: Bearer a&apos;b\\c&amp;d' [200] OK: `{\"id\": 1}`"
+        "</failure>",
+        encoding="utf-8",
+    )
+    (tmp_path / "test_schemathesis_1.py").write_text(
+        f"headers={ {'Authorization': secret}!r}\nassert response.json() == {{'id': 1}}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "json-1.json").write_text("{}", encoding="utf-8")  # not kept
+
+    kept = kept_reports(tmp_path, [secret, secret.split(" ", 1)[1]])
+
+    assert set(kept) == {"junit", "pytest"}
+    assert "a&apos;b" not in kept["junit"]
+    assert "'Authorization: [Filtered]'" in kept["junit"]
+    assert "a'b" not in kept["pytest"]  # a Python literal: the backslash doubled
+    assert "'Authorization': \"[Filtered]\"" in kept["pytest"]
+    assert '{"id": 1}' in kept["junit"]  # response bodies stay (ticket 309)
+    assert "assert response.json() == {'id': 1}" in kept["pytest"]
 
 
 def test_a_failed_engine_run_is_an_error() -> None:
