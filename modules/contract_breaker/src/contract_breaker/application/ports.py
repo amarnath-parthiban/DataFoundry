@@ -25,6 +25,8 @@ class RunSettings(BaseModel):
     # Ticket 303's declared invariant, `<collection path> <field> <resource path>`, checked
     # after each DELETE; None declares none.
     invariant: str | None = None
+    # False runs plain Schemathesis, without ContractBreaker's own checks: ticket 308's baseline.
+    own_checks: bool = True
 
 
 class EngineReport(BaseModel):

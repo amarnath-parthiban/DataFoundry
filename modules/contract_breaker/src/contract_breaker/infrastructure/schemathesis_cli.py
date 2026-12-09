@@ -126,8 +126,11 @@ def parse_reports(
     }
     violations: list[Violation] = []
     requests = 0
+    first_error = ""
     for line in ndjson_lines:
         event = json.loads(line)
+        if "NonFatalError" in event and not first_error:
+            first_error = str(event["NonFatalError"].get("value", {}).get("message", ""))
         finished = event.get("ScenarioFinished")
         if finished is None:
             continue
@@ -143,7 +146,11 @@ def parse_reports(
                     replay = replays.get((case_id, check["name"]))
                     violations.append(violation.model_copy(update={"engine_replay": replay}))
     if summary.get("errors"):
-        raise EngineError(f"Schemathesis reported {len(summary['errors'])} errors.")
+        titles = "; ".join(str(error.get("title", "")) for error in summary["errors"])
+        titles += f" (first: {headline(first_error)})" if first_error else ""
+        raise EngineError(
+            f"Schemathesis reported {len(summary['errors'])} errors: {blank(titles, secrets)}"
+        )
     return EngineReport(
         engine_version=summary["schemathesis_version"],
         stop_reason=summary["stop_reason"],
@@ -167,8 +174,10 @@ def _violation(
     while step is not None and step not in chain:  # parents first; a stateful sequence
         chain.insert(0, step)
         step = cases.get(step, {}).get("parent_id")
-    if any(step not in interactions for step in chain):
-        return None  # shortcut: a failure without its requests cannot be replayed; dropped
+    # shortcut: a failure without its requests, or whose request got no response (Schemathesis
+    # records none when the request itself failed), cannot be replayed; dropped.
+    if any(step not in interactions for step in chain) or "response" not in interactions[case_id]:
+        return None
     failure = check.get("failure_info", {}).get("failure", {})
     case = cases[case_id]["value"]
     response = interactions[case_id]["response"]
@@ -251,8 +260,7 @@ def _call(
                 "NO_PROXY": "*",
                 "no_proxy": "*",
                 # ContractBreaker's own checks, for st run and st replay alike (ticket 305).
-                HOOKS_ENV: OWN_CHECKS,
-                **({INVARIANT_ENV: settings.invariant} if settings.invariant else {}),
+                **_own_checks(settings),
             },
             capture_output=True,
             text=True,
@@ -263,6 +271,16 @@ def _call(
         )
     except subprocess.TimeoutExpired as error:
         raise EngineError(f"Schemathesis did not stop within {timeout} s.") from error
+
+
+def _own_checks(settings: RunSettings) -> dict[str, str]:
+    """The environment that loads the own checks; none for ticket 308's baseline."""
+    if not settings.own_checks:
+        return {}
+    return {
+        HOOKS_ENV: OWN_CHECKS,
+        **({INVARIANT_ENV: settings.invariant} if settings.invariant else {}),
+    }
 
 
 def _cli(config: Path) -> list[str]:

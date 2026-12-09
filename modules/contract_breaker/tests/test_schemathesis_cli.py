@@ -154,6 +154,19 @@ def test_a_missing_credential_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> 
         SchemathesisCli().run("spec.json", "http://127.0.0.1:1", settings)
 
 
+def test_a_failure_whose_request_got_no_response_is_dropped() -> None:
+    # Schemathesis records no response when the request itself failed (seen in `contract eval`).
+    lines = []
+    for line in _events():
+        event = json.loads(line)
+        finished = event.get("ScenarioFinished", {})
+        for interaction in finished.get("recorder", {}).get("interactions", {}).values():
+            interaction.pop("response", None)
+        lines.append(json.dumps(event))
+
+    assert parse_reports(_summary(), lines, (), SECRETS, _crashes()).violations == ()
+
+
 def test_a_failed_engine_run_is_an_error() -> None:
     with pytest.raises(EngineError, match="exited with"):
         SchemathesisCli().run("{not openapi", "http://127.0.0.1:1", sample_settings(seed=0))
