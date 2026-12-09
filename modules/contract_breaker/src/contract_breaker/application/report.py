@@ -1,5 +1,6 @@
 """A ContractRun's report: what `contract_run.json` and the offline page are drawn from (ticket
-309). It holds what the run stored, so no response body and no credential (ticket 310)."""
+309). It holds what the run stored: no credential (ticket 310), and response bodies only in the
+engine's reports kept for ticket 303."""
 
 from typing import Literal
 from uuid import UUID

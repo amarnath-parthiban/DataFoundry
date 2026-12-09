@@ -115,6 +115,7 @@ def run_contract(
             _replayed(engine, document, pinned, settings, violation)
             for violation in distinct(report.violations)
         ),
+        reports=report.reports,
     )
     runs.add(run, document)
     for violation in run.violations:

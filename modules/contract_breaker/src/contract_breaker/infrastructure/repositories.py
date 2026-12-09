@@ -13,6 +13,7 @@ from contract_breaker.domain.violation import Violation, violation_id
 from contract_breaker.infrastructure.tables import (
     contract,
     contract_run,
+    contract_run_report,
     contract_verdict,
     contract_violation,
 )
@@ -36,6 +37,14 @@ class PostgresContractRunRepository:
             connection.execute(contract_run.insert().values(**_run_row(run)))
             if rows:
                 connection.execute(contract_violation.insert(), rows)
+            if run.reports:
+                connection.execute(
+                    contract_run_report.insert(),
+                    [
+                        {"contract_run_id": run.id, "format": kind, "content": content}
+                        for kind, content in run.reports.items()
+                    ],
+                )
 
     def get(self, run_id: UUID) -> ContractRun | None:
         with self._engine.connect() as connection:
@@ -51,8 +60,17 @@ class PostgresContractRunRepository:
                 .where(contract_violation.c.contract_run_id == run_id)
                 .order_by(contract_violation.c.position)
             ).mappings()
+            reports = connection.execute(
+                select(contract_run_report.c.format, contract_run_report.c.content).where(
+                    contract_run_report.c.contract_run_id == run_id
+                )
+            )
             return ContractRun.model_validate(
-                {**row, "violations": [_violation(dict(found)) for found in violations]}
+                {
+                    **row,
+                    "violations": [_violation(dict(found)) for found in violations],
+                    "reports": {kind: content for kind, content in reports},
+                }
             )
 
     def run_of(self, violation_id_: UUID) -> ContractRun | None:
@@ -133,7 +151,7 @@ class InMemoryContractRunRepository:
 
 def _run_row(run: ContractRun) -> dict[str, Any]:
     return {
-        **run.model_dump(exclude={"violations", "settings", "defects"}),
+        **run.model_dump(exclude={"violations", "settings", "defects", "reports"}),
         "defects": list(run.defects),
         "settings": run.settings.model_dump(mode="json"),
     }

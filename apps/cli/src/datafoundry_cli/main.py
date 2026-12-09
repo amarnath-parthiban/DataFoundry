@@ -1132,7 +1132,8 @@ def contract_report(
     ] = None,
 ) -> None:
     """Write a ContractRun's report: contract_run.json and the offline page contract_run.html,
-    with each Violation, its replays and the requests that reproduce it. Prints both paths."""
+    with each Violation, its replays and the requests that reproduce it, then Schemathesis's
+    junit.xml and test_contract_run.py kept with the run. Prints each path."""
     found = _uuid(run_id, "ContractRun")
     directory = out or Path.home() / ".datafoundry" / "reports" / str(found)
     for path in contract.write_run_report(

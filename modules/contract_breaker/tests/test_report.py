@@ -59,11 +59,32 @@ def _stored(runs: api.ContractRunRepository) -> api.ContractRun:
     return run
 
 
+def test_the_engines_reports_are_written_as_files_of_their_own(tmp_path: Path) -> None:
+    runs = api.in_memory()
+    stored = _stored(runs)
+    run = stored.model_copy(
+        update={"id": uuid4(), "reports": {"pytest": "def test():\r\n    pass\n", "junit": "<x/>"}}
+    )
+    runs.add(run, '{"openapi": "3.1.0", "paths": {}}')
+
+    paths = api.write_run_report(api.build_report(runs, run.id), tmp_path)
+
+    assert [path.name for path in paths] == [
+        "contract_run.json",
+        "contract_run.html",
+        "junit.xml",
+        "test_contract_run.py",
+    ]
+    assert paths[3].read_bytes() == b"def test():\r\n    pass\n"  # as the engine wrote it
+    assert "reports" not in json.loads(paths[0].read_text("utf-8"))["run"]
+    assert len(api.write_run_report(api.build_report(runs, stored.id), tmp_path / "b")) == 2
+
+
 def test_the_json_holds_the_run_and_each_violations_id(tmp_path: Path) -> None:
     runs = api.in_memory()
     run = _stored(runs)
 
-    json_path, _ = api.write_run_report(api.build_report(runs, run.id), tmp_path)
+    json_path, *_ = api.write_run_report(api.build_report(runs, run.id), tmp_path)
 
     written = json.loads(json_path.read_text("utf-8"))
     assert written["schema_version"] == 1
@@ -78,7 +99,7 @@ def test_the_page_is_offline_scriptless_and_escapes_text(tmp_path: Path) -> None
     run = _stored(runs)
     report = api.build_report(runs, run.id)
 
-    _, html_path = api.write_run_report(report, tmp_path)
+    _, html_path, *_ = api.write_run_report(report, tmp_path)
 
     html = html_path.read_text("utf-8")
     assert "default-src 'none'" in html
@@ -110,7 +131,7 @@ def test_the_latest_verdict_on_each_violation_counts(tmp_path: Path) -> None:
     latest = api.record_verdict(runs, first, "reject", decided_by="ben", note="The spec is wrong")
     api.record_verdict(runs, second, "accept", decided_by="ana")
     report = api.build_report(runs, run.id)
-    json_path, html_path = api.write_run_report(report, tmp_path)
+    json_path, html_path, *_ = api.write_run_report(report, tmp_path)
 
     assert report.verdicts[first] == latest
     assert [verdict for _, _, verdict in report.violations()][2] is None

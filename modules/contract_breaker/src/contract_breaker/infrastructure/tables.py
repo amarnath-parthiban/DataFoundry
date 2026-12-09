@@ -1,7 +1,8 @@
 """SQLAlchemy table definitions for ContractBreaker's app state (ticket 309, ADR 0003).
 
-All four tables are immutable; the triggers live in migration 0007, since autogenerate cannot
-see triggers. No response body and no credential is stored.
+All five tables are immutable; the triggers live in migrations 0007 and 0009, since
+autogenerate cannot see triggers. No credential is stored, and no response body except in
+`contract_run_report`, whose regression test asserts on them (ticket 303).
 """
 
 from sqlalchemy import (
@@ -67,6 +68,16 @@ contract_violation = Table(
     Column("replays_failed", Integer),
     # Schemathesis's crash file, scrubbed like the reproduction (migration 0008).
     Column("engine_replay", Text),
+)
+
+# Ticket 303's junit report and pytest file as Schemathesis wrote them, the credential blanked.
+contract_run_report = Table(
+    "contract_run_report",
+    metadata,
+    Column("contract_run_id", SqlUuid, ForeignKey("contract_run.id"), primary_key=True),
+    Column("format", Text, primary_key=True),
+    Column("content", Text, nullable=False),
+    CheckConstraint("format IN ('junit', 'pytest')", name="ck_contract_run_report_format"),
 )
 
 contract_verdict = Table(

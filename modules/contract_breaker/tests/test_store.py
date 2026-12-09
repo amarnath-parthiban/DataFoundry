@@ -53,6 +53,10 @@ def _run(violations: int) -> api.ContractRun:
         requests=12,
         elapsed_s=0.5,
         violations=tuple(found),
+        # Kept as written: line endings and non-ASCII text come back unchanged.
+        reports={"junit": "<testsuites />\r\n", "pytest": "assert body == 'é'\n"}
+        if violations
+        else {},
     )
 
 
@@ -101,9 +105,17 @@ def test_postgres_stores_runs_it_cannot_change(postgres_url: str) -> None:
             "DELETE FROM contract_violation",
             "UPDATE contract_verdict SET decision = 'accept'",
             "DELETE FROM contract_verdict",
+            "UPDATE contract_run_report SET content = content",
+            "DELETE FROM contract_run_report",
         ] + [
             f"TRUNCATE {table} CASCADE"
-            for table in ("contract", "contract_run", "contract_violation", "contract_verdict")
+            for table in (
+                "contract",
+                "contract_run",
+                "contract_violation",
+                "contract_verdict",
+                "contract_run_report",
+            )
         ]
         for statement in statements:
             with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):

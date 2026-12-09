@@ -21,8 +21,14 @@ import tempfile
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 
-from contract_breaker.application.ports import EngineReport, ReplayResult, RunSettings
+from contract_breaker.application.ports import (
+    EngineReport,
+    ReplayResult,
+    ReportFormat,
+    RunSettings,
+)
 from contract_breaker.domain.violation import (
     CREDENTIAL_HEADERS,
     FILTERED,
@@ -43,6 +49,8 @@ HOOKS_ENV = "SCHEMATHESIS_HOOKS"
 # Imported by Schemathesis in its own process, never here: it imports Schemathesis.
 OWN_CHECKS = "contract_breaker.infrastructure.own_checks"
 INVARIANT_ENV = "CONTRACTBREAKER_INVARIANT"
+# The names 4.35.0 gives its junit report and pytest file in the report folder.
+REPORT_FILES: dict[ReportFormat, str] = {"junit": "junit-*.xml", "pytest": "test_*.py"}
 
 
 class EngineError(RuntimeError):
@@ -73,7 +81,8 @@ class SchemathesisCli:
                 if path.name != "manifest.json"
             ]
             with ndjson_reports[0].open(encoding="utf-8") as lines:
-                return parse_reports(summary, lines, settings.filtered_headers, secrets, crashes)
+                report = parse_reports(summary, lines, settings.filtered_headers, secrets, crashes)
+            return report.model_copy(update={"reports": kept_reports(reports, secrets)})
 
     def replay(
         self, document: str, base_url: str, settings: RunSettings, engine_replay: str
@@ -212,6 +221,23 @@ def _header(headers: Mapping[str, list[str]], name: str) -> list[str]:
     return next((values for key, values in headers.items() if key.lower() == name), [])
 
 
+def kept_reports(directory: Path, secrets: Sequence[str]) -> dict[ReportFormat, str]:
+    """Ticket 303's junit report and pytest file, the secret blanked however it was quoted:
+    raw in a curl line, XML-escaped in junit, a Python literal in pytest. Response bodies stay
+    (ticket 309): the pytest tests assert on them."""
+    quoted = {
+        form
+        for secret in secrets
+        for form in (secret, escape(secret, {"'": "&apos;", '"': "&quot;"}), repr(secret)[1:-1])
+    }
+    ordered = sorted(quoted, key=len, reverse=True)
+    return {
+        report_format: blank(path.read_text(encoding="utf-8"), ordered)
+        for report_format, pattern in REPORT_FILES.items()
+        for path in sorted(directory.glob(pattern))[:1]
+    }
+
+
 def _replay_file(
     crash: Mapping[str, Any], filtered_headers: Sequence[str], secrets: Sequence[str]
 ) -> str:
@@ -304,7 +330,7 @@ def _command(
         "--max-redirects",
         "0",  # ticket 310: a redirect could lead off this machine
         "--report",
-        "json,ndjson",
+        "json,ndjson,junit,pytest",
         "--report-dir",
         str(reports),
     ]

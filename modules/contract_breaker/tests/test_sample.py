@@ -80,6 +80,11 @@ def test_a_defect_reproduces_on_replay_against_the_same_service(
         server_error = next(v for v in run.violations if v.check == "not_a_server_error")
         assert server_error.replays_failed == api.REPLAYS
         assert "sample-secret-41" not in (server_error.engine_replay or "")
+        # Ticket 303's regression test and CI report are kept, the credential blanked.
+        assert set(run.reports) == {"junit", "pytest"}
+        assert all("sample-secret-41" not in text for text in run.reports.values())
+        assert "def test_" in run.reports["pytest"]
+        assert "'Authorization': '[Filtered]'" in run.reports["pytest"]
         found = api.violation_id(run.id, server_error)
 
         again = replay_violation(SchemathesisCli(), runs, found, url, resolve=resolve, sample=True)
