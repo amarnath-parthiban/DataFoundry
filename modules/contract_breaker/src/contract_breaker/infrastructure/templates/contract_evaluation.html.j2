@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry ContractBreaker">
+{%- set e = evaluation %}
+<title>ContractBreaker evaluation, {{ e.split }}</title>
+<style>
+{{ kit_css | safe }}
+.pass { color: var(--good); font-weight: 600; }
+.fail { color: var(--critical); font-weight: 600; }
+</style>
+</head>
+<body>
+{%- import "kit.html.j2" as kit %}
+{{ kit.topbar("ContractBreaker", "Evaluation", [
+  ("bar-title", "Pass bar"),
+  ("detection-title", "Detection"),
+  ("cases-title", "Cases (" ~ (e.cases | length) ~ ")"),
+], "contract_evaluation.json") }}
+<div class="masthead">
+  <h1>{{ e.split | capitalize }} benchmark {% if e.passed %}<span class="pass">passes</span>{% else %}<span class="fail">does not pass</span>{% endif %} pass bar v{{ e.pass_bar_version }}</h1>
+  <p class="meta">Defect manifest v{{ e.manifest_version }}, Schemathesis {{ e.engine_version }}, seeds {{ e.seeds | join(", ") }}, {{ e.workers }} cases at a time. Started {{ e.started_at.strftime("%Y-%m-%d %H:%M") }} UTC; took {{ "%.0f" | format(e.wall_s) }} s. A defect counts as found in a case only if a result names its operation and check and reproduced on all 3 replays made right after the run. A miss is reported, never tuned away.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="bar-title">
+    <h2 id="bar-title">Pass bar</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Criterion</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+      {%- for c in e.criteria %}
+        <tr><td>{{ c.name }}</td><td>{% if c.passed %}<span class="pass">pass</span>{% else %}<span class="fail">fail</span>{% endif %}</td><td>{{ c.detail }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="detection-title">
+    <h2 id="detection-title">Detection</h2>
+    <p>The share of cases, one defect and one seed each, in which the defect was found. Known misses are listed among the cases but not counted.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Class</th><th scope="col" class="num">ContractBreaker</th><th scope="col" class="num">Baseline (st run)</th></tr></thead>
+      <tbody>
+      {%- for c in classes + ("overall",) %}
+        <tr><td>{{ c | replace("_", " ") }}</td><td class="num">{{ "%.2f" | format(e.detection.contractbreaker[c]) }}</td><td class="num">{{ "%.2f" | format(e.detection.baseline[c]) }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title">Cases</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Tool</th><th scope="col">Defect</th><th scope="col" class="num">Seed</th><th scope="col">Found</th><th scope="col">Miss</th><th scope="col" class="num">Steps</th><th scope="col">Other results</th><th scope="col" class="num">Requests</th><th scope="col" class="num">Seconds</th></tr></thead>
+      <tbody>
+      {%- for s in e.cases %}
+        <tr><td>{{ s.case.tool }}</td><td class="mono">{{ s.case.defect or "clean service" }}</td><td class="num">{{ s.case.seed }}</td><td>{% if s.case.defect %}{{ "yes" if s.detected else "no" }}{% endif %}</td><td>{{ (s.miss or "") | replace("_", " ") }}</td><td class="num">{{ s.steps if s.steps is not none else "" }}</td><td class="mono">{% for r in s.extra %}{{ r.operation }} {{ r.check }}{{ "; " if not loop.last }}{% endfor %}</td><td class="num">{{ s.requests }}</td><td class="num">{{ "%.0f" | format(s.wall_s) }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</main>
+{{ kit.footer("ContractBreaker") }}
+</body>
+</html>

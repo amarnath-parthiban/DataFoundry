@@ -242,10 +242,11 @@ def serve(app: ASGIApp) -> Iterator[str]:
         target=contextvars.copy_context().run, args=(server.run,), daemon=True
     )
     thread.start()
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30  # slow when many run at once, as in `contract eval`
     while not server.started:
         if not thread.is_alive() or time.monotonic() > deadline:
-            raise RuntimeError("The sample service did not start.")
+            why = "stopped" if not thread.is_alive() else "took over 30 s"
+            raise RuntimeError(f"The sample service did not start: it {why}.")
         time.sleep(0.02)
     port = server.servers[0].sockets[0].getsockname()[1]
     try:

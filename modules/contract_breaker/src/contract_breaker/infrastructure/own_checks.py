@@ -23,6 +23,7 @@ alone (ticket 310).
 import os
 from typing import Any
 
+import requests
 import schemathesis
 
 from contract_breaker.infrastructure.schemathesis_cli import INVARIANT_ENV
@@ -31,12 +32,16 @@ from contract_breaker.infrastructure.schemathesis_cli import INVARIANT_ENV
 # one named, not every later DELETE that sees it still broken. A set: replay may check again.
 _broken: set[str] = set()
 
+# One kept-alive connection for every extra request: a new one each time leaves thousands of
+# sockets in TIME_WAIT, which runs out of ports when `contract eval` runs cases in parallel.
+_SESSION = requests.Session()
+
 
 @schemathesis.check
 def safe_method_changes_nothing(ctx: Any, response: Any, case: Any) -> None:
     if case.method.upper() != "GET" or not _succeeded(response):
         return
-    again = case.call(base_url=_base_url(response, case))
+    again = case.call(base_url=_base_url(response, case), session=_SESSION)
     if again.status_code != response.status_code or again.content != response.content:
         raise AssertionError(
             f"A GET changed the service: sent again, it answered {again.status_code}"
@@ -51,16 +56,16 @@ def repeated_request_same_effect(ctx: Any, response: Any, case: Any) -> None:
         return
     base_url = _base_url(response, case)
     if method == "PUT":
-        again = case.call(base_url=base_url)
+        again = case.call(base_url=base_url, session=_SESSION)
         if again.status_code != response.status_code or again.content != response.content:
             raise AssertionError("A PUT sent again answered differently from the first")
         return
     collection = _get(case, case.path.rsplit("/", 1)[0] or "/")
     if collection is None:
         return
-    before = collection.call(base_url=base_url)
-    case.call(base_url=base_url)
-    after = collection.call(base_url=base_url)
+    before = collection.call(base_url=base_url, session=_SESSION)
+    case.call(base_url=base_url, session=_SESSION)
+    after = collection.call(base_url=base_url, session=_SESSION)
     if (before.status_code, before.content) != (after.status_code, after.content):
         raise AssertionError(
             f"A DELETE sent again changed {collection.path}, which the first had left as it was"
@@ -75,7 +80,7 @@ def declared_invariant(ctx: Any, response: Any, case: Any) -> None:
     collection_path, field, resource_path = declared.split()
     base_url = _base_url(response, case)
     collection = _get(case, collection_path)
-    listed = None if collection is None else collection.call(base_url=base_url)
+    listed = None if collection is None else collection.call(base_url=base_url, session=_SESSION)
     if listed is None or not _succeeded(listed):
         return
     values = {
@@ -83,7 +88,10 @@ def declared_invariant(ctx: Any, response: Any, case: Any) -> None:
     }
     for value in sorted(values - _broken):
         resource = _get(case, resource_path.replace(_parameter(resource_path), value))
-        if resource is not None and resource.call(base_url=base_url).status_code == 404:
+        if (
+            resource is not None
+            and resource.call(base_url=base_url, session=_SESSION).status_code == 404
+        ):
             _broken.add(value)
             raise AssertionError(
                 f"Invariant broken: an item of {collection_path} has {field} {value},"

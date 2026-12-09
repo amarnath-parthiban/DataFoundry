@@ -78,6 +78,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("contract", "replay"): "contract replay",
     ("contract", "report"): "contract report",
     ("contract", "verdict"): "contract verdict",
+    ("contract", "eval"): "contract eval",
     ("serve",): "serve",
 }
 
@@ -1084,6 +1085,42 @@ def contract_verdict(
         note=note,
     )
     typer.echo(verdict.id)
+
+
+@contract_app.command("eval")
+def contract_eval(
+    holdout: Annotated[
+        bool,
+        typer.Option("--holdout", help="Run the sealed holdout defects; once per release."),
+    ] = False,
+    workers: Annotated[
+        int, typer.Option(min=1, help="Cases run at a time, each with its own sample service.")
+    ] = max(1, (os.cpu_count() or 2) // 2),
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New directory to write to. Default: ~/.datafoundry/evaluations/contract-<trace>/."
+        ),
+    ] = None,
+) -> None:
+    """Run ticket 308's benchmark on the sample service: each defect alone, with 3 seeds, by
+    ContractBreaker and by plain Schemathesis, with the clean service as the control. Writes
+    contract_evaluation.json and contract_evaluation.html and prints the JSON's path.
+
+    Needs no app database. Exits 0 whether or not the pass bar is met; the page says which."""
+    directory = out or (
+        Path.home() / ".datafoundry" / "evaluations" / f"contract-{logs.trace_id_var.get()}"
+    )
+    if directory.exists():
+        raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
+    evaluation = contract.evaluate("holdout" if holdout else "development", workers=workers)
+    for criterion in evaluation.criteria:
+        typer.echo(
+            f"{'pass' if criterion.passed else 'MISS'}  {criterion.name}: {criterion.detail}",
+            err=True,
+        )
+    json_path, _ = contract.write_evaluation(evaluation, directory)
+    typer.echo(json_path)
 
 
 @contract_app.command("report")

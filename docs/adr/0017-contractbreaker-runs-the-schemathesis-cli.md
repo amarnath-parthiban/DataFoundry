@@ -64,4 +64,17 @@ The spike on the sample, seed 0:
 - The invariant first checked every item after every write. That took 152 s and named every later request that saw the broken state. It now runs after DELETEs only, resolves each distinct value once, and skips values it has already reported. As a result, it names the DELETE that broke the invariant.
 - The GET defect reproduces 3/3 right after the run. The PUT and DELETE ones reproduce 0/3, because their one-step crash files depend on state the run had already changed. Under the replay decision above, eval counts them as "not reproducible (flaky)".
 
+The own checks send their extra requests through one kept-alive `requests.Session`. A new connection for each request left thousands of sockets in TIME_WAIT. With `contract eval` running 8 cases at once, Windows ran out of ports (`WinError 10048`), and most cases failed with a Schemathesis "Network Error".
+
 A user cannot declare an invariant from the CLI yet. The check runs only after DELETEs, which a user's service never receives.
+
+## First benchmark (2026-12-08)
+
+`contract eval` on ticket 308's development split ran 3 seeds and 8 cases at a time on a 16-thread Windows machine. It does not meet pass bar version 1:
+
+- Detection was 0.65 for ContractBreaker and 0.59 for plain Schemathesis, against a bar of 0.90. The own checks found 3 of their 9 cases.
+- Every miss is a result that reproduced on 0 of its 3 replays, or a defect never found. The one-step crash files of state-dependent results fail on replay, as for the own checks above. This hits both tools equally.
+- No result appeared on the clean service.
+- The run took 372 s, against a bar of about 120 s.
+
+These are reported as misses. The bar is unchanged.

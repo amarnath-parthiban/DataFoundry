@@ -39,6 +39,7 @@ jobs:
       - run: uv run datafoundry eval --engine postgresql --out evaluation
       - run: uv run datafoundry dataset eval --seeds 3 --out evaluation/mirage
       - run: uv run datafoundry autopsy eval --out evaluation/autopsy
+      - run: uv run datafoundry contract eval --workers 4 --out evaluation/contract
       # Last, so a failed guard does not hide the measurements: every download against its
       # ground truth, and Data Mirage's crash and integrity checks on every seed.
       - run: uv run pytest -m benchmark

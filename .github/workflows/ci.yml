@@ -117,6 +117,8 @@ jobs:
           --out evaluation/mirage
       # Ticket 206: Pipeline Autopsy's evaluation on the simulated Chinook pipeline, under a minute.
       - run: uv run datafoundry autopsy eval --out evaluation/autopsy
+      # Ticket 308: ContractBreaker's development benchmark on the sample service, 4 cases at a time.
+      - run: uv run datafoundry contract eval --workers 4 --out evaluation/contract
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evaluation

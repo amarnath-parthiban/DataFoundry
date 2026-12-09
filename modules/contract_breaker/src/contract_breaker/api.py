@@ -31,6 +31,7 @@ from contract_breaker.domain.violation import (
     Violation,
     violation_id,
 )
+from contract_breaker.evaluation.benchmark import Evaluation, evaluate, write_evaluation
 from contract_breaker.evaluation.sample_service import DEFECTS, SPEC_PATH, create_app, serve
 from contract_breaker.infrastructure.network import resolve
 from contract_breaker.infrastructure.report import write_run_report
@@ -54,6 +55,7 @@ __all__ = [
     "ContractVerdict",
     "Decision",
     "EngineError",
+    "Evaluation",
     "RecordedRequest",
     "ReplayError",
     "ReplayReport",
@@ -64,6 +66,7 @@ __all__ = [
     "Violation",
     "build_report",
     "connect",
+    "evaluate",
     "get_run",
     "in_memory",
     "metadata",
@@ -71,6 +74,7 @@ __all__ = [
     "replay",
     "run",
     "violation_id",
+    "write_evaluation",
     "write_run_report",
 ]
 

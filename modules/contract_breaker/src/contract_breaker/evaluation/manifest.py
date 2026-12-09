@@ -10,7 +10,8 @@ MANIFEST_PATH = Path(__file__).with_name("defects.json")
 
 
 class Defect(BaseModel):
-    model_config = ConfigDict(frozen=True)
+    # Written and read as the manifest's `class`.
+    model_config = ConfigDict(frozen=True, serialize_by_alias=True, validate_by_name=True)
 
     id: str
     split: Literal["development", "holdout", "known_miss"]
