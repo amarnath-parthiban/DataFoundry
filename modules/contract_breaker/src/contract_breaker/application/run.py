@@ -25,6 +25,8 @@ logger = logging.getLogger(__name__)
 MAX_REQUESTS = 1_000
 MAX_TIME_S = 300.0
 RATE_PER_S = 10.0
+# The sample service's invariant (ticket 303, class 6): every book's author can be fetched.
+SAMPLE_INVARIANT = "/books author_id /authors/{author_id}"
 
 
 def local_settings(
@@ -52,7 +54,8 @@ def local_settings(
 
 
 def sample_settings(*, seed: int) -> RunSettings:
-    """Every method and no budget: the sample's state is its own (ticket 308)."""
+    """Every method and no budget: the sample's state is its own (ticket 308). It declares the
+    sample's invariant: a book's author exists."""
     return RunSettings(
         seed=seed,
         destructive=True,
@@ -60,6 +63,7 @@ def sample_settings(*, seed: int) -> RunSettings:
         max_time_s=None,
         rate_per_s=None,
         auth_header_env=None,
+        invariant=SAMPLE_INVARIANT,
     )
 
 

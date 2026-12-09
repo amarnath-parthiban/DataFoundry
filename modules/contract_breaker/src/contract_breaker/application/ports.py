@@ -22,6 +22,9 @@ class RunSettings(BaseModel):
     rate_per_s: float | None
     auth_header_env: str | None  # the environment variable holding the Authorization header
     filtered_headers: tuple[str, ...] = ()  # removed from records, besides the credential ones
+    # Ticket 303's declared invariant, `<collection path> <field> <resource path>`, checked
+    # after each DELETE; None declares none.
+    invariant: str | None = None
 
 
 class EngineReport(BaseModel):
