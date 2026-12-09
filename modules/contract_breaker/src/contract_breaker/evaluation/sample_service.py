@@ -16,21 +16,17 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from starlette.types import ASGIApp
 
+from contract_breaker.evaluation.manifest import load_manifest
+
 SPEC_PATH = Path(__file__).with_name("sample_openapi.json")
 
-# Each defect: what it breaks, in one line. The versioned manifest of ticket 308 lists them with
-# their class, operation and whether plain Schemathesis is expected to find them.
-DEFECTS: Mapping[str, str] = {
-    "book_title_server_error": "POST /books answers 500 to a title longer than 40 characters",
-    "author_without_name": "GET /authors/{author_id} leaves out the required `name`",
-    "book_delete_undocumented_status": "DELETE /books/{book_id} answers 200, documented as 204",
-    "book_negative_year_accepted": "POST /books accepts a negative year the spec forbids",
-}
+# Each defect of ticket 308's manifest (`defects.json`): what it breaks, in one line.
+DEFECTS: Mapping[str, str] = {d.id: d.injection for d in load_manifest().defects}
 
 
 def _json_integer(value: object) -> object:
@@ -80,6 +76,7 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
     app = FastAPI(title="ContractBreaker sample", version="1", openapi_url=None)
     authors: dict[int, Author] = {}
     books: dict[int, Book] = {}
+    replaced: dict[int, dict[str, Any]] = {}  # each book's last PUT body
     next_id = iter(range(1, 1_000_000_000))
 
     def on(name: str) -> bool:
@@ -89,14 +86,30 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
     def openapi() -> dict[str, Any]:
         return frozen_openapi()
 
-    @app.get("/authors")
-    def list_authors() -> list[Author]:
-        return list(authors.values())
+    @app.get("/authors", response_model=None)
+    def list_authors() -> list[Author] | Response:
+        listed = list(authors.values())
+        if on("authors_list_creates_author"):
+            visitor = Author(id=next(next_id), name="visitor")
+            authors[visitor.id] = visitor
+        if on("authors_list_text_plain"):
+            text = json.dumps([author.model_dump() for author in listed])
+            return Response(text, media_type="text/plain")
+        return listed
 
-    @app.post("/authors", status_code=201)
-    def create_author(body: AuthorIn) -> Author:
-        author = Author(id=next(next_id), name=body.name)
-        authors[author.id] = author
+    @app.post("/authors", status_code=201, response_model=None)
+    def create_author(body: dict[str, Any]) -> Author | JSONResponse:
+        author_in = _author_in(body, allow_empty_name=on("author_empty_name_accepted"))
+        name = author_in.name
+        if on("author_long_name_rejected") and len(name) > 40:
+            raise HTTPException(422, "invalid author")
+        if on("author_name_non_ascii_server_error") and not name.isascii():
+            return JSONResponse({"detail": "internal error"}, status_code=500)
+        if on("author_duplicate_name_conflict") and any(a.name == name for a in authors.values()):
+            return JSONResponse({"detail": "name taken"}, status_code=409)
+        author = Author.model_construct(id=next(next_id), name=name)
+        if not on("author_created_not_fetchable"):
+            authors[author.id] = author
         return author
 
     @app.get("/authors/{author_id}", response_model=None)
@@ -107,47 +120,81 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
         return author
 
     @app.delete("/authors/{author_id}", status_code=204)
-    def delete_author(author_id: int) -> Response:
+    def delete_author(author_id: int, x_admin: Annotated[str | None, Header()] = None) -> Response:
         _found(authors, author_id)
-        if any(book.author_id == author_id for book in books.values()):
+        bypass = on("author_delete_admin_header_bypass") and x_admin == "1"
+        if any(book.author_id == author_id for book in books.values()) and not (
+            bypass or on("author_delete_orphans_books")
+        ):
+            if on("author_delete_with_books_server_error"):
+                return JSONResponse({"detail": "internal error"}, status_code=500)
             raise HTTPException(409, "author has books")
-        del authors[author_id]
+        if not on("author_served_after_delete"):
+            del authors[author_id]
         return Response(status_code=204)
 
-    @app.get("/books")
-    def list_books() -> list[Book]:
+    @app.get("/books", response_model=None)
+    def list_books() -> list[Book] | JSONResponse:
+        if on("books_list_null_title"):
+            return JSONResponse([{**book.model_dump(), "title": None} for book in books.values()])
         return list(books.values())
 
     @app.post("/books", status_code=201, response_model=None)
     def create_book(body: dict[str, Any]) -> Book | JSONResponse:
         # Validated by hand so a defect can let a value the spec forbids through.
-        book_in = _book_in(body, allow_negative_year=on("book_negative_year_accepted"))
+        book_in = _book_in(
+            body,
+            allow_negative_year=on("book_negative_year_accepted"),
+            allow_long_title=on("book_long_title_accepted"),
+        )
         if book_in.author_id not in authors:
             raise HTTPException(404, "no such author")
         if on("book_title_server_error") and len(book_in.title) > 40:
             return JSONResponse({"detail": "internal error"}, status_code=500)
-        # Unvalidated, so a negative year let through by a defect is stored as sent.
-        book = Book.model_construct(id=next(next_id), **book_in.model_dump())
-        books[book.id] = book
+        if on("book_year_1999_server_error") and book_in.year == 1999:
+            return JSONResponse({"detail": "internal error"}, status_code=500)
+        title = book_in.title.lower() if on("book_title_lowercased") else book_in.title
+        # Unvalidated, so a value let through by a defect is stored as sent.
+        book = Book.model_construct(
+            id=next(next_id), title=title, year=book_in.year, author_id=book_in.author_id
+        )
+        if not on("book_created_not_fetchable"):
+            books[book.id] = book
+        if on("book_post_id_as_string"):
+            return JSONResponse({**book.model_dump(), "id": str(book.id)}, status_code=201)
         return book
 
-    @app.get("/books/{book_id}")
-    def get_book(book_id: int) -> Book:
-        return _found(books, book_id)
+    @app.get("/books/{book_id}", response_model=None)
+    def get_book(book_id: int) -> Book | JSONResponse:
+        if on("book_get_unknown_gone") and book_id not in books:
+            return JSONResponse({"detail": "gone"}, status_code=410)
+        book = _found(books, book_id)
+        if on("book_year_as_string"):
+            return JSONResponse({**book.model_dump(), "year": str(book.year)})
+        return book
 
-    @app.put("/books/{book_id}")
-    def replace_book(book_id: int, body: BookIn) -> Book:
+    @app.put("/books/{book_id}", response_model=None)
+    def replace_book(book_id: int, body: BookIn) -> Book | JSONResponse:
         _found(books, book_id)
         if body.author_id not in authors:
+            if on("book_put_unknown_author_server_error"):
+                return JSONResponse({"detail": "internal error"}, status_code=500)
             raise HTTPException(404, "no such author")
-        book = Book(id=book_id, **body.model_dump())
+        year = body.year
+        if on("book_put_not_idempotent") and replaced.get(book_id) == body.model_dump():
+            year = body.year + 1 if body.year < 2100 else body.year - 1
+        replaced[book_id] = body.model_dump()
+        book = Book(id=book_id, title=body.title, year=year, author_id=body.author_id)
         books[book_id] = book
         return book
 
     @app.delete("/books/{book_id}", status_code=204)
     def delete_book(book_id: int) -> Response:
+        if on("book_delete_repeated_removes_another") and book_id not in books and books:
+            del books[min(books)]
         _found(books, book_id)
-        del books[book_id]
+        if not on("book_served_after_delete"):
+            del books[book_id]
         if on("book_delete_undocumented_status"):
             return Response(status_code=200)
         return Response(status_code=204)
@@ -161,15 +208,29 @@ def _found[T](items: dict[int, T], item_id: int) -> T:
     return items[item_id]
 
 
-def _book_in(body: dict[str, Any], *, allow_negative_year: bool) -> BookIn:
-    year = body.get("year")
-    if allow_negative_year and isinstance(year, int) and not isinstance(year, bool) and year < 0:
-        checked = BookIn.model_validate({**body, "year": 0})
-        return checked.model_copy(update={"year": year})
+def _author_in(body: dict[str, Any], *, allow_empty_name: bool) -> AuthorIn:
+    if allow_empty_name and body.get("name") == "":
+        return AuthorIn.model_construct(name="")
     try:
-        return BookIn.model_validate(body)
+        return AuthorIn.model_validate(body)
+    except ValueError as error:
+        raise HTTPException(422, "invalid author") from error
+
+
+def _book_in(body: dict[str, Any], *, allow_negative_year: bool, allow_long_title: bool) -> BookIn:
+    """The book, validated against the spec except where a defect lets a value through."""
+    let_through: dict[str, Any] = {}
+    year, title = body.get("year"), body.get("title")
+    if allow_negative_year and isinstance(year, int) and not isinstance(year, bool) and year < 0:
+        let_through["year"] = year
+    if allow_long_title and isinstance(title, str) and len(title) > 100:
+        let_through["title"] = title
+    stand_ins = {"year": 0, "title": "x"}
+    try:
+        checked = BookIn.model_validate({**body, **{name: stand_ins[name] for name in let_through}})
     except ValueError as error:
         raise HTTPException(422, "invalid book") from error
+    return checked.model_copy(update=let_through)
 
 
 @contextmanager
