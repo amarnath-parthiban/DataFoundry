@@ -44,3 +44,24 @@ Three more findings, each handled in the adapter:
 - Schemathesis writes a crash file only for the first failure with a given fingerprint, and that is usually a one-step fuzzing case. Against the sample service, every defect needs an author or a book made earlier in the run, so a one-step reproduction depends on state other scenarios made. Replayed right after the run, against the same service, it reproduces unless a later scenario deleted that state (`author_without_name`: 0 of 3; `book_title_server_error`: 3 of 3). Against a fresh sample it does not reproduce. The `ndjson` report holds self-contained stateful chains for most of these defects, such as `POST /authors` then `GET /authors/{author_id}`, but Schemathesis writes no crash file for them. Ticket 308's "reproduces on replay" needs a decision before `eval` is built: build crash files from those chains, make the sample service keep the state its defects need, or count the replay made right after the run.
 
 **Decision (2026-12-08):** the maintainer chose the last. `eval` counts a Violation as reproducing on replay from the replays made right after its run, against the same service, which `contract run` already stores as `replays_failed`. A Violation that reproduces on fewer than all three is a miss of the class "not reproducible (flaky)", as for `author_without_name` above. A later `contract replay` on a fresh sample can show 0 of 3 for the same Violation: that is the state it lacks, not a change of outcome, and eval never reads it.
+
+
+## Own checks (2026-12-08)
+
+Ticket 303's class 6 is three Schemathesis custom checks in `infrastructure.own_checks`. The adapter names the module in `SCHEMATHESIS_HOOKS` for `st run` and for `st replay`, so Schemathesis imports it in its own process and never in ours. A Violation of an own check is parsed, stored and replayed like any other.
+
+- `safe_method_changes_nothing` (RFC 9110, 9.2.1): a GET that succeeded is sent again and must answer the same.
+- `repeated_request_same_effect` (RFC 9110, 9.2.2):
+  - a PUT that succeeded is sent again and must answer the same;
+  - a DELETE that succeeded is sent again and must leave its collection's GET as the first DELETE left it.
+- `declared_invariant`: `RunSettings.invariant`, in the form `<collection path> <field> <resource path>`, is checked after each DELETE that succeeded. Every value of the field in the collection must resolve through the resource path. The sample service declares `/books author_id /authors/{author_id}`.
+
+A check sends its extra requests through `case.call`, to the base URL of the response it checks, because `st replay` gives a case no base URL of its own. The run's rate limit applies to these requests, since Schemathesis's transport applies it. A user's service gets no PUT or DELETE (ticket 310), so only the GET check runs against it, and it doubles the GETs.
+
+The spike on the sample, seed 0:
+- Every class-6 defect is found. The clean service still breaks no check.
+- The clean run takes 29 s instead of 10 s.
+- The invariant first checked every item after every write. That took 152 s and named every later request that saw the broken state. It now runs after DELETEs only, resolves each distinct value once, and skips values it has already reported. As a result, it names the DELETE that broke the invariant.
+- The GET defect reproduces 3/3 right after the run. The PUT and DELETE ones reproduce 0/3, because their one-step crash files depend on state the run had already changed. Under the replay decision above, eval counts them as "not reproducible (flaky)".
+
+A user cannot declare an invariant from the CLI yet. The check runs only after DELETEs, which a user's service never receives.

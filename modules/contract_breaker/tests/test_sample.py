@@ -37,6 +37,25 @@ def test_one_defect_is_found_on_its_operation_and_nothing_else() -> None:
     assert run.violations[0].replays_failed == 0
 
 
+def test_own_checks_run_and_replay_inside_schemathesis() -> None:
+    """Class 6 (ticket 303): the custom checks load in `st run` and in `st replay`."""
+    run = api.run(
+        api.in_memory(),
+        "sample",
+        trace_id="t",
+        defects=["authors_list_creates_author", "author_delete_orphans_books"],
+    )
+
+    by_key = {v.key: v for v in run.violations}
+    changed = by_key[("safe_method_changes_nothing", "GET", "/authors")]
+    assert changed.replays_failed == api.REPLAYS  # every GET makes another visitor
+    assert ("declared_invariant", "DELETE", "/authors/{author_id}") in by_key
+    # The invariant names the DELETE that broke it, not the requests that saw it broken later.
+    assert {path for check, _, path in by_key if check == "declared_invariant"} == {
+        "/authors/{author_id}"
+    }
+
+
 def test_a_defect_reproduces_on_replay_against_the_same_service(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

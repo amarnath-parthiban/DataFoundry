@@ -39,6 +39,10 @@ from contract_breaker.domain.violation import (
 EXCLUDED_METHODS = ("POST", "PUT", "PATCH", "DELETE", "TRACE")
 STDOUT_TAIL = 2000
 REPLAY_TIMEOUT_S = 120
+HOOKS_ENV = "SCHEMATHESIS_HOOKS"
+# Imported by Schemathesis in its own process, never here: it imports Schemathesis.
+OWN_CHECKS = "contract_breaker.infrastructure.own_checks"
+INVARIANT_ENV = "CONTRACTBREAKER_INVARIANT"
 
 
 class EngineError(RuntimeError):
@@ -56,7 +60,7 @@ class SchemathesisCli:
             reports = work / "reports"
             command = _command(str(spec), base_url, settings, config, reports)
             timeout = None if settings.max_time_s is None else settings.max_time_s + 120
-            done = _call(command, work, timeout)
+            done = _call(command, work, timeout, settings)
             json_reports = sorted(reports.glob("*.json"))
             ndjson_reports = sorted(reports.glob("*.ndjson"))
             if done.returncode not in (0, 1) or not json_reports or not ndjson_reports:
@@ -98,7 +102,7 @@ class SchemathesisCli:
                 str(spec),
                 "--keep",  # else it deletes a fixed crash file
             ]
-            done = _call(command, work, REPLAY_TIMEOUT_S)
+            done = _call(command, work, REPLAY_TIMEOUT_S, settings)
         if done.returncode == 2 and done.stderr.lstrip().startswith("Error:"):
             raise EngineError(f"Schemathesis could not replay: {blank(done.stderr, secrets)}")
         if done.returncode == 0:
@@ -235,14 +239,21 @@ def _prepare(work: Path, document: str, settings: RunSettings) -> tuple[Path, Pa
 
 
 def _call(
-    command: list[str], work: Path, timeout: float | None
+    command: list[str], work: Path, timeout: float | None, settings: RunSettings
 ) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(  # noqa: S603 - a fixed command; spec and URL are checked
             command,
             cwd=work,  # its cache and Hypothesis's folder stay in the temporary folder
             # A proxy from the environment would carry the requests off this machine.
-            env={**os.environ, "NO_PROXY": "*", "no_proxy": "*"},
+            env={
+                **os.environ,
+                "NO_PROXY": "*",
+                "no_proxy": "*",
+                # ContractBreaker's own checks, for st run and st replay alike (ticket 305).
+                HOOKS_ENV: OWN_CHECKS,
+                **({INVARIANT_ENV: settings.invariant} if settings.invariant else {}),
+            },
             capture_output=True,
             text=True,
             encoding="utf-8",
