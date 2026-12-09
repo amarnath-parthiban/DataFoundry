@@ -40,4 +40,5 @@ The maintainer accepted the recommendation of the research (`docs/research/302-c
 
   A miss is reported, never tuned away.
 - **Miss classes:** not reached (no valid request got through); reached but not detected (no check for it); detected under the wrong operation or check; not reproducible (flaky); and, for a false positive, the spec or our own check is wrong.
+- **Reproduces on replay (2026-12-08):** counted from the three replays made right after the run, against the same service (`replays_failed`); a later `contract replay` is not read. The maintainer chose this after the replay spike in [ADR 0017](../docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md).
 - **CI and local:** the development benchmark runs in CI, with the sample on `127.0.0.1` on a free port; the holdout runs once per release; a user's localhost service never runs in CI.
