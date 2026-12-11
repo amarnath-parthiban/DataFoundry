@@ -9,15 +9,18 @@ values, so they are left out, which can only raise the exact-copy rate.
 - Rare-copy rate: the share of generated rows equal to a fitted row whose combination fewer
   than `rare_label_min_rows` source rows hold. It warns above the 95% Wilson upper bound of
   the natural rate, the same share for held-out rows (ticket 104, amended 2026-12-01), and
-  only with `rare_copy_min_held_out_rows` held-out rows (amended 2026-12-05).
+  only with `rare_copy_min_held_out_rows` held-out rows (amended 2026-12-05) and as many
+  generated rows (issue #146).
 - Distance to closest record: the share of generated rows closer to a fitted row than to a
   held-out row, with both sets the same size, and its 95% Wilson interval over the compared
   rows. About 0.5 means the generator does not sit nearer the rows it was fitted on. It warns
-  only with `dcr_min_held_out_rows` held-out rows.
+  only with `dcr_min_held_out_rows` held-out rows and as many generated rows (issue #146).
 - Membership inference (issue 59): a distance attack scores the same fitted and held-out rows
   by their distance to the generated rows, 0 when one equals them, and guesses that the nearer
   row was fitted. Its AUC is the share of (fitted, held-out) pairs it orders right, with a 95%
-  bootstrap interval; 0.5 is no signal. Reported only.
+  bootstrap interval; 0.5 is no signal. Reported only. An exact copy anywhere among the
+  generated rows makes a distance 0, so the AUC, like every rate here, compares only between
+  runs at the same scale (issue #146).
 - Rare labels: labels seen in fewer than `rare_label_min_rows` source rows that still appear.
 
 Risk is reported and never blocks a run. Nothing here returns a value (ADR 0008).
@@ -106,32 +109,32 @@ def audit(
             for n, is_number in zip(names, numeric, strict=True)
             if not is_number
         }
-        tables.append(
-            TablePrivacy(
-                table=summary.name,
-                columns=names,
-                exact_copy_rate=copies,
-                dcr_share=share,
-                dcr_share_low=dcr_low,
-                dcr_share_high=dcr_high,
-                compared_rows=len(compared),
-                reference_rows=size,
-                rare_labels=rare,
-                held_out_rows=len(held),
-                rare_copy_rate=round(rare_copy, _DIGITS),
-                natural_rare_copy_rate=round(natural, _DIGITS),
-                rare_copy_bound=round(bound, _DIGITS),
-                membership_auc=attack[0],
-                membership_auc_low=attack[1],
-                membership_auc_high=attack[2],
-            )
+        table = TablePrivacy(
+            table=summary.name,
+            columns=names,
+            exact_copy_rate=copies,
+            dcr_share=share,
+            dcr_share_low=dcr_low,
+            dcr_share_high=dcr_high,
+            compared_rows=len(compared),
+            reference_rows=size,
+            rare_labels=rare,
+            held_out_rows=len(held),
+            rare_copy_rate=round(rare_copy, _DIGITS),
+            natural_rare_copy_rate=round(natural, _DIGITS),
+            rare_copy_bound=round(bound, _DIGITS),
+            membership_auc=attack[0],
+            membership_auc_low=attack[1],
+            membership_auc_high=attack[2],
+            generated_rows=fake.rows,
         )
-        if rare_copy > bound and len(held) >= config.rare_copy_min_held_out_rows:
+        tables.append(table)
+        if rare_copy > bound and table.judged(config.rare_copy_min_held_out_rows):
             warnings.append(PrivacyWarning(kind="exact_copy", table=summary.name))
         if (
             share is not None
             and share > DCR_SHARE_WARNING
-            and len(held) >= config.dcr_min_held_out_rows
+            and table.judged(config.dcr_min_held_out_rows)
         ):
             warnings.append(PrivacyWarning(kind="dcr_share", table=summary.name))
         warnings += [

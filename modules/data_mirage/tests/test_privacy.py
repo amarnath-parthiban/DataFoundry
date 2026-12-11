@@ -15,6 +15,7 @@ from data_mirage.domain.model import (
     Method,
     SourceTable,
     Table,
+    TablePrivacy,
     TableSummary,
 )
 from data_mirage.domain.privacy import audit
@@ -116,6 +117,58 @@ def test_the_rare_copy_rate_warns_only_with_enough_held_out_rows(held: int) -> N
     assert (table.held_out_rows, table.rare_copy_rate, table.natural_rare_copy_rate) == (held, 1, 0)
     warned = "exact_copy" in {w.kind for w in risk.warnings}
     assert warned == (held >= RARE_COPY_MIN_HELD_OUT_ROWS)
+
+
+@pytest.mark.parametrize(
+    "generated", [RARE_COPY_MIN_HELD_OUT_ROWS - 1, RARE_COPY_MIN_HELD_OUT_ROWS]
+)
+def test_a_table_is_judged_only_with_enough_generated_rows(generated: int) -> None:
+    # Issue #146: at a scale well below 1, a table with plenty of held-out rows can still
+    # have too few generated rows for its rates to say anything.
+    held = 2 * RARE_COPY_MIN_HELD_OUT_ROWS
+    fitted = 4 * held
+    values: list[object] = list(range(fitted + held))  # every row unique, so rare
+    copied = _generated({"x": values[:generated]}, {"x": "marginal"}, range(fitted))
+    risk = audit({"s.t": SourceTable(fitted + held, {"x": values})}, copied, _CONFIG)
+    (table,) = risk.tables
+    assert (table.held_out_rows, table.generated_rows, table.rare_copy_rate) == (held, generated, 1)
+    enough = generated >= RARE_COPY_MIN_HELD_OUT_ROWS
+    assert table.judged(_CONFIG.rare_copy_min_held_out_rows) == enough
+    assert ("exact_copy" in {w.kind for w in risk.warnings}) == enough
+
+
+def test_a_record_without_a_generated_count_is_judged_by_its_held_out_rows() -> None:
+    old = TablePrivacy.model_validate(
+        {
+            "table": "s.t",
+            "columns": ["x"],
+            "exact_copy_rate": 0,
+            "dcr_share": None,
+            "compared_rows": 3,
+            "reference_rows": 0,
+            "rare_labels": {},
+            "held_out_rows": 200,
+        }
+    )
+    assert old.generated_rows is None
+    assert old.judged(125)
+    assert not old.judged(201)
+
+
+def test_the_membership_auc_is_comparable_only_at_equal_scale() -> None:
+    # Issue #146: an exact copy anywhere among the generated rows makes a distance 0, so the
+    # same generator's AUC moves with how many rows it generates.
+    rows = 1000
+    real = _normal(rows, 0)
+    fitted = range(800)
+    small, large = (
+        _generated({n: [*v[:10], *_normal(k, 1)[n]] for n, v in real.items()}, _NUMBERS, fitted)
+        for k in (40, 990)
+    )
+    aucs = [audit({"s.t": SourceTable(rows, real)}, g, _CONFIG).tables[0] for g in (small, large)]
+    assert [t.generated_rows for t in aucs] == [50, 1000]
+    assert all(t.membership_auc is not None for t in aucs)
+    assert aucs[0].membership_auc != aucs[1].membership_auc
 
 
 def _normal(rows: int, seed: int) -> dict[str, list[object]]:

@@ -300,6 +300,15 @@ class TablePrivacy(_Frozen):
     membership_auc: float | None = Field(default=None, ge=0, le=1)
     membership_auc_low: float | None = Field(default=None, ge=0, le=1)
     membership_auc_high: float | None = Field(default=None, ge=0, le=1)
+    # Issue #146: the table's generated rows, behind every rate above; None in records written
+    # before it. At a scale well below 1 they can be too few to judge a table by.
+    generated_rows: int | None = Field(default=None, ge=0)
+
+    def judged(self, minimum: int) -> bool:
+        """Whether held-out and generated rows both reach `minimum`, so a rate here can warn."""
+        return (self.held_out_rows or 0) >= minimum and (
+            self.generated_rows is None or self.generated_rows >= minimum
+        )
 
 
 class PrivacyWarning(_Frozen):

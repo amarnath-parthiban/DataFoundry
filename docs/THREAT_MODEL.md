@@ -110,11 +110,11 @@ Every `generate` measures privacy risk ([ticket 104](../.wayfinder/104-dm-privac
 - **Rare labels:** how many labels seen in fewer than 5 source rows appear in the generated rows.
 
 A warning shows in three cases:
-- The rare-copy rate is above the upper end of the 95% Wilson interval of the natural rate, on a table with at least 125 held-out rows.
-- The distance share is above 0.6 on a table with at least 100 held-out rows.
+- The rare-copy rate is above the upper end of the 95% Wilson interval of the natural rate, on a table with at least 125 held-out rows and as many generated rows.
+- The distance share is above 0.6 on a table with at least 100 held-out rows and as many generated rows.
 - A rare label carries over.
 
-On a smaller table the dataset page shows the rate or share, marked "too few held-out rows", and `generate` names the tables whose copying it did not judge. Warnings never block the run; `generate` prints them. Ticket 104's amendments of 2026-12-01 and 2026-12-05 have the evidence for these rules.
+On a smaller table the dataset page shows the rate or share, marked "too few held-out rows" or, at a scale well below 1, "too few generated rows" ([issue #146](https://github.com/amarnath-parthiban/DataFoundry/issues/146)), and `generate` names the tables whose copying it did not judge. Warnings never block the run; `generate` prints them. Ticket 104's amendments of 2026-12-01 and 2026-12-05 have the evidence for these rules. Every rate is per generated row, and the membership-inference AUC counts an exact copy anywhere among the generated rows, so a copy with more rows finds more copies: these figures compare only between copies at the same scale. At scale S the same rate means about S times as many copied rows.
 
 These are risk measurements, not a privacy guarantee or proof of anonymity. Their limits:
 

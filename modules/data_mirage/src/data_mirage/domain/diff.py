@@ -62,11 +62,12 @@ def _fidelity(fidelity: Fidelity) -> dict[str, float | None]:
 
 
 def _privacy(dataset: SyntheticDataset) -> dict[str, float | None]:
-    """The worst of the tables with enough held-out rows to be judged, by the dataset's own
-    config, as its warnings are: a tiny lookup table copies itself and would mask the rest."""
+    """The worst of the tables with enough held-out and generated rows to be judged, by the
+    dataset's own config, as its warnings are: a tiny lookup table copies itself and would mask
+    the rest."""
 
     def judged(minimum: int) -> list[TablePrivacy]:
-        return [t for t in dataset.privacy_risk.tables if (t.held_out_rows or 0) >= minimum]
+        return [t for t in dataset.privacy_risk.tables if t.judged(minimum)]
 
     tables = judged(dataset.config.dcr_min_held_out_rows)
     return {

@@ -424,7 +424,8 @@ def test_generate_names_the_tables_too_small_to_judge_copying(
     run_id = capsys.readouterr().out.split()[-2]
     assert main.run(["generate", run_id, "--out", str(tmp_path / "copy.sqlite")]) == 0
     # 10 held-out rows, under the minimum of 125, so the copy check is skipped and says so.
-    assert "Copying not judged (too few held-out rows): main.visit." in capsys.readouterr().err
+    unjudged = "Copying not judged (too few held-out or generated rows): main.visit."
+    assert unjudged in capsys.readouterr().err
     # The experimental DP generator (ADR 0013) needs an epsilon and says what it leaves out.
     dp = ["generate", run_id, "--generator", "dp"]
     assert main.run([*dp, "--out", str(tmp_path / "a.sqlite")]) == 1
