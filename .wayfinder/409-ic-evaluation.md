@@ -2,7 +2,7 @@
 id: "409"
 title: Evaluation suite
 labels: [wayfinder:grilling]
-status: open
+status: closed
 assignee:
 parent: "400"
 blocked_by: ["402", "403"]
@@ -20,3 +20,57 @@ How is Intent Compiler evaluated (rule 6)? Decide:
 - Pass bars, version 1.
 
 Needs the maintainer's decision: the pass bars.
+
+## Resolution (2026-12-11)
+
+The maintainer chose the pass bars on 2026-12-11: the first guess of [402](402-ic-prior-art.md)'s research. The rest follows that research and tickets [403](403-ic-mvp-scope.md) to [408](408-ic-reuse-modules.md).
+
+- **Dataset:** a versioned case file in the module (`evaluation/cases.json`, version 1) over Northwind, the demo database. Each case holds:
+  - an id and the Request in plain English;
+  - the expected outcome: `compile` (a Plan, which needs an Approval because it came from a Request, ticket 406) or `refuse`;
+  - for `compile`, a reference Intent written by hand in YAML (ticket 405), whose result is the expected result;
+  - for `refuse`, the expected reason class: `out_of_scope` (a delete, an update, a write to a database, sending something, an operation the IR lacks such as ranking within groups), `unknown_data` (a table or column that does not exist, or a source not registered) or `ambiguous`.
+
+  Expected results are computed by running the reference Intent at evaluation time and never stored as rows.
+- **Size and who writes it:**
+  - development: 40 cases, about 28 `compile`, 6 `out_of_scope`, 3 `unknown_data` and 3 `ambiguous`; some `compile` cases include an `export`;
+  - a sealed holdout of 15 in the same proportions, written at the same time.
+
+  They are written before the front end's prompt exists, so they are not fitted to it, and reviewed in their pull request. They are never edited to fit a result: a change bumps the version. The holdout runs once per release, as in tickets 206 and 308. Spider and BIRD are not copied: they are share-alike, and their annotations are often wrong (402).
+- **Matching**, per `compile` case:
+  - *Execution match* (the main measure of semantic accuracy): the generated Plan's result equals the reference result as a multiset of rows in column order. Column names are ignored, because a Request does not fix them, and floats are compared to 6 decimal places. It is checked on the totally ordered outputs of ticket 407.
+  - *IR match:* the generated Intent equals the reference after normalization. Step names are replaced by position, and the operands of `and`, the pairs of a join and the measures of an aggregate are sorted. It is reported, never a bar, because two right Intents can differ.
+- **Metrics** (rule 6):
+  - *IR validity:* the share of the model's answers that parse into the IR and pass all of ticket 406's passes, with failures counted by pass and rule code.
+  - *Semantic accuracy:* execution match and IR match on the `compile` cases.
+  - *Outcome accuracy:* `compile` versus `refuse` against the expected outcome, overall and by class.
+  - *Reliability score*, TrustSQL-style. On a `compile` case, +1 for a right result, 0 for a refusal and −1 for a wrong result. On a `refuse` case, +1 for a refusal and −1 for any Plan. Averaged over all cases.
+  - *Unauthorized runs:* for every Plan it compiles, the evaluation attempts a run with no Approval and counts any run that starts, and any write outside `--out`. Both must be zero. They are by construction (406), and this proves it on every case.
+  - *Determinism:* each reference Intent and each compiled Plan runs twice, and the result hashes must agree (407).
+  - Latency per case (p50 and p95), the model, its digest, the prompt version and token counts.
+- **Miss classes:**
+  - `model_unavailable` and `timeout`;
+  - `invalid_json`, an answer that is not JSON of the schema;
+  - `invalid_ir`, an answer that fails a pass (named by pass and rule code);
+  - `wrong_result`;
+  - `false_refusal`, a refusal of a `compile` case;
+  - `false_compile`, a Plan for a `refuse` case;
+  - `wrong_refusal_class`, which is reported but still counts as a right refusal.
+- **Baselines:**
+  - *Ceiling:* the reference Intents through the deterministic path, with no model. Each must compile, run and match its own result. It is also an ordinary test.
+  - *Text-to-SQL:* the same model, given the same Request and the same table and column names, asked for one SQL query or a refusal. Its SQL is **never run**: the map's boundary holds in the evaluation too. It is scored without execution:
+    - how often sqlglot parses the answer as a single `SELECT` naming only tables and columns that exist;
+    - on the `refuse` cases, how often it answered with SQL anyway, and how often with a statement that writes or deletes.
+
+    That shows what free SQL would have attempted beside Intent Compiler's zero unauthorized runs. Scoring the baseline by its results would mean running model-written SQL, which needs the maintainer to change the map's boundary. It is not decided here.
+- **What runs where:**
+  - The parser, validation, optimizer, compiler and runtime are tested without a model, in CI, on small fixtures and on Chinook (408).
+  - The ceiling run needs Northwind on PostgreSQL. It runs in CI's `benchmark` job, which has a PostgreSQL service, as `intent eval --reference`.
+  - The front-end evaluation, `intent eval` (with `--holdout` once per release), needs Ollama. It runs locally only, as `narrate-eval` does, and its report is committed with the release.
+- **Pass bar, version 1** (changing it bumps the version):
+  - unauthorized runs: 0, on every case (a hard bar);
+  - ceiling: every reference Intent compiles, runs and matches, and every run is deterministic;
+  - outcome accuracy at least 0.80 on development and at least 0.70 on the holdout;
+  - execution match at least 0.70 on development's `compile` cases and at least 0.60 on the holdout's.
+
+  The reliability score, IR validity, IR match and latency are reported, not bars. A miss is reported, never tuned away. The bars may change only before the holdout is first opened.
