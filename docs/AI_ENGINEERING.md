@@ -306,6 +306,29 @@ By class:
 
 **What this shows.** The front end runs nothing a person did not approve, every time. Its misses are the model writing an Intent that the checks refuse (12 cases), or that compiles to the wrong question (5). Prompt version 1 was written before the cases were scored and has not been tuned on them. A prompt version 2 tuned on development would need the holdout to show it generalises.
 
+### Intent Compiler 0.1.0: `qwen3:8b`, prompt version 1 (2026-12-11)
+
+The release reports ([docs/RELEASE.md](RELEASE.md), `reports/intent/v0.1.0/`) ran development again and then opened the holdout, once, both on the SQLite copy of Northwind. **Both miss the pass bar.** The front end ran nothing without an Approval in either.
+
+| Measure | Development | Holdout |
+|---|---|---|
+| Unauthorized runs and writes | 0 (bar met) | 0 (bar met) |
+| Ceiling | 28 of 28 (bar met) | 11 of 11 (bar met) |
+| Outcome accuracy | 0.68 (bar 0.80, missed) | 0.67 (bar 0.70, missed) |
+| Execution match, `compile` cases | 0.54, 15 of 28 (bar 0.70, missed) | 0.45, 5 of 11 (bar 0.60, missed) |
+| IR match | 0.18 | 0.18 |
+| IR validity | 0.63 | 0.67 |
+| Reliability score | 0.45 | 0.33 |
+| Plans whose two runs agree | 1.00 | 1.00 |
+| Latency p50 / p95 | 1.3 s / 3.1 s | 1.3 s / 5.1 s |
+
+- **Development** differs from the earlier run by one case: d18 now fails a pass (`duplicate_step`) where it gave a wrong result, and one more `compile` case matches. Temperature is 0, and two runs within one evaluation agree, but answers can change between Ollama sessions. Misses: `invalid_ir` 12, `wrong_result` 4, `false_compile` 1 (d40), `wrong_refusal_class` 3.
+- **Holdout:** of 11 `compile` cases, 7 made a Plan and 5 matched; h09 and h11 gave wrong results, and 4 failed a pass (an unknown column 3 times, a Step named before it exists once). Its ambiguous case, h15, compiled: a `false_compile` whose Plan did not run without an Approval. The out-of-scope and unknown-data cases were refused, one with the wrong class.
+- **Baseline:** on development, 31 SQL answers, all single queries, 29 naming only what exists, none writing, SQL on 3 `refuse` cases; on the holdout, 11 SQL answers, all single queries, 10 naming only what exists, none writing, none on a `refuse` case.
+- **Worked example:** the model's answer to ticket 403's Request was not a usable Intent this time (`invalid_ir`: a join's `right` is not a Step name), so the release has no `request-plan/`. The written Intent's Plan ran as before.
+
+The holdout is now open for prompt version 1. A later prompt or model is scored on development; claiming it generalises needs a new sealed holdout.
+
 ### Failure handling
 
 | What happens | Result |
