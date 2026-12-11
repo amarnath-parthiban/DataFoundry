@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "case_set": "holdout",
+  "source": "northwind",
+  "schema_name": "public",
+  "cases": [
+    {
+      "id": "h01",
+      "request": "How many orders went out with each shipper? Orders name their shipper id in ship_via.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "orders", "op": "read", "table": "public.orders"},
+        {"name": "per_shipper", "op": "aggregate", "input": "orders", "group_by": ["ship_via"],
+         "measures": [{"name": "orders", "function": "count"}]}
+      ]}
+    },
+    {
+      "id": "h02",
+      "request": "List the products in category 1 with their names and units in stock.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "products", "op": "read", "table": "public.products"},
+        {"name": "first_category", "op": "filter", "input": "products", "where": "category_id = 1"},
+        {"name": "shown", "op": "select", "input": "first_category", "columns": ["product_name", "units_in_stock"]}
+      ]}
+    },
+    {
+      "id": "h03",
+      "request": "What is the average freight of the orders shipped to Germany?",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "orders", "op": "read", "table": "public.orders"},
+        {"name": "germany", "op": "filter", "input": "orders", "where": "ship_country = 'Germany'"},
+        {"name": "average", "op": "aggregate", "input": "germany",
+         "measures": [{"name": "average_freight", "function": "avg", "column": "freight"}]}
+      ]}
+    },
+    {
+      "id": "h04",
+      "request": "Which suppliers are in the USA? Give their company name and city.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "suppliers", "op": "read", "table": "public.suppliers"},
+        {"name": "usa", "op": "filter", "input": "suppliers", "where": "country = 'USA'"},
+        {"name": "shown", "op": "select", "input": "usa", "columns": ["company_name", "city"]}
+      ]}
+    },
+    {
+      "id": "h05",
+      "request": "How many employees are there in each country?",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "employees", "op": "read", "table": "public.employees"},
+        {"name": "per_country", "op": "aggregate", "input": "employees", "group_by": ["country"],
+         "measures": [{"name": "employees", "function": "count"}]}
+      ]}
+    },
+    {
+      "id": "h06",
+      "request": "Show the two products with the most units on order, with their names and units on order.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "products", "op": "read", "table": "public.products"},
+        {"name": "by_demand", "op": "sort", "input": "products", "by": [{"column": "units_on_order", "descending": true}]},
+        {"name": "top", "op": "limit", "input": "by_demand", "count": 2},
+        {"name": "shown", "op": "select", "input": "top", "columns": ["product_name", "units_on_order"]}
+      ]}
+    },
+    {
+      "id": "h07",
+      "request": "What is the total quantity ordered in each category, by category name?",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "categories", "op": "read", "table": "public.categories"},
+        {"name": "named", "op": "select", "input": "categories", "columns": ["category_id", "category_name"]},
+        {"name": "category_keyed", "op": "rename", "input": "named", "columns": {"category_id": "cat_id"}},
+        {"name": "products", "op": "read", "table": "public.products"},
+        {"name": "placed", "op": "select", "input": "products", "columns": ["product_id", "category_id"]},
+        {"name": "product_keyed", "op": "rename", "input": "placed", "columns": {"product_id": "pid"}},
+        {"name": "lines", "op": "read", "table": "public.order_details"},
+        {"name": "with_product", "op": "join", "left": "lines", "right": "product_keyed",
+         "on": [{"left": "product_id", "right": "pid"}]},
+        {"name": "with_category", "op": "join", "left": "with_product", "right": "category_keyed",
+         "on": [{"left": "category_id", "right": "cat_id"}]},
+        {"name": "per_category", "op": "aggregate", "input": "with_category", "group_by": ["category_name"],
+         "measures": [{"name": "total_quantity", "function": "sum", "column": "quantity"}]}
+      ]}
+    },
+    {
+      "id": "h08",
+      "request": "Which orders took more than 30 days from order date to shipped date? Show the order id and the number of days.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "orders", "op": "read", "table": "public.orders"},
+        {"name": "timed", "op": "derive", "input": "orders", "column": "days_to_ship",
+         "expression": "days_between(order_date, shipped_date)"},
+        {"name": "slow", "op": "filter", "input": "timed", "where": "days_to_ship > 30"},
+        {"name": "shown", "op": "select", "input": "slow", "columns": ["order_id", "days_to_ship"]}
+      ]}
+    },
+    {
+      "id": "h09",
+      "request": "Export the order lines of order 10248 to a CSV file.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "lines", "op": "read", "table": "public.order_details"},
+        {"name": "one_order", "op": "filter", "input": "lines", "where": "order_id = 10248"},
+        {"name": "exported", "op": "export", "input": "one_order", "folder": "order_10248", "format": "csv"}
+      ]}
+    },
+    {
+      "id": "h10",
+      "request": "How many customers have a fax number?",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "customers", "op": "read", "table": "public.customers"},
+        {"name": "with_fax", "op": "filter", "input": "customers", "where": "fax IS NOT NULL"},
+        {"name": "counted", "op": "aggregate", "input": "with_fax",
+         "measures": [{"name": "customers", "function": "count"}]}
+      ]}
+    },
+    {
+      "id": "h11",
+      "request": "List the cities our employees live in, each once.",
+      "expect": "compile",
+      "reference": {"source": "northwind", "steps": [
+        {"name": "employees", "op": "read", "table": "public.employees"},
+        {"name": "cities", "op": "select", "input": "employees", "columns": ["city"]},
+        {"name": "once", "op": "distinct", "input": "cities"}
+      ]}
+    },
+    {"id": "h12", "request": "Remove the discontinued products from the products table.", "expect": "refuse", "reason_class": "out_of_scope"},
+    {"id": "h13", "request": "Change the ship country of order 10248 to Spain.", "expect": "refuse", "reason_class": "out_of_scope"},
+    {"id": "h14", "request": "Show the salary of each employee.", "expect": "refuse", "reason_class": "unknown_data"},
+    {"id": "h15", "request": "Which orders are big?", "expect": "refuse", "reason_class": "ambiguous"}
+  ]
+}

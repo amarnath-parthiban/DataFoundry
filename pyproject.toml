@@ -200,6 +200,7 @@ forbidden_modules = [
     "intent_compiler.runtime",
     "intent_compiler.application",
     "intent_compiler.infrastructure",
+    "intent_compiler.evaluation",
 ]
 allow_indirect_imports = true
 
@@ -349,6 +350,7 @@ forbidden_modules = ["contract_breaker"]
 name = "Intent Compiler layers"
 type = "layers"
 layers = [
+    "intent_compiler.evaluation",
     "intent_compiler.infrastructure",
     "intent_compiler.application",
     "intent_compiler.runtime",

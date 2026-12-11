@@ -217,7 +217,7 @@ The commands use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0010). 
 uv run python scripts/demo_intent.py ~/intent-demo
 ```
 
-Producing an Intent from a Request with a local model, and the evaluation, are not built yet.
+Ticket 409's case files, 40 development cases and a sealed holdout of 15 over Northwind, ship with the module. `intent eval --reference` runs the ceiling: each reference Intent compiled and run twice with no model, on the server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; CI's benchmark job runs it on every push to `main`. Producing an Intent from a Request with a local model, and scoring it, are not built yet.
 
 ### The web page
 

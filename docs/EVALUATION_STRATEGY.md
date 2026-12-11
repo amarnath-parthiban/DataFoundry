@@ -59,7 +59,7 @@ On stripped TPC-H the shipped model selects 10 Relationships and 7 Keys, where t
 
 ## CI
 
-The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash or a ground-truth mismatch does. AdventureWorks runs in the weekly full run below. The TPC-H SF1 latency run and the sealed holdout run locally.
+The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, the other modules' evaluations, and Intent Compiler's reference ceiling (`intent eval --reference`, ticket 409: every reference Intent over Northwind compiles, runs and repeats, with no model), and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash, a ground-truth mismatch or a reference Intent that misses the ceiling does. AdventureWorks runs in the weekly full run below. The TPC-H SF1 latency run and the sealed holdout run locally.
 
 `.github/workflows/benchmark-full.yml` is the full run (issue 68). It runs every Monday at 05:00 UTC, and on demand. It uses the same PostgreSQL 18 service container and runs these steps:
 
