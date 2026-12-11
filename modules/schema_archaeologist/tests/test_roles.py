@@ -126,6 +126,21 @@ def test_rules_label_each_kind_of_table() -> None:
     assert roles["main.orders"].evidence.features["event_dates"] == 1.0
 
 
+def test_a_key_with_a_date_is_a_history_even_when_its_reference_is_missed() -> None:
+    links = [link for link in LINKS if link.dependent_asset != "main.price_history"]
+    roles = {r.asset: r.role for r in label_roles(STRUCTURE, PROFILES, KEYS, links)}
+
+    assert roles["main.price_history"] == "history"
+
+
+def test_a_one_column_date_key_is_not_a_history() -> None:
+    keys = [k for k in KEYS if k.asset != "main.price_history"]
+    keys.append(_key("price_history", "valid_from"))
+    roles = {r.asset: r.role for r in label_roles(STRUCTURE, PROFILES, keys, LINKS)}
+
+    assert roles["main.price_history"] != "history"
+
+
 def test_role_evidence_holds_features_and_counts_only() -> None:
     for role in label_roles(STRUCTURE, PROFILES, KEYS, LINKS):
         assert set(role.evidence.features) == {*ROLE_FEATURES, "references_fact"}

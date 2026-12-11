@@ -124,8 +124,10 @@ def role_features(
 
 def _rule(f: Mapping[str, float]) -> tuple[AssetRole, str] | None:
     """The first rule that names a role, before any asset is known to be a fact."""
-    if f["date_in_key"] and f["key_reference_share"]:
-        return "history", "Its Key holds a reference and a date: each row is a version."
+    # The column beside the date need not be a found reference: a missed Relationship to the
+    # entity (AdventureWorks' `businessentityid`) must not turn a history into a lookup (#38).
+    if f["date_in_key"] and f["key_width"] >= 2:
+        return "history", "Its Key holds a date beside another column: each row is a version."
     if f["key_width"] >= 2 and f["key_reference_share"] == 1 and f["key_referenced_assets"] >= 2:
         return (
             "junction",
