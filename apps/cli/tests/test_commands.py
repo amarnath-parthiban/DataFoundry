@@ -16,6 +16,7 @@ from alembic.config import Config
 from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_cli import logs, main
+from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
@@ -30,6 +31,9 @@ def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
     monkeypatch.setattr(main, "autopsy_store", lambda: store)
     runs = contract.in_memory()
     monkeypatch.setattr(main, "contract_store", lambda: runs)
+    intents = intent.in_memory()
+    monkeypatch.setattr(main, "intent_store", lambda: intents)
+    monkeypatch.setattr(intent, "RUNS_ROOT", tmp_path / "intent-runs")
     monkeypatch.setenv("DATAFOUNDRY_LOG_DIR", str(tmp_path / "logs"))
     return adapters
 
@@ -962,3 +966,56 @@ def test_contract_verdict_is_recorded_on_a_stored_violation(
     (verdict,) = runs.verdicts(run.id)
     assert printed == str(verdict.id)
     assert (verdict.decision, verdict.decided_by, verdict.note) == ("accept", "ana", "Bug")
+
+
+def test_intent_compile_approve_run_and_report(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with sqlite3.connect(music_db) as connection:
+        connection.executemany(
+            "INSERT INTO artist VALUES (?, ?)",
+            [(1, "AC/DC"), (2, "Accept"), (3, "<b>Aerosmith</b>")],
+        )
+    connection.close()
+    assert main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"]) == 0
+    assert main.run(["snapshot", "take", "music"]) == 0
+    capsys.readouterr()
+    written = tmp_path / "artists.yaml"
+    written.write_text(
+        "source: music\nsteps:\n"
+        "  - {name: a, op: read, table: main.artist}\n"
+        "  - {name: s, op: sort, input: a, by: [{column: name, descending: true}]}\n"
+        "  - {name: e, op: export, input: s, folder: artists, format: csv}\n",
+        encoding="utf-8",
+    )
+
+    assert main.run(["intent", "compile", "--source", "other", "--file", str(written)]) == 2
+    assert main.run(["intent", "compile", "--source", "music", "--file", str(written)]) == 0
+    out = capsys.readouterr().out
+    plan_id = out.split()[1].rstrip(",")
+    assert " 1. a: read main.artist  -> artist_id, name" in out
+    assert f"Needs approval: datafoundry intent approve {plan_id}" in out
+
+    exports = tmp_path / "exports"
+    assert main.run(["intent", "run", plan_id, "--out", str(exports)]) == 1
+    assert "approval_missing" in capsys.readouterr().err
+    assert main.run(["intent", "approve", plan_id, "--by", "ana"]) == 0
+    assert "by ana" in capsys.readouterr().err
+    assert main.run(["intent", "run", plan_id, "--out", str(exports)]) == 0
+    captured = capsys.readouterr()
+    run_id = captured.out.split()[-1]
+    assert captured.out.splitlines()[1].split() == ["2", "Accept"]  # by name, descending
+    assert (
+        (exports / "artists" / "data.csv").read_text(encoding="utf-8").startswith("artist_id,name")
+    )
+    assert (tmp_path / "intent-runs").is_dir()
+
+    assert main.run(["intent", "report", run_id, "--out", str(tmp_path / "report")]) == 0
+    assert (tmp_path / "report" / "plan_run.html").is_file()
+    assert main.run(["intent", "plan", plan_id, "--out", str(tmp_path / "plan")]) == 0
+    assert "&lt;b&gt;" not in (tmp_path / "plan" / "plan.html").read_text(encoding="utf-8")
+    capsys.readouterr()
+    assert main.run(["intent", "plan", plan_id]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith(f"Plan {plan_id}, SHA-256 ")
+    assert out.endswith("Approved by ana.\n")

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+{%- import "intent.html.j2" as intent %}
+{%- import "kit.html.j2" as kit %}
+<head>
+{{ intent.head(title) }}
+</head>
+<body>
+{{ kit.topbar("Intent Compiler", "Report", []) }}
+<div class="masthead">
+  <h1>{{ title }}</h1>
+  <p class="meta">{% if rows | length < total %}The first {{ rows | length }} of {{ total }} rows{% else %}{{ total }} row{{ "s" if total != 1 }}{% endif %}, in the Plan's order. The run folder's <span class="mono">result.parquet</span> holds the result of the Plan's last table Step.</p>
+</div>
+<main id="main">
+  <div class="table-wrap"><table>
+    <thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {%- for row in rows %}
+      <tr>{% for value in row %}<td>{{ cell(value) }}</td>{% endfor %}</tr>
+    {%- endfor %}
+    </tbody>
+  </table></div>
+</main>
+{{ kit.footer("Intent Compiler") }}
+</body>
+</html>

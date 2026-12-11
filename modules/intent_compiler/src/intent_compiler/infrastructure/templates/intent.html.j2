@@ -1,0 +1,46 @@
+{#- What plan.html and plan_run.html share. Every value is autoescaped. -#}
+
+{% macro head(title) -%}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Intent Compiler">
+<title>{{ title }}</title>
+<style>
+{{ kit_css | safe }}
+pre.sql { margin: 0 0 14px; padding: 10px 12px; overflow-x: auto; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); font: 13px/1.45 var(--code); white-space: pre-wrap; word-break: break-word; }
+blockquote.request { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--hair); max-width: 100ch; white-space: pre-line; }
+dl.settings { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; }
+dl.settings dt { color: var(--ink-2); }
+dl.settings dd { margin: 0; }
+</style>
+{%- endmacro %}
+
+{% macro approval_line(attempt, approvals) -%}
+{%- set plan = attempt.plan -%}
+{%- set matching = approvals | selectattr("plan_hash", "equalto", attempt.plan_hash) | list -%}
+{%- if matching -%}
+Approved by {{ matching[-1].approved_by }} on {{ matching[-1].approved_at.strftime("%Y-%m-%d %H:%M") }} UTC.
+{%- elif plan.approval_needed -%}
+Not approved yet: it runs only after <span class="mono">datafoundry intent approve {{ attempt.id }}</span>.
+{%- else -%}
+Needs no approval: it was written by hand and exports nothing.
+{%- endif -%}
+{%- endmacro %}
+
+{% macro steps(attempt, summary) -%}
+{%- set plan = attempt.plan -%}
+{%- set outputs = {} -%}
+{%- for compiled in plan.steps %}{% set _ = outputs.update({compiled.name: compiled.columns}) %}{% endfor -%}
+<div class="table-wrap"><table>
+  <thead><tr><th scope="col" class="num">#</th><th scope="col">Step</th><th scope="col">What it does</th><th scope="col">Output columns</th></tr></thead>
+  <tbody>
+  {%- for step in plan.intent.steps %}
+    <tr><td class="num">{{ loop.index }}</td><td class="mono">{{ step.name }}</td><td class="mono">{{ summary(step) }}</td><td class="mono">{% if outputs[step.name] %}{% for c in outputs[step.name] %}{{ c.name }} <span class="meta">{{ c.family }}{{ "" if c.nullable else ", not null" }}</span>{{ ", " if not loop.last }}{% endfor %}{% else %}none{% endif %}</td></tr>
+  {%- endfor %}
+  </tbody>
+</table></div>
+{%- if plan.dropped %}
+<p>The optimizer dropped {% for d in plan.dropped %}<span class="mono">{{ d.step }}</span> ({{ d.rule | replace("_", " ") }}){{ ", " if not loop.last }}{% endfor %}; the result is the same without {{ "them" if plan.dropped | length > 1 else "it" }}.</p>
+{%- endif %}
+{%- endmacro %}

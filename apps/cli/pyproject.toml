@@ -8,6 +8,7 @@ dependencies = [
     "datafoundry-api",
     "datafoundry-contract-breaker",
     "datafoundry-data-mirage",
+    "datafoundry-intent-compiler",
     "datafoundry-pipeline-autopsy",
     "datafoundry-schema-archaeologist",
     "typer>=0.20",
@@ -20,6 +21,7 @@ datafoundry = "datafoundry_cli.main:entrypoint"
 datafoundry-api = { workspace = true }
 datafoundry-contract-breaker = { workspace = true }
 datafoundry-data-mirage = { workspace = true }
+datafoundry-intent-compiler = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
 

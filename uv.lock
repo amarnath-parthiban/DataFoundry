@@ -375,6 +375,7 @@ dependencies = [
     { name = "datafoundry-api" },
     { name = "datafoundry-contract-breaker" },
     { name = "datafoundry-data-mirage" },
+    { name = "datafoundry-intent-compiler" },
     { name = "datafoundry-pipeline-autopsy" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "typer" },
@@ -385,6 +386,7 @@ requires-dist = [
     { name = "datafoundry-api", editable = "apps/api" },
     { name = "datafoundry-contract-breaker", editable = "modules/contract_breaker" },
     { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
+    { name = "datafoundry-intent-compiler", editable = "modules/intent_compiler" },
     { name = "datafoundry-pipeline-autopsy", editable = "modules/pipeline_autopsy" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "typer", specifier = ">=0.20" },
@@ -458,9 +460,11 @@ name = "datafoundry-intent-compiler"
 version = "0.1.0"
 source = { editable = "modules/intent_compiler" }
 dependencies = [
+    { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "datafoundry-source-access" },
     { name = "duckdb" },
+    { name = "jinja2" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "sqlalchemy" },
@@ -469,9 +473,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },
     { name = "duckdb", specifier = ">=1.4,<2" },
+    { name = "jinja2", specifier = ">=3.1" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "pyyaml", specifier = ">=6.0.4,<7" },
     { name = "sqlalchemy", specifier = ">=2.0" },
