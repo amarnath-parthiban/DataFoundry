@@ -5,6 +5,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
+from intent_compiler.runtime.outcome import Source
 from intent_compiler.validation.catalog import ColumnInfo, Family, SourceInfo, TableInfo
 
 
@@ -104,3 +105,31 @@ def northwind_file(tmp_path: Path) -> Path:
     with duckdb.connect(str(path)) as connection:
         connection.execute(_ROWS)
     return path
+
+
+class FakeSources(FixedCatalog):
+    """The catalog and the DuckDB file, with the current structure the snapshot's unless changed."""
+
+    def __init__(self, source: SourceInfo, database: Path) -> None:
+        super().__init__(source)
+        self.database = database
+        self.current = {t.qualified_name: t.structure_hash() for t in source.tables}
+
+    def connection(self, name: str, password: str | None) -> Source:
+        return Source(kind="duckdb", url=f"duckdb:///{self.database.as_posix()}", password=None)
+
+    def current_structure(self, name: str, password: str | None) -> dict[str, str]:
+        return dict(self.current)
+
+
+@pytest.fixture
+def sources(northwind_file: Path) -> FakeSources:
+    return FakeSources(NORTHWIND, northwind_file)
+
+
+@pytest.fixture
+def changed_sources(northwind_file: Path) -> FakeSources:
+    """As `sources`, but `public.orders` has changed since the snapshot."""
+    changed = FakeSources(NORTHWIND, northwind_file)
+    changed.current["public.orders"] = "0" * 64
+    return changed
