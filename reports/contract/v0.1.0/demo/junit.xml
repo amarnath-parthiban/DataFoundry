@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="1" skipped="0" tests="10" time="12.597564">
+  <testsuite name="schemathesis" hostname="DESKTOP-5QNO8RN" errors="0" failures="1" skipped="0" tests="10" time="12.597564">
+    <testcase name="POST /authors" time="2.072108" />
+    <testcase name="GET /authors" time="0.056446" />
+    <testcase name="GET /books" time="0.030754" />
+    <testcase name="GET /authors/{author_id}" time="0.343864" />
+    <testcase name="POST /books" time="0.353809">
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: s7CPC8
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 201, 400, 404, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"internal error"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Content-Type: application/json' -d '{"title": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "year": 0, "author_id": 2}' http://127.0.0.1:54435/books</failure>
+    </testcase>
+    <testcase name="DELETE /authors/{author_id}" time="0.695970" />
+    <testcase name="PUT /books/{book_id}" time="0.563660" />
+    <testcase name="GET /books/{book_id}" time="0.215835" />
+    <testcase name="DELETE /books/{book_id}" time="0.290482" />
+    <testcase name="Stateful tests" time="7.974637" />
+  </testsuite>
+</testsuites>

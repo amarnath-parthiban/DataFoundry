@@ -16,6 +16,8 @@ The second module, **Data Mirage**, generates a synthetic relational copy of a s
 
 The third module, **Pipeline Autopsy**, is in progress. It ranks the lineage nodes of a failed pipeline run by how likely each is the root cause, from OpenLineage events, against the pipeline's earlier healthy runs. Each Suspect carries Evidence that cites the events it rests on. The ranker is deterministic and needs no LLM; an optional local LLM (Ollama) can narrate the top Suspects, and its answer is checked against the Evidence before it is kept.
 
+The fourth module, **ContractBreaker**, tests an HTTP service against its OpenAPI contract with the pinned Schemathesis CLI and checks of its own, and keeps each failure as a Violation with a reproduction that is replayed before it is reported. A person's Verdict decides whether a Violation is a defect. It is evaluated on a shipped sample service with a catalogue of injected defects and a sealed holdout.
+
 ## Quick start
 
 You need [uv](https://docs.astral.sh/uv/) and Docker. On Windows, run Docker Engine inside WSL2.
@@ -175,6 +177,27 @@ Limits ([ticket 212](.wayfinder/212-pa-external-sources.md)):
 - Most Airflow operators emit no row counts or column statistics. Without them, the row-count, null and orphan detectors have nothing to compare. `investigate` and the report name every failure class whose detector had no input, so a thin Investigation says it is thin.
 - A task that retries runs twice in one DAG run, and `ingest` refuses such a run.
 - This was tested on a hand-built file in the shape the provider documents, not on a recording from a real Airflow run.
+
+### ContractBreaker
+
+ContractBreaker tests an HTTP service against its OpenAPI 3.0 or 3.1 contract. It runs the pinned Schemathesis 4.35.0 CLI behind an adapter ([ADR 0017](docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md)), adds checks of its own (a GET changes nothing, a repeated PUT or DELETE has the same effect, the sample's declared invariant), and keeps each failing check per operation as a Violation, replayed three times. It needs no LLM. It sends requests only to the shipped sample service, or to a service on this machine behind `--allow-local`, which gets GET, HEAD and OPTIONS only, within a budget ([ticket 310](.wayfinder/310-cb-target-safety.md)):
+
+```sh
+uv run datafoundry contract run --defect book_title_server_error   # the sample service with one defect on; prints each Violation's ID
+uv run datafoundry contract run --target http://127.0.0.1:8080 --spec openapi.json --allow-local
+uv run datafoundry contract replay <violation-id>                  # sends the reproduction again
+uv run datafoundry contract report <run-id>                        # contract_run.json and .html, Schemathesis's junit.xml and pytest file
+uv run datafoundry contract verdict <violation-id> accept          # accept: the service is wrong; reject: the contract or check is
+uv run datafoundry contract eval                                   # ticket 308's benchmark; writes contract_evaluation.json and .html
+```
+
+`run`, `replay`, `report` and `verdict` use the app database (`DATAFOUNDRY_DATABASE_URL`, migrations 0007 to 0009); `eval` needs none. Credentials and response bodies are never stored with a Violation. The worked example runs in memory:
+
+```sh
+uv run python scripts/demo_contractbreaker.py ~/contract-demo
+```
+
+The clean sample gives no Violation; with POST /books answering 500 to long titles, two Violations reproduce on all three replays. ContractBreaker 0.1.0 misses its pass bar ([ticket 308](.wayfinder/308-cb-evaluation.md), version 1) on 4 of 6 development checks and 3 of 6 holdout checks. Detection is 0.65 on the development defects (bar 0.90; plain Schemathesis 0.59) and 0.61 on the sealed holdout, run once (bar 0.80; plain Schemathesis 0.61). Most misses are results that did not reproduce on all three replays (18 development and 7 holdout cases); ContractBreaker's own checks find 3 of 9 development cases and 0 of 3 holdout cases. There are no false positives on the clean service, and plain Schemathesis finds nothing ContractBreaker misses. The development run takes 500 s against a bar of 120 s. The [release reports](reports/contract/v0.1.0/) have each case.
 
 ### The web page
 

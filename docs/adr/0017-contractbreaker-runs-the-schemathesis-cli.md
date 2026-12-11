@@ -1,6 +1,6 @@
 # 17. ContractBreaker runs the Schemathesis CLI behind an adapter
 
-Date: 2026-12-08. Status: proposed; accepted when the module is built and its recorded-report test passes. Decided in [ticket 305](../../.wayfinder/305-cb-reuse-hypothesis-schemathesis.md) and [ticket 309](../../.wayfinder/309-cb-interface-persistence.md), from the research of [ticket 301](../research/301-contractbreaker-tooling.md).
+Date: 2026-12-08. Status: accepted on 2026-12-10, with ContractBreaker 0.1.0: the module is built and the parser's test on reports recorded from Schemathesis 4.35.0 (`modules/contract_breaker/tests/test_schemathesis_cli.py`) passes. Decided in [ticket 305](../../.wayfinder/305-cb-reuse-hypothesis-schemathesis.md) and [ticket 309](../../.wayfinder/309-cb-interface-persistence.md), from the research of [ticket 301](../research/301-contractbreaker-tooling.md).
 
 ## Context
 

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry ContractBreaker">
+<title>ContractRun f906f0fc-ffca-43b4-93a5-e1ff3dad1538</title>
+<style>
+/* DataFoundry report kit (ADR 0012): the tokens, chrome and tables every offline report page
+   shares. A page's own stylesheet comes after it and adds only what that page draws.
+   Colors are roles; the dark values are their own steps. Text tokens hold 4.5:1 on --page,
+   --surface and --raised. */
+:root {
+  color-scheme: light;
+  --page: #f1f3f5;
+  --surface: #fcfcfb;
+  --raised: #e8ebee;
+  --ink: #1d2733;
+  --ink-2: #4f5b67;
+  --muted: #5f6a75;
+  --hair: #dde1e5;
+  --baseline: #c3c8cd;
+  --accent: #2a78d6;
+  --link: #1f62b3;
+  --good: #006300;
+  --critical: #b8322f;
+  --serious: #ec835a;
+  --focus: #c2410c;
+  --wash: rgba(42, 120, 214, 0.08);
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --width: 1320px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --bar-h: 100px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101214;
+    --surface: #1a1a19;
+    --raised: #222321;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #9a988f;
+    --hair: #2c2c2a;
+    --baseline: #383835;
+    --accent: #3987e5;
+    --link: #7fb0f0;
+    --good: #0ca30c;
+    --critical: #e66767;
+    --serious: #ec835a;
+    --focus: #ec835a;
+    --wash: rgba(57, 135, 229, 0.14);
+  }
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--page); color: var(--ink);
+  /* Anchors and focused controls land below the sticky top bar, not under it. */
+  scroll-padding-top: calc(var(--bar-h) + 12px);
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--code); font-size: 0.92em; }
+h2 { font: 600 23px/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 4px; }
+h3 { font: 600 17px/1.3 var(--display); margin: 28px 0 8px; }
+.lede { margin: 0 0 16px; color: var(--ink-2); max-width: 72ch; }
+a { color: var(--link); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: 16px; top: -120px; z-index: 40;
+  padding: 10px 14px; border: 1px solid var(--hair); border-radius: 6px;
+  background: var(--surface); color: var(--ink);
+}
+.skip:focus { top: 12px; }
+
+/* The top bar: where this page sits, the way to its data, and its sections. */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--hair); }
+.topbar-row {
+  max-width: var(--width); margin: 0 auto; padding: 6px var(--gutter);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px;
+  min-height: 52px;
+}
+.crumbs { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; color: var(--ink-2); }
+.brand { font: 650 15px/1.2 var(--display); letter-spacing: -0.01em; color: var(--ink); }
+.sep { color: var(--muted); }
+.here { color: var(--ink); font-weight: 600; }
+.data-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--baseline); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+}
+.data-link .mono { color: var(--ink-2); }
+.data-link:hover { background: var(--wash); }
+.page-nav { border-top: 1px solid var(--hair); }
+.page-nav ul {
+  list-style: none; margin: 0 auto; max-width: var(--width);
+  padding: 0 calc(var(--gutter) - 10px);
+  display: flex; overflow-x: auto; scrollbar-width: thin;
+}
+.page-nav a {
+  display: block; padding: 12px 10px 10px; white-space: nowrap; font-size: 14px;
+  color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.page-nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.page-nav a:focus-visible { outline-offset: -2px; }
+
+.masthead { max-width: var(--width); margin: 0 auto; padding: 32px var(--gutter) 8px; }
+.masthead h1 {
+  font: 650 clamp(30px, 4.2vw, 48px)/1.08 var(--display);
+  letter-spacing: -0.025em; margin: 0 0 12px; overflow-wrap: anywhere;
+}
+.summary { margin: 0; font-size: 17px; max-width: 72ch; color: var(--ink-2); }
+.summary strong { color: var(--ink); font-weight: 600; }
+.meta { margin: 8px 0 0; max-width: 100ch; color: var(--ink-2); font-size: 14px; }
+
+main { max-width: var(--width); margin: 0 auto; padding: 0 var(--gutter) 48px; }
+main > section { margin-top: 48px; }
+
+/* Tables: long ones scroll inside their frame with the header row kept in view. */
+.table-wrap {
+  overflow: auto; max-height: min(72vh, 760px);
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+}
+.table-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table-wrap th, .table-wrap td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--hair); vertical-align: top; }
+.table-wrap thead th {
+  position: sticky; top: 0; z-index: 1; border-top: 0; vertical-align: bottom;
+  background: var(--surface); box-shadow: inset 0 -1px 0 var(--hair);
+  color: var(--ink-2); font-weight: 600; font-size: 13px;
+}
+.table-wrap tbody th { font-weight: 600; }
+.table-wrap tbody tr:hover { background: var(--wash); }
+.table-wrap .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-foot {
+  max-width: var(--width); margin: 0 auto; padding: 20px var(--gutter) 40px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  color: var(--ink-2); font-size: 13px;
+}
+.page-foot p { margin: 0; }
+
+/* On a phone the bar wraps and would cover too much of the screen: it scrolls away instead. */
+@media (max-width: 640px) {
+  .crumbs > :nth-child(2), .crumbs > :nth-child(3) { display: none; }
+  .topbar { position: static; }
+  html { scroll-padding-top: 12px; }
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff; --surface: #fff; --raised: #f1f3f5; --ink: #000; --ink-2: #333; --muted: #444; --hair: #ccc;
+  }
+  html { scroll-padding-top: 0; }
+  .skip, .page-nav, .data-link, .page-foot a { display: none; }
+  .topbar { position: static; border: 0; }
+  .table-wrap { max-height: none; overflow: visible; }
+  .table-wrap thead th { position: static; }
+  tr, figure { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  main > section { margin-top: 28px; }
+}
+
+pre.request { margin: 0 0 14px; padding: 10px 12px; overflow-x: auto; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); font: 13px/1.45 var(--code); white-space: pre-wrap; word-break: break-all; }
+.violation-meta { margin: 0 0 10px; color: var(--ink-2); max-width: 100ch; }
+.check-message { margin: 0 0 6px; white-space: pre-line; max-width: 100ch; }
+dl.settings { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 0; }
+dl.settings dt { color: var(--ink-2); }
+dl.settings dd { margin: 0; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>ContractBreaker</span><span class="sep" aria-hidden="true">/</span><span class="here">ContractRun</span></p>
+    <a class="data-link" href="contract_run.json" type="application/json">Open the data <span class="mono">contract_run.json</span></a>
+  </div>
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#violations-title">Violations (2)</a></li>
+      <li><a href="#reproductions-title">Reproductions</a></li>
+      <li><a href="#settings-title">Settings</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="masthead">
+  <h1>2 Violations of the contract</h1>
+  <p class="meta">ContractRun <span class="mono">f906f0fc-ffca-43b4-93a5-e1ff3dad1538</span>, trace <span class="mono">demo</span>, started 2026-12-11 01:26 UTC. Contract <span class="mono">.\modules\contract_breaker\src\contract_breaker\evaluation\sample_openapi.json</span>, SHA-256 <span class="mono">43863c6c92be</span>. Target sample at <span class="mono">http://127.0.0.1:54435</span> with the defects book_title_server_error on. Schemathesis 4.35.0 sent 1295 requests in 13.4 s.</p>
+  
+  <p class="meta">A Violation is a failed check, not yet a defect. A person's Verdict decides: accept if the service is wrong, reject if the Contract or the check is. Each was replayed 3 times right after the run; one that reproduced fewer times is flaky.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="violations-title">
+    <h2 id="violations-title">Violations</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Operation</th><th scope="col">Check</th><th scope="col">Code</th><th scope="col" class="num">Status</th><th scope="col">Replays</th><th scope="col">Verdict</th><th scope="col">Violation ID</th></tr></thead>
+      <tbody>
+        <tr><td class="mono"><a href="#v-3aa4be54-87f0-571e-8c58-9f7351ad160f">POST /books</a></td><td class="mono">not_a_server_error</td><td class="mono">ST101</td><td class="num">500</td><td>reproduced 3/3</td><td>none yet</td><td class="mono">3aa4be54-87f0-571e-8c58-9f7351ad160f</td></tr>
+        <tr><td class="mono"><a href="#v-4a7b54b8-5acc-5341-b6de-326fedec3dd3">POST /books</a></td><td class="mono">status_code_conformance</td><td class="mono">ST103</td><td class="num">500</td><td>reproduced 3/3</td><td>none yet</td><td class="mono">4a7b54b8-5acc-5341-b6de-326fedec3dd3</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="reproductions-title">
+    <h2 id="reproductions-title">Reproductions</h2>
+    <h3 id="v-3aa4be54-87f0-571e-8c58-9f7351ad160f"><span class="mono">POST /books</span>: not_a_server_error</h3>
+    <p class="check-message">Server error</p>
+    <p class="violation-meta">No Verdict yet: record one with <span class="mono">datafoundry contract verdict 3aa4be54-87f0-571e-8c58-9f7351ad160f accept</span> or <span class="mono">reject</span>.</p>
+    <p class="violation-meta">The service answered 500 with <span class="mono">application/json</span>; its body is not kept. 1 request, the last one failed the check. Send it again with <span class="mono">datafoundry contract replay 3aa4be54-87f0-571e-8c58-9f7351ad160f</span>.</p>
+    <pre class="request">POST http://127.0.0.1:54435/books
+Content-Type: application/json
+
+{&#34;title&#34;: &#34;000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&#34;, &#34;year&#34;: 0, &#34;author_id&#34;: 2}</pre>
+    <h3 id="v-4a7b54b8-5acc-5341-b6de-326fedec3dd3"><span class="mono">POST /books</span>: status_code_conformance</h3>
+    <p class="check-message">Received: 500
+Documented: 201, 400, 404, 422</p>
+    <p class="violation-meta">No Verdict yet: record one with <span class="mono">datafoundry contract verdict 4a7b54b8-5acc-5341-b6de-326fedec3dd3 accept</span> or <span class="mono">reject</span>.</p>
+    <p class="violation-meta">The service answered 500 with <span class="mono">application/json</span>; its body is not kept. 1 request, the last one failed the check. Send it again with <span class="mono">datafoundry contract replay 4a7b54b8-5acc-5341-b6de-326fedec3dd3</span>.</p>
+    <pre class="request">POST http://127.0.0.1:54435/books
+Content-Type: application/json
+
+{&#34;title&#34;: &#34;000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&#34;, &#34;year&#34;: 0, &#34;author_id&#34;: 2}</pre>
+  </section>
+
+  <section aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <dl class="settings">
+      <dt>Seed</dt><dd class="mono">0</dd>
+      <dt>Methods</dt><dd>every method</dd>
+      <dt>Request budget</dt><dd>none</dd>
+      <dt>Time budget</dt><dd>none</dd>
+      <dt>Rate</dt><dd>unlimited</dd>
+      <dt>Credential</dt><dd>none</dd>
+      <dt>Headers filtered</dt><dd class="mono">authorization, cookie, proxy-authorization, set-cookie</dd>
+    </dl>
+  </section>
+</main>
+<footer class="page-foot">
+  <p>Written by DataFoundry ContractBreaker. The page is one self-contained file and loads nothing from the network.</p>
+  <a href="#top">Back to top</a>
+</footer>
+</body>
+</html>

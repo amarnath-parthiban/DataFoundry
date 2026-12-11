@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "run": {
+    "id": "f906f0fc-ffca-43b4-93a5-e1ff3dad1538",
+    "trace_id": "demo",
+    "started_at": "2026-12-11T01:26:29.237352Z",
+    "spec": ".\\modules\\contract_breaker\\src\\contract_breaker\\evaluation\\sample_openapi.json",
+    "contract_sha256": "43863c6c92be94b4d0d4c0ead9cbf475b81f27f51e999cfb8e1658a18e060009",
+    "target": "sample",
+    "base_url": "http://127.0.0.1:54435",
+    "defects": [
+      "book_title_server_error"
+    ],
+    "settings": {
+      "seed": 0,
+      "destructive": true,
+      "max_requests": null,
+      "max_time_s": null,
+      "rate_per_s": null,
+      "auth_header_env": null,
+      "filtered_headers": [],
+      "invariant": "/books author_id /authors/{author_id}",
+      "own_checks": true
+    },
+    "engine_version": "4.35.0",
+    "cut_short": false,
+    "requests": 1295,
+    "elapsed_s": 13.35660699999994,
+    "violations": [
+      {
+        "check": "not_a_server_error",
+        "code": "ST101",
+        "method": "POST",
+        "path": "/books",
+        "message": "Server error",
+        "reproduction": [
+          {
+            "method": "POST",
+            "url": "http://127.0.0.1:54435/books",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "eyJ0aXRsZSI6ICIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCAieWVhciI6IDAsICJhdXRob3JfaWQiOiAyfQ=="
+          }
+        ],
+        "response": {
+          "status_code": 500,
+          "content_type": "application/json"
+        },
+        "replays_failed": 3
+      },
+      {
+        "check": "status_code_conformance",
+        "code": "ST103",
+        "method": "POST",
+        "path": "/books",
+        "message": "Received: 500\nDocumented: 201, 400, 404, 422",
+        "reproduction": [
+          {
+            "method": "POST",
+            "url": "http://127.0.0.1:54435/books",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "eyJ0aXRsZSI6ICIwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAiLCAieWVhciI6IDAsICJhdXRob3JfaWQiOiAyfQ=="
+          }
+        ],
+        "response": {
+          "status_code": 500,
+          "content_type": "application/json"
+        },
+        "replays_failed": 3
+      }
+    ]
+  },
+  "violation_ids": [
+    "3aa4be54-87f0-571e-8c58-9f7351ad160f",
+    "4a7b54b8-5acc-5341-b6de-326fedec3dd3"
+  ],
+  "verdicts": {}
+}
