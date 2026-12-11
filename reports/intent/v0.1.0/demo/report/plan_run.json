@@ -1,0 +1,972 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "intent": {
+      "id": "606ba084-b833-4e31-a5f9-3b041058f018",
+      "intent_hash": "6a74fed82df6857b9bd39cc71d442a114fc792f520de967c6ec5c69ff8593e52",
+      "intent": {
+        "schema_version": 1,
+        "source": "northwind",
+        "steps": [
+          {
+            "name": "orders",
+            "op": "read",
+            "table": "main.orders"
+          },
+          {
+            "name": "late",
+            "op": "filter",
+            "input": "orders",
+            "where": {
+              "kind": "binary",
+              "op": ">",
+              "left": {
+                "kind": "column",
+                "name": "shipped_date"
+              },
+              "right": {
+                "kind": "column",
+                "name": "required_date"
+              }
+            }
+          },
+          {
+            "name": "shipped",
+            "op": "check",
+            "input": "late",
+            "rule": "not_null",
+            "columns": [
+              "ship_country"
+            ],
+            "column": null,
+            "min": null,
+            "max": null
+          },
+          {
+            "name": "with_delay",
+            "op": "derive",
+            "input": "shipped",
+            "column": "days_late",
+            "expression": {
+              "kind": "days_between",
+              "start": {
+                "kind": "column",
+                "name": "required_date"
+              },
+              "end": {
+                "kind": "column",
+                "name": "shipped_date"
+              }
+            }
+          },
+          {
+            "name": "by_country",
+            "op": "aggregate",
+            "input": "with_delay",
+            "group_by": [
+              "ship_country"
+            ],
+            "measures": [
+              {
+                "name": "late_orders",
+                "function": "count",
+                "column": null
+              },
+              {
+                "name": "average_days_late",
+                "function": "avg",
+                "column": "days_late"
+              }
+            ]
+          },
+          {
+            "name": "ranked",
+            "op": "sort",
+            "input": "by_country",
+            "by": [
+              {
+                "column": "late_orders",
+                "descending": true
+              }
+            ]
+          },
+          {
+            "name": "late_by_country",
+            "op": "export",
+            "input": "ranked",
+            "folder": "late_orders_by_country",
+            "format": "csv"
+          }
+        ]
+      },
+      "origin": "file",
+      "source": "northwind",
+      "request": null,
+      "created_at": "2026-12-11T21:47:00.970425Z"
+    },
+    "attempt": {
+      "id": "419c04b0-4f06-4be1-b937-ee31ad4462ac",
+      "intent_id": "606ba084-b833-4e31-a5f9-3b041058f018",
+      "trace_id": "4b84bc88df8d40c284ac1d7ca2758b06",
+      "snapshot_id": "2d753de4-5c96-4e3b-ae06-e41e6c348d4a",
+      "outcome": "planned",
+      "issues": [],
+      "plan": {
+        "schema_version": 1,
+        "compiler_version": "1",
+        "intent_hash": "6a74fed82df6857b9bd39cc71d442a114fc792f520de967c6ec5c69ff8593e52",
+        "origin": "file",
+        "source": "northwind",
+        "source_kind": "sqlite",
+        "snapshot_id": "2d753de4-5c96-4e3b-ae06-e41e6c348d4a",
+        "read_tables": {
+          "main.orders": "50c7e060a945cf6678c1b64637eddccc34c825d18f0a6854b91fbc4ed1d07d3a"
+        },
+        "intent": {
+          "schema_version": 1,
+          "source": "northwind",
+          "steps": [
+            {
+              "name": "orders",
+              "op": "read",
+              "table": "main.orders"
+            },
+            {
+              "name": "late",
+              "op": "filter",
+              "input": "orders",
+              "where": {
+                "kind": "binary",
+                "op": ">",
+                "left": {
+                  "kind": "column",
+                  "name": "shipped_date"
+                },
+                "right": {
+                  "kind": "column",
+                  "name": "required_date"
+                }
+              }
+            },
+            {
+              "name": "shipped",
+              "op": "check",
+              "input": "late",
+              "rule": "not_null",
+              "columns": [
+                "ship_country"
+              ],
+              "column": null,
+              "min": null,
+              "max": null
+            },
+            {
+              "name": "with_delay",
+              "op": "derive",
+              "input": "shipped",
+              "column": "days_late",
+              "expression": {
+                "kind": "days_between",
+                "start": {
+                  "kind": "column",
+                  "name": "required_date"
+                },
+                "end": {
+                  "kind": "column",
+                  "name": "shipped_date"
+                }
+              }
+            },
+            {
+              "name": "by_country",
+              "op": "aggregate",
+              "input": "with_delay",
+              "group_by": [
+                "ship_country"
+              ],
+              "measures": [
+                {
+                  "name": "late_orders",
+                  "function": "count",
+                  "column": null
+                },
+                {
+                  "name": "average_days_late",
+                  "function": "avg",
+                  "column": "days_late"
+                }
+              ]
+            },
+            {
+              "name": "ranked",
+              "op": "sort",
+              "input": "by_country",
+              "by": [
+                {
+                  "column": "late_orders",
+                  "descending": true
+                }
+              ]
+            },
+            {
+              "name": "late_by_country",
+              "op": "export",
+              "input": "ranked",
+              "folder": "late_orders_by_country",
+              "format": "csv"
+            }
+          ]
+        },
+        "steps": [
+          {
+            "name": "orders",
+            "op": "read",
+            "sql": "SELECT \"order_id\", \"customer_id\", \"employee_id\", \"order_date\", \"required_date\", \"shipped_date\", \"ship_via\", \"freight\", \"ship_name\", \"ship_address\", \"ship_city\", \"ship_region\", \"ship_postal_code\", \"ship_country\" FROM src.\"main\".\"orders\"",
+            "columns": [
+              {
+                "name": "order_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_id"
+                ]
+              },
+              {
+                "name": "customer_id",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "customer_id"
+                ]
+              },
+              {
+                "name": "employee_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "employee_id"
+                ]
+              },
+              {
+                "name": "order_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_date"
+                ]
+              },
+              {
+                "name": "required_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "required_date"
+                ]
+              },
+              {
+                "name": "shipped_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "shipped_date"
+                ]
+              },
+              {
+                "name": "ship_via",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_via"
+                ]
+              },
+              {
+                "name": "freight",
+                "family": "float",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "freight"
+                ]
+              },
+              {
+                "name": "ship_name",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_name"
+                ]
+              },
+              {
+                "name": "ship_address",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_address"
+                ]
+              },
+              {
+                "name": "ship_city",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_city"
+                ]
+              },
+              {
+                "name": "ship_region",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_region"
+                ]
+              },
+              {
+                "name": "ship_postal_code",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_postal_code"
+                ]
+              },
+              {
+                "name": "ship_country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_country"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "late",
+            "op": "filter",
+            "sql": "SELECT * FROM \"orders\" WHERE \"shipped_date\" > \"required_date\"",
+            "columns": [
+              {
+                "name": "order_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_id"
+                ]
+              },
+              {
+                "name": "customer_id",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "customer_id"
+                ]
+              },
+              {
+                "name": "employee_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "employee_id"
+                ]
+              },
+              {
+                "name": "order_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_date"
+                ]
+              },
+              {
+                "name": "required_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "required_date"
+                ]
+              },
+              {
+                "name": "shipped_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "shipped_date"
+                ]
+              },
+              {
+                "name": "ship_via",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_via"
+                ]
+              },
+              {
+                "name": "freight",
+                "family": "float",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "freight"
+                ]
+              },
+              {
+                "name": "ship_name",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_name"
+                ]
+              },
+              {
+                "name": "ship_address",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_address"
+                ]
+              },
+              {
+                "name": "ship_city",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_city"
+                ]
+              },
+              {
+                "name": "ship_region",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_region"
+                ]
+              },
+              {
+                "name": "ship_postal_code",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_postal_code"
+                ]
+              },
+              {
+                "name": "ship_country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_country"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "shipped",
+            "op": "check",
+            "sql": "SELECT COUNT(*) > 0, COUNT(*) FROM \"late\" WHERE \"ship_country\" IS NULL",
+            "columns": [
+              {
+                "name": "order_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_id"
+                ]
+              },
+              {
+                "name": "customer_id",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "customer_id"
+                ]
+              },
+              {
+                "name": "employee_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "employee_id"
+                ]
+              },
+              {
+                "name": "order_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_date"
+                ]
+              },
+              {
+                "name": "required_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "required_date"
+                ]
+              },
+              {
+                "name": "shipped_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "shipped_date"
+                ]
+              },
+              {
+                "name": "ship_via",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_via"
+                ]
+              },
+              {
+                "name": "freight",
+                "family": "float",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "freight"
+                ]
+              },
+              {
+                "name": "ship_name",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_name"
+                ]
+              },
+              {
+                "name": "ship_address",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_address"
+                ]
+              },
+              {
+                "name": "ship_city",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_city"
+                ]
+              },
+              {
+                "name": "ship_region",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_region"
+                ]
+              },
+              {
+                "name": "ship_postal_code",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_postal_code"
+                ]
+              },
+              {
+                "name": "ship_country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_country"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "with_delay",
+            "op": "derive",
+            "sql": "SELECT *, DATE_DIFF('day', \"required_date\", \"shipped_date\") AS \"days_late\" FROM \"shipped\"",
+            "columns": [
+              {
+                "name": "order_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_id"
+                ]
+              },
+              {
+                "name": "customer_id",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "customer_id"
+                ]
+              },
+              {
+                "name": "employee_id",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "employee_id"
+                ]
+              },
+              {
+                "name": "order_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "order_date"
+                ]
+              },
+              {
+                "name": "required_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "required_date"
+                ]
+              },
+              {
+                "name": "shipped_date",
+                "family": "temporal",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "shipped_date"
+                ]
+              },
+              {
+                "name": "ship_via",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_via"
+                ]
+              },
+              {
+                "name": "freight",
+                "family": "float",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "freight"
+                ]
+              },
+              {
+                "name": "ship_name",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_name"
+                ]
+              },
+              {
+                "name": "ship_address",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_address"
+                ]
+              },
+              {
+                "name": "ship_city",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_city"
+                ]
+              },
+              {
+                "name": "ship_region",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_region"
+                ]
+              },
+              {
+                "name": "ship_postal_code",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_postal_code"
+                ]
+              },
+              {
+                "name": "ship_country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_country"
+                ]
+              },
+              {
+                "name": "days_late",
+                "family": "integer",
+                "nullable": true,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "name": "by_country",
+            "op": "aggregate",
+            "sql": "SELECT \"ship_country\", COUNT(*) AS \"late_orders\", AVG(\"days_late\") AS \"average_days_late\" FROM \"with_delay\" GROUP BY \"ship_country\"",
+            "columns": [
+              {
+                "name": "ship_country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_country"
+                ]
+              },
+              {
+                "name": "late_orders",
+                "family": "integer",
+                "nullable": false,
+                "origin": null
+              },
+              {
+                "name": "average_days_late",
+                "family": "float",
+                "nullable": true,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "name": "ranked",
+            "op": "sort",
+            "sql": "SELECT * FROM \"by_country\" ORDER BY \"late_orders\" DESC, \"ship_country\" ASC, \"average_days_late\" ASC",
+            "columns": [
+              {
+                "name": "ship_country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.orders",
+                  "ship_country"
+                ]
+              },
+              {
+                "name": "late_orders",
+                "family": "integer",
+                "nullable": false,
+                "origin": null
+              },
+              {
+                "name": "average_days_late",
+                "family": "float",
+                "nullable": true,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "name": "late_by_country",
+            "op": "export",
+            "sql": "SELECT * FROM \"ranked\" ORDER BY \"late_orders\" DESC, \"ship_country\" ASC, \"average_days_late\" ASC",
+            "columns": null
+          }
+        ],
+        "dropped": [],
+        "warnings": [],
+        "approval_needed": true,
+        "result_step": "ranked",
+        "result_sql": "SELECT * FROM \"ranked\" ORDER BY \"late_orders\" DESC, \"ship_country\" ASC, \"average_days_late\" ASC"
+      },
+      "plan_hash": "0db87b659b6c607af7596c02c4582536f1bd2bbe27eb2dc7ae6bf418cb22d335",
+      "compiled_at": "2026-12-11T21:47:00.974223Z"
+    },
+    "approvals": [
+      {
+        "id": "f57aab81-c152-43c6-84a0-4eb5e0ce18c8",
+        "plan_id": "419c04b0-4f06-4be1-b937-ee31ad4462ac",
+        "plan_hash": "0db87b659b6c607af7596c02c4582536f1bd2bbe27eb2dc7ae6bf418cb22d335",
+        "approved_by": "demo",
+        "approved_at": "2026-12-11T21:47:00.974626Z"
+      }
+    ]
+  },
+  "run": {
+    "id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+    "plan_id": "419c04b0-4f06-4be1-b937-ee31ad4462ac",
+    "approval_id": "f57aab81-c152-43c6-84a0-4eb5e0ce18c8",
+    "trace_id": "4b84bc88df8d40c284ac1d7ca2758b06",
+    "started_at": "2026-12-11T21:47:01.007988Z",
+    "finished_at": "2026-12-11T21:47:01.109937Z",
+    "outcome": "completed",
+    "failed_step": null,
+    "failure_class": null,
+    "check_rule": null,
+    "check_count": null,
+    "limits": {
+      "memory_limit": "1GB",
+      "timeout_s": 60.0,
+      "max_rows": 1000000
+    },
+    "result_columns": [
+      "ship_country",
+      "late_orders",
+      "average_days_late"
+    ],
+    "result_rows": 15,
+    "result_sha256": "1f3ae0a8cc03b58f64c5245bcf9eb9106d7c2ec2a0f02f958b61c5448061738f",
+    "run_folder": "%TEMP%\\datafoundry-intent-release-qqo3upe0\\demo\\runs\\2e385d3e-135a-4548-97c1-a1765e30c94e",
+    "exports": [
+      "%TEMP%\\datafoundry-intent-release-qqo3upe0\\demo\\exports\\late_orders_by_country"
+    ]
+  },
+  "events": [
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 0,
+      "name": "plan_run.started",
+      "at": "2026-12-11T21:47:01.007997Z",
+      "payload": {
+        "plan_id": "419c04b0-4f06-4be1-b937-ee31ad4462ac",
+        "plan_hash": "0db87b659b6c607af7596c02c4582536f1bd2bbe27eb2dc7ae6bf418cb22d335",
+        "approval_id": "f57aab81-c152-43c6-84a0-4eb5e0ce18c8"
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 1,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109878Z",
+      "payload": {
+        "step": "orders",
+        "duration_ms": 3,
+        "rows": 830
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 2,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109899Z",
+      "payload": {
+        "step": "late",
+        "duration_ms": 1,
+        "rows": 37
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 3,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109907Z",
+      "payload": {
+        "step": "shipped",
+        "duration_ms": 1,
+        "rows": null
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 4,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109913Z",
+      "payload": {
+        "step": "with_delay",
+        "duration_ms": 1,
+        "rows": 37
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 5,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109918Z",
+      "payload": {
+        "step": "by_country",
+        "duration_ms": 1,
+        "rows": 15
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 6,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109922Z",
+      "payload": {
+        "step": "ranked",
+        "duration_ms": 1,
+        "rows": 15
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 7,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-11T21:47:01.109926Z",
+      "payload": {
+        "step": "late_by_country",
+        "duration_ms": 2,
+        "rows": 15
+      }
+    },
+    {
+      "plan_run_id": "2e385d3e-135a-4548-97c1-a1765e30c94e",
+      "position": 8,
+      "name": "plan_run.completed",
+      "at": "2026-12-11T21:47:01.109931Z",
+      "payload": {
+        "result_rows": 15,
+        "result_sha256": "1f3ae0a8cc03b58f64c5245bcf9eb9106d7c2ec2a0f02f958b61c5448061738f",
+        "exports": 1
+      }
+    }
+  ]
+}

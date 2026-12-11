@@ -147,6 +147,43 @@ Under `reports/contract/v<version>/`:
 
 8. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach both evaluation pages and the demo report, and say whether the pass bar was met.
 
+## Intent Compiler
+
+Intent Compiler releases on its own version and tags, `ic-v<version>`. It fits nothing. A release is [ticket 409](../.wayfinder/409-ic-evaluation.md)'s evaluation of the front end on Northwind through the pinned local model, its sealed holdout run once, and ticket 410's worked example. It needs Ollama with `qwen3:8b` at its pinned digest, and Northwind on a PostgreSQL server or as a SQLite copy; it needs no app database.
+
+### What a release commits
+
+Under `reports/intent/v<version>/`:
+
+- `development/`: `intent_evaluation.json` and `.html`, the 40 development cases through the model, beside the reference ceiling and the text-to-SQL baseline, against pass bar version 1.
+- `holdout/`: the same for the 15 holdout cases. Run them only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change no prompt for this release because of it.
+- `demo/`: the worked example's `plan/`, `report/` and, unless the model refused, `request-plan/`, the Plan the model wrote for ticket 403's Request, never run.
+
+### Steps
+
+1. Branch from `main`.
+2. Set the version in `modules/intent_compiler/pyproject.toml`, then run `uv lock`.
+3. Write the reports, into a new directory. The script runs the demo first and the holdout last, so a failure cannot waste the holdout's one run:
+
+   ```sh
+   uv run python scripts/intent_reports.py reports/intent/v<version>                       # Northwind on DATAFOUNDRY_BENCHMARK_DATABASE_URL
+   uv run python scripts/intent_reports.py reports/intent/v<version> --sqlite northwind.db # or a SQLite copy
+   ```
+
+4. Update the README's Intent Compiler numbers and links, `docs/AI_ENGINEERING.md`'s runs, and `reports/index.html`, whose entry says whether the pass bar was met.
+5. Run `uv run python scripts/verify.py`. Every check must pass.
+6. Open a pull request, let CI pass, and squash-merge it.
+7. **With the maintainer's OK only:** tag the merge commit and push the tag:
+
+   ```sh
+   git tag -a ic-v<version> -m "Intent Compiler <version>"
+   git push origin ic-v<version>
+   ```
+
+   Before the first `ic-v*` tag, the maintainer adds `ic-v*` to the `github-pages` environment's deployment tags, or the deploy step fails.
+
+8. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach both evaluation pages and the demo's pages, and say whether the pass bar was met.
+
 ## Rules
 
 - A release never retrains to improve a number it reports. A model is fit once, in step 4.

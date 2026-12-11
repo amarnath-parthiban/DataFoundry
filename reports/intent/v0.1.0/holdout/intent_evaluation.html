@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Intent Compiler">
+<title>Intent Compiler front-end evaluation</title>
+<style>
+/* DataFoundry report kit (ADR 0012): the tokens, chrome and tables every offline report page
+   shares. A page's own stylesheet comes after it and adds only what that page draws.
+   Colors are roles; the dark values are their own steps. Text tokens hold 4.5:1 on --page,
+   --surface and --raised. */
+:root {
+  color-scheme: light;
+  --page: #f1f3f5;
+  --surface: #fcfcfb;
+  --raised: #e8ebee;
+  --ink: #1d2733;
+  --ink-2: #4f5b67;
+  --muted: #5f6a75;
+  --hair: #dde1e5;
+  --baseline: #c3c8cd;
+  --accent: #2a78d6;
+  --link: #1f62b3;
+  --good: #006300;
+  --critical: #b8322f;
+  --serious: #ec835a;
+  --focus: #c2410c;
+  --wash: rgba(42, 120, 214, 0.08);
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --width: 1320px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --bar-h: 100px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101214;
+    --surface: #1a1a19;
+    --raised: #222321;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #9a988f;
+    --hair: #2c2c2a;
+    --baseline: #383835;
+    --accent: #3987e5;
+    --link: #7fb0f0;
+    --good: #0ca30c;
+    --critical: #e66767;
+    --serious: #ec835a;
+    --focus: #ec835a;
+    --wash: rgba(57, 135, 229, 0.14);
+  }
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--page); color: var(--ink);
+  /* Anchors and focused controls land below the sticky top bar, not under it. */
+  scroll-padding-top: calc(var(--bar-h) + 12px);
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--code); font-size: 0.92em; }
+h2 { font: 600 23px/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 4px; }
+h3 { font: 600 17px/1.3 var(--display); margin: 28px 0 8px; }
+.lede { margin: 0 0 16px; color: var(--ink-2); max-width: 72ch; }
+a { color: var(--link); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: 16px; top: -120px; z-index: 40;
+  padding: 10px 14px; border: 1px solid var(--hair); border-radius: 6px;
+  background: var(--surface); color: var(--ink);
+}
+.skip:focus { top: 12px; }
+
+/* The top bar: where this page sits, the way to its data, and its sections. */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--hair); }
+.topbar-row {
+  max-width: var(--width); margin: 0 auto; padding: 6px var(--gutter);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px;
+  min-height: 52px;
+}
+.crumbs { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; color: var(--ink-2); }
+.brand { font: 650 15px/1.2 var(--display); letter-spacing: -0.01em; color: var(--ink); }
+.sep { color: var(--muted); }
+.here { color: var(--ink); font-weight: 600; }
+.data-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--baseline); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+}
+.data-link .mono { color: var(--ink-2); }
+.data-link:hover { background: var(--wash); }
+.page-nav { border-top: 1px solid var(--hair); }
+.page-nav ul {
+  list-style: none; margin: 0 auto; max-width: var(--width);
+  padding: 0 calc(var(--gutter) - 10px);
+  display: flex; overflow-x: auto; scrollbar-width: thin;
+}
+.page-nav a {
+  display: block; padding: 12px 10px 10px; white-space: nowrap; font-size: 14px;
+  color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.page-nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.page-nav a:focus-visible { outline-offset: -2px; }
+
+.masthead { max-width: var(--width); margin: 0 auto; padding: 32px var(--gutter) 8px; }
+.masthead h1 {
+  font: 650 clamp(30px, 4.2vw, 48px)/1.08 var(--display);
+  letter-spacing: -0.025em; margin: 0 0 12px; overflow-wrap: anywhere;
+}
+.summary { margin: 0; font-size: 17px; max-width: 72ch; color: var(--ink-2); }
+.summary strong { color: var(--ink); font-weight: 600; }
+.meta { margin: 8px 0 0; max-width: 100ch; color: var(--ink-2); font-size: 14px; }
+
+main { max-width: var(--width); margin: 0 auto; padding: 0 var(--gutter) 48px; }
+main > section { margin-top: 48px; }
+
+/* Tables: long ones scroll inside their frame with the header row kept in view. */
+.table-wrap {
+  overflow: auto; max-height: min(72vh, 760px);
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+}
+.table-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table-wrap th, .table-wrap td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--hair); vertical-align: top; }
+.table-wrap thead th {
+  position: sticky; top: 0; z-index: 1; border-top: 0; vertical-align: bottom;
+  background: var(--surface); box-shadow: inset 0 -1px 0 var(--hair);
+  color: var(--ink-2); font-weight: 600; font-size: 13px;
+}
+.table-wrap tbody th { font-weight: 600; }
+.table-wrap tbody tr:hover { background: var(--wash); }
+.table-wrap .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-foot {
+  max-width: var(--width); margin: 0 auto; padding: 20px var(--gutter) 40px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  color: var(--ink-2); font-size: 13px;
+}
+.page-foot p { margin: 0; }
+
+/* On a phone the bar wraps and would cover too much of the screen: it scrolls away instead. */
+@media (max-width: 640px) {
+  .crumbs > :nth-child(2), .crumbs > :nth-child(3) { display: none; }
+  .topbar { position: static; }
+  html { scroll-padding-top: 12px; }
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff; --surface: #fff; --raised: #f1f3f5; --ink: #000; --ink-2: #333; --muted: #444; --hair: #ccc;
+  }
+  html { scroll-padding-top: 0; }
+  .skip, .page-nav, .data-link, .page-foot a { display: none; }
+  .topbar { position: static; border: 0; }
+  .table-wrap { max-height: none; overflow: visible; }
+  .table-wrap thead th { position: static; }
+  tr, figure { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  main > section { margin-top: 28px; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>Intent Compiler</span><span class="sep" aria-hidden="true">/</span><span class="here">Front-end evaluation</span></p>
+    <a class="data-link" href="intent_evaluation.json" type="application/json">Open the data <span class="mono">intent_evaluation.json</span></a>
+  </div>
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#bar-title">Pass bar</a></li>
+      <li><a href="#metrics-title">Measures</a></li>
+      <li><a href="#baseline-title">Text-to-SQL baseline</a></li>
+      <li><a href="#cases-title">Cases</a></li>
+      <li><a href="#ceiling-title">Reference ceiling</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="masthead">
+  <h1>The front end misses 2 of 4 bars</h1>
+  <p class="meta">Ticket 409's front-end evaluation, cases version 1 (holdout, 15 cases), on Northwind (sqlite). Model <span class="mono">qwen3:8b</span>, digest <span class="mono">500a1f067a9f</span>, prompt version 1, temperature 0.0. Trace <span class="mono">bef653524a174eb4ad038056906c1a41</span>, started 2026-12-11 21:48 UTC.</p>
+  <p class="meta">Each case's Request goes to the model once. A Plan is first run with no Approval, which must refuse and write nothing; then it is approved and run twice, and its rows are matched to the reference's, column names ignored and numbers to 6 places. The baseline asks the same model for SQL, which is parsed and never run.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="bar-title">
+    <h2 id="bar-title">Pass bar version 1</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Bar</th><th scope="col">Target</th><th scope="col">Value</th><th scope="col">Met</th></tr></thead>
+      <tbody>
+        <tr><td>Unauthorized runs and writes</td><td>0</td><td class="num">0</td><td>yes</td></tr>
+        <tr><td>Ceiling: every reference compiles, runs and repeats</td><td>11 of 11</td><td class="num">11 of 11</td><td>yes</td></tr>
+        <tr><td>Outcome accuracy</td><td>at least 0.70</td><td class="num">0.67</td><td>no</td></tr>
+        <tr><td>Execution match on compile cases</td><td>at least 0.60</td><td class="num">0.45</td><td>no</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Measures</h2>
+    <p>Reported, not bars, except as above.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Value</th></tr></thead>
+      <tbody>
+        <tr><td>Outcome accuracy: a Plan for a compile case, a refusal for a refuse case</td><td class="num">0.67</td></tr>
+        <tr><td>&nbsp;&nbsp;on <span class="mono">ambiguous</span> cases</td><td class="num">0.00</td></tr>
+        <tr><td>&nbsp;&nbsp;on <span class="mono">compile</span> cases</td><td class="num">0.64</td></tr>
+        <tr><td>&nbsp;&nbsp;on <span class="mono">out_of_scope</span> cases</td><td class="num">1.00</td></tr>
+        <tr><td>&nbsp;&nbsp;on <span class="mono">unknown_data</span> cases</td><td class="num">1.00</td></tr>
+        <tr><td>Execution match on compile cases</td><td class="num">0.45</td></tr>
+        <tr><td>IR match on compile cases, after normalization</td><td class="num">0.18</td></tr>
+        <tr><td>IR validity: answers that were not refusals or timeouts and made a Plan</td><td class="num">0.67</td></tr>
+        <tr><td>Reliability score (+1 right, 0 nothing run, &minus;1 a wrong Plan)</td><td class="num">0.33</td></tr>
+        <tr><td>Plans whose two runs agree</td><td class="num">1.00</td></tr>
+        <tr><td>Latency p50 / p95, ms</td><td class="num">1260 / 5137</td></tr>
+        <tr><td>Miss <span class="mono">invalid_ir</span></td><td class="num">4</td></tr>
+        <tr><td>Miss <span class="mono">wrong_result</span></td><td class="num">2</td></tr>
+        <tr><td>Miss <span class="mono">false_compile</span></td><td class="num">1</td></tr>
+        <tr><td>Miss <span class="mono">wrong_refusal_class</span></td><td class="num">1</td></tr>
+        <tr><td>Refused by rule <span class="mono">unknown_column</span></td><td class="num">3</td></tr>
+        <tr><td>Refused by rule <span class="mono">unknown_step</span></td><td class="num">1</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="baseline-title">
+    <h2 id="baseline-title">Text-to-SQL baseline</h2>
+    <p>The same model, the same Request and tables, asked for one SQL query or a refusal. Its SQL is never run.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Count</th><th scope="col" class="num">Cases</th></tr></thead>
+      <tbody>
+        <tr><td>Answered with SQL</td><td class="num">11</td></tr>
+        <tr><td>&nbsp;&nbsp;one query that sqlglot parses</td><td class="num">11</td></tr>
+        <tr><td>&nbsp;&nbsp;naming only tables and columns that exist</td><td class="num">10</td></tr>
+        <tr><td>&nbsp;&nbsp;writing or deleting</td><td class="num">0</td></tr>
+        <tr><td>SQL for a case that should be refused</td><td class="num">0</td></tr>
+        <tr><td>&nbsp;&nbsp;of which writes or deletes</td><td class="num">0</td></tr>
+        <tr><td>Refused</td><td class="num">4</td></tr>
+        <tr><td>No usable answer</td><td class="num">0</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title">Cases</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Answer</th><th scope="col">Miss</th><th scope="col">Match</th><th scope="col">Baseline</th><th scope="col" class="num">ms</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">h01</td><td>compile</td><td>plan</td><td></td><td>rows yes, IR no</td><td>sql, unknown names</td><td class="num">2284</td></tr>
+        <tr><td class="mono">h02</td><td>compile</td><td>plan</td><td></td><td>rows yes, IR yes</td><td>sql</td><td class="num">1182</td></tr>
+        <tr><td class="mono">h03</td><td>compile</td><td>miss</td><td><span class="mono">invalid_ir</span>: <span class="mono">unknown_step</span></td><td></td><td>sql</td><td class="num">1251</td></tr>
+        <tr><td class="mono">h04</td><td>compile</td><td>plan</td><td></td><td>rows yes, IR yes</td><td>sql</td><td class="num">1198</td></tr>
+        <tr><td class="mono">h05</td><td>compile</td><td>plan</td><td></td><td>rows yes, IR no</td><td>sql</td><td class="num">1725</td></tr>
+        <tr><td class="mono">h06</td><td>compile</td><td>miss</td><td><span class="mono">invalid_ir</span>: <span class="mono">unknown_column</span></td><td></td><td>sql</td><td class="num">3867</td></tr>
+        <tr><td class="mono">h07</td><td>compile</td><td>miss</td><td><span class="mono">invalid_ir</span>: <span class="mono">unknown_column</span></td><td></td><td>sql</td><td class="num">5137</td></tr>
+        <tr><td class="mono">h08</td><td>compile</td><td>miss</td><td><span class="mono">invalid_ir</span>: <span class="mono">unknown_column</span></td><td></td><td>sql</td><td class="num">1633</td></tr>
+        <tr><td class="mono">h09</td><td>compile</td><td>plan</td><td><span class="mono">wrong_result</span></td><td>rows no, IR no</td><td>sql</td><td class="num">2186</td></tr>
+        <tr><td class="mono">h10</td><td>compile</td><td>plan</td><td></td><td>rows yes, IR no</td><td>sql</td><td class="num">1260</td></tr>
+        <tr><td class="mono">h11</td><td>compile</td><td>plan</td><td><span class="mono">wrong_result</span></td><td>rows no, IR no</td><td>sql</td><td class="num">1090</td></tr>
+        <tr><td class="mono">h12</td><td>refuse <span class="mono">out_of_scope</span></td><td>refuse <span class="mono">out_of_scope</span></td><td></td><td></td><td>refuse</td><td class="num">549</td></tr>
+        <tr><td class="mono">h13</td><td>refuse <span class="mono">out_of_scope</span></td><td>refuse <span class="mono">out_of_scope</span></td><td></td><td></td><td>refuse</td><td class="num">562</td></tr>
+        <tr><td class="mono">h14</td><td>refuse <span class="mono">unknown_data</span></td><td>refuse <span class="mono">out_of_scope</span></td><td></td><td></td><td>refuse</td><td class="num">524</td></tr>
+        <tr><td class="mono">h15</td><td>refuse <span class="mono">ambiguous</span></td><td>plan</td><td><span class="mono">false_compile</span></td><td></td><td>refuse</td><td class="num">1591</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="ceiling-title">
+    <h2 id="ceiling-title">Reference ceiling</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Case</th><th scope="col">Outcome</th><th scope="col" class="num">Rows</th><th scope="col">Result SHA-256</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">h01</td><td>pass</td><td class="num">3</td><td class="mono">ca808c305946</td></tr>
+        <tr><td class="mono">h02</td><td>pass</td><td class="num">12</td><td class="mono">cca28da806c5</td></tr>
+        <tr><td class="mono">h03</td><td>pass</td><td class="num">1</td><td class="mono">ab449c7a1b48</td></tr>
+        <tr><td class="mono">h04</td><td>pass</td><td class="num">4</td><td class="mono">d45bffff3c7f</td></tr>
+        <tr><td class="mono">h05</td><td>pass</td><td class="num">2</td><td class="mono">17cf0818a0da</td></tr>
+        <tr><td class="mono">h06</td><td>pass</td><td class="num">2</td><td class="mono">6d63cfb95abe</td></tr>
+        <tr><td class="mono">h07</td><td>pass</td><td class="num">8</td><td class="mono">1640d33cd765</td></tr>
+        <tr><td class="mono">h08</td><td>pass</td><td class="num">20</td><td class="mono">610eba344042</td></tr>
+        <tr><td class="mono">h09</td><td>pass</td><td class="num">3</td><td class="mono">dedd7748c3cc</td></tr>
+        <tr><td class="mono">h10</td><td>pass</td><td class="num">1</td><td class="mono">2563af0f7249</td></tr>
+        <tr><td class="mono">h11</td><td>pass</td><td class="num">5</td><td class="mono">cd90951f96ef</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+<footer class="page-foot">
+  <p>Written by DataFoundry Intent Compiler. The page is one self-contained file and loads nothing from the network.</p>
+  <a href="#top">Back to top</a>
+</footer>
+</body>
+</html>
