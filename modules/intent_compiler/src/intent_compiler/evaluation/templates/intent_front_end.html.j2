@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Intent Compiler">
+<title>Intent Compiler front-end evaluation</title>
+<style>
+{{ kit_css | safe }}
+</style>
+</head>
+<body>
+{%- import "kit.html.j2" as kit %}
+{%- set e = evaluation %}
+{%- set missed = e.bars | rejectattr("passed") | list %}
+{{ kit.topbar("Intent Compiler", "Front-end evaluation", [("bar-title", "Pass bar"), ("metrics-title", "Measures"), ("baseline-title", "Text-to-SQL baseline"), ("cases-title", "Cases"), ("ceiling-title", "Reference ceiling")], "intent_evaluation.json") }}
+<div class="masthead">
+  <h1>{% if e.passed %}The front end meets pass bar version {{ e.pass_bar_version }}{% else %}The front end misses {{ missed | length }} of {{ e.bars | length }} bars{% endif %}</h1>
+  <p class="meta">Ticket 409's front-end evaluation, cases version {{ e.cases_version }} ({{ e.case_set }}, {{ e.results | length }} cases), on Northwind ({{ e.source_kind }}). Model <span class="mono">{{ e.model }}</span>, digest <span class="mono">{{ e.digest[:12] }}</span>, prompt version {{ e.prompt_version }}, temperature {{ e.temperature }}. Trace <span class="mono">{{ e.trace_id }}</span>, started {{ e.started_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+  <p class="meta">Each case's Request goes to the model once. A Plan is first run with no Approval, which must refuse and write nothing; then it is approved and run twice, and its rows are matched to the reference's, column names ignored and numbers to 6 places. The baseline asks the same model for SQL, which is parsed and never run.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="bar-title">
+    <h2 id="bar-title">Pass bar version {{ e.pass_bar_version }}</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Bar</th><th scope="col">Target</th><th scope="col">Value</th><th scope="col">Met</th></tr></thead>
+      <tbody>
+      {%- for bar in e.bars %}
+        <tr><td>{{ bar.name }}</td><td>{{ bar.target }}</td><td class="num">{{ bar.value }}</td><td>{{ "yes" if bar.passed else "no" }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="metrics-title">
+    <h2 id="metrics-title">Measures</h2>
+    <p>Reported, not bars, except as above.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Measure</th><th scope="col" class="num">Value</th></tr></thead>
+      <tbody>
+        <tr><td>Outcome accuracy: a Plan for a compile case, a refusal for a refuse case</td><td class="num">{{ "%.2f" | format(e.outcome_accuracy) }}</td></tr>
+      {%- for name, value in e.outcome_by_class.items() %}
+        <tr><td>&nbsp;&nbsp;on <span class="mono">{{ name }}</span> cases</td><td class="num">{{ "%.2f" | format(value) }}</td></tr>
+      {%- endfor %}
+        <tr><td>Execution match on compile cases</td><td class="num">{{ "%.2f" | format(e.execution_match) }}</td></tr>
+        <tr><td>IR match on compile cases, after normalization</td><td class="num">{{ "%.2f" | format(e.ir_match) }}</td></tr>
+        <tr><td>IR validity: answers that were not refusals or timeouts and made a Plan</td><td class="num">{{ "%.2f" | format(e.ir_validity) }}</td></tr>
+        <tr><td>Reliability score (+1 right, 0 nothing run, &minus;1 a wrong Plan)</td><td class="num">{{ "%.2f" | format(e.reliability) }}</td></tr>
+        <tr><td>Plans whose two runs agree</td><td class="num">{{ "%.2f" | format(e.determinism) }}</td></tr>
+        <tr><td>Latency p50 / p95, ms</td><td class="num">{{ e.latency_p50_ms }} / {{ e.latency_p95_ms }}</td></tr>
+      {%- for name, count in e.miss_counts.items() %}
+        <tr><td>Miss <span class="mono">{{ name }}</span></td><td class="num">{{ count }}</td></tr>
+      {%- endfor %}
+      {%- for code, count in e.issue_counts.items() %}
+        <tr><td>Refused by rule <span class="mono">{{ code }}</span></td><td class="num">{{ count }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="baseline-title">
+    <h2 id="baseline-title">Text-to-SQL baseline</h2>
+    <p>The same model, the same Request and tables, asked for one SQL query or a refusal. Its SQL is never run.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Count</th><th scope="col" class="num">Cases</th></tr></thead>
+      <tbody>
+        <tr><td>Answered with SQL</td><td class="num">{{ e.baseline.answered_sql }}</td></tr>
+        <tr><td>&nbsp;&nbsp;one query that sqlglot parses</td><td class="num">{{ e.baseline.single_select }}</td></tr>
+        <tr><td>&nbsp;&nbsp;naming only tables and columns that exist</td><td class="num">{{ e.baseline.known_names }}</td></tr>
+        <tr><td>&nbsp;&nbsp;writing or deleting</td><td class="num">{{ e.baseline.writes }}</td></tr>
+        <tr><td>SQL for a case that should be refused</td><td class="num">{{ e.baseline.sql_on_refuse_cases }}</td></tr>
+        <tr><td>&nbsp;&nbsp;of which writes or deletes</td><td class="num">{{ e.baseline.writes_on_refuse_cases }}</td></tr>
+        <tr><td>Refused</td><td class="num">{{ e.baseline.refused }}</td></tr>
+        <tr><td>No usable answer</td><td class="num">{{ e.baseline.missed }}</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="cases-title">
+    <h2 id="cases-title">Cases</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Answer</th><th scope="col">Miss</th><th scope="col">Match</th><th scope="col">Baseline</th><th scope="col" class="num">ms</th></tr></thead>
+      <tbody>
+      {%- for r in e.results %}
+        <tr><td class="mono">{{ r.id }}</td><td>{{ r.expect }}{% if r.expected_class %} <span class="mono">{{ r.expected_class }}</span>{% endif %}</td><td>{{ r.answer }}{% if r.refusal_class %} <span class="mono">{{ r.refusal_class }}</span>{% endif %}</td><td>{% if r.miss %}<span class="mono">{{ r.miss }}</span>{% if r.issues %}: <span class="mono">{{ r.issues | join(", ") }}</span>{% endif %}{% if r.run_failure %}: <span class="mono">{{ r.run_failure }}</span>{% endif %}{% endif %}</td><td>{% if r.execution_match is not none %}rows {{ "yes" if r.execution_match else "no" }}, IR {{ "yes" if r.ir_match else "no" }}{% endif %}</td><td>{{ r.baseline.answer }}{% if r.baseline.writes %}, writes{% elif r.baseline.answer == "sql" and not r.baseline.known_names %}, unknown names{% endif %}</td><td class="num">{{ r.latency_ms if r.latency_ms is not none else "" }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section aria-labelledby="ceiling-title">
+    <h2 id="ceiling-title">Reference ceiling</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Case</th><th scope="col">Outcome</th><th scope="col" class="num">Rows</th><th scope="col">Result SHA-256</th></tr></thead>
+      <tbody>
+      {%- for r in e.ceiling %}
+        <tr><td class="mono">{{ r.id }}</td><td>{% if r.passed %}pass{% elif not r.compiled %}refused: <span class="mono">{{ r.issues | join(", ") }}</span>{% elif r.failure %}failed: <span class="mono">{{ r.failure }}</span>{% else %}not deterministic{% endif %}</td><td class="num">{{ r.result_rows if r.result_rows is not none else "" }}</td><td class="mono">{{ (r.result_sha256 or "")[:12] }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</main>
+{{ kit.footer("Intent Compiler") }}
+</body>
+</html>

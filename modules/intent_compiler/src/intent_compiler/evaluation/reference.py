@@ -6,13 +6,19 @@ bar version 1's ceiling criterion; the front end's scores are measured against t
 
 import time
 import uuid
+from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
+import duckdb
 from pydantic import BaseModel, ConfigDict
 
 from intent_compiler.application.ports import IntentStore, Sources
+from intent_compiler.application.records import PlanRun
 from intent_compiler.application.use_cases import approve_plan, compile_intent, run_plan
 from intent_compiler.evaluation.cases import CASES_VERSION, Case, CaseFile, CaseSet, load_cases
 from intent_compiler.evaluation.cases import reference_intent as _reference
@@ -26,6 +32,8 @@ from schema_archaeologist import api as sa
 
 PASS_BAR_VERSION: Literal[1] = 1
 RUNS = 2
+# A result row as matched: numbers as floats rounded to 6 places, column names ignored (409).
+Rows = Counter[tuple[object, ...]]
 
 
 class ReferenceResult(BaseModel):
@@ -64,6 +72,38 @@ class ReferenceEvaluation(BaseModel):
         return all(result.passed for result in self.results)
 
 
+@dataclass(frozen=True)
+class Setting:
+    """Where an evaluation runs: Northwind registered in memory, and a folder for its runs."""
+
+    cases: CaseFile
+    sources: Sources
+    store: IntentStore
+    password: str | None
+    schema: str
+    source_kind: str
+    work: Path
+    trace_id: str
+
+
+def setting(url: str, password: str | None, work: Path, case_set: CaseSet, schema: str) -> Setting:
+    work.mkdir(parents=True)
+    cases = load_cases(case_set)
+    adapters = sa.in_memory()
+    source = sa.add_source(adapters, name=cases.source, url=url)
+    sa.take_snapshot(adapters, source, password)
+    return Setting(
+        cases=cases,
+        sources=SchemaArchaeologistSources(adapters),
+        store=InMemoryIntentStore(),
+        password=password,
+        schema=schema,
+        source_kind=source.kind.value,
+        work=work,
+        trace_id=uuid.uuid4().hex,
+    )
+
+
 def evaluate_reference(
     url: str,
     password: str | None,
@@ -74,84 +114,94 @@ def evaluate_reference(
 ) -> ReferenceEvaluation:
     """Register the Northwind at `url` in memory, then compile and run each reference Intent
     twice. Results, exports and reports go under `work`, which must not exist yet."""
-    work.mkdir(parents=True)
-    cases = load_cases(case_set)
-    adapters = sa.in_memory()
-    source = sa.add_source(adapters, name=cases.source, url=url)
-    sa.take_snapshot(adapters, source, password)
-    sources = SchemaArchaeologistSources(adapters)
-    store = InMemoryIntentStore()
-    trace_id = uuid.uuid4().hex
+    where = setting(url, password, work, case_set, schema)
     started_at = datetime.now(UTC)
     results = tuple(
-        _reference_result(store, sources, password, case, cases, schema, work, trace_id)
-        for case in cases.cases
-        if case.expect == "compile"
+        reference_result(where, case)[0] for case in where.cases.cases if case.expect == "compile"
     )
     return ReferenceEvaluation(
         case_set=case_set,
-        source_kind=source.kind.value,
-        trace_id=trace_id,
+        source_kind=where.source_kind,
+        trace_id=where.trace_id,
         started_at=started_at,
         results=results,
     )
 
 
-def _reference_result(
-    store: IntentStore,
-    sources: Sources,
-    password: str | None,
-    case: Case,
-    cases: CaseFile,
-    schema: str,
-    work: Path,
-    trace_id: str,
-) -> ReferenceResult:
+def reference_result(where: Setting, case: Case) -> tuple[ReferenceResult, Rows | None]:
+    """The case's reference compiled and run twice, and its result rows to match against."""
     started = time.perf_counter()
     attempt = compile_intent(
-        store, sources, _reference(case, cases, schema), origin="file", trace_id=trace_id
+        where.store,
+        where.sources,
+        _reference(case, where.cases, where.schema),
+        origin="file",
+        trace_id=where.trace_id,
     )
     if attempt.plan is None:
-        return ReferenceResult(
+        refused = ReferenceResult(
             id=case.id,
             compiled=False,
             issues=tuple(i.code for i in attempt.issues),
             seconds=time.perf_counter() - started,
         )
+        return refused, None
     if attempt.plan.approval_needed:
-        approve_plan(store, attempt.id, approved_by="evaluation", trace_id=trace_id)
-    hashes = []
-    failure = None
-    rows = None
-    for number in range(1, RUNS + 1):
-        try:
-            run, _ = run_plan(
-                store,
-                sources,
-                runner,
-                attempt.id,
-                password=password,
-                out=work / "exports" / case.id / str(number),
-                runs_root=work / "runs",
-                limits=Limits(),
-                render_report=render_table,
-                trace_id=trace_id,
-            )
-        except IntentRefusedError as refused:
-            failure = refused.issues[0].code
-            break
-        if run.outcome == "failed":
-            failure = run.failure_class
-            break
-        hashes.append(run.result_sha256)
-        rows = run.result_rows
-    return ReferenceResult(
+        approve_plan(where.store, attempt.id, approved_by="evaluation", trace_id=where.trace_id)
+    runs, failure = run_twice(where, attempt.id, f"reference-{case.id}")
+    hashes = [run.result_sha256 for run in runs]
+    result = ReferenceResult(
         id=case.id,
         compiled=True,
-        runs=len(hashes),
+        runs=len(runs),
         failure=failure,
-        deterministic=len(hashes) == RUNS and len(set(hashes)) == 1,
-        result_rows=rows,
+        deterministic=len(runs) == RUNS and len(set(hashes)) == 1,
+        result_rows=runs[0].result_rows if runs else None,
         result_sha256=hashes[0] if hashes else None,
         seconds=time.perf_counter() - started,
     )
+    return result, result_rows(runs[0]) if runs and result.passed else None
+
+
+def run_twice(where: Setting, plan_id: UUID, label: str) -> tuple[list[PlanRun], str | None]:
+    """The approved Plan run RUNS times, each with exports in a new folder under `work/out`;
+    stops at the first refusal or failure and names its code or class."""
+    runs: list[PlanRun] = []
+    for number in range(1, RUNS + 1):
+        try:
+            run, _ = run_plan(
+                where.store,
+                where.sources,
+                runner,
+                plan_id,
+                password=where.password,
+                out=where.work / "out" / label / str(number),
+                runs_root=where.work / "runs",
+                limits=Limits(),
+                render_report=render_table,
+                trace_id=where.trace_id,
+            )
+        except IntentRefusedError as refused:
+            return runs, refused.issues[0].code
+        if run.outcome == "failed":
+            return runs, run.failure_class
+        runs.append(run)
+    return runs, None
+
+
+def result_rows(run: PlanRun) -> Rows | None:
+    """The run's result as a multiset of rows in column order, or None if it has none."""
+    path = Path(run.run_folder) / "result.parquet"
+    if not run.result_columns or not path.exists():
+        return None
+    with duckdb.connect() as connection:
+        rows = connection.execute("SELECT * FROM read_parquet(?)", [str(path)]).fetchall()
+    return Counter(tuple(_matched(value) for value in row) for row in rows)
+
+
+def _matched(value: object) -> object:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int | float | Decimal):
+        return round(float(value), 6)
+    return value
