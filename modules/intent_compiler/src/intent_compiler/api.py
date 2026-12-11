@@ -14,9 +14,18 @@ from intent_compiler.application.records import (
     PlanRun,
     PlanRunEvent,
 )
+from intent_compiler.application.report import (
+    PlanReport,
+    PlanRunReport,
+    plan_lines,
+    plan_report,
+    run_report,
+    step_summary,
+)
 from intent_compiler.application.use_cases import approve_plan, compile_intent, planned
 from intent_compiler.application.use_cases import run_plan as _run_plan
 from intent_compiler.compiler.plan import CompiledStep, Plan
+from intent_compiler.infrastructure.report import render_table, write_plan_report, write_run_report
 from intent_compiler.infrastructure.repositories import InMemoryIntentStore, PostgresIntentStore
 from intent_compiler.infrastructure.sources import SchemaArchaeologistSources
 from intent_compiler.infrastructure.tables import metadata
@@ -43,8 +52,10 @@ __all__ = [
     "Outcome",
     "Plan",
     "PlanAttempt",
+    "PlanReport",
     "PlanRun",
     "PlanRunEvent",
+    "PlanRunReport",
     "SchemaArchaeologistSources",
     "Sources",
     "approve_plan",
@@ -55,8 +66,15 @@ __all__ = [
     "load_document",
     "load_yaml",
     "metadata",
+    "plan_lines",
+    "plan_report",
     "planned",
+    "render_table",
     "run",
+    "run_report",
+    "step_summary",
+    "write_plan_report",
+    "write_run_report",
 ]
 
 
@@ -77,7 +95,7 @@ def run(
     *,
     password: str | None,
     trace_id: str,
-    render_report: ReportRenderer,
+    render_report: ReportRenderer = render_table,
     out: Path | None = None,
     runs_root: Path = RUNS_ROOT,
     limits: Limits = Limits(),  # noqa: B008 - frozen

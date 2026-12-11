@@ -199,6 +199,26 @@ uv run python scripts/demo_contractbreaker.py ~/contract-demo
 
 The clean sample gives no Violation; with POST /books answering 500 to long titles, two Violations reproduce on all three replays. ContractBreaker 0.1.0 misses its pass bar ([ticket 308](.wayfinder/308-cb-evaluation.md), version 1) on 4 of 6 development checks and 3 of 6 holdout checks. Detection is 0.65 on the development defects (bar 0.90; plain Schemathesis 0.59) and 0.61 on the sealed holdout, run once (bar 0.80; plain Schemathesis 0.61). Most misses are results that did not reproduce on all three replays (18 development and 7 holdout cases); ContractBreaker's own checks find 3 of 9 development cases and 0 of 3 holdout cases. There are no false positives on the clean service, and plain Schemathesis finds nothing ContractBreaker misses. The development run takes 500 s against a bar of 120 s. The [release reports](reports/contract/v0.1.0/) have each case.
 
+### Intent Compiler
+
+Intent Compiler turns an Intent, a typed list of 13 operations written as YAML, into a Plan: it checks the Intent against a registered source's latest snapshot, compiles each Step to SQL with sqlglot and runs the Plan on in-memory DuckDB with the source attached read-only, within memory, time and row limits ([ADR 0018](docs/adr/0018-intent-compiler-compiles-a-typed-ir.md)). No SQL written by a person or a model ever runs. A Plan that exports runs only after a person approves its hash:
+
+```sh
+uv run datafoundry intent compile --source northwind --file late_orders.yaml   # prints the Plan's Steps, ID and hash
+uv run datafoundry intent approve <plan-id>
+uv run datafoundry intent run <plan-id> --out ~/exports                          # prints the first rows and the PlanRun's ID
+uv run datafoundry intent plan <plan-id> --out ~/plan                            # plan.json and an offline plan.html
+uv run datafoundry intent report <run-id>                                        # plan_run.json and .html; no rows
+```
+
+The commands use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0010). The result of each run is `result.parquet` under `~/.datafoundry/intent-runs/`. The example Intent ships at `modules/intent_compiler/src/intent_compiler/examples/late_orders.yaml`; the worked example runs it on Northwind in memory and needs `DATAFOUNDRY_BENCHMARK_DATABASE_URL`:
+
+```sh
+uv run python scripts/demo_intent.py ~/intent-demo
+```
+
+Producing an Intent from a Request with a local model, and the evaluation, are not built yet.
+
 ### The web page
 
 `datafoundry serve` runs a local HTTP API over the same app state ([ticket 019](.wayfinder/019-local-http-api.md)): sources, snapshots, runs with their reports, datasets and Investigations, and Verdict posts. It listens on 127.0.0.1 only and has no login, so it answers this machine only. `apps/web` is a page over it that lists sources and runs and records Verdicts on a run's claims; it needs Node.js.

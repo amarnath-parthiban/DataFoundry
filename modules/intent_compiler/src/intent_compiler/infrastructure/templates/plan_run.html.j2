@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+{%- import "intent.html.j2" as intent %}
+{%- import "kit.html.j2" as kit %}
+{%- set run = report.run %}
+{%- set attempt = report.plan.attempt %}
+{%- set plan = attempt.plan %}
+<head>
+{{ intent.head("PlanRun " ~ run.id) }}
+</head>
+<body>
+{{ kit.topbar("Intent Compiler", "PlanRun", [("outcome-title", "Outcome"), ("steps-title", "Steps"), ("events-title", "Events (" ~ (report.events | length) ~ ")")], "plan_run.json") }}
+<div class="masthead">
+  <h1>{% if run.outcome == "completed" %}The Plan ran: {{ run.result_rows if run.result_rows is not none else "no" }} result row{{ "s" if run.result_rows != 1 }}{% else %}The Plan failed at <span class="mono">{{ run.failed_step }}</span>: {{ run.failure_class | replace("_", " ") }}{% endif %}</h1>
+  <p class="meta">PlanRun <span class="mono">{{ run.id }}</span>, trace <span class="mono">{{ run.trace_id }}</span>, from {{ run.started_at.strftime("%Y-%m-%d %H:%M:%S") }} to {{ run.finished_at.strftime("%H:%M:%S") }} UTC. Plan <span class="mono">{{ attempt.id }}</span>, SHA-256 <span class="mono">{{ attempt.plan_hash[:12] }}</span>, on {{ plan.source }}.</p>
+  {%- if report.plan.intent.request %}
+  <blockquote class="request">{{ report.plan.intent.request }}</blockquote>
+  {%- endif %}
+  <p class="meta">{{ intent.approval_line(attempt, report.plan.approvals) }}</p>
+</div>
+<main id="main">
+  <section aria-labelledby="outcome-title">
+    <h2 id="outcome-title">Outcome</h2>
+    <p>This page holds no rows. The result is <span class="mono">result.parquet</span> in the run folder; exports and reports are the files the Intent asked for.</p>
+    <dl class="settings">
+      <dt>Outcome</dt><dd>{{ run.outcome }}{% if run.failure_class %}: <span class="mono">{{ run.failure_class }}</span> at <span class="mono">{{ run.failed_step }}</span>{% endif %}</dd>
+      {%- if run.check_rule %}
+      <dt>Check</dt><dd><span class="mono">{{ run.check_rule }}</span> broken by {{ run.check_count }} row{{ "s" if run.check_count != 1 }}</dd>
+      {%- endif %}
+      <dt>Result</dt><dd>{% if run.result_columns %}{{ run.result_rows }} rows of <span class="mono">{{ run.result_columns | join(", ") }}</span>, SHA-256 <span class="mono">{{ run.result_sha256 }}</span>{% else %}none{% endif %}</dd>
+      <dt>Run folder</dt><dd class="mono">{{ run.run_folder }}</dd>
+      {%- for folder in run.exports %}
+      <dt>Export</dt><dd class="mono">{{ folder }}</dd>
+      {%- endfor %}
+      {%- for name, value in run.limits | dictsort %}
+      <dt>Limit</dt><dd><span class="mono">{{ name }}</span> {{ value }}</dd>
+      {%- endfor %}
+    </dl>
+  </section>
+
+  <section aria-labelledby="steps-title">
+    <h2 id="steps-title">Steps</h2>
+    {{ intent.steps(attempt, summary) }}
+  </section>
+
+  <section aria-labelledby="events-title">
+    <h2 id="events-title">Events</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col" class="num">#</th><th scope="col">Event</th><th scope="col">At (UTC)</th><th scope="col">Payload</th></tr></thead>
+      <tbody>
+      {%- for event in report.events %}
+        <tr><td class="num">{{ event.position }}</td><td class="mono">{{ event.name }}</td><td class="mono">{{ event.at.strftime("%H:%M:%S.%f")[:-3] }}</td><td class="mono">{{ payload(event.payload) }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</main>
+{{ kit.footer("Intent Compiler") }}
+</body>
+</html>

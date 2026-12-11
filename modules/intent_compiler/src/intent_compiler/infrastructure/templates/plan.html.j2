@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+{%- import "intent.html.j2" as intent %}
+{%- import "kit.html.j2" as kit %}
+{%- set attempt = report.attempt %}
+{%- set plan = attempt.plan %}
+{%- set record = report.intent %}
+<head>
+{{ intent.head("Plan " ~ attempt.id) }}
+</head>
+<body>
+{%- if plan %}
+{{ kit.topbar("Intent Compiler", "Plan", [("steps-title", "Steps"), ("sql-title", "SQL"), ("checks-title", "What was checked")], "plan.json") }}
+{%- else %}
+{{ kit.topbar("Intent Compiler", "Plan", [("issues-title", "Why it was refused")], "plan.json") }}
+{%- endif %}
+<div class="masthead">
+  <h1>{% if plan %}A Plan of {{ plan.intent.steps | length }} Steps on {{ plan.source }}{% else %}The Intent was refused{% endif %}</h1>
+  <p class="meta">Plan <span class="mono">{{ attempt.id }}</span>{% if plan %}, SHA-256 <span class="mono">{{ attempt.plan_hash[:12] }}</span>, compiler {{ plan.compiler_version }}{% endif %}, trace <span class="mono">{{ attempt.trace_id }}</span>, compiled {{ attempt.compiled_at.strftime("%Y-%m-%d %H:%M") }} UTC. Intent <span class="mono">{{ record.intent_hash[:12] }}</span>, {{ "written by hand" if record.origin == "file" else "produced by a model from a Request" }}.</p>
+  {%- if record.request %}
+  <blockquote class="request">{{ record.request }}</blockquote>
+  {%- endif %}
+  {%- if plan %}
+  <p class="meta">{{ intent.approval_line(attempt, report.approvals) }}</p>
+  {%- endif %}
+</div>
+<main id="main">
+{%- if plan %}
+  <section aria-labelledby="steps-title">
+    <h2 id="steps-title">Steps</h2>
+    {{ intent.steps(attempt, summary) }}
+  </section>
+
+  <section aria-labelledby="sql-title">
+    <h2 id="sql-title">SQL</h2>
+    <p>The SQL the compiler built from the Steps, for DuckDB. Each table Step becomes a temporary table; a check counts the rows that break it. No other SQL runs.</p>
+    {%- for compiled in plan.steps %}
+    <h3 class="mono">{{ compiled.name }}</h3>
+    <pre class="sql">{{ compiled.sql }}</pre>
+    {%- endfor %}
+  </section>
+
+  <section aria-labelledby="checks-title">
+    <h2 id="checks-title">What was checked</h2>
+    <dl class="settings">
+      <dt>Source</dt><dd>{{ plan.source }} ({{ plan.source_kind }}), snapshot <span class="mono">{{ plan.snapshot_id }}</span></dd>
+      {%- for table, digest in plan.read_tables | dictsort %}
+      <dt>Reads</dt><dd><span class="mono">{{ table }}</span>, structure <span class="mono">{{ digest[:12] }}</span>; the run fails if it changed</dd>
+      {%- endfor %}
+      <dt>Warnings</dt><dd>{% if plan.warnings %}{% for w in plan.warnings %}<span class="mono">{{ w.code }}</span>{% if w.step %} at <span class="mono">{{ w.step }}</span>{% endif %}: {{ w.message }}{{ "; " if not loop.last }}{% endfor %}{% else %}none{% endif %}</dd>
+      <dt>Result</dt><dd>{% if plan.result_step %}the rows of <span class="mono">{{ plan.result_step }}</span>{% else %}none: the Plan only checks or writes{% endif %}</dd>
+    </dl>
+  </section>
+{%- else %}
+  <section aria-labelledby="issues-title">
+    <h2 id="issues-title">Why it was refused</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Rule</th><th scope="col">Step</th><th scope="col">Field</th><th scope="col">Message</th></tr></thead>
+      <tbody>
+      {%- for issue in attempt.issues %}
+        <tr><td class="mono">{{ issue.code }}</td><td class="mono">{{ issue.step or "" }}</td><td class="mono">{{ issue.field or "" }}</td><td>{{ issue.message }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+{%- endif %}
+</main>
+{{ kit.footer("Intent Compiler") }}
+</body>
+</html>

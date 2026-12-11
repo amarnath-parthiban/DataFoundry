@@ -19,6 +19,7 @@ from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_api import rows, server
 from datafoundry_cli import logs
+from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
@@ -44,6 +45,11 @@ autopsy_app = typer.Typer(no_args_is_help=True, help="Investigate failed pipelin
 app.add_typer(autopsy_app, name="autopsy")
 contract_app = typer.Typer(no_args_is_help=True, help="Test an API against its OpenAPI contract.")
 app.add_typer(contract_app, name="contract")
+intent_app = typer.Typer(
+    no_args_is_help=True,
+    help="Compile an Intent into a Plan, approve it and run it read-only on DuckDB.",
+)
+app.add_typer(intent_app, name="intent")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
@@ -79,6 +85,11 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("contract", "report"): "contract report",
     ("contract", "verdict"): "contract verdict",
     ("contract", "eval"): "contract eval",
+    ("intent", "compile"): "intent compile",
+    ("intent", "plan"): "intent plan",
+    ("intent", "approve"): "intent approve",
+    ("intent", "run"): "intent run",
+    ("intent", "report"): "intent report",
     ("serve",): "serve",
 }
 
@@ -134,6 +145,14 @@ def contract_store() -> contract.ContractRunRepository:
     if not url:
         raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
     return contract.connect(url)
+
+
+def intent_store() -> intent.IntentStore:
+    """Intent Compiler's Intents, Plans, Approvals and PlanRuns. Tests replace this function."""
+    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
+    if not url:
+        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
+    return intent.connect(url)
 
 
 def _ollama_url() -> str | None:
@@ -1140,6 +1159,145 @@ def contract_report(
         contract.build_report(contract_store(), found), directory
     ):
         typer.echo(path)
+
+
+@intent_app.command("compile")
+def intent_compile(
+    source: Annotated[str, typer.Option(help="The registered DataSource the Intent reads.")],
+    file: Annotated[
+        Path,
+        typer.Option(exists=True, dir_okay=False, help="The Intent's written form, in YAML."),
+    ],
+) -> None:
+    """Check an Intent against the source's latest snapshot and compile it into a Plan. Prints
+    the Plan's Steps, its ID and hash. Every attempt is stored; a refused one exits 1. No
+    model is called."""
+    written = intent.load_yaml(file.read_text(encoding="utf-8"))
+    if written.source != source:
+        raise typer.BadParameter(f"the Intent reads {written.source!r}, not {source!r}.")
+    attempt = intent.compile_intent(
+        intent_store(),
+        intent.SchemaArchaeologistSources(adapters()),
+        written,
+        origin="file",
+        trace_id=logs.trace_id_var.get(),
+    )
+    _print_attempt(attempt)
+    if attempt.plan is None:
+        raise typer.Exit(1)
+
+
+@intent_app.command("plan")
+def intent_plan(
+    plan_id: Annotated[str, typer.Argument(help="A stored Plan's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="A new directory to write plan.json and the offline plan.html to."),
+    ] = None,
+) -> None:
+    """Print a stored Plan again, or write it as plan.json and plan.html."""
+    report = intent.plan_report(intent_store(), _uuid(plan_id, "Plan"))
+    if out is None:
+        _print_attempt(report.attempt, report.approvals)
+        return
+    for path in intent.write_plan_report(report, out):
+        typer.echo(path)
+
+
+@intent_app.command("approve")
+def intent_approve(
+    plan_id: Annotated[str, typer.Argument(help="A stored Plan's ID.")],
+    by: Annotated[str | None, typer.Option(help="Who approves. Default: your user name.")] = None,
+) -> None:
+    """Approve a Plan as it is now: the Approval holds the Plan's hash, so it covers this Plan
+    only. A Plan that exports, or that a model produced, runs only once approved."""
+    approval = intent.approve_plan(
+        intent_store(),
+        _uuid(plan_id, "Plan"),
+        approved_by=by or getpass.getuser(),
+        trace_id=logs.trace_id_var.get(),
+    )
+    typer.echo(
+        f"Approved Plan {approval.plan_id}, SHA-256 {approval.plan_hash[:12]}, "
+        f"by {approval.approved_by}.",
+        err=True,
+    )
+    typer.echo(approval.id)
+
+
+@intent_app.command("run")
+def intent_run(
+    plan_id: Annotated[str, typer.Argument(help="A stored Plan's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Where the Plan's exports go, each into a new folder of its own."),
+    ] = None,
+    memory_limit: Annotated[str, typer.Option(help="DuckDB's memory limit.")] = "1GB",
+    timeout: Annotated[float, typer.Option(min=0.1, help="Seconds.")] = 60.0,
+    max_rows: Annotated[int, typer.Option(min=1, help="Most rows any Step may make.")] = (
+        1_000_000
+    ),
+) -> None:
+    """Run a Plan on in-memory DuckDB with its source attached read-only. Prints the result's
+    first rows, the run folder and the PlanRun's ID; a failed run exits 1."""
+    store = intent_store()
+    found = _uuid(plan_id, "Plan")
+    attempt = intent.plan_report(store, found).attempt
+    sa_adapters = adapters()
+    password = _password(api.get_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    run, outcome = intent.run(
+        store,
+        intent.SchemaArchaeologistSources(sa_adapters),
+        found,
+        password=password,
+        trace_id=logs.trace_id_var.get(),
+        out=out,
+        limits=intent.Limits(memory_limit=memory_limit, timeout_s=timeout, max_rows=max_rows),
+        runs_root=intent.RUNS_ROOT,
+    )
+    if outcome.succeeded:
+        if outcome.result_columns:
+            rows = [dict(zip(outcome.result_columns, row, strict=True)) for row in outcome.preview]
+            _print_rows(
+                [{k: "" if v is None else v for k, v in row.items()} for row in rows], False
+            )
+            typer.echo(f"{run.result_rows} rows; the first {len(rows)} shown.", err=True)
+        for folder in run.exports:
+            typer.echo(f"Exported {folder}", err=True)
+    else:
+        typer.echo(f"Failed at {run.failed_step}: {run.failure_class}. {outcome.message}", err=True)
+    typer.echo(f"Run folder {run.run_folder}", err=True)
+    typer.echo(run.id)
+    if not outcome.succeeded:
+        raise typer.Exit(1)
+
+
+@intent_app.command("report")
+def intent_report(
+    run_id: Annotated[str, typer.Argument(help="A stored PlanRun's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="A new directory. Default: ~/.datafoundry/reports/<run-id>/."),
+    ] = None,
+) -> None:
+    """Write a PlanRun's report: plan_run.json and the offline page plan_run.html, with the
+    Plan, its Approval, the outcome and the result's columns, row count and hash. It holds no
+    rows: those are in the run folder."""
+    found = _uuid(run_id, "PlanRun")
+    directory = out or Path.home() / ".datafoundry" / "reports" / str(found)
+    for path in intent.write_run_report(intent.run_report(intent_store(), found), directory):
+        typer.echo(path)
+
+
+def _print_attempt(
+    attempt: intent.PlanAttempt, approvals: tuple[intent.Approval, ...] = ()
+) -> None:
+    if attempt.plan is not None:
+        typer.echo(f"Plan {attempt.id}, SHA-256 {attempt.plan_hash}")
+    else:
+        typer.echo(f"Refused attempt {attempt.id}")
+    for line in intent.plan_lines(attempt, approvals):
+        typer.echo(line)
 
 
 @app.command("serve")
