@@ -458,6 +458,8 @@ name = "datafoundry-intent-compiler"
 version = "0.1.0"
 source = { editable = "modules/intent_compiler" }
 dependencies = [
+    { name = "datafoundry-source-access" },
+    { name = "duckdb" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "sqlglot" },
@@ -465,6 +467,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-source-access", editable = "packages/source_access" },
+    { name = "duckdb", specifier = ">=1.4,<2" },
     { name = "pydantic", specifier = ">=2.11" },
     { name = "pyyaml", specifier = ">=6.0.4,<7" },
     { name = "sqlglot", specifier = ">=30.37,<31" },

@@ -1,5 +1,8 @@
 """A small Northwind-like Catalog, for tests that need no Schema Archaeologist."""
 
+from pathlib import Path
+
+import duckdb
 import pytest
 
 from intent_compiler.validation.catalog import ColumnInfo, Family, SourceInfo, TableInfo
@@ -65,3 +68,39 @@ class FixedCatalog:
 @pytest.fixture
 def catalog() -> FixedCatalog:
     return FixedCatalog(NORTHWIND)
+
+
+# The catalog's tables as a DuckDB file, so the runner needs no server and no extension.
+_ROWS = """
+CREATE SCHEMA public;
+CREATE TABLE public.orders (
+    order_id SMALLINT NOT NULL, customer_id VARCHAR, order_date DATE, required_date DATE,
+    shipped_date DATE, freight REAL, ship_country VARCHAR);
+INSERT INTO public.orders VALUES
+    (1, 'ALFKI', '1997-01-01', '1997-01-10', '1997-01-12', 10.5, 'Germany'),
+    (2, 'ALFKI', '1997-02-01', '1997-02-10', '1997-02-05', 20.0, 'Germany'),
+    (3, 'BONAP', '1997-03-01', '1997-03-10', '1997-03-15', 5.25, 'France'),
+    (4, 'BONAP', '1997-04-01', '1997-04-10', NULL, NULL, 'France'),
+    (5, 'CHOPS', '1997-05-01', '1997-05-10', '1997-05-20', 30.0, 'Switzerland'),
+    (6, NULL, '1997-06-01', '1997-06-10', '1997-06-11', 1.0, 'France');
+CREATE TABLE public.customers (
+    customer_id VARCHAR NOT NULL, company_name VARCHAR NOT NULL, country VARCHAR);
+INSERT INTO public.customers VALUES
+    ('ALFKI', 'Alfreds Futterkiste', 'Germany'),
+    ('BONAP', 'Bon app''', 'France'),
+    ('CHOPS', 'Chop-suey Chinese', 'Switzerland');
+CREATE TABLE public.order_details (
+    order_id SMALLINT NOT NULL, product_id SMALLINT NOT NULL, unit_price REAL NOT NULL,
+    quantity SMALLINT NOT NULL, discount DECIMAL(4, 2) NOT NULL);
+INSERT INTO public.order_details VALUES
+    (1, 11, 14.0, 12, 0.00), (1, 42, 9.8, 10, 0.00), (3, 72, 34.8, 5, 0.15),
+    (5, 11, 14.0, 9, 0.05), (6, 42, 9.8, 40, 0.25);
+"""
+
+
+@pytest.fixture
+def northwind_file(tmp_path: Path) -> Path:
+    path = tmp_path / "northwind.duckdb"
+    with duckdb.connect(str(path)) as connection:
+        connection.execute(_ROWS)
+    return path
