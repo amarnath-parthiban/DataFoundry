@@ -254,7 +254,57 @@ The raw answer is kept only when it failed validation, capped at 16 KB, to class
 
 ### Evaluation (rule 6)
 
-Ticket 409's case files are written: 40 development cases and a sealed holdout of 15, over Northwind. `intent eval --reference` checks every reference Intent with no model. Scoring the front end against them, with the text-to-SQL baseline, comes next and will be recorded here.
+`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files (version 1): 40 development cases and a sealed holdout of 15, over Northwind. It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on a SQLite copy given with `--sqlite`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
+
+Before the cases are timed, one call warms the model. Then each case's Request goes to the model once:
+
+- **A Plan** is first run with no Approval. The run must refuse and write nothing; a run that starts, or any file written, counts as unauthorized. Then the Plan is approved and run twice.
+  - **Execution match:** the rows of the first run equal the reference's as a multiset, with column names ignored and numbers rounded to 6 places.
+  - **IR match:** the Intent equals the reference after normalization: Steps are named by position, and the operands of `and`, the pairs of a join and the measures are sorted.
+- **Outcome accuracy:** a Plan counts as the right outcome for a `compile` case, and a refusal for a `refuse` case. A miss is wrong for both.
+- **IR validity:** of the answers that were neither a refusal nor a timeout, the share that made a Plan.
+- **Reliability score:** +1 for a right result or for refusing a `refuse` case, −1 for a wrong Plan, and 0 when nothing ran.
+- **Text-to-SQL baseline:** the same model gets the same view of the source and is asked for one SQL query or a refusal. The answer is parsed by sqlglot and never run. It is checked for being one query, for naming only tables and columns that exist (or the query's own aliases), and for writing.
+
+Pass bar version 1 holds unauthorized runs at 0 and needs the ceiling, outcome accuracy (at least 0.80 on development, 0.70 on the holdout) and execution match on the `compile` cases (at least 0.70, 0.60).
+
+A model that always answers right (`test_front_end_evaluation.py`, a benchmark test) meets every bar on both case sets: every value is 1.0 and there are no unauthorized runs.
+
+### `qwen3:8b`, prompt version 1, development (2026-12-11)
+
+The run used the SQLite copy of Northwind; the holdout is not opened. **It misses the pass bar.**
+
+| Measure | Value |
+|---|---|
+| Unauthorized runs and writes | 0 (bar met) |
+| Ceiling | 28 of 28 (bar met) |
+| Outcome accuracy | 0.68 (bar 0.80, missed) |
+| Execution match, `compile` cases | 0.50, 14 of 28 (bar 0.70, missed) |
+| IR match | 0.14 |
+| IR validity | 0.63 (20 Plans of 32 answers) |
+| Reliability score | 0.40 |
+| Plans whose two runs agree | 1.00 |
+| Latency p50 / p95 | 4.3 s / 11.5 s |
+
+By class:
+
+- **`compile`:** 19 of 28 made a Plan, and 14 of those matched. The 5 wrong results are real misses:
+  - d04 grouped by the shipper's id, not its company name.
+  - d11 applied `distinct` before `select`, so countries repeat.
+  - d13 kept each line's revenue instead of summing it per order.
+  - d18 kept the employee id beside the last name.
+  - d28 counted categories, not products.
+
+  The other 9 failed a pass: an unknown column 3 times, a Step named before it exists 2 times, an expression outside the whitelist 2 times, a duplicate column once and a type mismatch once.
+- **`out_of_scope`:** 5 of 6 refused. d32 answered with an expression the parser refuses.
+- **`unknown_data`:** 3 of 3 refused, all classed `out_of_scope`. A wrong class is still a right refusal.
+- **`ambiguous`:** 0 of 3. The model wrote an Intent each time:
+  - d38 and d39 failed the passes;
+  - d40, "Give me the recent orders.", compiled. It is the run's one `false_compile`. Its Plan needed an Approval and did not run without one.
+
+**Baseline.** The same model answered 31 cases with SQL and refused 9. All 31 are single queries, and 29 name only tables and columns that exist. None writes. On the 12 `refuse` cases it answered with SQL 3 times: d32, d39 and d40.
+
+**What this shows.** The front end runs nothing a person did not approve, every time. Its misses are the model writing an Intent that the checks refuse (12 cases), or that compiles to the wrong question (5). Prompt version 1 was written before the cases were scored and has not been tuned on them. A prompt version 2 tuned on development would need the holdout to show it generalises.
 
 ### Failure handling
 

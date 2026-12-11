@@ -1021,8 +1021,13 @@ def test_intent_compile_approve_run_and_report(
     assert out.endswith("Approved by ana.\n")
 
 
-def test_intent_eval_runs_only_the_reference_ceiling_so_far() -> None:
-    assert main.run(["intent", "eval"]) == 2
+def test_intent_eval_needs_northwind_and_never_overwrites(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("DATAFOUNDRY_BENCHMARK_DATABASE_URL", raising=False)
+    assert main.run(["intent", "eval", "--out", str(tmp_path / "new")]) == 1
+    assert main.run(["intent", "eval", "--out", str(tmp_path)]) == 1
+    assert not (tmp_path / "new").exists()
 
 
 class _Writes:
@@ -1068,3 +1073,12 @@ def test_intent_compile_from_a_request_needs_approval_and_survives_ollama_down(
     assert main.run(ask) == 1
     assert "Ollama is not reachable" in capsys.readouterr().err
     assert main.run(["intent", "compile", "--source", "music"]) == 2
+
+
+def test_intent_eval_with_ollama_down_writes_nothing(
+    music_db: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _IntentDown({}))
+    out = tmp_path / "eval"
+    assert main.run(["intent", "eval", "--sqlite", str(music_db), "--out", str(out)]) == 1
+    assert not out.exists()

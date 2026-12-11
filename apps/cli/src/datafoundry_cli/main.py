@@ -1334,36 +1334,74 @@ def intent_eval(
             help="New directory to write to. Default: ~/.datafoundry/evaluations/intent-<trace>/."
         ),
     ] = None,
+    sqlite: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="A SQLite copy of Northwind (tables in `main`) instead of the server.",
+        ),
+    ] = None,
+    model: Annotated[str, typer.Option(help="The pinned Ollama model to score.")] = "qwen3:8b",
+    timeout: Annotated[float, typer.Option(min=1, help="Seconds to wait for each answer.")] = 60.0,
 ) -> None:
     """Run ticket 409's evaluation on Northwind, built on the PostgreSQL server at
-    DATAFOUNDRY_BENCHMARK_DATABASE_URL. Writes intent_evaluation.json and
-    intent_evaluation.html and prints the JSON's path. Exits 1 when a reference misses the
-    ceiling. Needs no app database."""
-    if not reference:
-        raise typer.BadParameter(
-            "only --reference is built so far; scoring the Request front end comes with it."
-        )
+    DATAFOUNDRY_BENCHMARK_DATABASE_URL or read from --sqlite. With --reference, the ceiling
+    only, no model. Without it, every case's Request through the local model, scored against
+    the ceiling, beside the text-to-SQL baseline, whose SQL is never run; it needs Ollama and
+    exits 1, writing nothing, when Ollama is down. Writes intent_evaluation.json and
+    intent_evaluation.html and prints the JSON's path. Exits 1 when the pass bar is missed.
+    Needs no app database."""
     directory = out or (
         Path.home() / ".datafoundry" / "evaluations" / f"intent-{logs.trace_id_var.get()}"
     )
     if directory.exists():
         raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
-    server = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
-    if not server:
-        raise api.CatalogError("Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL server.")
-    prepared = api.prepare_postgres(api.load_benchmark("northwind"), server)
+    if sqlite is not None:
+        url, password, schema = f"sqlite:///{sqlite.resolve().as_posix()}", None, "main"
+    else:
+        server = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+        if not server:
+            raise api.CatalogError(
+                "Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL server, or give --sqlite."
+            )
+        prepared = api.prepare_postgres(api.load_benchmark("northwind"), server)
+        url, password, schema = prepared.source.url, prepared.password, "public"
+    case_set: Literal["development", "holdout"] = "holdout" if holdout else "development"
+    evaluation: intent.ReferenceEvaluation | intent.FrontEndEvaluation
     with tempfile.TemporaryDirectory() as scratch:
-        evaluation = intent.evaluate_reference(
-            prepared.source.url,
-            prepared.password,
-            Path(scratch) / "work",
-            case_set="holdout" if holdout else "development",
-        )
-    for result in evaluation.results:
+        work = Path(scratch) / "work"
+        if reference:
+            evaluation = intent.evaluate_reference(
+                url, password, work, case_set=case_set, schema=schema
+            )
+        else:
+            try:
+                evaluation = intent.evaluate_front_end(
+                    url,
+                    password,
+                    work,
+                    intent_model(model, timeout),
+                    case_set=case_set,
+                    schema=schema,
+                )
+            except intent.ModelUnavailableError as error:
+                typer.echo(f"Ollama is not reachable or not usable: {error}", err=True)
+                raise typer.Exit(1) from None
+    ceiling = (
+        evaluation.results
+        if isinstance(evaluation, intent.ReferenceEvaluation)
+        else evaluation.ceiling
+    )
+    for result in ceiling:
         if not result.passed:
             typer.echo(f"MISS  {result.id}: {result.failure or result.issues}", err=True)
-    passed = sum(result.passed for result in evaluation.results)
-    typer.echo(f"{passed} of {len(evaluation.results)} references pass the ceiling.", err=True)
+    passed = sum(result.passed for result in ceiling)
+    typer.echo(f"{passed} of {len(ceiling)} references pass the ceiling.", err=True)
+    if isinstance(evaluation, intent.FrontEndEvaluation):
+        for bar in evaluation.bars:
+            mark = "PASS" if bar.passed else "MISS"
+            typer.echo(f"{mark}  {bar.name}: {bar.value} (target {bar.target})", err=True)
     json_path, _ = intent.write_evaluation(evaluation, directory)
     typer.echo(json_path)
     if not evaluation.passed:

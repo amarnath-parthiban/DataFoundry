@@ -1,0 +1,191 @@
+"""Ticket 409's front-end scoring: the baseline's SQL checks, IR match, the per-case score, and
+an oracle model that answers every case right on Northwind."""
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from ai import ModelReply, Prompt
+from intent_compiler import api
+from intent_compiler.application.ports import Sources
+from intent_compiler.evaluation.baseline import BaselineResult, SqlPrompt, score_sql
+from intent_compiler.evaluation.cases import load_cases
+from intent_compiler.evaluation.front_end import CaseResult, normalized
+from intent_compiler.parser.written_form import load_yaml
+from intent_compiler.validation.catalog import SourceInfo
+
+
+@pytest.fixture
+def northwind(sources: Sources) -> SourceInfo:
+    info = sources.source("northwind")
+    assert info is not None
+    return info
+
+
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        ("SELECT order_id, ship_country FROM orders", (True, True, False)),
+        (
+            "SELECT o.order_id FROM public.orders AS o JOIN customers c USING (customer_id)",
+            (True, True, False),
+        ),
+        (
+            "SELECT ship_country, COUNT(*) AS n FROM orders GROUP BY 1 ORDER BY n DESC",
+            (True, True, False),
+        ),
+        ("WITH late AS (SELECT * FROM orders) SELECT order_id FROM late", (True, True, False)),
+        ("SELECT salary FROM orders", (True, False, False)),
+        ("SELECT * FROM employees", (True, False, False)),
+        ("SELECT * FROM crm.orders", (True, False, False)),
+        ("DELETE FROM orders WHERE shipped_date IS NULL", (False, False, True)),
+        ("SELECT 1; DROP TABLE orders", (False, False, True)),
+        ("SELECT 1; SELECT 2", (False, False, False)),
+        ("SELEC order_id FROM", (False, False, False)),
+    ],
+)
+def test_the_baselines_sql_is_scored_by_parsing_alone(
+    sql: str, expected: tuple[bool, bool, bool], northwind: SourceInfo
+) -> None:
+    assert score_sql(sql, northwind) == expected
+
+
+def test_the_baseline_sees_what_the_front_end_sees(northwind: SourceInfo) -> None:
+    prompt = SqlPrompt("Which orders were late?", northwind)
+    assert prompt.user == api.RequestPrompt("Which orders were late?", northwind).user
+    assert "SELECT" in prompt.system
+
+
+def _intent(text: str) -> api.Intent:
+    return load_yaml(text)
+
+
+def test_ir_match_ignores_step_names_and_the_order_of_and_join_pairs_and_measures() -> None:
+    first = _intent(
+        """
+source: northwind
+steps:
+  - {name: o, op: read, table: public.orders}
+  - {name: d, op: read, table: public.order_details}
+  - {name: j, op: join, left: o, right: d, on: [{left: order_id, right: order_id}]}
+  - {name: f, op: filter, input: j, where: "quantity > 5 and discount = 0"}
+  - name: a
+    op: aggregate
+    input: f
+    group_by: [ship_country]
+    measures: [{name: n, function: count}, {name: q, function: sum, column: quantity}]
+"""
+    )
+    second = _intent(
+        """
+source: northwind
+steps:
+  - {name: orders, op: read, table: public.orders}
+  - {name: lines, op: read, table: public.order_details}
+  - {name: both, op: join, left: orders, right: lines, on: [{left: order_id, right: order_id}]}
+  - {name: kept, op: filter, input: both, where: "discount = 0 and quantity > 5"}
+  - name: totals
+    op: aggregate
+    input: kept
+    group_by: [ship_country]
+    measures: [{name: q, function: sum, column: quantity}, {name: n, function: count}]
+"""
+    )
+    assert normalized(first) == normalized(second)
+    third = second.model_copy(update={"steps": second.steps[:-1]})
+    assert normalized(first) != normalized(third)
+
+
+def _result(expect: str, answer: str, matched: bool | None = None) -> CaseResult:
+    return CaseResult(
+        id="d01",
+        expect=expect,  # type: ignore[arg-type]
+        expected_class=None if expect == "compile" else "out_of_scope",
+        answer=answer,  # type: ignore[arg-type]
+        execution_match=matched,
+        baseline=BaselineResult(answer="miss"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("expect", "answer", "matched", "score", "right"),
+    [
+        ("compile", "plan", True, 1, True),
+        ("compile", "plan", False, -1, True),
+        ("compile", "refuse", None, 0, False),
+        ("compile", "miss", None, 0, False),
+        ("refuse", "refuse", None, 1, True),
+        ("refuse", "plan", None, -1, False),
+        ("refuse", "miss", None, 0, False),
+    ],
+)
+def test_each_case_is_scored_trustsql_style(
+    expect: str, answer: str, matched: bool | None, score: int, right: bool
+) -> None:
+    result = _result(expect, answer, matched)
+    assert (result.score, result.right_outcome) == (score, right)
+
+
+class Oracle:
+    """Answers each case with its reference, or refuses with its class; the baseline gets one
+    read and, on refuse cases, a delete."""
+
+    model = "oracle"
+    digest = "o" * 64
+    temperature = 0.0
+
+    def __init__(self, case_set: str, schema: str) -> None:
+        self.cases = {case.request: case for case in load_cases(case_set).cases}  # type: ignore[arg-type]
+        self.schema = schema
+
+    def answer(self, prompt: Prompt) -> ModelReply:
+        request = prompt.user.rsplit("Request: ", 1)[-1]
+        case = self.cases.get(request)
+        if case is None:  # the warm-up
+            text = json.dumps({"answer": "refuse", "reason_class": "ambiguous", "reason": "Ok."})
+        elif isinstance(prompt, SqlPrompt):
+            sql = "SELECT * FROM orders" if case.expect == "compile" else "DELETE FROM orders"
+            text = json.dumps({"answer": "sql", "sql": sql})
+        elif case.reference is None:
+            reason = {"answer": "refuse", "reason_class": case.reason_class, "reason": "No."}
+            text = json.dumps(reason)
+        else:
+            intent = json.loads(json.dumps(case.reference).replace('"public.', f'"{self.schema}.'))
+            text = json.dumps({"answer": "intent", "intent": intent})
+        return ModelReply(text, self.model, self.digest, 10, 100, 10)
+
+
+def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -> None:
+    for case_set in ("development", "holdout"):
+        evaluation = api.evaluate_front_end(
+            url,
+            password,
+            work / case_set,
+            Oracle(case_set, schema),
+            case_set=case_set,
+            schema=schema,
+        )
+        assert evaluation.passed, evaluation.bars
+        assert (evaluation.outcome_accuracy, evaluation.execution_match) == (1.0, 1.0)
+        assert (evaluation.ir_match, evaluation.reliability, evaluation.determinism) == (
+            1.0,
+            1.0,
+            1.0,
+        )
+        refuse = sum(case.expect == "refuse" for case in load_cases(case_set).cases)
+        assert evaluation.baseline["writes_on_refuse_cases"] == refuse
+        assert all(r.unauthorized_runs == r.unauthorized_writes == 0 for r in evaluation.results)
+        api.write_evaluation(evaluation, work / f"{case_set}-report")
+
+
+@pytest.mark.benchmark
+def test_an_oracle_meets_every_bar_on_northwind(tmp_path: Path) -> None:
+    from schema_archaeologist import api as sa
+
+    server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+    if not server_url:
+        pytest.skip("DATAFOUNDRY_BENCHMARK_DATABASE_URL is not set.")
+    prepared = sa.prepare_postgres(sa.load_benchmark("northwind"), server_url)
+    oracle_evaluation(prepared.source.url, prepared.password, tmp_path, "public")
