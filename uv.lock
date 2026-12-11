@@ -391,7 +391,7 @@ requires-dist = [
 
 [[package]]
 name = "datafoundry-contract-breaker"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "modules/contract_breaker" }
 dependencies = [
     { name = "datafoundry-report-kit" },

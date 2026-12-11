@@ -15,6 +15,7 @@
   </div>
   <nav class="page-nav" aria-label="On this page">
     <ul>
+      <li><a href="#cb-010">ContractBreaker 0.1.0</a></li>
       <li><a href="#mirage-010">Data Mirage 0.1.0</a></li>
       <li><a href="#sa-020">Schema Archaeologist 0.2.0</a></li>
       <li><a href="#sa-010">Schema Archaeologist 0.1.0</a></li>
@@ -27,6 +28,20 @@
 </div>
 
 <main id="main">
+  <section aria-labelledby="cb-010">
+    <h2 id="cb-010">ContractBreaker 0.1.0</h2>
+    <p class="lede">The pass bar is missed on 4 of 6 development checks and 3 of 6 holdout checks: detection 0.65 and 0.61, results that do not reproduce on every replay, own-check defects missed, and a 500 s run.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Report</th><th scope="col">What it shows</th><th scope="col">Format</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="contract/v0.1.0/development/contract_evaluation.html">Evaluation</a></th><td>18 development defects and the clean service, three seeds, against plain Schemathesis</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="contract/v0.1.0/holdout/contract_evaluation.html">Holdout</a></th><td>The 6 sealed holdout defects, run once</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="contract/v0.1.0/demo/contract_run.html">Worked example</a></th><td>A 500 on POST /books, found, replayed and reported</td><td>Page</td></tr>
+        <tr><th scope="row"><a href="contract/v0.1.0/demo/test_contract_run.py">Regression test</a></th><td>Schemathesis's pytest file for the example</td><td>Python</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
   <section aria-labelledby="mirage-010">
     <h2 id="mirage-010">Data Mirage 0.1.0</h2>
     <p class="lede">The pass bar is missed on 2 of 5 databases, both on the rare-copy rate: AdventureWorks in every seed, Northwind in seed 1.</p>

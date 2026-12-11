@@ -1,6 +1,6 @@
 [project]
 name = "datafoundry-contract-breaker"
-version = "0.0.0"
+version = "0.1.0"
 description = "API contract testing: runs the pinned Schemathesis CLI against an OpenAPI spec and keeps each failure as a Violation."
 requires-python = ">=3.13,<3.14"
 license = "MIT"

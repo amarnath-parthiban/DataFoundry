@@ -111,6 +111,42 @@ The synthetic SQLite files are never committed.
 
 9. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach the dataset page and the round trip, and say whether the pass bar was met.
 
+## ContractBreaker
+
+ContractBreaker releases on its own version and tags, `cb-v<version>`. It fits nothing and needs no database or LLM: a release is [ticket 308](../.wayfinder/308-cb-evaluation.md)'s benchmark on the sample service, its sealed holdout run once, and ticket 309's worked example.
+
+### What a release commits
+
+Under `reports/contract/v<version>/`:
+
+- `development/`: `contract_evaluation.json` and `.html`, the 18 development defects and the clean control, seeds 0, 1 and 2, against pass bar version 1, with plain Schemathesis as the baseline.
+- `holdout/`: the same for the 6 holdout defects. Run them only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change no check for this release because of it.
+- `demo/`: the worked example's `contract_run.json`, `contract_run.html`, `junit.xml` and `test_contract_run.py`.
+
+### Steps
+
+1. Branch from `main`.
+2. Set the version in `modules/contract_breaker/pyproject.toml`, then run `uv lock`.
+3. Write the reports, into a new directory:
+
+   ```sh
+   uv run python scripts/contract_reports.py reports/contract/v<version>
+   ```
+
+4. Update the README's ContractBreaker numbers and links, and `reports/index.html`, whose entry says whether the pass bar was met.
+5. Run `uv run python scripts/verify.py`. Every check must pass.
+6. Open a pull request, let CI pass, and squash-merge it.
+7. **With the maintainer's OK only:** tag the merge commit and push the tag:
+
+   ```sh
+   git tag -a cb-v<version> -m "ContractBreaker <version>"
+   git push origin cb-v<version>
+   ```
+
+   Before the first `cb-v*` tag, the maintainer adds `cb-v*` to the `github-pages` environment's deployment tags, or the deploy step fails.
+
+8. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach both evaluation pages and the demo report, and say whether the pass bar was met.
+
 ## Rules
 
 - A release never retrains to improve a number it reports. A model is fit once, in step 4.

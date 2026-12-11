@@ -1,0 +1,4247 @@
+{
+  "schema_version": 1,
+  "pass_bar_version": 1,
+  "manifest_version": 1,
+  "engine_version": "4.35.0",
+  "split": "development",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "workers": 8,
+  "started_at": "2026-12-11T01:14:59.718817Z",
+  "wall_s": 500.03986780000014,
+  "defects": [
+    {
+      "id": "book_title_server_error",
+      "split": "development",
+      "class": "server_error",
+      "operation": "POST /books",
+      "check": "not_a_server_error",
+      "injection": "POST /books answers 500 to a title longer than 40 characters",
+      "baseline_expected": true,
+      "shortest_steps": 2,
+      "source": "wfc"
+    },
+    {
+      "id": "author_name_non_ascii_server_error",
+      "split": "development",
+      "class": "server_error",
+      "operation": "POST /authors",
+      "check": "not_a_server_error",
+      "injection": "POST /authors answers 500 to a name with a character outside ASCII",
+      "baseline_expected": true,
+      "shortest_steps": 1,
+      "source": "studies"
+    },
+    {
+      "id": "book_put_unknown_author_server_error",
+      "split": "development",
+      "class": "server_error",
+      "operation": "PUT /books/{book_id}",
+      "check": "not_a_server_error",
+      "injection": "PUT /books/{book_id} answers 500, not 404, when the author does not exist",
+      "baseline_expected": true,
+      "shortest_steps": 3,
+      "source": "wfc"
+    },
+    {
+      "id": "author_without_name",
+      "split": "development",
+      "class": "response_schema",
+      "operation": "GET /authors/{author_id}",
+      "check": "response_schema_conformance",
+      "injection": "GET /authors/{author_id} leaves out the required `name`",
+      "baseline_expected": true,
+      "shortest_steps": 2,
+      "source": "wfc"
+    },
+    {
+      "id": "book_year_as_string",
+      "split": "development",
+      "class": "response_schema",
+      "operation": "GET /books/{book_id}",
+      "check": "response_schema_conformance",
+      "injection": "GET /books/{book_id} answers the year as a string",
+      "baseline_expected": true,
+      "shortest_steps": 3,
+      "source": "wfc"
+    },
+    {
+      "id": "books_list_null_title",
+      "split": "development",
+      "class": "response_schema",
+      "operation": "GET /books",
+      "check": "response_schema_conformance",
+      "injection": "GET /books lists every title as null",
+      "baseline_expected": true,
+      "shortest_steps": 3,
+      "source": "wfc"
+    },
+    {
+      "id": "book_delete_undocumented_status",
+      "split": "development",
+      "class": "undocumented_response",
+      "operation": "DELETE /books/{book_id}",
+      "check": "status_code_conformance",
+      "injection": "DELETE /books/{book_id} answers 200, documented as 204",
+      "baseline_expected": true,
+      "shortest_steps": 3,
+      "source": "wfc"
+    },
+    {
+      "id": "author_duplicate_name_conflict",
+      "split": "development",
+      "class": "undocumented_response",
+      "operation": "POST /authors",
+      "check": "status_code_conformance",
+      "injection": "POST /authors answers 409, which is not documented, to a name already taken",
+      "baseline_expected": true,
+      "shortest_steps": 2,
+      "source": "studies"
+    },
+    {
+      "id": "authors_list_text_plain",
+      "split": "development",
+      "class": "undocumented_response",
+      "operation": "GET /authors",
+      "check": "content_type_conformance",
+      "injection": "GET /authors answers its JSON as text/plain",
+      "baseline_expected": true,
+      "shortest_steps": 1,
+      "source": "wfc"
+    },
+    {
+      "id": "book_negative_year_accepted",
+      "split": "development",
+      "class": "input_validation",
+      "operation": "POST /books",
+      "check": "negative_data_rejection",
+      "injection": "POST /books accepts a negative year the spec forbids",
+      "baseline_expected": true,
+      "shortest_steps": 2,
+      "source": "studies"
+    },
+    {
+      "id": "author_empty_name_accepted",
+      "split": "development",
+      "class": "input_validation",
+      "operation": "POST /authors",
+      "check": "negative_data_rejection",
+      "injection": "POST /authors accepts an empty name, under the minimum length of 1",
+      "baseline_expected": true,
+      "shortest_steps": 1,
+      "source": "studies"
+    },
+    {
+      "id": "author_long_name_rejected",
+      "split": "development",
+      "class": "input_validation",
+      "operation": "POST /authors",
+      "check": "positive_data_acceptance",
+      "injection": "POST /authors answers 422 to a valid name longer than 40 characters (the spec allows 80)",
+      "baseline_expected": true,
+      "shortest_steps": 1,
+      "source": "studies"
+    },
+    {
+      "id": "book_served_after_delete",
+      "split": "development",
+      "class": "stateful",
+      "operation": "DELETE /books/{book_id}",
+      "check": "use_after_free",
+      "injection": "DELETE /books/{book_id} answers 204 but keeps the book, which GET still serves",
+      "baseline_expected": true,
+      "shortest_steps": 4,
+      "source": "restler"
+    },
+    {
+      "id": "author_created_not_fetchable",
+      "split": "development",
+      "class": "stateful",
+      "operation": "POST /authors",
+      "check": "ensure_resource_availability",
+      "injection": "POST /authors answers 201 with the new author but never stores it",
+      "baseline_expected": true,
+      "shortest_steps": 2,
+      "source": "restler"
+    },
+    {
+      "id": "author_served_after_delete",
+      "split": "development",
+      "class": "stateful",
+      "operation": "DELETE /authors/{author_id}",
+      "check": "use_after_free",
+      "injection": "DELETE /authors/{author_id} answers 204 but keeps the author, which GET still serves",
+      "baseline_expected": true,
+      "shortest_steps": 3,
+      "source": "restler"
+    },
+    {
+      "id": "authors_list_creates_author",
+      "split": "development",
+      "class": "own_check",
+      "operation": "GET /authors",
+      "check": "safe_method_changes_nothing",
+      "injection": "GET /authors adds an author named visitor after each call",
+      "baseline_expected": false,
+      "shortest_steps": 2,
+      "source": "rfc9110"
+    },
+    {
+      "id": "book_put_not_idempotent",
+      "split": "development",
+      "class": "own_check",
+      "operation": "PUT /books/{book_id}",
+      "check": "repeated_request_same_effect",
+      "injection": "PUT /books/{book_id} sent again with the same body moves the year by one",
+      "baseline_expected": false,
+      "shortest_steps": 4,
+      "source": "rfc9110"
+    },
+    {
+      "id": "book_delete_repeated_removes_another",
+      "split": "development",
+      "class": "own_check",
+      "operation": "DELETE /books/{book_id}",
+      "check": "repeated_request_same_effect",
+      "injection": "DELETE /books/{book_id} of a book already gone answers 404 but deletes another book",
+      "baseline_expected": false,
+      "shortest_steps": 6,
+      "source": "rfc9110"
+    },
+    {
+      "id": "book_title_lowercased",
+      "split": "known_miss",
+      "class": "business_rule",
+      "operation": "POST /books",
+      "check": null,
+      "injection": "POST /books stores and answers the title in lower case; the spec states no rule on case",
+      "baseline_expected": false,
+      "shortest_steps": 2,
+      "source": "studies"
+    },
+    {
+      "id": "book_year_1999_server_error",
+      "split": "known_miss",
+      "class": "specific_value",
+      "operation": "POST /books",
+      "check": "not_a_server_error",
+      "injection": "POST /books answers 500 only when the year is 1999",
+      "baseline_expected": false,
+      "shortest_steps": 2,
+      "source": "studies"
+    },
+    {
+      "id": "author_delete_admin_header_bypass",
+      "split": "known_miss",
+      "class": "authorization",
+      "operation": "DELETE /authors/{author_id}",
+      "check": null,
+      "injection": "DELETE /authors/{author_id} with the undocumented header X-Admin: 1 deletes an author who has books",
+      "baseline_expected": false,
+      "shortest_steps": 3,
+      "source": "restler"
+    }
+  ],
+  "cases": [
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": null,
+        "seed": 0
+      },
+      "detected": false,
+      "miss": null,
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 20.271370700000034,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": null,
+        "seed": 1
+      },
+      "detected": false,
+      "miss": null,
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 22.414146200000005,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": null,
+        "seed": 2
+      },
+      "detected": false,
+      "miss": null,
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 22.23140030000002,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_title_server_error",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 1295,
+      "wall_s": 51.62938129999998,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_title_server_error",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 963,
+      "wall_s": 43.16704400000003,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_title_server_error",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 916,
+      "wall_s": 42.123212100000046,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_name_non_ascii_server_error",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "requests": 1002,
+      "wall_s": 45.156170900000006,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_name_non_ascii_server_error",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "requests": 1291,
+      "wall_s": 51.215168199999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_name_non_ascii_server_error",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "requests": 1343,
+      "wall_s": 51.91063429999997,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_put_unknown_author_server_error",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "requests": 931,
+      "wall_s": 47.185835999999995,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_put_unknown_author_server_error",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "requests": 1010,
+      "wall_s": 48.558129899999926,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_put_unknown_author_server_error",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "requests": 906,
+      "wall_s": 40.33746919999999,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_without_name",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/1"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1189,
+      "wall_s": 31.711532499999976,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_without_name",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors/1"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1111,
+      "wall_s": 30.491343700000016,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_without_name",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors/1"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1021,
+      "wall_s": 30.79756850000001,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_year_as_string",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books/9"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 936,
+      "wall_s": 29.456631899999934,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_year_as_string",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books/9"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 903,
+      "wall_s": 26.77883989999998,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_year_as_string",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books/9"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1355,
+      "wall_s": 35.20228110000005,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "books_list_null_title",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1432,
+      "wall_s": 35.11224189999996,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "books_list_null_title",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 827,
+      "wall_s": 27.106924100000015,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "books_list_null_title",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1169,
+      "wall_s": 34.6072097,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_delete_undocumented_status",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1076,
+      "wall_s": 34.64905209999995,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_delete_undocumented_status",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 928,
+      "wall_s": 32.12762010000006,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_delete_undocumented_status",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 909,
+      "wall_s": 31.503199600000016,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_duplicate_name_conflict",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 806,
+      "wall_s": 25.58659709999995,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_duplicate_name_conflict",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 883,
+      "wall_s": 29.605049100000087,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_duplicate_name_conflict",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 958,
+      "wall_s": 28.636129299999993,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "authors_list_text_plain",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "content_type_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 995,
+      "wall_s": 28.875687900000003,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "authors_list_text_plain",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "content_type_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 903,
+      "wall_s": 26.238498100000015,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "authors_list_text_plain",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "content_type_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 924,
+      "wall_s": 26.634921100000156,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_negative_year_accepted",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 992,
+      "wall_s": 50.226294800000005,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_negative_year_accepted",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 915,
+      "wall_s": 48.31035930000007,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_negative_year_accepted",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 929,
+      "wall_s": 48.182723099999976,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_empty_name_accepted",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/30"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/30"
+          ]
+        }
+      ],
+      "requests": 897,
+      "wall_s": 57.326647399999956,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_empty_name_accepted",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/35"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/35"
+          ]
+        }
+      ],
+      "requests": 929,
+      "wall_s": 57.83609010000009,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_empty_name_accepted",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/38"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/38"
+          ]
+        }
+      ],
+      "requests": 1195,
+      "wall_s": 63.35092309999982,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_long_name_rejected",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "positive_data_acceptance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 929,
+      "wall_s": 25.851553299999978,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_long_name_rejected",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "positive_data_acceptance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1149,
+      "wall_s": 26.669421199999988,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_long_name_rejected",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "positive_data_acceptance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 977,
+      "wall_s": 24.886817500000006,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_served_after_delete",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1006,
+      "wall_s": 15.095650599999999,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_served_after_delete",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 3,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 3,
+          "steps": 3,
+          "chain": [
+            "POST /authors",
+            "POST /books",
+            "GET /books/137"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1279,
+      "wall_s": 31.300637700000152,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_served_after_delete",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /books",
+            "GET /books/95"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1283,
+      "wall_s": 36.340881199999785,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_created_not_fetchable",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /authors",
+            "DELETE /authors/36"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1081,
+      "wall_s": 25.85419499999989,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_created_not_fetchable",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /authors",
+            "DELETE /authors/41"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1215,
+      "wall_s": 29.54490850000002,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_created_not_fetchable",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /authors",
+            "DELETE /authors/26"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1015,
+      "wall_s": 28.152492100000018,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_served_after_delete",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "GET /authors",
+            "GET /authors/33"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 999,
+      "wall_s": 30.726696700000048,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_served_after_delete",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 2,
+          "chain": [
+            "GET /authors",
+            "GET /authors/33"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 984,
+      "wall_s": 31.041491899999983,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_served_after_delete",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "GET /authors",
+            "GET /authors/106"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1456,
+      "wall_s": 37.450784399999975,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "authors_list_creates_author",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "safe_method_changes_nothing",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /authors/3"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /authors/3"
+          ]
+        }
+      ],
+      "requests": 1000,
+      "wall_s": 43.965335100000175,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "authors_list_creates_author",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "safe_method_changes_nothing",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /authors/3"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /authors/3"
+          ]
+        }
+      ],
+      "requests": 1154,
+      "wall_s": 47.7099596999999,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "authors_list_creates_author",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "safe_method_changes_nothing",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /authors/3"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /authors/3"
+          ]
+        }
+      ],
+      "requests": 1061,
+      "wall_s": 47.89619310000012,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_put_not_idempotent",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1008,
+      "wall_s": 32.065318199999865,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_put_not_idempotent",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 877,
+      "wall_s": 29.73919449999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_put_not_idempotent",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1419,
+      "wall_s": 40.62131649999992,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_delete_repeated_removes_another",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1063,
+      "wall_s": 30.750473199999988,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_delete_repeated_removes_another",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 835,
+      "wall_s": 28.640896899999916,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_delete_repeated_removes_another",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 2,
+          "chain": [
+            "POST /books",
+            "DELETE /books/153"
+          ]
+        },
+        {
+          "check": "repeated_request_same_effect",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 2,
+          "chain": [
+            "POST /books",
+            "DELETE /books/153"
+          ]
+        }
+      ],
+      "requests": 992,
+      "wall_s": 43.3154090999999,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_title_lowercased",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 17.53310190000002,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_title_lowercased",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 20.507625899999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_title_lowercased",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 20.11518000000001,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_year_1999_server_error",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 18.051416300000028,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_year_1999_server_error",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 20.403010900000027,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "book_year_1999_server_error",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 20.134432599999855,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_delete_admin_header_bypass",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 17.946981900000083,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_delete_admin_header_bypass",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 20.183353200000056,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "contractbreaker",
+        "defect": "author_delete_admin_header_bypass",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 20.59801490000018,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": null,
+        "seed": 0
+      },
+      "detected": false,
+      "miss": null,
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 14.493354599999975,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": null,
+        "seed": 1
+      },
+      "detected": false,
+      "miss": null,
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 15.994368499999837,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": null,
+        "seed": 2
+      },
+      "detected": false,
+      "miss": null,
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 16.23851579999996,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_title_server_error",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 1295,
+      "wall_s": 42.24576869999987,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_title_server_error",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 963,
+      "wall_s": 39.59474679999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_title_server_error",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 916,
+      "wall_s": 38.85463499999992,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_name_non_ascii_server_error",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "requests": 1002,
+      "wall_s": 39.78025759999991,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_name_non_ascii_server_error",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "requests": 1291,
+      "wall_s": 42.509927399999924,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_name_non_ascii_server_error",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "requests": 1343,
+      "wall_s": 42.6625739000001,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_put_unknown_author_server_error",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "requests": 931,
+      "wall_s": 39.323912300000075,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_put_unknown_author_server_error",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "requests": 1010,
+      "wall_s": 40.29918900000007,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_put_unknown_author_server_error",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "not_a_server_error",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        },
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "status_code_conformance",
+          "operation": "PUT /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "PUT /books/6"
+          ]
+        }
+      ],
+      "requests": 906,
+      "wall_s": 37.87049109999998,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_without_name",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/1"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1189,
+      "wall_s": 28.974540200000092,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_without_name",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors/1"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1111,
+      "wall_s": 28.32331219999992,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_without_name",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors/1"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1021,
+      "wall_s": 27.193659000000025,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_year_as_string",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books/9"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 936,
+      "wall_s": 26.21455419999984,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_year_as_string",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books/9"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 903,
+      "wall_s": 26.073473499999864,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_year_as_string",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books/9"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1355,
+      "wall_s": 28.641220100000055,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "books_list_null_title",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1432,
+      "wall_s": 28.563958300000195,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "books_list_null_title",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 827,
+      "wall_s": 20.9901347,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "books_list_null_title",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1169,
+      "wall_s": 23.37257210000007,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_delete_undocumented_status",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1076,
+      "wall_s": 22.95436390000009,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_delete_undocumented_status",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 928,
+      "wall_s": 21.477627499999926,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_delete_undocumented_status",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "DELETE /books/{book_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "DELETE /books/10"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 909,
+      "wall_s": 21.321451499999966,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_duplicate_name_conflict",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 806,
+      "wall_s": 21.8200554,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_duplicate_name_conflict",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 883,
+      "wall_s": 22.837884499999973,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_duplicate_name_conflict",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "status_code_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 958,
+      "wall_s": 24.603667300000097,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "authors_list_text_plain",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "content_type_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 995,
+      "wall_s": 24.024555400000054,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "authors_list_text_plain",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "content_type_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 903,
+      "wall_s": 23.095228700000007,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "authors_list_text_plain",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "content_type_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 924,
+      "wall_s": 22.98412110000004,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_negative_year_accepted",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 992,
+      "wall_s": 43.65984819999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_negative_year_accepted",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 915,
+      "wall_s": 42.79529600000001,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_negative_year_accepted",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /books",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /books"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /books",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /books"
+          ]
+        }
+      ],
+      "requests": 929,
+      "wall_s": 43.00390590000006,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_empty_name_accepted",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/30"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/30"
+          ]
+        }
+      ],
+      "requests": 897,
+      "wall_s": 55.2182542999999,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_empty_name_accepted",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/35"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/35"
+          ]
+        }
+      ],
+      "requests": 929,
+      "wall_s": 54.69657839999991,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_empty_name_accepted",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "negative_data_rejection",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/38"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "GET /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        },
+        {
+          "check": "response_schema_conformance",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 1,
+          "chain": [
+            "GET /authors/38"
+          ]
+        }
+      ],
+      "requests": 1195,
+      "wall_s": 59.02693010000007,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_long_name_rejected",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "positive_data_acceptance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 929,
+      "wall_s": 21.757002600000078,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_long_name_rejected",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "positive_data_acceptance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1149,
+      "wall_s": 23.39983929999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_long_name_rejected",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 1,
+      "results": [
+        {
+          "check": "positive_data_acceptance",
+          "operation": "POST /authors",
+          "replays_failed": 3,
+          "steps": 1,
+          "chain": [
+            "POST /authors"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 977,
+      "wall_s": 25.812264700000014,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_served_after_delete",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1006,
+      "wall_s": 14.501865499999894,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_served_after_delete",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 3,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 3,
+          "steps": 3,
+          "chain": [
+            "POST /authors",
+            "POST /books",
+            "GET /books/137"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1279,
+      "wall_s": 29.11051139999995,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_served_after_delete",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /books/{book_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /books",
+            "GET /books/95"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1283,
+      "wall_s": 29.078433399999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_created_not_fetchable",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /authors",
+            "DELETE /authors/36"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1081,
+      "wall_s": 26.92940509999994,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_created_not_fetchable",
+        "seed": 1
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /authors",
+            "DELETE /authors/41"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1215,
+      "wall_s": 27.825687600000037,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_created_not_fetchable",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "ensure_resource_availability",
+          "operation": "DELETE /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "POST /authors",
+            "DELETE /authors/26"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1015,
+      "wall_s": 26.372357200000124,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_served_after_delete",
+        "seed": 0
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "GET /authors",
+            "GET /authors/33"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 999,
+      "wall_s": 26.04603159999988,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_served_after_delete",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_reproducible",
+      "steps": null,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 0,
+          "steps": 2,
+          "chain": [
+            "GET /authors",
+            "GET /authors/33"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 984,
+      "wall_s": 25.929382399999895,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_served_after_delete",
+        "seed": 2
+      },
+      "detected": true,
+      "miss": null,
+      "steps": 2,
+      "results": [
+        {
+          "check": "use_after_free",
+          "operation": "GET /authors/{author_id}",
+          "replays_failed": 3,
+          "steps": 2,
+          "chain": [
+            "GET /authors",
+            "GET /authors/106"
+          ]
+        }
+      ],
+      "extra": [],
+      "requests": 1456,
+      "wall_s": 29.44502990000001,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "authors_list_creates_author",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 952,
+      "wall_s": 14.020108199999868,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "authors_list_creates_author",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1173,
+      "wall_s": 15.764547600000014,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "authors_list_creates_author",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1255,
+      "wall_s": 16.43627390000006,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_put_not_idempotent",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 13.881739599999946,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_put_not_idempotent",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 15.47557410000013,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_put_not_idempotent",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 15.44475669999997,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_delete_repeated_removes_another",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1002,
+      "wall_s": 13.777841699999954,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_delete_repeated_removes_another",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 970,
+      "wall_s": 14.059122099999968,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_delete_repeated_removes_another",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 977,
+      "wall_s": 13.38028159999999,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_title_lowercased",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 14.3116493,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_title_lowercased",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 15.808727699999963,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_title_lowercased",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 15.777871100000084,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_year_1999_server_error",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 14.366825099999915,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_year_1999_server_error",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 15.611233699999957,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "book_year_1999_server_error",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 15.624471500000027,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_delete_admin_header_bypass",
+        "seed": 0
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 967,
+      "wall_s": 14.109655799999928,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_delete_admin_header_bypass",
+        "seed": 1
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1207,
+      "wall_s": 14.95505839999987,
+      "error": null
+    },
+    {
+      "case": {
+        "tool": "baseline",
+        "defect": "author_delete_admin_header_bypass",
+        "seed": 2
+      },
+      "detected": false,
+      "miss": "not_detected",
+      "steps": null,
+      "results": [],
+      "extra": [],
+      "requests": 1182,
+      "wall_s": 14.2581267999999,
+      "error": null
+    }
+  ],
+  "detection": {
+    "contractbreaker": {
+      "server_error": 0.6666666666666666,
+      "response_schema": 0.6666666666666666,
+      "undocumented_response": 0.6666666666666666,
+      "input_validation": 0.7777777777777778,
+      "stateful": 0.7777777777777778,
+      "own_check": 0.3333333333333333,
+      "overall": 0.6481481481481481
+    },
+    "baseline": {
+      "server_error": 0.6666666666666666,
+      "response_schema": 0.6666666666666666,
+      "undocumented_response": 0.6666666666666666,
+      "input_validation": 0.7777777777777778,
+      "stateful": 0.7777777777777778,
+      "own_check": 0.0,
+      "overall": 0.5925925925925926
+    }
+  },
+  "criteria": [
+    {
+      "name": "detection at least 0.90",
+      "passed": false,
+      "detail": "0.65 of the development cases"
+    },
+    {
+      "name": "no false positive on the clean service",
+      "passed": true,
+      "detail": "0 results on 3 clean runs"
+    },
+    {
+      "name": "every reported result reproduces on replay",
+      "passed": false,
+      "detail": "33 results reproduced on fewer than 3 replays"
+    },
+    {
+      "name": "every reproduction at most one step longer than the shortest",
+      "passed": true,
+      "detail": "none"
+    },
+    {
+      "name": "finds every defect the baseline finds, and the own-check defects",
+      "passed": false,
+      "detail": "0 baseline finds missed; 3 of 9 own-check cases found"
+    },
+    {
+      "name": "every case ran",
+      "passed": true,
+      "detail": "none failed"
+    },
+    {
+      "name": "the run takes under 120 s",
+      "passed": false,
+      "detail": "500 s"
+    }
+  ]
+}
