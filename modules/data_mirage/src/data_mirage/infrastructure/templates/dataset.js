@@ -339,8 +339,13 @@
     const rare = Object.values(t.rare_labels).reduce((a, b) => a + b, 0);
     // Records written before ticket 104's amendment have no rare-copy rates or held-out count.
     const measured = t.rare_copy_rate != null;
-    const fewHeld = t.held_out_rows != null && t.held_out_rows < minHeld;
-    const fewRareHeld = t.held_out_rows != null && t.held_out_rows < minRareHeld;
+    // Issue #146: a scale well below 1 can leave too few generated rows to judge by; older
+    // records have no generated count.
+    const fewRows = (minimum) =>
+      t.held_out_rows != null && t.held_out_rows < minimum ? ", too few held-out rows"
+        : t.generated_rows != null && t.generated_rows < minimum ? ", too few generated rows" : "";
+    const fewHeld = fewRows(minHeld);
+    const fewRareHeld = fewRows(minRareHeld);
     // Records written before issue #66 have no interval.
     const dcr = percent(t.dcr_share) + (t.dcr_share_low != null
       ? ` (${percent(t.dcr_share_low)}–${percent(t.dcr_share_high)})` : "");
@@ -348,17 +353,17 @@
       td(short(t.table)),
       td(percent(t.exact_copy_rate), measured || t.exact_copy_rate === 0 ? "num" : "num bad"),
       td(measured
-        ? percent(t.rare_copy_rate) + (fewRareHeld ? ", too few held-out rows" : "") : "—",
+        ? percent(t.rare_copy_rate) + fewRareHeld : "—",
         measured && !fewRareHeld && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
       td(measured ? `${percent(t.natural_rare_copy_rate)} (bound ${percent(t.rare_copy_bound)})` : "—",
         "num"),
-      td(fewHeld ? `${dcr}, too few held-out rows` : dcr,
+      td(dcr + fewHeld,
         !fewHeld && t.dcr_share > 0.6 ? "num bad" : "num"),
       // Absent from records written before issue 59 and from tables without held-out rows. With
       // few held-out rows the bootstrap interval is too narrow; with one, it is a point.
       td(t.membership_auc != null
         ? `${two(t.membership_auc)} (${two(t.membership_auc_low)}–${two(t.membership_auc_high)})`
-          + (fewHeld ? ", too few held-out rows" : "")
+          + fewHeld
         : "—", "num"),
       td(t.held_out_rows != null ? integer(t.held_out_rows) : "—", "num"),
       td(integer(t.compared_rows), "num"),

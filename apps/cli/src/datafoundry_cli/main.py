@@ -669,10 +669,13 @@ def generate(
     unjudged = [
         t.table
         for t in generation.dataset.privacy_risk.tables
-        if t.held_out_rows is not None and t.held_out_rows < minimum
+        if t.held_out_rows is not None and not t.judged(minimum)
     ]
     if unjudged:
-        typer.echo(f"Copying not judged (too few held-out rows): {', '.join(unjudged)}.", err=True)
+        typer.echo(
+            f"Copying not judged (too few held-out or generated rows): {', '.join(unjudged)}.",
+            err=True,
+        )
     typer.echo(f"Inspect it with `datafoundry dataset report {generation.dataset.id}`.", err=True)
 
 
