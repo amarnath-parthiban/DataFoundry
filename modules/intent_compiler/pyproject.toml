@@ -5,11 +5,16 @@ description = "Compiles an Intent, a typed IR written as YAML or produced from a
 requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
+    "datafoundry-source-access",
+    "duckdb>=1.4,<2",
     "pydantic>=2.11",
     "pyyaml>=6.0.4,<7",  # read with safe_load semantics, aliases and duplicate keys refused (ticket 405)
     # The compiler's SQL is fixed by golden tests; a new major changes it (ticket 407).
     "sqlglot>=30.37,<31",
 ]
+
+[tool.uv.sources]
+datafoundry-source-access = { workspace = true }
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14"]

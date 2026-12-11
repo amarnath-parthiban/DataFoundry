@@ -342,16 +342,24 @@ forbidden_modules = ["contract_breaker"]
 name = "Intent Compiler layers"
 type = "layers"
 layers = [
+    "intent_compiler.runtime",
+    "intent_compiler.compiler",
     "intent_compiler.validation",
     "intent_compiler.parser",
     "intent_compiler.ir",
 ]
 
 [[tool.importlinter.contracts]]
-# Ticket 408 and rule 3: the IR and its checks see no engine, framework or other module.
+# Ticket 408 and rule 3: the IR, its checks and the compiler see no engine, framework or other
+# module; only `runtime` imports DuckDB and `source_access`.
 name = "Intent Compiler core stays framework-free"
 type = "forbidden"
-source_modules = ["intent_compiler.ir", "intent_compiler.parser", "intent_compiler.validation"]
+source_modules = [
+    "intent_compiler.ir",
+    "intent_compiler.parser",
+    "intent_compiler.validation",
+    "intent_compiler.compiler",
+]
 forbidden_modules = [
     "duckdb",
     "sqlalchemy",
