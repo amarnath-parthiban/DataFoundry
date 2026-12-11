@@ -6,6 +6,7 @@ import logging
 import os
 import platform
 import sys
+import tempfile
 import time
 import uuid
 from collections.abc import Sequence
@@ -90,6 +91,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("intent", "approve"): "intent approve",
     ("intent", "run"): "intent run",
     ("intent", "report"): "intent report",
+    ("intent", "eval"): "intent eval",
     ("serve",): "serve",
 }
 
@@ -1269,6 +1271,60 @@ def intent_run(
     typer.echo(f"Run folder {run.run_folder}", err=True)
     typer.echo(run.id)
     if not outcome.succeeded:
+        raise typer.Exit(1)
+
+
+@intent_app.command("eval")
+def intent_eval(
+    reference: Annotated[
+        bool,
+        typer.Option(
+            "--reference",
+            help="Run the ceiling: every reference Intent compiled and run twice, no model.",
+        ),
+    ] = False,
+    holdout: Annotated[
+        bool, typer.Option("--holdout", help="Use the sealed holdout cases; once per release.")
+    ] = False,
+    out: Annotated[
+        Path | None,
+        typer.Option(
+            help="New directory to write to. Default: ~/.datafoundry/evaluations/intent-<trace>/."
+        ),
+    ] = None,
+) -> None:
+    """Run ticket 409's evaluation on Northwind, built on the PostgreSQL server at
+    DATAFOUNDRY_BENCHMARK_DATABASE_URL. Writes intent_evaluation.json and
+    intent_evaluation.html and prints the JSON's path. Exits 1 when a reference misses the
+    ceiling. Needs no app database."""
+    if not reference:
+        raise typer.BadParameter(
+            "only --reference is built so far; scoring the Request front end comes with it."
+        )
+    directory = out or (
+        Path.home() / ".datafoundry" / "evaluations" / f"intent-{logs.trace_id_var.get()}"
+    )
+    if directory.exists():
+        raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
+    server = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+    if not server:
+        raise api.CatalogError("Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL server.")
+    prepared = api.prepare_postgres(api.load_benchmark("northwind"), server)
+    with tempfile.TemporaryDirectory() as scratch:
+        evaluation = intent.evaluate_reference(
+            prepared.source.url,
+            prepared.password,
+            Path(scratch) / "work",
+            case_set="holdout" if holdout else "development",
+        )
+    for result in evaluation.results:
+        if not result.passed:
+            typer.echo(f"MISS  {result.id}: {result.failure or result.issues}", err=True)
+    passed = sum(result.passed for result in evaluation.results)
+    typer.echo(f"{passed} of {len(evaluation.results)} references pass the ceiling.", err=True)
+    json_path, _ = intent.write_evaluation(evaluation, directory)
+    typer.echo(json_path)
+    if not evaluation.passed:
         raise typer.Exit(1)
 
 

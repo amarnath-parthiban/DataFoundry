@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Intent Compiler">
+<title>Intent Compiler evaluation</title>
+<style>
+{{ kit_css | safe }}
+</style>
+</head>
+<body>
+{%- import "kit.html.j2" as kit %}
+{%- set failed = evaluation.results | rejectattr("passed") | list %}
+{{ kit.topbar("Intent Compiler", "Evaluation", [("ceiling-title", "Reference ceiling")], "intent_evaluation.json") }}
+<div class="masthead">
+  <h1>{% if evaluation.passed %}Every reference Intent compiles, runs and repeats{% else %}{{ failed | length }} of {{ evaluation.results | length }} reference Intents miss the ceiling{% endif %}</h1>
+  <p class="meta">Ticket 409's ceiling, pass bar version {{ evaluation.pass_bar_version }}, cases version {{ evaluation.cases_version }} ({{ evaluation.case_set }}), on Northwind ({{ evaluation.source_kind }}). Trace <span class="mono">{{ evaluation.trace_id }}</span>, started {{ evaluation.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. No model was called.</p>
+  <p class="meta">Each <span class="mono">compile</span> case's reference Intent, written by hand, goes through the deterministic path: the passes, the optimizer, the compiler and a run on DuckDB, twice. It must compile, run both times and give the same result hash. The front end's answers are scored against these results.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="ceiling-title">
+    <h2 id="ceiling-title">Reference ceiling</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Case</th><th scope="col">Outcome</th><th scope="col" class="num">Rows</th><th scope="col">Result SHA-256</th><th scope="col" class="num">Seconds</th></tr></thead>
+      <tbody>
+      {%- for r in evaluation.results %}
+        <tr><td class="mono">{{ r.id }}</td><td>{% if r.passed %}pass{% elif not r.compiled %}refused: <span class="mono">{{ r.issues | join(", ") }}</span>{% elif r.failure %}failed: <span class="mono">{{ r.failure }}</span>{% else %}not deterministic{% endif %}</td><td class="num">{{ r.result_rows if r.result_rows is not none else "" }}</td><td class="mono">{{ (r.result_sha256 or "")[:12] }}</td><td class="num">{{ "%.2f" | format(r.seconds) }}</td></tr>
+      {%- endfor %}
+      </tbody>
+    </table></div>
+  </section>
+</main>
+{{ kit.footer("Intent Compiler") }}
+</body>
+</html>

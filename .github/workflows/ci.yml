@@ -119,6 +119,8 @@ jobs:
       - run: uv run datafoundry autopsy eval --out evaluation/autopsy
       # Ticket 308: ContractBreaker's development benchmark on the sample service, 4 cases at a time.
       - run: uv run datafoundry contract eval --workers 4 --out evaluation/contract
+      # Ticket 409: Intent Compiler's reference ceiling on Northwind, no model; a miss fails the job.
+      - run: uv run datafoundry intent eval --reference --out evaluation/intent
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evaluation

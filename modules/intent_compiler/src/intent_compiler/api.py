@@ -25,6 +25,9 @@ from intent_compiler.application.report import (
 from intent_compiler.application.use_cases import approve_plan, compile_intent, planned
 from intent_compiler.application.use_cases import run_plan as _run_plan
 from intent_compiler.compiler.plan import CompiledStep, Plan
+from intent_compiler.evaluation.cases import load_cases
+from intent_compiler.evaluation.reference import ReferenceEvaluation, evaluate_reference
+from intent_compiler.evaluation.report import write_evaluation
 from intent_compiler.infrastructure.report import render_table, write_plan_report, write_run_report
 from intent_compiler.infrastructure.repositories import InMemoryIntentStore, PostgresIntentStore
 from intent_compiler.infrastructure.sources import SchemaArchaeologistSources
@@ -56,13 +59,16 @@ __all__ = [
     "PlanRun",
     "PlanRunEvent",
     "PlanRunReport",
+    "ReferenceEvaluation",
     "SchemaArchaeologistSources",
     "Sources",
     "approve_plan",
     "compile_intent",
     "connect",
+    "evaluate_reference",
     "in_memory",
     "intent_hash",
+    "load_cases",
     "load_document",
     "load_yaml",
     "metadata",
@@ -73,6 +79,7 @@ __all__ = [
     "run",
     "run_report",
     "step_summary",
+    "write_evaluation",
     "write_plan_report",
     "write_run_report",
 ]

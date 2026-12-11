@@ -1019,3 +1019,7 @@ def test_intent_compile_approve_run_and_report(
     out = capsys.readouterr().out
     assert out.startswith(f"Plan {plan_id}, SHA-256 ")
     assert out.endswith("Approved by ana.\n")
+
+
+def test_intent_eval_runs_only_the_reference_ceiling_so_far() -> None:
+    assert main.run(["intent", "eval"]) == 2
