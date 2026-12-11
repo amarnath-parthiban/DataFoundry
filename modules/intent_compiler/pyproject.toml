@@ -1,0 +1,19 @@
+[project]
+name = "datafoundry-intent-compiler"
+version = "0.1.0"
+description = "Compiles an Intent, a typed IR written as YAML or produced from a Request, into SQL run read-only on DuckDB."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "pydantic>=2.11",
+    "pyyaml>=6.0.4,<7",  # read with safe_load semantics, aliases and duplicate keys refused (ticket 405)
+    # The compiler's SQL is fixed by golden tests; a new major changes it (ticket 407).
+    "sqlglot>=30.37,<31",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "intent_compiler"

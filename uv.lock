@@ -9,6 +9,7 @@ members = [
     "datafoundry-cli",
     "datafoundry-contract-breaker",
     "datafoundry-data-mirage",
+    "datafoundry-intent-compiler",
     "datafoundry-pipeline-autopsy",
     "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
@@ -453,6 +454,23 @@ requires-dist = [
 provides-extras = ["sdv"]
 
 [[package]]
+name = "datafoundry-intent-compiler"
+version = "0.1.0"
+source = { editable = "modules/intent_compiler" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pyyaml" },
+    { name = "sqlglot" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic", specifier = ">=2.11" },
+    { name = "pyyaml", specifier = ">=6.0.4,<7" },
+    { name = "sqlglot", specifier = ">=30.37,<31" },
+]
+
+[[package]]
 name = "datafoundry-pipeline-autopsy"
 version = "0.0.0"
 source = { editable = "modules/pipeline_autopsy" }
@@ -542,6 +560,7 @@ dependencies = [
     { name = "datafoundry-cli" },
     { name = "datafoundry-contract-breaker" },
     { name = "datafoundry-data-mirage" },
+    { name = "datafoundry-intent-compiler" },
     { name = "datafoundry-pipeline-autopsy" },
     { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
@@ -577,6 +596,7 @@ requires-dist = [
     { name = "datafoundry-contract-breaker", editable = "modules/contract_breaker" },
     { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
     { name = "datafoundry-data-mirage", extras = ["sdv"], marker = "extra == 'sdv'", editable = "modules/data_mirage" },
+    { name = "datafoundry-intent-compiler", editable = "modules/intent_compiler" },
     { name = "datafoundry-pipeline-autopsy", editable = "modules/pipeline_autopsy" },
     { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
