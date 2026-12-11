@@ -193,6 +193,13 @@ forbidden_modules = [
     "contract_breaker.application",
     "contract_breaker.infrastructure",
     "contract_breaker.evaluation",
+    "intent_compiler.ir",
+    "intent_compiler.parser",
+    "intent_compiler.validation",
+    "intent_compiler.compiler",
+    "intent_compiler.runtime",
+    "intent_compiler.application",
+    "intent_compiler.infrastructure",
 ]
 allow_indirect_imports = true
 
@@ -342,6 +349,8 @@ forbidden_modules = ["contract_breaker"]
 name = "Intent Compiler layers"
 type = "layers"
 layers = [
+    "intent_compiler.infrastructure",
+    "intent_compiler.application",
     "intent_compiler.runtime",
     "intent_compiler.compiler",
     "intent_compiler.validation",
@@ -359,6 +368,7 @@ source_modules = [
     "intent_compiler.parser",
     "intent_compiler.validation",
     "intent_compiler.compiler",
+    "intent_compiler.application",
 ]
 forbidden_modules = [
     "duckdb",

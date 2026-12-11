@@ -10,7 +10,8 @@ import pytest
 
 from intent_compiler.compiler.plan import Plan, compile_plan
 from intent_compiler.parser.written_form import load_document, load_yaml
-from intent_compiler.runtime.runner import Limits, Outcome, Source, run_plan
+from intent_compiler.runtime.outcome import Limits, Outcome, Source
+from intent_compiler.runtime.runner import run_plan
 from intent_compiler.validation.catalog import Catalog, ColumnInfo, SourceInfo, TableInfo
 from intent_compiler.validation.passes import check
 

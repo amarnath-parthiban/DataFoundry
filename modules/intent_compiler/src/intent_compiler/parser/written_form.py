@@ -5,6 +5,7 @@ and files over 64 KB. An expression may be a string; it becomes a tree here. The
 validate the document, and their errors are named by Step, field and rule code.
 """
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -18,6 +19,19 @@ from intent_compiler.parser.expressions import parse_expression
 MAX_BYTES = 64 * 1024
 # The fields of each operation that hold an expression.
 _EXPRESSION_FIELDS = {"filter": "where", "derive": "expression"}
+_BOOL = "tag:yaml.org,2002:bool"
+
+# SafeLoader's constructors, but YAML 1.2's booleans: only true and false. YAML 1.1 also reads
+# yes, no, on and off as booleans, which would turn a join's `on:` key, or a country code `NO`,
+# into true or false.
+_Loader: Any = type("_Loader", (yaml.SafeLoader,), {})
+_Loader.yaml_implicit_resolvers = {
+    first: [(tag, pattern) for tag, pattern in resolvers if tag != _BOOL]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+_Loader.add_implicit_resolver(
+    _BOOL, re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF")
+)
 
 
 def load_yaml(text: str) -> Intent:
@@ -26,8 +40,8 @@ def load_yaml(text: str) -> Intent:
         raise IntentRefusedError.one("too_large", f"An Intent file is at most {MAX_BYTES} bytes.")
     try:
         _refuse_anchors(text)
-        _refuse_duplicate_keys(yaml.compose(text, Loader=yaml.SafeLoader))
-        document = yaml.safe_load(text)
+        _refuse_duplicate_keys(yaml.compose(text, Loader=_Loader))
+        document = yaml.load(text, Loader=_Loader)  # noqa: S506 - a SafeLoader subclass
     except yaml.MarkedYAMLError as error:
         raise IntentRefusedError.one("invalid_yaml", _yaml_message(error)) from error
     except (yaml.YAMLError, RecursionError) as error:
@@ -64,7 +78,7 @@ def _parse_expressions(step: object) -> object:
 
 
 def _refuse_anchors(text: str) -> None:
-    for event in yaml.parse(text, Loader=yaml.SafeLoader):
+    for event in yaml.parse(text, Loader=_Loader):
         if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None):
             mark = event.start_mark
             raise IntentRefusedError.one(

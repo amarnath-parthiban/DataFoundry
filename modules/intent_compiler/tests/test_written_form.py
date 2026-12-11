@@ -211,3 +211,14 @@ def test_literals_must_fit_their_type() -> None:
     ):
         with pytest.raises(ValueError, match="does not fit"):
             LiteralValue.model_validate({"kind": "literal", **literal})
+
+
+def test_only_true_and_false_are_booleans_so_on_and_no_stay_words() -> None:
+    intent = load_yaml(
+        "source: s\nsteps:\n"
+        "  - {name: a, op: read, table: main.a}\n"
+        "  - {name: b, op: read, table: main.b}\n"
+        "  - {name: j, op: join, left: a, right: b, on: [{left: k, right: k}]}\n"
+        "  - {name: n, op: select, input: j, columns: [no, yes, off]}\n"
+    )
+    assert intent.steps[3].columns == ("no", "yes", "off")  # type: ignore[union-attr]

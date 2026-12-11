@@ -11,6 +11,7 @@ from sqlalchemy import create_engine, pool
 
 from contract_breaker import api as contract_breaker
 from data_mirage import api as data_mirage
+from intent_compiler import api as intent_compiler
 from pipeline_autopsy import api as pipeline_autopsy
 from schema_archaeologist import api as schema_archaeologist
 
@@ -19,6 +20,7 @@ target_metadata = [
     data_mirage.metadata,
     pipeline_autopsy.metadata,
     contract_breaker.metadata,
+    intent_compiler.metadata,
 ]
 
 url = context.config.get_main_option("sqlalchemy.url") or os.environ.get("DATAFOUNDRY_DATABASE_URL")
