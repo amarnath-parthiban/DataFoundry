@@ -44,8 +44,15 @@ class DuckDbValueSession:
                 f"SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM {source})"
             ).fetchall()
         )
+        # DuckDB reads a PostgreSQL domain over boolean (AdventureWorks' `Flag`) as text, so its
+        # values would come out as "true" and "false" in a boolean column (issue #148).
+        booleans = {c.name for c in asset.columns if c.family == "boolean"}
         selected = ", ".join(
-            f"CAST({identifier(n)} AS TIMESTAMP)" if types.get(n) == _AS_UTC else identifier(n)
+            f"CAST({identifier(n)} AS TIMESTAMP)"
+            if types.get(n) == _AS_UTC
+            else f"CAST({identifier(n)} AS BOOLEAN)"
+            if n in booleans and types.get(n) != "BOOLEAN"
+            else identifier(n)
             for n in names
         )
         # Sorted on every column so the row order, and so the output, never depends on the source.

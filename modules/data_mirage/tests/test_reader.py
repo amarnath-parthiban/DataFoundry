@@ -45,3 +45,22 @@ def test_repeated_values_share_one_object_and_keep_their_form(
     assert len({id(v) for v in x if v == 1.5}) == 1
     assert len({id(v) for v in d if v == Decimal("1.00")}) == 1
     assert len({id(v) for v in s if v == "a"}) == 1
+
+
+def test_a_boolean_column_read_as_text_comes_out_as_booleans(tmp_path: Path) -> None:
+    # Issue #148: DuckDB reads AdventureWorks' `Flag` domain over boolean as text.
+    path = tmp_path / "flags.duckdb"
+    with duckdb.connect(str(path)) as connection:
+        connection.execute("CREATE TABLE t (flag VARCHAR)")
+        connection.execute("INSERT INTO t VALUES ('true'), ('false'), (NULL)")
+    table = Table(
+        name="main.t",
+        columns=(Column(name="flag", data_type="BOOLEAN", family="boolean", nullable=True),),
+    )
+    source = SourceRef(
+        name="v", kind="duckdb", url=f"duckdb:///{path.as_posix()}", password_env=None
+    )
+    with DuckDbValueReader().open(source, None) as session:
+        flags = session.read(table).columns["flag"]
+
+    assert sorted(flags, key=str) == [False, None, True]
