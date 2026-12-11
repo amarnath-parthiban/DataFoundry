@@ -1,0 +1,55 @@
+---
+id: "400"
+title: Intent Compiler spec
+labels: [wayfinder:map]
+status: open
+---
+
+## Destination
+
+A build-ready spec for the Intent Compiler MVP: what a request can ask for, the typed intermediate representation (IR) and its operations, how a request becomes IR (a written workflow language, the LLM, or both), the validation and permission passes, how a plan is approved and executed deterministically, what it reuses from the earlier modules, how it is evaluated, its interface and what it persists. Coding can start with nothing left to decide.
+
+## Notes
+
+- Intent Compiler is the planned module after ContractBreaker. [Module scope and order for 6 months](001-module-scope.md) deferred it as the hardest module, and the maintainer confirmed the order on 2026-12-05 (`decision-questions.md`, #79 and #80). Opened from issue #80 on 2026-12-11, after ContractBreaker 0.1.0 shipped (tag `cb-v0.1.0`); #80 closes when this PR merges (it asks only to open the map).
+- Gate (decided 2026-12-02): "evaluated and demoable" means evaluated honestly, with misses reported and tracked. Earlier modules' known misses, ContractBreaker 0.1.0's included, do not block this one.
+- Budget: not set. Ticket 403 asks the maintainer for one; every later ticket is scoped to it.
+- The original brief is in `docs/background/` (blueprint §4.4, module brief §4). It is historical: the maps override it. Its core ideas stand: natural language is a source language and a workflow is the target; the LLM is a probabilistic front end to a conventional compiler; it never runs arbitrary SQL or Python; a plan is shown, and approved where needed, before it runs. The brief's MVP: 10–15 typed operations, a small workflow language, IR validation, deterministic execution, the plan shown before execution, human approval. Deferred by the brief: an unrestricted autonomous agent and a general-purpose natural-language programming language.
+- Already fixed by earlier decisions:
+  - CLAUDE.md rules 4 (validate every LLM response before it enters domain logic), 5 (a traceable ID per execution), 6 (an evaluation suite for every AI-dependent feature), 8 (adapters), 9 (destructive actions need explicit authorization; read-only by default), 10 (immutable records, append-only execution events) and 11 (works without an LLM). Rule 11 matters most here: with Ollama down, a workflow must still be written, validated, planned and run, so the front end cannot be the only way in.
+  - CLAUDE.md's layout gives this module `parser/ ir/ validation/ compiler/ runtime/ evaluation/` instead of the four layers the other modules use.
+  - A module imports another module's `api` only, enforced by import-linter; code moves into `packages/` only when two modules need the code itself ([Module boundaries and shared packages](012-module-boundaries.md)).
+  - The LLM pattern: optional, validated against the Evidence or a schema, evaluated separately, pinned by digest, local only ([The LLM's role](208-pa-llm-role.md), ticket 018, [ADR 0014](../docs/adr/0014-shared-ai-package.md), `docs/AI_ENGINEERING.md`).
+  - A shipped subject with known ground truth and a sealed holdout is the evaluation pattern (tickets 206 and 308).
+- Facts that shape the questions (checked 2026-12-11 at `8ab4320`):
+  - `modules/` holds `schema_archaeologist`, `data_mirage`, `pipeline_autopsy` and `contract_breaker`; `packages/` holds `ai` (the Ollama adapter and the shared answer checks), `report_kit` and `source_access`.
+  - DuckDB and Pydantic are in `uv.lock`. sqlglot is a dev dependency only. Lark, PydanticAI, LangGraph, Temporal and Dagster are not in `uv.lock`.
+  - Schema Archaeologist's `api` exports DataSources, snapshots, Claims (Keys and Relationships with Evidence), Findings, table Roles and Verdicts; Data Mirage's exports SyntheticDatasets that can be written as SQLite, Parquet or a new PostgreSQL database; Pipeline Autopsy reads OpenLineage events; ContractBreaker tests HTTP services. All are candidate inputs to typing and execution (ticket 408).
+  - `GLOSSARY.md` has no Workflow (as a thing a user writes), IR, Operation, Plan or Approval. Pipeline Autopsy defines Workflow, WorkflowRun and Job for the pipelines it investigates; ticket 404 decides whether Intent Compiler reuses those words or needs its own.
+  - Migrations `0001` to `0009` exist; the next is `0010`, applied only on request.
+  - Unlike every earlier module, Intent Compiler would carry out actions a person asked for in words, including writes and exports, so permission checks and approval (ticket 406) are new ground for the threat model.
+- Each grilling ticket is the user's decision. Tickets marked "Needs the maintainer's decision" cannot be settled from the repository alone. Record vocabulary in `GLOSSARY.md` and hard-to-reverse choices in `docs/adr/`.
+
+## Order
+
+1. Tickets 401 and 402 (research) in parallel: neither is blocked.
+2. Ticket 403 (scope), which fixes the budget, the data a workflow may touch, and whether the LLM front end is in the MVP.
+3. Tickets 404 (the IR and its operations), 406 (validation and permissions), 407 (execution and safety), 408 (reuse of the earlier modules) and 409 (evaluation), in any order once 403 is closed; 404 also waits for 401, and 409 for 402.
+4. Ticket 405 (the front end: a written language and the LLM), after 404 and 409.
+5. Ticket 410 (interface and persistence), after 404, 406, 407 and 408.
+
+## Decisions so far
+
+None yet.
+
+## Not yet specified
+
+Everything in tickets 401–410.
+
+## Out of scope
+
+- An unrestricted autonomous agent, and a general-purpose natural-language programming language (the brief's Defer).
+- Running SQL or Python as an LLM wrote it, at any stage. This is a permanent boundary, not a feature.
+- Changes to Schema Archaeologist's inference, Data Mirage's generation, Pipeline Autopsy's ranking and ContractBreaker's checks. Intent Compiler only reads their `api`.
+- Multi-tenant hardening (#81), and a web UI beyond what ticket 410 decides (#70).
+- Features the tickets rule out are kept as GitHub issues in the "Planned for later" milestone and linked here as they are closed.
