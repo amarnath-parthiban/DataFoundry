@@ -9,6 +9,7 @@ members = [
     "apps/cli",
     "modules/contract_breaker",
     "modules/data_mirage",
+    "modules/intent_compiler",
     "modules/pipeline_autopsy",
     "modules/schema_archaeologist",
     "packages/ai",
@@ -22,6 +23,7 @@ datafoundry-api = { workspace = true }
 datafoundry-cli = { workspace = true }
 datafoundry-contract-breaker = { workspace = true }
 datafoundry-data-mirage = { workspace = true }
+datafoundry-intent-compiler = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
 datafoundry-report-kit = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
@@ -37,6 +39,7 @@ dependencies = [
     "datafoundry-cli",
     "datafoundry-contract-breaker",
     "datafoundry-data-mirage",
+    "datafoundry-intent-compiler",
     "datafoundry-pipeline-autopsy",
     "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
@@ -79,7 +82,7 @@ ignore = ["S101"]
 "modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/simulator.py" = ["S608"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["ai", "contract_breaker", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
+known-first-party = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
 
 [tool.mypy]
 strict = true
@@ -91,6 +94,7 @@ mypy_path = [
     "apps/cli/src",
     "modules/contract_breaker/src",
     "modules/data_mirage/src",
+    "modules/intent_compiler/src",
     "modules/pipeline_autopsy/src",
     "modules/schema_archaeologist/src",
     "packages/ai/src",
@@ -115,6 +119,11 @@ module = ["sdv.*", "pandas"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# PyYAML ships no type information; Intent Compiler's parser reads it as plain data (ticket 405).
+module = ["yaml"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # Playwright is not a dependency: scripts/demo_gif.py runs it with `uv run --with playwright`.
 module = ["playwright.*"]
 ignore_missing_imports = true
@@ -126,6 +135,7 @@ testpaths = [
     "apps/cli/tests",
     "modules/contract_breaker/tests",
     "modules/data_mirage/tests",
+    "modules/intent_compiler/tests",
     "modules/pipeline_autopsy/tests",
     "modules/schema_archaeologist/tests",
     "packages/ai/tests",
@@ -140,7 +150,7 @@ markers = [
 ]
 
 [tool.importlinter]
-root_packages = ["ai", "contract_breaker", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
+root_packages = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -236,6 +246,7 @@ type = "forbidden"
 source_modules = ["ai", "source_access", "report_kit"]
 forbidden_modules = [
     "contract_breaker",
+    "intent_compiler",
     "schema_archaeologist",
     "data_mirage",
     "pipeline_autopsy",
@@ -326,3 +337,48 @@ name = "No other module imports ContractBreaker"
 type = "forbidden"
 source_modules = ["schema_archaeologist", "data_mirage", "pipeline_autopsy"]
 forbidden_modules = ["contract_breaker"]
+
+[[tool.importlinter.contracts]]
+name = "Intent Compiler layers"
+type = "layers"
+layers = [
+    "intent_compiler.parser",
+    "intent_compiler.ir",
+]
+
+[[tool.importlinter.contracts]]
+# Ticket 408 and rule 3: the IR and its checks see no engine, framework or other module.
+name = "Intent Compiler core stays framework-free"
+type = "forbidden"
+source_modules = ["intent_compiler.ir", "intent_compiler.parser"]
+forbidden_modules = [
+    "duckdb",
+    "sqlalchemy",
+    "typer",
+    "fastapi",
+    "jinja2",
+    "schema_archaeologist",
+    "source_access",
+]
+
+[[tool.importlinter.contracts]]
+# Ticket 408: Schema Archaeologist's api only, and nothing from the other modules.
+name = "Intent Compiler uses only Schema Archaeologist's api"
+type = "forbidden"
+source_modules = ["intent_compiler"]
+forbidden_modules = [
+    "schema_archaeologist.domain",
+    "schema_archaeologist.application",
+    "schema_archaeologist.infrastructure",
+    "schema_archaeologist.evaluation",
+    "data_mirage",
+    "pipeline_autopsy",
+    "contract_breaker",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No other module imports Intent Compiler"
+type = "forbidden"
+source_modules = ["schema_archaeologist", "data_mirage", "pipeline_autopsy", "contract_breaker"]
+forbidden_modules = ["intent_compiler"]

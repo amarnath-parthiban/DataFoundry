@@ -1,0 +1,42 @@
+# Ticket 403's demo: Northwind's orders shipped after their required date, counted by country.
+schema_version: 1
+source: northwind
+steps:
+  - name: orders
+    op: read
+    table: public.orders
+  - name: late
+    op: filter
+    input: orders
+    where: shipped_date > required_date
+  - name: shipped
+    op: check
+    input: late
+    rule: not_null
+    columns: [ship_country]
+  - name: with_delay
+    op: derive
+    input: shipped
+    column: days_late
+    expression: days_between(required_date, shipped_date)
+  - name: by_country
+    op: aggregate
+    input: with_delay
+    group_by: [ship_country]
+    measures:
+      - name: late_orders
+        function: count
+      - name: average_days_late
+        function: avg
+        column: days_late
+  - name: ranked
+    op: sort
+    input: by_country
+    by:
+      - column: late_orders
+        descending: true
+  - name: late_by_country
+    op: export
+    input: ranked
+    folder: late_orders_by_country
+    format: csv
