@@ -13,7 +13,7 @@ A build-ready spec for the Intent Compiler MVP: what a request can ask for, the 
 
 - Intent Compiler is the planned module after ContractBreaker. [Module scope and order for 6 months](001-module-scope.md) deferred it as the hardest module, and the maintainer confirmed the order on 2026-12-05 (`decision-questions.md`, #79 and #80). Opened from issue #80 on 2026-12-11, after ContractBreaker 0.1.0 shipped (tag `cb-v0.1.0`); #80 closes when this PR merges (it asks only to open the map).
 - Gate (decided 2026-12-02): "evaluated and demoable" means evaluated honestly, with misses reported and tracked. Earlier modules' known misses, ContractBreaker 0.1.0's included, do not block this one.
-- Budget: not set. Ticket 403 asks the maintainer for one; every later ticket is scoped to it.
+- Budget: about 60 hours (ticket 403, 2026-12-11); every later ticket is scoped to it.
 - The original brief is in `docs/background/` (blueprint §4.4, module brief §4). It is historical: the maps override it. Its core ideas stand: natural language is a source language and a workflow is the target; the LLM is a probabilistic front end to a conventional compiler; it never runs arbitrary SQL or Python; a plan is shown, and approved where needed, before it runs. The brief's MVP: 10–15 typed operations, a small workflow language, IR validation, deterministic execution, the plan shown before execution, human approval. Deferred by the brief: an unrestricted autonomous agent and a general-purpose natural-language programming language.
 - Already fixed by earlier decisions:
   - CLAUDE.md rules 4 (validate every LLM response before it enters domain logic), 5 (a traceable ID per execution), 6 (an evaluation suite for every AI-dependent feature), 8 (adapters), 9 (destructive actions need explicit authorization; read-only by default), 10 (immutable records, append-only execution events) and 11 (works without an LLM). Rule 11 matters most here: with Ollama down, a workflow must still be written, validated, planned and run, so the front end cannot be the only way in.
@@ -40,11 +40,21 @@ A build-ready spec for the Intent Compiler MVP: what a request can ask for, the 
 
 ## Decisions so far
 
-None yet.
+The research of 401 and 402 closed on 2026-12-11 (#176), and the maintainer's decisions of the same day are recorded in 403.
+
+- [Parsers, typed IR and execution tooling](401-ic-tooling-state.md): Ollama is held only to a JSON schema, so the IR's schema is what constrains the model, not a grammar. Recommends a frozen Pydantic discriminated union as the IR, the existing `packages/ai` adapter rather than PydanticAI, and sqlglot expressions run on a locked-down DuckDB by a small runner rather than a workflow engine.
+- [Prior art for natural language to workflows](402-ic-prior-art.md): Spider and BIRD are share-alike and badly annotated, so the evaluation set is our own. It is scored by IR match and execution match, outcome per class (compile, hold for approval, reject) and a count of unauthorized runs that must be zero. Recommends 409's dataset, metrics and first-guess pass bars.
+- [403](403-ic-mvp-scope.md), closed:
+  - a budget of about 60 hours;
+  - read-only reads of registered DataSources and local CSV or Parquet, and no production source;
+  - outputs are a result table, an offline report, and CSV or Parquet export to a new folder; no database writes;
+  - the LLM front end is in the MVP with its evaluation, beside a written way in that works without it;
+  - the demo is Northwind late orders by country;
+  - one simple optimizer pass that drops redundant operations; the plan shown is the plan run.
 
 ## Not yet specified
 
-Everything in tickets 401–410.
+Everything in tickets 404–410.
 
 ## Out of scope
 
