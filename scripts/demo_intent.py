@@ -5,18 +5,22 @@
 3. Approve the Plan, because it exports.
 4. Run it on DuckDB with Northwind attached read-only, exporting the late orders by country.
 5. Write the PlanRun's report.
+6. If Ollama is up, ask the pinned model for ticket 403's Request and show its Plan beside the
+   written one. It is not run: a Plan from a Request runs only once a person approves it. With
+   Ollama down, the demo says so and still finishes (rule 11).
 
     uv run python scripts/demo_intent.py <out>
 
 Northwind is a PostgreSQL dump, so the demo needs DATAFOUNDRY_BENCHMARK_DATABASE_URL (a
 maintenance database URL); the stripped copy is built there once, as for Schema Archaeologist's
-evaluation. App state is in memory; nothing touches the app database, and no model is called.
+evaluation. App state is in memory; nothing touches the app database.
 Writes into <out> (refused if it exists):
 
     plan/plan.json, plan.html              the Plan, before and after its Approval
     runs/<run-id>/result.parquet           the result, and the run's own files
     exports/late_orders_by_country/        what the Intent exported
     report/plan_run.json, plan_run.html    the PlanRun's report
+    request-plan/plan.json, plan.html      the Plan the model wrote, if Ollama is up
 
 Exits 1 when the run fails.
 """
@@ -32,6 +36,11 @@ from intent_compiler import api as intent
 from schema_archaeologist import api as sa
 
 EXAMPLE = "examples/late_orders.yaml"
+# Ticket 403's Request, the one `late_orders.yaml` writes by hand.
+REQUEST = (
+    "customers with orders shipped after the required date, grouped by country, with the late"
+    " order value, checked, exported as a report"
+)
 
 
 def demo(url: str, password: str | None, out: Path, schema: str = "public") -> int:
@@ -75,7 +84,36 @@ def demo(url: str, password: str | None, out: Path, schema: str = "public") -> i
         print(f"Exported {', '.join(run.exports)}")
     for path in intent.write_run_report(intent.run_report(store, run.id), out / "report"):
         print(f"Wrote {path}")
+    _ask(store, sources, trace_id, out)
     return 0 if outcome.succeeded else 1
+
+
+def _ask(store: intent.IntentStore, sources: intent.Sources, trace_id: str, out: Path) -> None:
+    """Ticket 403's Request through the pinned model; its Plan is shown, never run."""
+    print(f"\nAsking the model for ticket 403's Request: {REQUEST!r}")
+    try:
+        # Long enough for the first call, which loads the model.
+        model = intent.request_model(timeout_s=180.0)
+        found = intent.compile_request(
+            store, sources, model, REQUEST, source="northwind", trace_id=trace_id
+        )
+    except intent.ModelUnavailableError as error:
+        print(f"Ollama is not reachable or not usable ({error}); the written Intent needed none.")
+        return
+    print(f"{model.model} answered in {found.invocation.latency_ms} ms.")
+    if found.reason_class:
+        print(f"It refused ({found.reason_class}): {found.reason}")
+        return
+    if found.attempt is None:
+        print(f"Its answer is not a usable Intent ({found.miss}):")
+        for issue in found.issues:
+            print(f"  {issue.describe()}")
+        return
+    print(f"Plan {found.attempt.id}, SHA-256 {found.attempt.plan_hash}")
+    for line in intent.plan_lines(found.attempt):
+        print(line)
+    intent.write_plan_report(intent.plan_report(store, found.attempt.id), out / "request-plan")
+    print("It is not run: a Plan from a Request runs only after a person approves it.")
 
 
 def main() -> int:

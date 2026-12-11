@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy import create_engine
 
+from ai import ModelReply, ModelUnavailableError
 from intent_compiler.application.ports import IntentStore, Sources
 from intent_compiler.application.records import (
     Approval,
@@ -22,12 +23,20 @@ from intent_compiler.application.report import (
     run_report,
     step_summary,
 )
+from intent_compiler.application.request import (
+    PROMPT_VERSION,
+    RequestModel,
+    RequestOutcome,
+    RequestPrompt,
+    compile_request,
+)
 from intent_compiler.application.use_cases import approve_plan, compile_intent, planned
 from intent_compiler.application.use_cases import run_plan as _run_plan
 from intent_compiler.compiler.plan import CompiledStep, Plan
 from intent_compiler.evaluation.cases import load_cases
 from intent_compiler.evaluation.reference import ReferenceEvaluation, evaluate_reference
 from intent_compiler.evaluation.report import write_evaluation
+from intent_compiler.infrastructure.model import request_model
 from intent_compiler.infrastructure.report import render_table, write_plan_report, write_run_report
 from intent_compiler.infrastructure.repositories import InMemoryIntentStore, PostgresIntentStore
 from intent_compiler.infrastructure.sources import SchemaArchaeologistSources
@@ -42,6 +51,7 @@ from intent_compiler.runtime.runner import run_plan as _runner
 RUNS_ROOT = Path.home() / ".datafoundry" / "intent-runs"
 
 __all__ = [
+    "PROMPT_VERSION",
     "RUNS_ROOT",
     "Approval",
     "CompiledStep",
@@ -52,6 +62,8 @@ __all__ = [
     "Issue",
     "Limits",
     "ModelInvocation",
+    "ModelReply",
+    "ModelUnavailableError",
     "Outcome",
     "Plan",
     "PlanAttempt",
@@ -60,10 +72,14 @@ __all__ = [
     "PlanRunEvent",
     "PlanRunReport",
     "ReferenceEvaluation",
+    "RequestModel",
+    "RequestOutcome",
+    "RequestPrompt",
     "SchemaArchaeologistSources",
     "Sources",
     "approve_plan",
     "compile_intent",
+    "compile_request",
     "connect",
     "evaluate_reference",
     "in_memory",
@@ -76,6 +92,7 @@ __all__ = [
     "plan_report",
     "planned",
     "render_table",
+    "request_model",
     "run",
     "run_report",
     "step_summary",

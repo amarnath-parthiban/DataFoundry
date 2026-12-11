@@ -169,6 +169,11 @@ def autopsy_narrator(model: str) -> autopsy.NarrationModel:
     return autopsy.narrator(model, url=_ollama_url())
 
 
+def intent_model(model: str, timeout_s: float) -> intent.RequestModel:
+    """Intent Compiler's local Ollama model, like `narrator`. Tests replace this function."""
+    return intent.request_model(model, url=_ollama_url(), timeout_s=timeout_s)
+
+
 def narrator(model: str) -> api.NarrationModel:
     """Schema Archaeologist's local Ollama model, like `autopsy_narrator`. Tests replace it."""
     return api.narrator(model, url=_ollama_url())
@@ -1167,23 +1172,60 @@ def contract_report(
 def intent_compile(
     source: Annotated[str, typer.Option(help="The registered DataSource the Intent reads.")],
     file: Annotated[
-        Path,
+        Path | None,
         typer.Option(exists=True, dir_okay=False, help="The Intent's written form, in YAML."),
-    ],
+    ] = None,
+    request: Annotated[
+        str | None,
+        typer.Option(help="What you want, in plain English; a local model writes the Intent."),
+    ] = None,
+    model: Annotated[str, typer.Option(help="The pinned Ollama model for --request.")] = (
+        "qwen3:8b"
+    ),
+    timeout: Annotated[
+        float,
+        typer.Option(min=1, help="Seconds to wait for the model; its first call loads it."),
+    ] = 60.0,
 ) -> None:
     """Check an Intent against the source's latest snapshot and compile it into a Plan. Prints
-    the Plan's Steps, its ID and hash. Every attempt is stored; a refused one exits 1. No
-    model is called."""
-    written = intent.load_yaml(file.read_text(encoding="utf-8"))
-    if written.source != source:
-        raise typer.BadParameter(f"the Intent reads {written.source!r}, not {source!r}.")
-    attempt = intent.compile_intent(
-        intent_store(),
-        intent.SchemaArchaeologistSources(adapters()),
-        written,
-        origin="file",
-        trace_id=logs.trace_id_var.get(),
-    )
+    the Plan's Steps, its ID and hash. Every attempt is stored; a refused one exits 1. With
+    --file no model is called. With --request a local Ollama model writes the Intent or
+    refuses, and the Plan needs your Approval before it runs; when Ollama is down it exits 1
+    and stores nothing."""
+    if (file is None) == (request is None):
+        raise typer.BadParameter("give --file or --request, not both.")
+    store = intent_store()
+    sources = intent.SchemaArchaeologistSources(adapters())
+    trace_id = logs.trace_id_var.get()
+    if file is not None:
+        written = intent.load_yaml(file.read_text(encoding="utf-8"))
+        if written.source != source:
+            raise typer.BadParameter(f"the Intent reads {written.source!r}, not {source!r}.")
+        attempt = intent.compile_intent(store, sources, written, origin="file", trace_id=trace_id)
+    else:
+        try:
+            found = intent.compile_request(
+                store,
+                sources,
+                intent_model(model, timeout),
+                request or "",
+                source=source,
+                trace_id=trace_id,
+            )
+        except intent.ModelUnavailableError as error:
+            typer.echo(f"Ollama is not reachable or not usable: {error}", err=True)
+            raise typer.Exit(1) from None
+        invocation = found.invocation
+        typer.echo(f"{invocation.model} answered in {invocation.latency_ms} ms.", err=True)
+        if found.reason_class:
+            typer.echo(f"The model refused ({found.reason_class}): {found.reason}", err=True)
+            raise typer.Exit(1)
+        if found.attempt is None:
+            typer.echo(f"The model's answer is not a usable Intent: {found.miss}.", err=True)
+            for issue in found.issues:
+                typer.echo(f"  {issue.describe()}", err=True)
+            raise typer.Exit(1)
+        attempt = found.attempt
     _print_attempt(attempt)
     if attempt.plan is None:
         raise typer.Exit(1)

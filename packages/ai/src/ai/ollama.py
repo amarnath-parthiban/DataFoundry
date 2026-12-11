@@ -28,7 +28,7 @@ PINNED = {
 DEFAULT_MODEL = "qwen3:8b"
 # Above the longest answer either module's schema allows (Pipeline Autopsy's: 3 statements of 2
 # sentences of at most 200 characters, about 400 tokens), so it only stops a runaway answer
-# sooner; that one fails to parse.
+# sooner; that one fails to parse. Intent Compiler's answers are longer and ask for more.
 MAX_TOKENS = 512
 
 
@@ -44,6 +44,7 @@ class OllamaNarrator:
         url: str = DEFAULT_URL,
         timeout_s: float = 120.0,
         pinned: dict[str, str] | None = None,
+        max_tokens: int = MAX_TOKENS,
     ) -> None:
         pins = PINNED if pinned is None else pinned
         if model not in pins:
@@ -55,6 +56,7 @@ class OllamaNarrator:
         self._url = url.rstrip("/")
         self._shown_url = _without_credentials(self._url)  # what error messages show
         self._timeout_s = timeout_s
+        self._max_tokens = max_tokens
         self._checked = False
 
     def answer(self, prompt: Prompt) -> ModelReply:
@@ -68,7 +70,11 @@ class OllamaNarrator:
             "stream": False,
             "think": False,
             "format": prompt.schema(),
-            "options": {"temperature": self.temperature, "seed": 0, "num_predict": MAX_TOKENS},
+            "options": {
+                "temperature": self.temperature,
+                "seed": 0,
+                "num_predict": self._max_tokens,
+            },
         }
         started = time.perf_counter()
         try:
