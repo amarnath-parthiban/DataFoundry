@@ -185,3 +185,31 @@ _Avoid_: Assertion, test, oracle
 **Violation**:
 One failure of a ContractCheck on one operation in a ContractRun, deduplicated per check per operation, with its minimized reproduction and replay outcome as Evidence. It is called a defect only after a Verdict says the service, not the Contract, is wrong.
 _Avoid_: Defect (before a Verdict), bug, failure
+
+**Request**:
+The words a person typed to ask Intent Compiler for something. The front end turns it into an Intent; it is never run.
+_Avoid_: Prompt, query, intent (as the text)
+
+**Intent**:
+What Intent Compiler compiles: one DataSource and an ordered list of Steps in the typed IR, written by hand or produced from a Request. Immutable, identified by the SHA-256 hash of its canonical JSON.
+_Avoid_: Workflow (Pipeline Autopsy's), program, script, query
+
+**Step**:
+One named Operation in an Intent, with its inputs (earlier Steps, or a table for a read) and its arguments.
+_Avoid_: Job (Pipeline Autopsy's), task, node
+
+**Operation**:
+One of Intent Compiler's fixed kinds of Step, such as read, filter, join, aggregate, check or export.
+_Avoid_: Function, command, tool
+
+**Plan**:
+An Intent checked against one SchemaSnapshot, optimized and compiled, with each Step's output type and what it reads and writes. It is what a person sees, approves and runs.
+_Avoid_: Execution plan (as a database's), query plan
+
+**Approval**:
+A person's yes to one Plan, identified by its hash, recorded with who gave it and when. A run needs one when the Plan came from a Request or exports.
+_Avoid_: Sign-off, confirmation, Verdict
+
+**PlanRun**:
+One execution of a Plan, with its trace ID, events and outcome.
+_Avoid_: WorkflowRun (Pipeline Autopsy's), job run, execution
