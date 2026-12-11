@@ -58,6 +58,7 @@ from schema_archaeologist.domain.selection import Selection, select
 from schema_archaeologist.evaluation import harness, metrics, training
 from schema_archaeologist.evaluation.benchmarks import Benchmark, PreparedDatabase
 from schema_archaeologist.evaluation.metrics import KeyId, RelationshipId, key_id
+from schema_archaeologist.evaluation.postgres import identity
 
 FRACTIONS = (0.10, 0.25, 0.50)
 SEEDS = 20
@@ -88,6 +89,12 @@ def _self_check() -> None:
     assert recalibrate([], [], slope=True) == (1.0, 0.0)
     assert recalibrate([2.0, 3.0], [True, True], slope=False)[1] > 0
     assert recalibrate([2.0, 3.0], [False, False], slope=False)[1] < 0
+    try:  # raised, not asserted, so it holds under `python -O` (issue #147)
+        _sqlite_copy(api.load_benchmark("northwind"), Path("northwind.db"))
+    except SystemExit:
+        pass
+    else:
+        raise SystemExit("Self-check: a SQLite file that is not the Northwind copy was taken.")
 
 
 def _logit(coefficients: Coefficients, score: Score) -> float:
@@ -259,7 +266,16 @@ def _spread(runs: Sequence[Mapping[str, float]]) -> dict[str, dict[str, float]]:
 
 
 def _sqlite_copy(benchmark: Benchmark, path: Path) -> tuple[Benchmark, PreparedDatabase]:
-    """A PostgreSQL benchmark's SQLite copy keeps its tables in `main`, not `public`."""
+    """A PostgreSQL benchmark's SQLite copy keeps its tables in `main`, not `public`. Only the
+    copy `prepare_sqlite_copy` makes of this version of the benchmark is taken (issue #147)."""
+    # shortcut: the copy's bytes are not reproducible, so its name, which holds the identity of
+    # the benchmark it was made from, is what is checked; pin a content hash if it becomes so.
+    expected = f"{benchmark.name}-from-postgres-{identity(benchmark)[:12]}.db"
+    if path.name != expected:
+        raise SystemExit(
+            f"{path} is not the SQLite copy prepare_sqlite_copy makes of this {benchmark.name}"
+            f" ({expected}); a wrong copy would give wrong numbers."
+        )
     renamed = benchmark.model_dump_json().replace('"public.', '"main.')
     return Benchmark.model_validate_json(renamed), PreparedDatabase.sqlite(benchmark.name, path)
 
@@ -294,7 +310,9 @@ def main(out: Path, extra: Sequence[Path]) -> None:
             [c for c in collected if c is not held_out], f"without-{benchmark.name}"
         )
         # The leakage rule of issue #47: a database's Verdicts never reach its fold model.
-        assert benchmark.name not in {t.database for t in model.trained_on}
+        # Not an assert, which `python -O` removes (issue #147).
+        if benchmark.name in {t.database for t in model.trained_on}:
+            raise SystemExit(f"The fold model for {benchmark.name} was trained on it.")
         scored = score_inference(held_out.inference, held_out.structure, model, phases)
         folds.append((benchmark, held_out, model, scored, _select(scored, held_out, config)))
 
