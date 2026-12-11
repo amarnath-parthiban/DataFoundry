@@ -2,7 +2,7 @@
 id: "400"
 title: Intent Compiler spec
 labels: [wayfinder:map]
-status: open
+status: closed
 ---
 
 ## Destination
@@ -40,7 +40,7 @@ A build-ready spec for the Intent Compiler MVP: what a request can ask for, the 
 
 ## Decisions so far
 
-The research of 401 and 402 closed on 2026-12-11 (#176), and the maintainer's decisions of the same day are recorded in 403.
+The research of 401 and 402 closed on 2026-12-11 (#176), and every grilling ticket closed the same day with the maintainer's decisions recorded in each. The map is closed: the MVP is ready to build.
 
 - [Parsers, typed IR and execution tooling](401-ic-tooling-state.md): Ollama is held only to a JSON schema, so the IR's schema is what constrains the model, not a grammar. Recommends a frozen Pydantic discriminated union as the IR, the existing `packages/ai` adapter rather than PydanticAI, and sqlglot expressions run on a locked-down DuckDB by a small runner rather than a workflow engine.
 - [Prior art for natural language to workflows](402-ic-prior-art.md): Spider and BIRD are share-alike and badly annotated, so the evaluation set is our own. It is scored by IR match and execution match, outcome per class (compile, hold for approval, reject) and a count of unauthorized runs that must be zero. Recommends 409's dataset, metrics and first-guess pass bars.
@@ -51,10 +51,53 @@ The research of 401 and 402 closed on 2026-12-11 (#176), and the maintainer's de
   - the LLM front end is in the MVP with its evaluation, beside a written way in that works without it;
   - the demo is Northwind late orders by country;
   - one simple optimizer pass that drops redundant operations; the plan shown is the plan run.
+- [404](404-ic-ir-operations.md), closed:
+  - 13 typed operations: read, select, rename, filter, join, derive, aggregate, sort, limit, distinct, check, export and report;
+  - Steps name earlier Steps, so every Intent is acyclic;
+  - expressions are whitelisted trees, never SQL text;
+  - Schema Archaeologist's type families, and every type error found before anything runs;
+  - `schema_version`, and a hash per Intent;
+  - Request, Intent, Step, Operation, Plan, Approval and PlanRun added to `GLOSSARY.md`.
+- [406](406-ic-validation-permissions.md), closed:
+  - five passes before anything runs: well-formed, source and permission, types, semantic checks (errors and warnings), and whether approval is needed;
+  - reads of registered DataSources only, read-only; exports only into a new folder under `--out`;
+  - an Approval, tied to the Plan's hash, for every Plan from a Request and every export, never the model's to decide;
+  - refusals name a stable rule code.
+- [407](407-ic-execution-safety.md), closed:
+  - one SQL statement per Step, built as sqlglot expressions from the IR, run on an in-memory DuckDB with the source attached read-only through `source_access`;
+  - a three-rule optimizer;
+  - deterministic outputs, and memory, time and row limits;
+  - a refused run when a read table's structure changed;
+  - nothing published unless every Step succeeds;
+  - no OpenLineage output in the MVP.
+- [408](408-ic-reuse-modules.md), closed:
+  - Schema Archaeologist's `api` only: sources, snapshots, declared and Verdict-accepted Keys, Findings;
+  - Northwind through `prepare_postgres`, Chinook for tests without a server;
+  - nothing from Data Mirage, Pipeline Autopsy or ContractBreaker;
+  - `source_access`, `ai` and `report_kit` reused, and nothing new in `packages/`;
+  - the import-linter boundaries.
+- [409](409-ic-evaluation.md), closed:
+  - a hand-written, versioned case set over Northwind: 40 development cases and a sealed holdout of 15, each with an expected outcome and a reference YAML Intent;
+  - execution match, IR match, outcome accuracy, a reliability score, a per-case proof of zero unauthorized runs, determinism and miss classes;
+  - the reference Intents as the ceiling, and a text-to-SQL baseline scored without running its SQL;
+  - pass bar version 1.
+- [405](405-ic-front-end.md), closed:
+  - YAML of the IR, read safely, with expression strings parsed into the whitelisted tree;
+  - `qwen3:8b`, pinned, given names and types but never rows, answering with the written form or a classed refusal under a schema narrowed to the source;
+  - the same passes as a written Intent, and one call with no retries;
+  - ambiguous Requests refused with a reason;
+  - `--file` works without Ollama.
+- [410](410-ic-interface-persistence.md), closed:
+  - `datafoundry intent compile|plan|approve|run|report|eval` and `scripts/demo_intent.py`;
+  - the Plan shown in the terminal and as an offline page;
+  - migration `0010`, with six append-only tables;
+  - no source rows, credentials, engine messages or valid raw model answers stored;
+  - CLI only;
+  - [ADR 0018](../docs/adr/0018-intent-compiler-compiles-a-typed-ir.md) (proposed).
 
 ## Not yet specified
 
-Everything in tickets 404–410.
+Nothing.
 
 ## Out of scope
 
@@ -62,4 +105,11 @@ Everything in tickets 404–410.
 - Running SQL or Python as an LLM wrote it, at any stage. This is a permanent boundary, not a feature.
 - Changes to Schema Archaeologist's inference, Data Mirage's generation, Pipeline Autopsy's ranking and ContractBreaker's checks. Intent Compiler only reads their `api`.
 - Multi-tenant hardening (#81), and a web UI beyond what ticket 410 decides (#70).
-- Features the tickets rule out are kept as GitHub issues in the "Planned for later" milestone and linked here as they are closed.
+- Features the tickets rule out are kept as GitHub issues in the "Planned for later" milestone:
+  - writing to a database (#184);
+  - per-source and per-table permissions, and production marks (#185);
+  - reordering in the optimizer (#186);
+  - OpenLineage events for PlanRuns (#187);
+  - clarifying questions for ambiguous Requests (#188);
+  - HTTP API endpoints (#189);
+  - scoring the text-to-SQL baseline by executing it, which would change the boundary above (#190).
