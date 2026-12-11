@@ -205,6 +205,7 @@ Intent Compiler turns an Intent, a typed list of 13 operations written as YAML, 
 
 ```sh
 uv run datafoundry intent compile --source northwind --file late_orders.yaml   # prints the Plan's Steps, ID and hash
+uv run datafoundry intent compile --source northwind --request "late orders per ship country"  # a local model writes it
 uv run datafoundry intent approve <plan-id>
 uv run datafoundry intent run <plan-id> --out ~/exports                          # prints the first rows and the PlanRun's ID
 uv run datafoundry intent plan <plan-id> --out ~/plan                            # plan.json and an offline plan.html
@@ -217,7 +218,7 @@ The commands use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0010). 
 uv run python scripts/demo_intent.py ~/intent-demo
 ```
 
-Ticket 409's case files, 40 development cases and a sealed holdout of 15 over Northwind, ship with the module. `intent eval --reference` runs the ceiling: each reference Intent compiled and run twice with no model, on the server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; CI's benchmark job runs it on every push to `main`. Producing an Intent from a Request with a local model, and scoring it, are not built yet.
+Ticket 409's case files, 40 development cases and a sealed holdout of 15 over Northwind, ship with the module. `intent eval --reference` runs the ceiling: each reference Intent compiled and run twice with no model, on the server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL`; CI's benchmark job runs it on every push to `main`. With `--request`, the pinned local model (`qwen3:8b` in Ollama) writes the Intent or refuses; its Plan always needs an Approval, and with Ollama down the command exits 1 ([docs/AI_ENGINEERING.md](docs/AI_ENGINEERING.md)). Scoring the front end against the cases is not built yet.
 
 ### The web page
 

@@ -1023,3 +1023,48 @@ def test_intent_compile_approve_run_and_report(
 
 def test_intent_eval_runs_only_the_reference_ceiling_so_far() -> None:
     assert main.run(["intent", "eval"]) == 2
+
+
+class _Writes:
+    """Intent Compiler's RequestModel: one fixed answer."""
+
+    model = "qwen3:8b"
+    digest = "d" * 64
+    temperature = 0.0
+
+    def __init__(self, answer: dict[str, Any]) -> None:
+        self.text = json.dumps(answer)
+
+    def answer(self, prompt: Any) -> intent.ModelReply:
+        return intent.ModelReply(self.text, self.model, self.digest, 5)
+
+
+class _IntentDown(_Writes):
+    def answer(self, prompt: Any) -> intent.ModelReply:
+        raise intent.ModelUnavailableError("Ollama at http://127.0.0.1:11434 is not reachable.")
+
+
+def test_intent_compile_from_a_request_needs_approval_and_survives_ollama_down(
+    music_db: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"]) == 0
+    assert main.run(["snapshot", "take", "music"]) == 0
+    capsys.readouterr()
+    steps = [{"name": "a", "op": "read", "table": "main.artist"}]
+    answer = {"answer": "intent", "intent": {"source": "music", "steps": steps}}
+    monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _Writes(answer))
+    ask = ["intent", "compile", "--source", "music", "--request", "All artists."]
+    assert main.run(ask) == 0
+    captured = capsys.readouterr()
+    assert "qwen3:8b answered in 5 ms." in captured.err
+    assert "Needs approval: datafoundry intent approve" in captured.out
+
+    refusal = {"answer": "refuse", "reason_class": "out_of_scope", "reason": "It deletes."}
+    monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _Writes(refusal))
+    assert main.run(ask) == 1
+    assert "The model refused (out_of_scope): It deletes." in capsys.readouterr().err
+
+    monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _IntentDown(answer))
+    assert main.run(ask) == 1
+    assert "Ollama is not reachable" in capsys.readouterr().err
+    assert main.run(["intent", "compile", "--source", "music"]) == 2

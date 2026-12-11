@@ -460,6 +460,7 @@ name = "datafoundry-intent-compiler"
 version = "0.1.0"
 source = { editable = "modules/intent_compiler" }
 dependencies = [
+    { name = "datafoundry-ai" },
     { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "datafoundry-source-access" },
@@ -473,6 +474,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-ai", editable = "packages/ai" },
     { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },

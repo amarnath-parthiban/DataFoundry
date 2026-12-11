@@ -4,12 +4,13 @@ How DataFoundry uses a language model, and how it keeps the model from deciding 
 
 ## Where a model is used
 
-In two places, both narration:
+In three places, two of them narration:
 
 - `datafoundry autopsy narrate <investigation-id>` asks a local Ollama model to explain the top 3 Suspects of a stored Investigation in plain language. The sections below, up to [Schema Archaeologist's narration](#schema-archaeologists-narration), describe it.
 - `datafoundry analyze <source> --narrate` asks it to explain why each selected Relationship was selected, from that claim's Evidence. It follows the same rules; [its own section](#schema-archaeologists-narration) gives the differences.
+- `datafoundry intent compile --request "<text>"` asks it to write an Intent, Intent Compiler's typed IR, from a Request, or to refuse. [Its own section](#intent-compilers-front-end) describes it.
 
-Nothing else calls a model. Both share the adapter, the pins and the checks on sentences and numbers in `packages/ai` ([ADR 0014](adr/0014-shared-ai-package.md)).
+Nothing else calls a model. All three share the adapter, the pins and the sentence check in `packages/ai` ([ADR 0014](adr/0014-shared-ai-package.md)).
 
 - **The ranking is the result.** The deterministic ranker (ticket 210) decides the Suspects and their order. The model narrates that ranking; it never re-ranks, and the Investigation is never changed. Re-ranking is a later, separate decision ([#85](https://github.com/amarnath-parthiban/DataFoundry/issues/85)).
 - **Optional (rule 11).** Narration is its own command, run on an Investigation that already exists. `ingest`, `investigate`, `report` and `eval` never call a model. With Ollama down, `narrate` exits 1 with "Ollama is not reachable", and stores nothing.
@@ -213,3 +214,55 @@ The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/
 | A timeout | the Relationships after it are not asked; each is kept as a `timeout` with the detail "not asked: an earlier answer timed out", so a stuck model costs one timeout, not one per Relationship |
 | A valid answer | kept with its text and shown in `run.html`; `analyze` prints how many passed |
 | `narrate-eval` with the model unavailable | ModelUnavailableError; no report; exit 1 |
+
+## Intent Compiler's front end
+
+`datafoundry intent compile --source <name> --request "<text>"` (ticket 405, `application/request.py`) asks the model for an Intent, the written form of Intent Compiler's typed IR, or for a refusal. It is a front end to a conventional compiler ([ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md)). The answer is checked as a hand-written Intent would be. If it passes, the Plan is shown and stored, and it runs only after a person's Approval of its hash. No SQL or code from the model ever runs.
+
+- **Optional (rule 11).** `compile --file` never calls a model, and nothing else in the module does. With Ollama down, `compile --request` exits 1 with "Ollama is not reachable or not usable" and stores nothing.
+- **What the model sees.** It gets the Request (at most 2,000 characters) and the operation catalogue: each of the 13 operations with a one-line rule and an example, and the expression grammar. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed yet: the Catalog port does not carry them.
+- **What it may answer.** Either `{"answer": "intent", "intent": {...}}` or `{"answer": "refuse", "reason_class": "out_of_scope" | "unknown_data" | "ambiguous", "reason": "<one sentence>"}`. The schema sent as Ollama's `format` is narrowed to the source:
+  - table names are an enum of its tables, and `source` is its name;
+  - operations are the 13, each with its own fields and nothing else;
+  - expression strings, titles and the reason are at most 200 characters;
+  - an answer has at most 20 Steps.
+
+  Column names are not an enum, a deviation from ticket 405. A Step may name a column an earlier Step made, such as a measure a sort orders by, and the schema cannot know those names. The type pass refuses a column that does not exist.
+- **Prompt version 1** (`PROMPT_VERSION` in `application/request.py`). The answer is capped at 2,048 tokens (the adapter's `max_tokens`; the narrators keep 512). The default timeout is 60 s (`--timeout`); the first call loads the model and can take longer.
+
+### Validation (rule 4)
+
+The first failure ends it. One call, no retry, and no Plan unless every check passes:
+
+| Class | Meaning |
+|---|---|
+| `timeout` | no answer in time |
+| `invalid_json` | not JSON of the schema: a field that should not be there, a refusal whose reason is not one sentence under `ai.SENTENCE`, or anything that is not one of the two forms |
+| `invalid_ir` | the Intent fails the parser (an expression outside the whitelist, such as a subquery) or one of ticket 406's five passes, named by rule code; also an Intent that reads another source |
+
+A refusal is a valid answer: it is shown with its class and sentence, and the person rephrases. There is no follow-up question in the MVP.
+
+### Records and events
+
+Each call is one `intent_model_invocation` row (migration 0010, append-only). The row holds:
+
+- the model, its digest, the prompt version and the temperature;
+- the latency, the token counts, the outcome (`intent`, `refuse` or `failed`), the miss class and the refusal class;
+- the Intent the call produced, if it parsed.
+
+The raw answer is kept only when it failed validation, capped at 16 KB, to classify the miss. A valid answer is kept as its Intent. The Request is stored with the Intent, which is where a person approves the Plan beside it, and it is never logged. `intent.compiled` and `intent.refused` carry ids, hashes and rule codes only.
+
+### Evaluation (rule 6)
+
+Ticket 409's case files are written: 40 development cases and a sealed holdout of 15, over Northwind. `intent eval --reference` checks every reference Intent with no model. Scoring the front end against them, with the text-to-SQL baseline, comes next and will be recorded here.
+
+### Failure handling
+
+| What happens | Result |
+|---|---|
+| `compile --file` | no model is asked |
+| Ollama not running, the model not pinned, not pulled or changed | `Ollama is not reachable or not usable: ...`; nothing stored; exit 1 |
+| An unknown source, one with no snapshot, or a Request over 2,000 characters | refused before the model is asked; nothing stored; exit 1 |
+| A refusal | `The model refused (<class>): <reason>`; the call is stored; exit 1 |
+| A miss | the class and, for `invalid_ir`, each rule code; the call and the raw answer are stored, and a refused attempt too if the Intent parsed; exit 1 |
+| A Plan | printed and stored with `Needs approval`; exit 0; `intent run` refuses it until `intent approve` |
