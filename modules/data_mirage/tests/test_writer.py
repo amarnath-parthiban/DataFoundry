@@ -98,6 +98,9 @@ def test_a_collation_in_the_reflected_type_is_dropped(tmp_path: Path) -> None:
         ("INTEGER[]", "INTEGER"),
         ('VARCHAR COLLATE "default"', "VARCHAR"),
         ("TIMESTAMP WITHOUT TIME ZONE", "TIMESTAMP WITHOUT TIME ZONE"),
+        # A time of day: DuckDB would read the type as TIMESTAMP and fail (issue #148).
+        ("TIME WITHOUT TIME ZONE", "TEXT"),
+        ("TIME(6)", "TEXT"),
         # Hostile names from an ENUM or user type: no column, constraint or clause gets through.
         ("x, y INTEGER CHECK (0)", "x"),
         ("x PRIMARY KEY", "x"),

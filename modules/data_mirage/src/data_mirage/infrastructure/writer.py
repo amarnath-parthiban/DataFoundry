@@ -75,6 +75,10 @@ def _sqlite_type(data_type: str) -> str:
         if word.upper() in _CONSTRAINT_WORDS:
             break
         kept.append(word)
+    if kept and kept[0].upper() == "TIME":
+        # DuckDB reads any SQLite type with TIME in it as TIMESTAMP, and a time of day such as
+        # "08:06:02" then fails to load (issue #148); as text it reads back as written.
+        return "TEXT"
     size = match.group(2) if len(kept) == len(words) and match.group(2) else ""
     return " ".join(kept) + re.sub(r"\s+", "", size)
 

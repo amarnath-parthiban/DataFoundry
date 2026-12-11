@@ -323,6 +323,66 @@ def test_any_children_per_parent_keeps_integrity(
         )
 
 
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_a_composite_link_to_a_junction_wins_over_single_links_on_its_columns(seed: int) -> None:
+    # Issue #148: AdventureWorks' salesorderdetail -> specialofferproduct, beside links from
+    # each of its two columns alone. Only some offer and product pairs exist.
+    pairs = [(o, p) for o in range(1, 6) for p in range(1, 9) if (o + p) % 3 == 0]
+    lines = [pairs[i % len(pairs)] for i in range(60)]
+    blueprint = Blueprint(
+        tables=(
+            _table("s.offer", ("id", "integer", False)),
+            _table("s.product", ("id", "integer", False)),
+            _table(
+                "s.offer_product", ("offer_id", "integer", False), ("product_id", "integer", False)
+            ),
+            _table(
+                "s.line",
+                ("id", "integer", False),
+                ("offer_id", "integer", False),
+                ("product_id", "integer", False),
+            ),
+        ),
+        keys=(
+            Key(table="s.offer", columns=("id",), primary=True),
+            Key(table="s.product", columns=("id",), primary=True),
+            Key(table="s.offer_product", columns=("offer_id", "product_id"), primary=True),
+            Key(table="s.line", columns=("id",), primary=True),
+        ),
+        relationships=(
+            _fk("s.offer_product", ("offer_id",), "s.offer", ("id",)),
+            _fk("s.offer_product", ("product_id",), "s.product", ("id",)),
+            _fk("s.line", ("offer_id",), "s.offer", ("id",)),
+            _fk("s.line", ("product_id",), "s.product", ("id",)),
+            _fk(
+                "s.line",
+                ("offer_id", "product_id"),
+                "s.offer_product",
+                ("offer_id", "product_id"),
+            ),
+        ),
+    )
+    source = {
+        "s.offer": SourceTable(5, {"id": list(range(1, 6))}),
+        "s.product": SourceTable(8, {"id": list(range(1, 9))}),
+        "s.offer_product": SourceTable(
+            len(pairs), {"offer_id": [o for o, _ in pairs], "product_id": [p for _, p in pairs]}
+        ),
+        "s.line": SourceTable(
+            len(lines),
+            {
+                "id": list(range(1, len(lines) + 1)),
+                "offer_id": [o for o, _ in lines],
+                "product_id": [p for _, p in lines],
+            },
+        ),
+    }
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    tables = {t.name: t for t in generated.tables}
+    checks = check_integrity(tables, generated.keys, generated.relationships)
+    assert [c for c in checks if c.violations] == []
+
+
 @pytest.mark.parametrize("seed", range(5))
 def test_a_junction_keeps_each_parents_children_per_parent(seed: int) -> None:
     # Every order has two tags, and tag popularity is skewed: drawn uniformly, it flattens.

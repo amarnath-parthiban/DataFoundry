@@ -337,7 +337,9 @@ def _plan(table: Table, keys: Sequence[Key], relationships: Sequence[Relationshi
     key_columns = set(primary.columns) if primary else set()
     outgoing = [r for r in relationships if r.child == table.name]
     in_key = [r for r in outgoing if set(r.child_columns) <= key_columns]
-    driving = in_key[0] if in_key else (outgoing[0] if outgoing else None)
+    # The widest drives, the first of equals: a narrower one over its columns would drop it, and
+    # a composite link to a junction would then pair values the junction lacks (issue #148).
+    driving = max(in_key or outgoing, key=lambda r: len(r.child_columns), default=None)
     others: list[Relationship] = []
     covered = set(driving.child_columns) if driving else set()
     # Widest first; a Relationship over columns already filled is implied or conflicting, and
