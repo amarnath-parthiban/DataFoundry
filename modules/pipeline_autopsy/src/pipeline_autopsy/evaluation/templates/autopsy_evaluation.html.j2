@@ -28,7 +28,7 @@
 ], "autopsy_evaluation.json") }}
 <div class="masthead">
   <h1 class="{{ 'pass' if report.passed else 'miss' }}">{{ "Passes" if report.passed else "Misses" }} pass bar v{{ bar.version }}</h1>
-  <p class="meta">{{ report.cases | length }} cases and {{ report.controls | length }} healthy controls; seeds {{ report.seeds | join(", ") }}; magnitudes {% for name, value in report.magnitudes.items() %}{{ name }} {{ value }}{{ ", " if not loop.last }}{% endfor %}. Scenario manifest v{{ report.manifest_version }}, algorithm v{{ report.algorithm_version }}, created {{ report.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+  <p class="meta">{{ report.cases | length }} cases and {{ report.controls | length }} healthy controls; seeds {{ report.seeds | join(", ") }}; magnitudes {% for name, value in report.magnitudes.items() %}{{ name }} {{ value }}{{ ", " if not loop.last }}{% endfor %}. Source {{ "the Chinook benchmark" if report.source == "chinook" else report.source }}. Scenario manifest v{{ report.manifest_version }}, algorithm v{{ report.algorithm_version }}, created {{ report.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
 </div>
 <main id="main">
   {%- if report.missed %}

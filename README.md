@@ -158,6 +158,8 @@ uv run python scripts/demo_autopsy.py ~/autopsy-demo
 
 Most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the benchmark seeds the ranker scores AC@1 1.00 with no false positives on healthy controls, and passes its bar. Three scenarios start an ingest Job hours late while the Jobs downstream run on schedule, so the symptom's event comes first. Blaming the earliest anomaly by event time scores AC@1 0.86, and blaming the symptom 0.24 ([ticket 211](.wayfinder/211-pa-symptom-first-cases.md)).
 
+`simulate` and `eval` take `--source <file>` to run on any SQLite file with Chinook's tables instead of the benchmark, such as a Data Mirage copy, read as a file ([ticket 219](.wayfinder/219-pa-mirage-copies.md)). On a Gaussian-copula copy of Chinook (seed 0) the ranker still scores AC@1 and AC@3 1.00, but 4 of the 15 healthy controls are flagged (false-positive rate 0.27, over the bar's 0.10): the copy's daily batches vary more than its 7 healthy runs predict. That is a limit of the copy, and the detectors are not tuned to it.
+
 #### Events from Airflow
 
 Any OpenLineage producer can be investigated the same way: ingest one JSONL file per WorkflowRun. To get one from Airflow, point its OpenLineage provider at the file transport (`[openlineage]` section, or the `AIRFLOW__OPENLINEAGE__TRANSPORT` environment variable):
