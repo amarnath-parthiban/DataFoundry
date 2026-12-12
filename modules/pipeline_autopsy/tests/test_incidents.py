@@ -53,7 +53,7 @@ def test_a_streak_joins_within_the_window_and_breaks_past_it() -> None:
 
 
 def _days(
-    store: api.Store, chinook: api.Chinook, tmp_path: Path, *, seed: int
+    store: api.Store, chinook: api.Chinook, tmp_path: Path, *, seed: int, offset: int = 0
 ) -> tuple[dict[int, uuid.UUID], dict[int, uuid.UUID]]:
     """16 daily runs; days 8, 9, 11 and 15 fail at the report, day 16 at the tracks' ingest.
     Each failure is investigated, day 8 twice. Returns the runs and the latest Investigations."""
@@ -64,7 +64,7 @@ def _days(
             Injection("job_error", failing[day], 0.25, seed=seed) if day in failing else None
         )
         path = tmp_path / f"day-{day:02d}.jsonl"
-        events = run_pipeline(chinook, day=day, seed=seed, injection=injection)
+        events = run_pipeline(chinook, day=offset + day, seed=seed, injection=injection)
         path.write_text("".join(dump_event(event) + "\n" for event in events), encoding="utf-8")
         runs[day] = api.ingest(store, path, trace_id="a" * 32).id
         if day in failing:
@@ -102,13 +102,14 @@ def test_postgres_finds_a_workflows_runs_and_their_investigations(
     postgres_url: str, chinook: api.Chinook, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The session's database holds other tests' runs of the same Workflow, so this checks
-    the two queries Incidents read, on this test's own seed."""
+    the two queries Incidents read, on its own seed and days after every other test's runs,
+    so its runs never join their healthy history."""
     config = Config(ALEMBIC_INI)
     config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
     command.upgrade(config, "head")
     store = api.connect(postgres_url)
     monkeypatch.setattr(repositories, "_IDS_PER_QUERY", 4)  # several queries for 16 ids
-    runs, investigated = _days(store, chinook, tmp_path, seed=7)
+    runs, investigated = _days(store, chinook, tmp_path, seed=7, offset=100)
 
     ordered = [run.id for run in store.workflow_runs.runs(NAMESPACE) if run.id in runs.values()]
     found = store.investigations.for_workflow_runs(list(runs.values()))
