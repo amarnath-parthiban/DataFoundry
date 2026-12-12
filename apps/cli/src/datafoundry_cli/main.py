@@ -82,6 +82,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "report"): "autopsy report",
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
+    ("autopsy", "verdict"): "autopsy verdict",
     ("contract", "run"): "contract run",
     ("contract", "replay"): "contract replay",
     ("contract", "report"): "contract report",
@@ -882,6 +883,29 @@ def autopsy_incidents(
             f"  {first.started_at:%Y-%m-%d %H:%M} to {last.started_at:%Y-%m-%d %H:%M}"
             f"  {','.join(str(member.investigation_id) for member in incident.members)}"
         )
+
+
+@autopsy_app.command("verdict")
+def autopsy_verdict(
+    investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
+    node: Annotated[str, typer.Argument(help="A Suspect's node, e.g. job:ingest_invoices.")],
+    decision: Annotated[str, typer.Argument(help="accept (it was a cause) or reject.")],
+    note: Note = None,
+    by: By = None,
+) -> None:
+    """Record a person's Verdict on one Suspect of an Investigation. Prints the Verdict's ID.
+    The ranking never changes; later Investigations show it as history only."""
+    if decision not in ("accept", "reject"):
+        raise typer.BadParameter("accept or reject", param_hint="DECISION")
+    verdict = autopsy.record_verdict(
+        autopsy_store(),
+        _uuid(investigation_id, "Investigation"),
+        node,
+        "accept" if decision == "accept" else "reject",
+        decided_by=by or getpass.getuser(),
+        note=note,
+    )
+    typer.echo(verdict.id)
 
 
 @autopsy_app.command("report")

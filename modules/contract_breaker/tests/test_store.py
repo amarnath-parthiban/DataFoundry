@@ -87,6 +87,17 @@ def test_runs_round_trip_in_memory() -> None:
     _round_trips(api.in_memory())
 
 
+def test_errors_never_quote_a_note_or_a_name() -> None:
+    """The CLI logs a failed command's error: it must not carry the note or the name."""
+    with pytest.raises(ValueError, match="decision") as error:
+        # Short, so that pydantic would quote the whole input rather than cut its middle.
+        api.ContractVerdict.model_validate({"note": "secret", "decided_by": "Zelda"})
+    assert "secret" not in str(error.value)
+    assert "Zelda" not in str(error.value)
+    repository = api.connect("postgresql+psycopg://u@127.0.0.1:1/none")
+    assert repository._engine.hide_parameters  # type: ignore[attr-defined]
+
+
 @pytest.mark.postgres
 def test_postgres_stores_runs_it_cannot_change(postgres_url: str) -> None:
     config = Config(ALEMBIC_INI)

@@ -1,23 +1,26 @@
 """PostgreSQL and in-memory repositories. None offers update or delete (rule 10)."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Engine, select
 
+from pipeline_autopsy.anomaly_detection.detectors import FailureClass
 from pipeline_autopsy.application.ports import (
     Investigation,
     ModelInvocation,
     Narration,
     StoredWorkflowRun,
+    SuspectVerdict,
 )
 from pipeline_autopsy.infrastructure.tables import (
     execution_event,
     investigation,
     model_invocation,
     narration,
+    suspect_verdict,
     workflow_run,
 )
 from pipeline_autopsy.ingestion.openlineage import RunEvent
@@ -260,3 +263,59 @@ class InMemoryNarrationRepository:
 
     def invocation(self, invocation_id: UUID) -> ModelInvocation | None:
         return self._invocations.get(invocation_id)
+
+
+class PostgresSuspectVerdictRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, verdict: SuspectVerdict) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(suspect_verdict.insert().values(**verdict.model_dump()))
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[SuspectVerdict, ...]:
+        return self._select(suspect_verdict.c.investigation_id == investigation_id)
+
+    def for_subject(
+        self, namespace: str, node: str, failure_class: FailureClass | None
+    ) -> tuple[SuspectVerdict, ...]:
+        return self._select(
+            (suspect_verdict.c.namespace == namespace)
+            & (suspect_verdict.c.node == node)
+            & suspect_verdict.c.failure_class.is_not_distinct_from(failure_class)
+        )
+
+    def _select(self, condition: Any) -> tuple[SuspectVerdict, ...]:
+        query = (
+            select(suspect_verdict)
+            .where(condition)
+            .order_by(suspect_verdict.c.decided_at, suspect_verdict.c.id)
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(SuspectVerdict.model_validate(dict(row)) for row in rows)
+
+
+class InMemorySuspectVerdictRepository:
+    def __init__(self) -> None:
+        self._verdicts: list[SuspectVerdict] = []
+
+    def add(self, verdict: SuspectVerdict) -> None:
+        if any(stored.id == verdict.id for stored in self._verdicts):
+            raise ValueError(f"SuspectVerdict {verdict.id} already exists.")
+        self._verdicts.append(verdict)
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[SuspectVerdict, ...]:
+        return self._sorted(v for v in self._verdicts if v.investigation_id == investigation_id)
+
+    def for_subject(
+        self, namespace: str, node: str, failure_class: FailureClass | None
+    ) -> tuple[SuspectVerdict, ...]:
+        subject = (namespace, node, failure_class)
+        return self._sorted(
+            v for v in self._verdicts if (v.namespace, v.node, v.failure_class) == subject
+        )
+
+    @staticmethod
+    def _sorted(verdicts: Iterable[SuspectVerdict]) -> tuple[SuspectVerdict, ...]:
+        return tuple(sorted(verdicts, key=lambda v: (v.decided_at, str(v.id))))

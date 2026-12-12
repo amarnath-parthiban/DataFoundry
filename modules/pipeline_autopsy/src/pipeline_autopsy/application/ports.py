@@ -3,10 +3,10 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from ai import ModelReply
 from pipeline_autopsy.anomaly_detection.detectors import FailureClass, InvestigationConfig
@@ -91,6 +91,28 @@ class Narration(BaseModel):
     rejection_reason: str | None
 
 
+Decision = Literal["accept", "reject"]
+
+
+class SuspectVerdict(BaseModel):
+    """A person's decision on one Suspect of one Investigation: accept says the node was a
+    cause of that failure, reject says it was not (ticket 217). It never changes the
+    Investigation or its ranking (rule 10, ADR 0009); the latest on a Suspect counts. It does
+    not carry forward: a later Investigation only shows it as history."""
+
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)  # a note stays out of logs
+
+    id: UUID
+    investigation_id: UUID
+    namespace: str  # the Workflow, for the history of the same node and class
+    node: str
+    failure_class: FailureClass | None  # the Suspect's, when the Verdict was recorded
+    decision: Decision
+    note: str | None = Field(default=None, max_length=2000)
+    decided_by: str = Field(min_length=1, max_length=200)
+    decided_at: datetime
+
+
 class NarrationModel(Protocol):
     """A language model that answers a NarrationPrompt with JSON, at temperature 0."""
 
@@ -146,6 +168,20 @@ class NarrationRepository(Protocol):
     def invocation(self, invocation_id: UUID) -> ModelInvocation | None: ...
 
 
+class SuspectVerdictRepository(Protocol):
+    def add(self, verdict: SuspectVerdict) -> None: ...
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[SuspectVerdict, ...]:
+        """Its Verdicts, oldest first."""
+        ...
+
+    def for_subject(
+        self, namespace: str, node: str, failure_class: FailureClass | None
+    ) -> tuple[SuspectVerdict, ...]:
+        """Every Verdict on this node and failure class in the Workflow, oldest first."""
+        ...
+
+
 @dataclass(frozen=True)
 class Store:
     """Pipeline Autopsy's app state."""
@@ -153,3 +189,4 @@ class Store:
     workflow_runs: WorkflowRunRepository
     investigations: InvestigationRepository
     narrations: NarrationRepository
+    suspect_verdicts: SuspectVerdictRepository
