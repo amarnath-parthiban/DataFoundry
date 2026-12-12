@@ -134,6 +134,7 @@ class InMemoryWorkflowRunRepository:
 
 
 RESULTS_SCHEMA_VERSION = 1
+_IDS_PER_QUERY = 10_000
 
 
 def _investigation_row(found: Investigation) -> dict[str, Any]:
@@ -183,10 +184,15 @@ class PostgresInvestigationRepository:
     def for_workflow_runs(self, run_ids: Sequence[UUID]) -> tuple[Investigation, ...]:
         if not run_ids:
             return ()
-        query = select(investigation).where(investigation.c.workflow_run_id.in_(run_ids))
+        found: list[Investigation] = []
         with self._engine.connect() as connection:
-            rows = connection.execute(query).mappings().all()
-        return tuple(_investigation(dict(row)) for row in rows)
+            # One bound parameter per id; PostgreSQL takes at most 65,535 in a statement.
+            for start in range(0, len(run_ids), _IDS_PER_QUERY):
+                chunk = run_ids[start : start + _IDS_PER_QUERY]
+                query = select(investigation).where(investigation.c.workflow_run_id.in_(chunk))
+                rows = connection.execute(query).mappings().all()
+                found.extend(_investigation(dict(row)) for row in rows)
+        return tuple(found)
 
 
 class InMemoryInvestigationRepository:

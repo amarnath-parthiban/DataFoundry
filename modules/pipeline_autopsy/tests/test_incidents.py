@@ -10,6 +10,7 @@ from alembic.config import Config
 
 from pipeline_autopsy import api
 from pipeline_autopsy.evaluation.simulator import Injection, run_pipeline
+from pipeline_autopsy.infrastructure import repositories
 from pipeline_autopsy.ingestion.openlineage import dump_event
 from pipeline_autopsy.root_cause.incidents import Failure, group
 
@@ -98,7 +99,7 @@ def test_incidents_are_computed_from_stored_investigations(
 
 @pytest.mark.postgres
 def test_postgres_finds_a_workflows_runs_and_their_investigations(
-    postgres_url: str, chinook: api.Chinook, tmp_path: Path
+    postgres_url: str, chinook: api.Chinook, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The session's database holds other tests' runs of the same Workflow, so this checks
     the two queries Incidents read, on this test's own seed."""
@@ -106,6 +107,7 @@ def test_postgres_finds_a_workflows_runs_and_their_investigations(
     config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
     command.upgrade(config, "head")
     store = api.connect(postgres_url)
+    monkeypatch.setattr(repositories, "_IDS_PER_QUERY", 4)  # several queries for 16 ids
     runs, investigated = _days(store, chinook, tmp_path, seed=7)
 
     ordered = [run.id for run in store.workflow_runs.runs(NAMESPACE) if run.id in runs.values()]

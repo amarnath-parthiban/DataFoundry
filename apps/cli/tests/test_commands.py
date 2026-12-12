@@ -827,7 +827,7 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert line.startswith("job:build_revenue_report  job_error  1 failures  ")
     assert line.endswith(investigation)
     assert main.run(["autopsy", "incidents", "elsewhere"]) == 1
-    assert "No WorkflowRun in Workflow 'elsewhere'" in capsys.readouterr().err
+    assert "No WorkflowRun in that Workflow" in capsys.readouterr().err
     assert main.run(["autopsy", "investigate", healthy[-1]]) == 0
     printed = capsys.readouterr()
     assert "No anomaly found." in printed.err
@@ -1138,3 +1138,12 @@ def test_intent_eval_with_ollama_down_writes_nothing(
     out = tmp_path / "eval"
     assert main.run(["intent", "eval", "--sqlite", str(music_db), "--out", str(out)]) == 1
     assert not out.exists()
+
+
+def test_names_from_producers_are_shown_escaped() -> None:
+    """A job name may hold terminal control sequences (an OSC 52 clipboard write here)."""
+    hostile = "job:x\x1b]52;c;aGk=\x07\nfake line"
+
+    assert main._shown(hostile) == repr(hostile)
+    assert "\x1b" not in main._shown(hostile)
+    assert main._shown("job:join_sales") == "job:join_sales"

@@ -28,7 +28,7 @@ def incidents(
     a run whose Investigation found no anomaly is in none."""
     runs = workflow_runs.runs(namespace)
     if not runs:
-        raise LookupError(f"No WorkflowRun in Workflow {namespace!r}.")
+        raise LookupError("No WorkflowRun in that Workflow.")  # the name stays out of the log
     position = {run.id: index for index, run in enumerate(runs)}
     latest: dict[UUID, Investigation] = {}
     for found in investigations.for_workflow_runs(tuple(position)):

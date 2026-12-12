@@ -850,7 +850,8 @@ def autopsy_investigate(
     for suspect in counted[:3]:
         strongest = suspect.evidence.observations[0]
         typer.echo(
-            f"{suspect.rank}. {suspect.node}  {suspect.failure_class}  score {suspect.score:.2f}"
+            f"{suspect.rank}. {_shown(suspect.node)}  {suspect.failure_class}"
+            f"  score {suspect.score:.2f}"
             f"  ({strongest.metric})",
             err=True,
         )
@@ -877,7 +878,7 @@ def autopsy_incidents(
     for incident in found:
         first, last = incident.members[0], incident.members[-1]
         typer.echo(
-            f"{incident.node}  {incident.failure_class}  {len(incident.members)} failures"
+            f"{_shown(incident.node)}  {incident.failure_class}  {len(incident.members)} failures"
             f"  {first.started_at:%Y-%m-%d %H:%M} to {last.started_at:%Y-%m-%d %H:%M}"
             f"  {','.join(str(member.investigation_id) for member in incident.members)}"
         )
@@ -1518,6 +1519,11 @@ def _print_rows(rows: list[dict[str, object]], as_json: bool) -> None:
 
 def _snapshot_id(value: str) -> uuid.UUID:
     return _uuid(value, "snapshot")
+
+
+def _shown(text: str) -> str:
+    """A name from an OpenLineage producer, with control and bidi characters escaped."""
+    return text if text.isprintable() else repr(text)
 
 
 def _uuid(value: str, what: str) -> uuid.UUID:
