@@ -111,9 +111,9 @@ def test_composite_containment(session: DuckDbProbeSession) -> None:
 
 
 def test_composite_dependent_sets_are_dropped_after_use(session: DuckDbProbeSession) -> None:
-    def temp_tables() -> int:
+    def distinct_tables() -> int:
         row = session._connection.execute(
-            "SELECT count(*) FROM duckdb_tables() WHERE temporary AND table_name LIKE 'distinct_%'"
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name LIKE 'distinct_%'"
         ).fetchone()
         assert row is not None
         return int(row[0])
@@ -127,7 +127,7 @@ def test_composite_dependent_sets_are_dropped_after_use(session: DuckDbProbeSess
     )
     # The dependent pair was made for this one candidate and dropped: only cached sets remain.
     assert result.dependent_distinct == 4
-    assert temp_tables() == len(session._distincts)
+    assert distinct_tables() == len(session._distincts)
 
 
 def test_key_check(session: DuckDbProbeSession) -> None:
@@ -137,6 +137,55 @@ def test_key_check(session: DuckDbProbeSession) -> None:
     title = session.key_check("main.album", ("title",))
     assert (title.rows_with_null, title.is_unique) == (1, False)
     assert session.key_check("main.album", ("album_id", "title")).is_unique is False
+
+
+def test_key_check_counts_by_hash_past_the_exact_gap(tmp_path: Path) -> None:
+    path = tmp_path / "many.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE t (a INTEGER, b TEXT)")
+        connection.executemany(
+            "INSERT INTO t VALUES (?, ?)", [(i % 40, f"v{i % 3}") for i in range(200)]
+        )
+    connection.close()
+    source = new_data_source(
+        id=uuid4(),
+        name="many",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    with DuckDbDataProbe().open(source, None) as probe:
+        check = probe.key_check("main.t", ("a", "b"))
+    # 200 rows, 120 distinct pairs: a gap of 80, past the exact recount.
+    assert (check.row_count, check.distinct_count, check.is_unique) == (200, 120, False)
+
+
+def test_a_session_spills_past_its_memory_limit_into_a_folder_of_its_own(
+    session: DuckDbProbeSession,
+) -> None:
+    connection = session._connection
+    (limit,) = connection.execute("SELECT current_setting('memory_limit')").fetchone() or ()
+    (spill,) = connection.execute("SELECT current_setting('temp_directory')").fetchone() or ()
+    assert limit == "3.7 GiB"  # DuckDB shows "4GB" in GiB
+    assert Path(spill).is_dir()
+    assert Path(spill).name.startswith("datafoundry-probe-")
+
+
+def test_the_spill_folder_is_removed_with_the_session(tmp_path: Path) -> None:
+    path = tmp_path / "one.db"
+    sqlite3.connect(path).close()
+    source = new_data_source(
+        id=uuid4(),
+        name="one",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    with DuckDbDataProbe().open(source, None) as probe:
+        (spill,) = (
+            probe._connection.execute("SELECT current_setting('temp_directory')").fetchone() or ()
+        )
+    assert not Path(spill).exists()
 
 
 def test_attachment_is_read_only(session: DuckDbProbeSession) -> None:
