@@ -105,8 +105,10 @@ analyze ──> generate <run-id> ──────────> <id>.sqlite | 
 ## Simulating a failed pipeline run
 
 ```
-autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir>
-  Chinook (schema_archaeologist.api.prepare_benchmark) -> 7 healthy runs + 1 with the failure injected
+autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir> [--source <sqlite>]
+  Chinook (schema_archaeologist.api.prepare_benchmark, or --source: a file with its tables,
+           such as a Data Mirage copy; no data_mirage import, ticket 219)
+    -> 7 healthy runs + 1 with the failure injected
   each run: a daily invoice sample as CSV batches -> 6 DuckDB Jobs on a simulated clock
             -> OpenLineage RunEvents -> healthy-NN.jsonl, failing.jsonl, truth.json
 ```

@@ -159,20 +159,33 @@ Table = tuple[tuple[str, ...], list[tuple[Any, ...]]]
 @dataclass(frozen=True)
 class Chinook:
     tables: dict[str, Table]
+    # What the tables came from: the benchmark, or a SQLite file with its tables (ticket 219).
+    name: str = "chinook"
 
     @classmethod
-    def load(cls, path: Path) -> Self:
-        """Read-only, from the SQLite file `schema_archaeologist.api.prepare_benchmark` gives."""
+    def load(cls, path: Path, *, name: str = "chinook") -> Self:
+        """Read-only, from the SQLite file `schema_archaeologist.api.prepare_benchmark` gives,
+        or any SQLite file with Chinook's tables and columns, such as a Data Mirage copy."""
+        if not path.is_file():
+            raise FileNotFoundError(f"{path} is not a file.")
         connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
         try:
+            # The file may not be the benchmark: its schema may call no function with side effects.
+            connection.setconfig(sqlite3.SQLITE_DBCONFIG_TRUSTED_SCHEMA, False)
+            connection.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
             tables = {}
-            for name, query in _SOURCE.items():
-                cursor = connection.execute(f"{query} ORDER BY 1")
+            for name_, query in _SOURCE.items():
+                try:
+                    cursor = connection.execute(f"{query} ORDER BY 1")
+                except sqlite3.DatabaseError as error:
+                    raise ValueError(
+                        f"{path} lacks what the pipeline reads ({query}): {error}"
+                    ) from None
                 header = tuple(column[0] for column in cursor.description)
-                tables[name] = (header, cursor.fetchall())
+                tables[name_] = (header, cursor.fetchall())
         finally:
             connection.close()
-        return cls(tables)
+        return cls(tables, name)
 
 
 def simulate(
@@ -457,9 +470,13 @@ class _Run:
             self._inject(connection, job)
         except (_JobFailedError, duckdb.Error) as error:
             ended = started + timedelta(seconds=round(self.rng.uniform(5, 15)))
-            self._event(
-                "FAIL", ended, run_id, job.name, inputs=inputs, run_facets=_error(str(error))
+            # DuckDB's text can quote a row (a CSV line, an overflowing id): send its class only.
+            message = (
+                str(error)
+                if isinstance(error, _JobFailedError)
+                else f"{type(error).__name__} in {job.name}"
             )
+            self._event("FAIL", ended, run_id, job.name, inputs=inputs, run_facets=_error(message))
             ends[job.name] = ended
             return "FAIL"
         rows = _scalar(connection, f"SELECT count(*) FROM {job.output}")

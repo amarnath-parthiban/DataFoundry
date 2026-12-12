@@ -102,6 +102,7 @@ def test_an_evaluation_is_written_as_json_and_an_offline_page(
     assert report.metrics.ac1 == 1.0
     assert report.metrics.false_positive_rate == 0.0
     assert report.seeds == (0,)
+    assert report.source == "chinook"
     json_path, html_path = api.write_autopsy_evaluation(report, tmp_path / "out")
     assert api.AutopsyEvaluation.model_validate_json(json_path.read_text("utf-8")) == report
     html = html_path.read_text("utf-8")
@@ -117,3 +118,17 @@ def test_the_holdout_uses_unseen_seeds_and_magnitudes() -> None:
 
     assert not set(harness.HOLDOUT_SEEDS) & set(harness.SEEDS)
     assert not set(harness.HOLDOUT_MAGNITUDES.values()) & set(MANIFEST.magnitudes.values())
+
+
+def test_an_evaluation_names_a_source_file(chinook: api.Chinook, tmp_path: Path) -> None:
+    """Ticket 219: an evaluation on a Data Mirage copy says so in its record and page."""
+    manifest = MANIFEST.model_copy(
+        update={"magnitudes": {"severe": 0.75}, "scenarios": (MANIFEST.get("row-drop-sales"),)}
+    )
+    copy = api.Chinook(chinook.tables, "copy.db")
+
+    report = evaluate(copy, manifest, trace_id="a" * 32, seeds=(0,))
+
+    assert report.source == "copy.db"
+    _, html_path = api.write_autopsy_evaluation(report, tmp_path / "out")
+    assert "Source copy.db." in html_path.read_text("utf-8")

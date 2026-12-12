@@ -700,7 +700,7 @@ def test_generate_into_a_series_lists_and_diffs_its_versions(
     assert "series name" in capsys.readouterr().err
 
 
-def _tiny_chinook() -> autopsy.Chinook:
+def _tiny_chinook(source: Path | None = None) -> autopsy.Chinook:
     lines = [(i, (i - 1) // 2 + 1, i % 5 + 1, 0.99, 1) for i in range(1, 41)]
     return autopsy.Chinook(
         {
