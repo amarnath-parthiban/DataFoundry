@@ -170,6 +170,9 @@ class Chinook:
             raise FileNotFoundError(f"{path} is not a file.")
         connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
         try:
+            # The file may not be the benchmark: its schema may call no function with side effects.
+            connection.setconfig(sqlite3.SQLITE_DBCONFIG_TRUSTED_SCHEMA, False)
+            connection.setconfig(sqlite3.SQLITE_DBCONFIG_DEFENSIVE, True)
             tables = {}
             for name_, query in _SOURCE.items():
                 try:
@@ -467,9 +470,13 @@ class _Run:
             self._inject(connection, job)
         except (_JobFailedError, duckdb.Error) as error:
             ended = started + timedelta(seconds=round(self.rng.uniform(5, 15)))
-            self._event(
-                "FAIL", ended, run_id, job.name, inputs=inputs, run_facets=_error(str(error))
+            # DuckDB's text can quote a row (a CSV line, an overflowing id): send its class only.
+            message = (
+                str(error)
+                if isinstance(error, _JobFailedError)
+                else f"{type(error).__name__} in {job.name}"
             )
+            self._event("FAIL", ended, run_id, job.name, inputs=inputs, run_facets=_error(message))
             ends[job.name] = ended
             return "FAIL"
         rows = _scalar(connection, f"SELECT count(*) FROM {job.output}")

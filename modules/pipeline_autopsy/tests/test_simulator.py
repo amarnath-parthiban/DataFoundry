@@ -166,7 +166,7 @@ def test_a_source_file_names_the_evaluation_and_a_missing_column_is_refused(
     with sqlite3.connect(path) as connection:
         connection.execute("ALTER TABLE InvoiceLine ADD COLUMN UnitPrice")
     connection.close()
-    assert api.chinook(path).name == "copy.db"
+    assert api.chinook(path).name == "file copy.db"
     with pytest.raises(FileNotFoundError):
         api.chinook(tmp_path / "absent.db")
 
@@ -190,3 +190,18 @@ def test_failing_runs_of_different_scenarios_have_different_ids(chinook: api.Chi
         return [(e.job.name, e.eventTime) for e in events if e.job.name.startswith("ingest_")]
 
     assert ingests(first) == ingests(healthy)
+
+
+def test_a_failed_job_sends_no_row_values(chinook: api.Chinook) -> None:
+    """A source file may hold values DuckDB cannot compute on, and its error text quotes them:
+    here an id that overflows the injection's row pick (ticket 219's security review)."""
+    header, rows = chinook.tables["tracks"]
+    huge = 4_611_686_018_427_387_904
+    tracks = [(huge + row[0], *row[1:]) for row in rows]
+    data = api.Chinook({**chinook.tables, "tracks": (header, tracks)})
+
+    run = _run(data, Injection("null_shift", "job:ingest_tracks", 0.75, 0))
+
+    message = _job(run, "ingest_tracks").run_facets["errorMessage"]["message"]
+    assert message == "OutOfRangeException in ingest_tracks"
+    assert str(huge)[:8] not in message

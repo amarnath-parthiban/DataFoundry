@@ -98,7 +98,7 @@ def chinook(source: Path | None = None) -> Chinook:
     or `source`: a SQLite file with Chinook's tables, such as a Data Mirage copy read as a
     file (ticket 219)."""
     if source is not None:
-        return Chinook.load(source, name=source.name)
+        return Chinook.load(source, name=f"file {source.name}")  # never reads as "chinook"
     return Chinook.load(sa.prepare_benchmark(sa.load_benchmark("chinook")))
 
 
