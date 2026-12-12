@@ -4,6 +4,7 @@ import uuid
 from collections import Counter
 
 from data_mirage import api as mirage
+from intent_compiler import api as intent
 from schema_archaeologist import api
 
 Row = dict[str, object]
@@ -83,4 +84,42 @@ def datasets(
             "privacy_warnings": len(d.privacy_risk.warnings),
         }
         for d in records.list(run, series)
+    ]
+
+
+def plans(store: intent.IntentStore) -> list[Row]:
+    """Every compile, a Plan or a refusal, with its Intent's source and origin (issue #189)."""
+    found: list[Row] = []
+    # shortcut: two queries per Plan; fine for a local store, page or join them past thousands.
+    for attempt in store.attempts():
+        record = store.intent(attempt.intent_id)
+        approvals = store.approvals(attempt.id)
+        plan = attempt.plan
+        found.append(
+            {
+                "id": str(attempt.id),
+                "source": record.source if record else None,
+                "origin": record.origin if record else None,
+                "outcome": attempt.outcome,
+                "compiled": attempt.compiled_at.isoformat(timespec="seconds"),
+                "steps": len(plan.steps) if plan else None,
+                "approval_needed": plan.approval_needed if plan else None,
+                "approved": any(a.plan_hash == attempt.plan_hash for a in approvals),
+            }
+        )
+    return found
+
+
+def plan_runs(store: intent.IntentStore) -> list[Row]:
+    return [
+        {
+            "id": str(run.id),
+            "plan": str(run.plan_id),
+            "started": run.started_at.isoformat(timespec="seconds"),
+            "outcome": run.outcome,
+            "failed_step": run.failed_step,
+            "failure_class": run.failure_class,
+            "result_rows": run.result_rows,
+        }
+        for run in store.runs()
     ]

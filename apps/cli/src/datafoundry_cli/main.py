@@ -1446,7 +1446,8 @@ def serve(
 ) -> None:
     """Serve the HTTP API on 127.0.0.1 until Ctrl+C. It has no authentication, so it never
     listens on another address and answers only this machine (ticket 019)."""
-    server.serve(server.create_app(adapters(), datasets(), autopsy_store()), port=port)
+    app = server.create_app(adapters(), datasets(), autopsy_store(), intent_store())
+    server.serve(app, port=port)
 
 
 _PRIVACY_WARNINGS = {

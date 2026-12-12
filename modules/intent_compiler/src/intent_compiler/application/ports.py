@@ -27,6 +27,10 @@ class IntentStore(Protocol):
 
     def attempt(self, plan_id: UUID) -> PlanAttempt | None: ...
 
+    def attempts(self) -> tuple[PlanAttempt, ...]:
+        """Newest first (issue #189)."""
+        ...
+
     def add_approval(self, approval: Approval) -> None: ...
 
     def approvals(self, plan_id: UUID) -> tuple[Approval, ...]:
@@ -38,6 +42,10 @@ class IntentStore(Protocol):
     def add_run(self, run: PlanRun, events: Sequence[PlanRunEvent]) -> None: ...
 
     def run(self, run_id: UUID) -> PlanRun | None: ...
+
+    def runs(self) -> tuple[PlanRun, ...]:
+        """Newest first (issue #189)."""
+        ...
 
     def events(self, run_id: UUID) -> tuple[PlanRunEvent, ...]:
         """In order."""

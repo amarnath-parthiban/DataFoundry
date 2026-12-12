@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from data_mirage import api as mirage
 from datafoundry_api import rows
+from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
@@ -46,7 +47,10 @@ class VerdictPost(BaseModel):
 
 
 def create_app(
-    adapters: api.Adapters, datasets: mirage.DatasetRepository, store: autopsy.Store
+    adapters: api.Adapters,
+    datasets: mirage.DatasetRepository,
+    store: autopsy.Store,
+    intents: intent.IntentStore,
 ) -> FastAPI:
     """The API over the given app state. Only the CLI reads configuration, so it passes them."""
     # No /docs or /redoc: their pages load scripts from a CDN.
@@ -62,6 +66,7 @@ def create_app(
         return response
 
     @app.exception_handler(api.CatalogError)
+    @app.exception_handler(intent.IntentRefusedError)  # only an unknown Plan or PlanRun here
     @app.exception_handler(LookupError)
     async def not_found(request: Request, error: Exception) -> JSONResponse:
         if isinstance(error, KeyError | IndexError):
@@ -98,6 +103,25 @@ def create_app(
     def investigation_report(investigation_id: uuid.UUID) -> Response:
         """The Investigation's report, as `datafoundry autopsy report` writes it."""
         return _json(autopsy.build_report(store, investigation_id).model_dump_json())
+
+    # Intent Compiler, read-only (issue #189): an Approval over HTTP needs its own threat model.
+    @app.get("/api/plans")
+    def list_plans() -> list[rows.Row]:
+        return rows.plans(intents)
+
+    @app.get("/api/plans/{plan_id}")
+    def plan_report(plan_id: uuid.UUID) -> Response:
+        """The Plan's report, as `datafoundry intent plan --out` writes it to plan.json."""
+        return _json(intent.plan_report(intents, plan_id).model_dump_json())
+
+    @app.get("/api/plan-runs")
+    def list_plan_runs() -> list[rows.Row]:
+        return rows.plan_runs(intents)
+
+    @app.get("/api/plan-runs/{run_id}")
+    def plan_run_report(run_id: uuid.UUID) -> Response:
+        """The PlanRun's report, as `datafoundry intent report` writes it to plan_run.json."""
+        return _json(intent.run_report(intents, run_id).model_dump_json())
 
     @app.get("/api/csrf")
     def csrf() -> dict[str, str]:

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from data_mirage import api as mirage
 from datafoundry_api import server
+from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
@@ -18,6 +19,7 @@ class State:
         self.adapters = api.in_memory()
         self.datasets = mirage.in_memory()
         self.store = autopsy.in_memory()
+        self.intents = intent.in_memory()
 
 
 @pytest.fixture
@@ -31,7 +33,7 @@ def _client(
     base_url: str = "http://127.0.0.1:8000",
     raise_server_exceptions: bool = True,
 ) -> TestClient:
-    app = server.create_app(state.adapters, state.datasets, state.store)
+    app = server.create_app(state.adapters, state.datasets, state.store, state.intents)
     return TestClient(
         app,
         base_url=base_url,
@@ -115,6 +117,69 @@ def test_investigation_report_is_the_stored_report(
     assert client.get(f"/api/investigations/{found}").status_code == 404
     monkeypatch.setattr(autopsy, "build_report", build_report)
     assert client.get(f"/api/investigations/{found}").json() == {"investigation": {"id": "x"}}
+
+
+def test_plans_and_plan_runs_are_listed_and_their_reports_served(
+    state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
+) -> None:
+    sources = intent.SchemaArchaeologistSources(state.adapters)
+    refused = intent.compile_intent(
+        state.intents,
+        sources,
+        intent.load_document(
+            {"source": "shop", "steps": [{"name": "x", "op": "read", "table": "main.nope"}]}
+        ),
+        origin="file",
+        trace_id="t",
+    )
+    steps = [{"name": "p", "op": "read", "table": "main.pet"}]
+    planned = intent.compile_intent(
+        state.intents,
+        sources,
+        intent.load_document({"source": "shop", "steps": steps}),
+        origin="file",
+        trace_id="t",
+    )
+    if planned.plan is not None and planned.plan.approval_needed:
+        intent.approve_plan(state.intents, planned.id, approved_by="ana", trace_id="t")
+    run, outcome = intent.run(
+        state.intents,
+        sources,
+        planned.id,
+        password=None,
+        trace_id="t",
+        runs_root=tmp_path / "runs",
+    )
+    assert outcome.succeeded
+
+    plans = {p["id"]: p for p in client.get("/api/plans").json()}
+    assert plans[str(refused.id)]["outcome"] == "refused"
+    assert plans[str(planned.id)] | {"compiled": None} == {
+        "id": str(planned.id),
+        "source": "shop",
+        "origin": "file",
+        "outcome": "planned",
+        "compiled": None,
+        "steps": 1,
+        "approval_needed": planned.plan.approval_needed if planned.plan else None,
+        "approved": planned.plan is not None and planned.plan.approval_needed,
+    }
+    (listed,) = client.get("/api/plan-runs").json()
+    assert (listed["id"], listed["plan"], listed["outcome"]) == (
+        str(run.id),
+        str(planned.id),
+        "completed",
+    )
+    assert listed["result_rows"] == 30
+    report = client.get(f"/api/plans/{planned.id}").json()
+    assert report == intent.plan_report(state.intents, planned.id).model_dump(mode="json")
+    run_report = client.get(f"/api/plan-runs/{run.id}").json()
+    assert run_report == intent.run_report(state.intents, run.id).model_dump(mode="json")
+    for path in (f"/api/plans/{run.id}", f"/api/plan-runs/{planned.id}"):
+        response = client.get(path)  # each id is the other kind's
+        assert response.status_code == 404
+        assert "No " in response.json()["detail"]
+    assert client.get("/api/plan-runs/not-a-run").status_code == 422
 
 
 def test_unknown_records_are_404_and_malformed_ids_422(client: TestClient) -> None:
