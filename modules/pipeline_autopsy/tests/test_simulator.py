@@ -147,6 +147,30 @@ def test_chinook_loads_read_only_from_sqlite(tmp_path: Path) -> None:
     )
 
 
+def test_a_source_file_names_the_evaluation_and_a_missing_column_is_refused(
+    tmp_path: Path,
+) -> None:
+    """Ticket 219: any SQLite file with Chinook's tables, such as a Data Mirage copy."""
+    path = tmp_path / "copy.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript(
+            "CREATE TABLE Customer (CustomerId, Country, Company, SupportRepId);"
+            "CREATE TABLE Track (TrackId, GenreId, Composer, Milliseconds, UnitPrice);"
+            "CREATE TABLE Invoice (InvoiceId, CustomerId, InvoiceDate, Total);"
+            "CREATE TABLE InvoiceLine (InvoiceLineId, InvoiceId, TrackId, Quantity);"
+        )
+    connection.close()
+
+    with pytest.raises(ValueError, match="lacks what the pipeline reads"):
+        api.chinook(path)
+    with sqlite3.connect(path) as connection:
+        connection.execute("ALTER TABLE InvoiceLine ADD COLUMN UnitPrice")
+    connection.close()
+    assert api.chinook(path).name == "copy.db"
+    with pytest.raises(FileNotFoundError):
+        api.chinook(tmp_path / "absent.db")
+
+
 def test_failing_runs_of_different_scenarios_have_different_ids(chinook: api.Chinook) -> None:
     healthy = run_pipeline(chinook, day=8, seed=0)
     first = run_pipeline(

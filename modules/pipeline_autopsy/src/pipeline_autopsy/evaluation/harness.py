@@ -103,6 +103,7 @@ class AutopsyEvaluation(_Frozen):
     created_at: datetime
     trace_id: str
     holdout: bool
+    source: str = "chinook"  # the benchmark, or a SQLite file's name (ticket 219)
     manifest_version: int
     algorithm_version: str
     config: InvestigationConfig
@@ -126,6 +127,7 @@ class AutopsyEvaluation(_Frozen):
         *,
         trace_id: str,
         holdout: bool,
+        source: str = "chinook",
         manifest: ScenarioManifest,
         magnitudes: dict[str, float],
         seeds: Sequence[int],
@@ -145,6 +147,7 @@ class AutopsyEvaluation(_Frozen):
             created_at=datetime.now(UTC),
             trace_id=trace_id,
             holdout=holdout,
+            source=source,
             manifest_version=manifest.version,
             algorithm_version=ALGORITHM_VERSION,
             config=config,
@@ -222,6 +225,7 @@ def evaluate(
         controls,
         trace_id=trace_id,
         holdout=holdout,
+        source=chinook.name,
         manifest=manifest,
         magnitudes=magnitudes,
         seeds=seeds,

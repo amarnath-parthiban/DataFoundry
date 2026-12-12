@@ -93,17 +93,23 @@ def in_memory() -> Store:
     )
 
 
-def chinook() -> Chinook:
-    """Chinook as the pipeline's source, through Schema Archaeologist's benchmarks (ticket 207)."""
+def chinook(source: Path | None = None) -> Chinook:
+    """Chinook as the pipeline's source, through Schema Archaeologist's benchmarks (ticket 207),
+    or `source`: a SQLite file with Chinook's tables, such as a Data Mirage copy read as a
+    file (ticket 219)."""
+    if source is not None:
+        return Chinook.load(source, name=source.name)
     return Chinook.load(sa.prepare_benchmark(sa.load_benchmark("chinook")))
 
 
-def simulate(scenario_id: str, *, magnitude: str, seed: int, out: Path) -> Truth:
+def simulate(
+    scenario_id: str, *, magnitude: str, seed: int, out: Path, source: Path | None = None
+) -> Truth:
     """Run the pipeline healthy, then with the Failure scenario injected, into `out`."""
     manifest = load_scenarios()
     scenario = manifest.get(scenario_id)
     return _simulate(
-        chinook(),
+        chinook(source),
         scenario,
         magnitude=manifest.magnitude(magnitude),
         seed=seed,
@@ -113,13 +119,18 @@ def simulate(scenario_id: str, *, magnitude: str, seed: int, out: Path) -> Truth
 
 
 def evaluate(
-    *, trace_id: str, holdout: bool = False, progress: Callable[[str], None] | None = None
+    *,
+    trace_id: str,
+    holdout: bool = False,
+    source: Path | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> AutopsyEvaluation:
     """Ticket 206's evaluation on the simulated Chinook pipeline: every Failure scenario at
     each magnitude and seed, healthy controls and baselines, against the pass bar. `holdout`
-    scores the sealed seeds and magnitudes instead, once per release."""
+    scores the sealed seeds and magnitudes instead, once per release. `source` runs it on a
+    SQLite file with Chinook's tables instead of the benchmark (ticket 219)."""
     return _evaluate(
-        chinook(), load_scenarios(), trace_id=trace_id, holdout=holdout, progress=progress
+        chinook(source), load_scenarios(), trace_id=trace_id, holdout=holdout, progress=progress
     )
 
 

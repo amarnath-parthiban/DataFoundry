@@ -778,22 +778,32 @@ def dataset_eval(
     typer.echo(mirage.write_mirage_evaluation(report, directory))
 
 
+SourceFile = Annotated[
+    Path | None,
+    typer.Option(
+        help="A SQLite file with Chinook's tables to run on instead of the benchmark, such as"
+        " a copy from `datafoundry generate --out-format sqlite`."
+    ),
+]
+
+
 @autopsy_app.command("simulate")
 def autopsy_simulate(
     scenario: Annotated[str, typer.Option(help="A Failure scenario's id.")],
     out: Annotated[Path, typer.Option(help="New directory to write the runs to.")],
     seed: Annotated[int, typer.Option(help="Seed for the data, noise and timing.")] = 0,
     magnitude: Annotated[str, typer.Option(help="mild, severe, or a number in (0, 1].")] = "severe",
+    source: SourceFile = None,
 ) -> None:
     """Run the simulated Chinook pipeline healthy, then with a Failure scenario injected. Writes
     one OpenLineage JSONL file per WorkflowRun and truth.json, and prints the failing run's path.
 
-    Downloads Chinook on first use."""
+    Downloads Chinook on first use, unless --source names a file."""
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise FileExistsError(
             f"{out} exists and is not an empty directory; runs are never overwritten."
         )
-    truth = autopsy.simulate(scenario, magnitude=magnitude, seed=seed, out=out)
+    truth = autopsy.simulate(scenario, magnitude=magnitude, seed=seed, out=out, source=source)
     typer.echo(
         f"{truth.scenario}: {truth.failure_class} at {truth.node}, magnitude {truth.magnitude},"
         f" {len(truth.healthy_runs)} healthy runs",
@@ -889,17 +899,21 @@ def autopsy_eval(
             help="New directory to write to. Default: ~/.datafoundry/evaluations/autopsy-<trace>/."
         ),
     ] = None,
+    source: SourceFile = None,
 ) -> None:
     """Evaluate Investigations on the simulated Chinook pipeline against ticket 206's pass bar.
     Writes autopsy_evaluation.json and autopsy_evaluation.html and prints the JSON's path.
 
-    Needs no app database. Downloads Chinook on first use."""
+    Needs no app database. Downloads Chinook on first use, unless --source names a file."""
     trace_id = logs.trace_id_var.get()
     directory = out or Path.home() / ".datafoundry" / "evaluations" / f"autopsy-{trace_id}"
     if directory.exists():
         raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
     report = autopsy.evaluate(
-        trace_id=trace_id, holdout=holdout, progress=lambda line: typer.echo(line, err=True)
+        trace_id=trace_id,
+        holdout=holdout,
+        source=source,
+        progress=lambda line: typer.echo(line, err=True),
     )
     m = report.metrics
     typer.echo(
