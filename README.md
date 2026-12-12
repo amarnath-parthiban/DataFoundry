@@ -144,12 +144,13 @@ uv run datafoundry autopsy simulate --scenario late-input-invoices --out ~/autop
 uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl   # stores a WorkflowRun; prints its ID (repeat for each file)
 uv run datafoundry autopsy investigate <workflow-run-id>           # ranks Suspects against the earlier healthy runs; prints the top 3
 uv run datafoundry autopsy report <investigation-id>               # writes investigation.json and investigation.html
+uv run datafoundry autopsy incidents datafoundry.autopsy.chinook  # groups investigated failures by top Suspect within 3 runs; stores nothing
 uv run datafoundry autopsy verdict <investigation-id> <node> accept  # a person judges a Suspect; the ranking never changes
 uv run datafoundry autopsy narrate <investigation-id>              # optional: Ollama (qwen3:8b) explains the top 3
 uv run datafoundry autopsy eval                                    # 126 cases and 15 healthy controls; writes autopsy_evaluation.json and .html
 ```
 
-`ingest`, `investigate` and `report` use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0004; `verdict` needs 0011). `simulate` and `eval` need none. The worked example runs all of it in memory:
+`ingest`, `investigate`, `incidents` and `report` use the app database (`DATAFOUNDRY_DATABASE_URL`, migration 0004; `verdict` needs 0011). `simulate` and `eval` need none. The worked example runs all of it in memory:
 
 ```sh
 uv run python scripts/demo_autopsy.py ~/autopsy-demo

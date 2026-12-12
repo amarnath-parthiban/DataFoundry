@@ -143,11 +143,19 @@ class WorkflowRunRepository(Protocol):
         """The stored ExecutionEvents, in `eventTime` order."""
         ...
 
+    def runs(self, namespace: str) -> tuple[StoredWorkflowRun, ...]:
+        """The Workflow's runs in any state, earliest first."""
+        ...
+
 
 class InvestigationRepository(Protocol):
     def add(self, investigation: Investigation) -> None: ...
 
     def get(self, investigation_id: UUID) -> Investigation | None: ...
+
+    def for_workflow_runs(self, run_ids: Sequence[UUID]) -> tuple[Investigation, ...]:
+        """Every Investigation of these WorkflowRuns, in no particular order."""
+        ...
 
 
 class NarrationRepository(Protocol):
