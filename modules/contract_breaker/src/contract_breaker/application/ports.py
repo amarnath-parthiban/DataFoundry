@@ -107,7 +107,7 @@ class ContractVerdict(BaseModel):
     reject says the Contract or the check is. It never changes the Violation (rule 10), and the
     latest Verdict on a Violation counts."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)  # a note stays out of logs
 
     id: UUID
     contract_violation_id: UUID

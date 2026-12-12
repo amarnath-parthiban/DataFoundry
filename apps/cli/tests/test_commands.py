@@ -465,6 +465,11 @@ def test_verdicts_are_recorded_logged_and_reported(
         "reject",
     )
     assert "not a key" not in json.dumps(_log_lines(tmp_path, "verdict-reject"))
+    # A failed Verdict's logged error and traceback leave its note out too.
+    assert main.run(["verdict", "accept", claim_id, "--note", "secret " * 300]) == 1
+    failed = _log_lines(tmp_path, "verdict-accept")
+    assert failed[-1]["event"] == "command.failed"
+    assert "secret" not in json.dumps(failed)
 
     main.run(["report", run_id, "--out", str(tmp_path / "second")])
     path = Path(capsys.readouterr().out.splitlines()[0])
@@ -819,6 +824,15 @@ def test_autopsy_simulate_ingest_and_investigate(
     ]
     assert main.run(["autopsy", "report", failing]) == 1  # a WorkflowRun id, not an Investigation's
     assert "No Investigation" in capsys.readouterr().err
+
+    verdict = ["autopsy", "verdict", investigation, "job:build_revenue_report"]
+    assert main.run([*verdict, "accept", "--by", "ana", "--note", "the report"]) == 0
+    uuid.UUID(capsys.readouterr().out.strip())
+    assert main.run([*verdict, "maybe"]) != 0
+    assert "accept or reject" in capsys.readouterr().err
+    assert main.run(["autopsy", "report", investigation, "--out", str(tmp_path / "judged")]) == 0
+    capsys.readouterr()
+    assert "accepted by ana" in (tmp_path / "judged" / "investigation.html").read_text("utf-8")
     assert main.run(["autopsy", "investigate", healthy[-1]]) == 0
     printed = capsys.readouterr()
     assert "No anomaly found." in printed.err
