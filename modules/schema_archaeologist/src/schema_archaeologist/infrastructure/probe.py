@@ -5,6 +5,7 @@ Source names are untrusted: they only ever reach SQL as quoted identifiers.
 
 import logging
 import math
+import tempfile
 import time
 from collections import defaultdict
 from collections.abc import Iterator, Sequence
@@ -12,6 +13,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from datetime import time as clock_time
 from decimal import Decimal
+from pathlib import Path
 from uuid import UUID
 
 import duckdb
@@ -47,6 +49,12 @@ _TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
 
 
 _DEPENDENCY_SAMPLE = 50_000  # rows per dependency check
+# DuckDB's own memory, past which it spills; the process also holds Python objects (ticket
+# 020 allows an 8 GB peak working set).
+_MEMORY_LIMIT = "4GB"
+# A hashed distinct count can only fall short of the true one, by a hash collision: about
+# 1e-4 expected at 60 million rows. A shortfall this small is counted again exactly.
+_EXACT_GAP = 10
 
 
 def _scalar(value: object) -> Scalar:
@@ -71,13 +79,23 @@ def _scalar(value: object) -> Scalar:
 class DuckDbDataProbe:
     @contextmanager
     def open(self, source: DataSource, password: str | None) -> Iterator["DuckDbProbeSession"]:
-        connection = duckdb.connect(":memory:")
-        try:
-            connection.execute("SET TimeZone = 'UTC'")
-            attach_read_only(connection, source.kind.value, source.url, password)
-            yield DuckDbProbeSession(connection)
-        finally:
-            connection.close()
+        # The copies live in a DuckDB file in a folder of the session's own, compressed (2.5 GB
+        # for TPC-H SF10), and past the memory limit DuckDB spills its hash tables there too,
+        # so containment stays exact on databases larger than memory (ticket 020).
+        with tempfile.TemporaryDirectory(prefix="datafoundry-probe-") as spill:
+            connection = duckdb.connect(
+                str(Path(spill) / "copies.duckdb"),
+                config={
+                    "memory_limit": _MEMORY_LIMIT,
+                    "temp_directory": spill,
+                },
+            )
+            try:
+                connection.execute("SET TimeZone = 'UTC'")
+                attach_read_only(connection, source.kind.value, source.url, password)
+                yield DuckDbProbeSession(connection)
+            finally:
+                connection.close()
 
 
 class DuckDbProbeSession:
@@ -91,11 +109,12 @@ class DuckDbProbeSession:
     def _local(self, qualified_name: str) -> str:
         """A DuckDB copy of the asset, made on first use: one scan of the source, then every
         query runs on DuckDB's own columnar table instead of the source scanner."""
-        # shortcut: holds every touched asset in memory; fine to TPC-H SF1, sample beyond that.
+        # Held in the session's DuckDB file, not in memory: an in-memory copy is stored
+        # uncompressed, and spilling it rereads a whole table per query (ticket 020).
         if qualified_name not in self._copies:
             name = _identifier(f"copy_{len(self._copies)}")
             source = _table(self._connection, qualified_name)
-            self._connection.execute(f"CREATE TEMP TABLE {name} AS SELECT * FROM {source}")
+            self._connection.execute(f"CREATE TABLE {name} AS SELECT * FROM {source}")
             self._copies[qualified_name] = name
         return self._copies[qualified_name]
 
@@ -105,7 +124,7 @@ class DuckDbProbeSession:
         if qualified_name not in self._samples:
             name = _identifier(f"sample_{len(self._samples)}")
             self._connection.execute(
-                f"CREATE TEMP TABLE {name} AS SELECT * FROM {self._local(qualified_name)}"
+                f"CREATE TABLE {name} AS SELECT * FROM {self._local(qualified_name)}"
                 f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8)"
             )
             self._samples[qualified_name] = name
@@ -194,7 +213,7 @@ class DuckDbProbeSession:
             self._made += 1
             name = _identifier(f"distinct_{self._made}")
             self._connection.execute(
-                f"CREATE TEMP TABLE {name} AS {self._values(asset, columns, distinct=True)}"
+                f"CREATE TABLE {name} AS {self._values(asset, columns, distinct=True)}"
             )
             row = self._connection.execute(f"SELECT count(*) FROM {name}").fetchone()
             assert row is not None
@@ -235,18 +254,26 @@ class DuckDbProbeSession:
         table = self._local(asset)
         names = ", ".join(_identifier(c) for c in columns)
         any_null = " OR ".join(f"{_identifier(c)} IS NULL" for c in columns)
+        # Distinct hashes, not distinct tuples: about 3 times faster on TPC-H SF10's lineitem.
         row = self._connection.execute(
             f"SELECT count(*), count(*) FILTER (WHERE {any_null}),"
-            f" (SELECT count(*) FROM (SELECT DISTINCT {names} FROM {table}"
-            f" WHERE NOT ({any_null}))) FROM {table}"
+            f" count(DISTINCT hash({names})) FILTER (WHERE NOT ({any_null})) FROM {table}"
         ).fetchone()
         assert row is not None
+        row_count, rows_with_null, distinct = row
+        if 0 < row_count - rows_with_null - distinct <= _EXACT_GAP:
+            exact = self._connection.execute(
+                f"SELECT count(*) FROM (SELECT DISTINCT {names} FROM {table}"
+                f" WHERE NOT ({any_null}))"
+            ).fetchone()
+            assert exact is not None
+            distinct = exact[0]
         return KeyCheck(
             asset=asset,
             columns=columns,
-            row_count=row[0],
-            rows_with_null=row[1],
-            distinct_count=row[2],
+            row_count=row_count,
+            rows_with_null=rows_with_null,
+            distinct_count=distinct,
         )
 
     def attribute_agreement(

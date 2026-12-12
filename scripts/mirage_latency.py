@@ -27,7 +27,7 @@ from schema_archaeologist.evaluation import benchmarks
 MEMORY_LIMIT_MB = 9216  # TPC-H SF1, one seed (issue 65): 8.3 GB measured, with headroom
 
 
-def _peak_memory_mb() -> float:
+def peak_memory_mb() -> float:
     """The process's peak resident memory so far."""
     if sys.platform == "win32":
         from ctypes import wintypes
@@ -99,7 +99,7 @@ def main() -> int:
         source_sha256=benchmarks.sha256_of(path),
         engine="sqlite",
     )
-    peak = round(_peak_memory_mb())
+    peak = round(peak_memory_mb())
     with closing(sqlite3.connect(path)) as connection:
         names = [
             n for (n,) in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
