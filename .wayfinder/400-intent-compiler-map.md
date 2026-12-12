@@ -42,6 +42,8 @@ A build-ready spec for the Intent Compiler MVP: what a request can ask for, the 
 
 The research of 401 and 402 closed on 2026-12-11 (#176), and every grilling ticket closed the same day with the maintainer's decisions recorded in each. The map is closed: the MVP is ready to build.
 
+Later issues settled on 2026-12-11, none started before Intent Compiler 0.1.0 is tagged: [411](411-ic-baseline-execution.md) (#190: the evaluation may run the baseline's SQL under guards, ADR 0019; first), [412](412-ic-ambiguous-requests.md) (#188: up to 3 candidate Plans, after the front end meets its pass bar), [413](413-ic-source-permissions.md) (#185: not now; a platform-wide production flag first), [414](414-ic-database-writes.md) (#184: deferred; a new DuckDB or SQLite file only).
+
 - [Parsers, typed IR and execution tooling](401-ic-tooling-state.md): Ollama is held only to a JSON schema, so the IR's schema is what constrains the model, not a grammar. Recommends a frozen Pydantic discriminated union as the IR, the existing `packages/ai` adapter rather than PydanticAI, and sqlglot expressions run on a locked-down DuckDB by a small runner rather than a workflow engine.
 - [Prior art for natural language to workflows](402-ic-prior-art.md): Spider and BIRD are share-alike and badly annotated, so the evaluation set is our own. It is scored by IR match and execution match, outcome per class (compile, hold for approval, reject) and a count of unauthorized runs that must be zero. Recommends 409's dataset, metrics and first-guess pass bars.
 - [403](403-ic-mvp-scope.md), closed:

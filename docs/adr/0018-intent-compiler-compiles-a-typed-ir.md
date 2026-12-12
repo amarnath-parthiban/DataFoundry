@@ -25,6 +25,6 @@ Ollama can hold a model's answer to a JSON schema, but it accepts no other gramm
 
 - What can run is limited to what the 13 operations can express. A Request outside them is refused, not approximated.
 - The Plan a person approves is rendered from the IR by the compiler, and the Plan that runs is matched to it by hash, so the model cannot word a Plan to mislead.
-- The evaluation's text-to-SQL baseline cannot be scored by its results (ticket 409; issue #190).
+- The evaluation's text-to-SQL baseline cannot be scored by its results (ticket 409; issue #190). Amended by [ADR 0019](0019-evaluation-runs-baseline-sql-under-guards.md): the evaluation may run it under named guards.
 - Moving from DuckDB to another engine changes the compiler's dialect and the runner, not the IR or the front end. Replacing the model changes the front end only.
 - The IR is stored with `schema_version`. Changing an operation means a new version that readers of older stored Intents still accept.

@@ -61,3 +61,5 @@ Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
 - **Option A:** Pipeline Autopsy reads a Data Mirage SQLite copy as a file; the module boundary contract is unchanged. The evaluation on the copy is run and reported.
 - Open before building: questions 2, 3 and 4.
 - **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
+
+- **Answered by the maintainer on 2026-12-11:** Q2, the evaluation on a copy is a one-off check with its numbers recorded here; a committed report waits for the next Pipeline Autopsy release. Q3, a changed baseline orphan count is reported as a limit; the detector is not tuned to the copy. Q4, SQLite only, Chinook's own format. No question is open.
