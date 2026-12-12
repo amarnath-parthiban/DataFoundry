@@ -166,6 +166,19 @@ def test_a_dependency_counts_when_few_enough_rows_break_it() -> None:
     assert found.evidence.observations["violating_rows"] == 10
 
 
+def test_a_determinant_that_barely_repeats_in_the_rows_checked_fixes_nothing() -> None:
+    near_unique = Dependency(
+        asset="s.t",
+        determinant="price",
+        dependent="quantity",
+        row_count=1000,
+        determinant_distinct=501,
+        dependent_distinct=50,
+        violating_rows=0,
+    )
+    assert denormalized_columns(DataChecks(dependencies=(near_unique,))) == []
+
+
 _SETUP = """
     CREATE TABLE region (region_id INTEGER PRIMARY KEY, country TEXT, name TEXT);
     CREATE TABLE site (

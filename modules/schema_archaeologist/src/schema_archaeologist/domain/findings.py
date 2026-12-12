@@ -295,6 +295,10 @@ def denormalized_columns(checks: DataChecks, new_id: Callable[[], UUID] = uuid4)
     """One Finding per determinant column: it and the columns it fixes, within the error."""
     groups: dict[tuple[str, str], list[tuple[str, int, int, int]]] = {}
     for d in checks.dependencies:
+        # A determinant that barely repeats in the rows checked (a sample of a large table can
+        # make a repeating column nearly unique) fixes anything, so it says nothing.
+        if d.determinant_distinct > d.row_count // 2:
+            continue
         if d.violating_rows <= MAX_DEPENDENCY_ERROR * d.row_count:
             groups.setdefault((d.asset, d.determinant), []).append(
                 (d.dependent, d.row_count, d.determinant_distinct, d.violating_rows)

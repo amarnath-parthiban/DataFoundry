@@ -46,7 +46,7 @@ _NATIVE_TYPES = (
 _TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
 
 
-_DEPENDENCY_SAMPLE = 200_000  # rows per dependency check
+_DEPENDENCY_SAMPLE = 50_000  # rows per dependency check
 
 
 def _scalar(value: object) -> Scalar:
