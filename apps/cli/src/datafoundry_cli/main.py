@@ -1420,7 +1420,8 @@ def intent_report(
     ] = None,
 ) -> None:
     """Write a PlanRun's report: plan_run.json and the offline page plan_run.html, with the
-    Plan, its Approval, the outcome and the result's columns, row count and hash. It holds no
+    Plan, its Approval, the outcome and the result's columns, row count and hash, and the
+    run's OpenLineage events, openlineage.jsonl, for `autopsy ingest`. It holds no
     rows: those are in the run folder."""
     found = _uuid(run_id, "PlanRun")
     directory = out or Path.home() / ".datafoundry" / "reports" / str(found)
