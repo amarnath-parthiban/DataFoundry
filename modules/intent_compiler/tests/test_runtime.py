@@ -136,6 +136,48 @@ def test_optimized_and_hand_written_plans_agree(
     assert one.result_sha256 == two.result_sha256 is not None
 
 
+@pytest.mark.parametrize(
+    ("how", "side", "where"),
+    [
+        ("inner", "c", "country = 'France'"),
+        ("left", "o", "freight > 5 AND ship_country = 'France'"),
+    ],
+)
+def test_a_filter_moved_before_a_join_gives_the_same_rows(
+    catalog: Catalog, northwind_file: Path, tmp_path: Path, how: str, side: str, where: str
+) -> None:
+    def join(left: str, right: str) -> dict[str, object]:
+        on = [{"left": "customer_id", "right": "customer_id"}]
+        return {"name": "j", "op": "join", "left": left, "right": right, "how": how, "on": on}
+
+    reads: list[dict[str, object]] = [
+        {"name": "o", "op": "read", "table": "public.orders"},
+        {"name": "c", "op": "read", "table": "public.customers"},
+    ]
+    after_join = _plan(
+        catalog,
+        *reads,
+        join("o", "c"),
+        {"name": "f", "op": "filter", "input": "j", "where": where},
+        {"name": "x", "op": "distinct", "input": "f"},
+    )
+    written_first = _plan(
+        catalog,
+        *reads,
+        {"name": "f", "op": "filter", "input": side, "where": where},
+        join("f" if side == "o" else "o", "f" if side == "c" else "c"),
+        {"name": "x", "op": "distinct", "input": "j"},
+    )
+    assert [m.rule for m in after_join.moved] == ["filter_before_join"]
+    assert written_first.moved == ()
+    assert [s.sql for s in after_join.steps] == [s.sql for s in written_first.steps]
+    one = _run(after_join, northwind_file, tmp_path, "one")
+    two = _run(written_first, northwind_file, tmp_path, "two")
+    assert one.result_rows == two.result_rows
+    assert one.result_rows  # the filter keeps rows, so the check compares something
+    assert one.result_sha256 == two.result_sha256 is not None
+
+
 def test_a_broken_check_stops_the_run_and_publishes_nothing(
     catalog: Catalog, northwind_file: Path, tmp_path: Path
 ) -> None:

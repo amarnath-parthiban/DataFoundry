@@ -90,6 +90,7 @@ def plan_lines(attempt: PlanAttempt, approvals: tuple[Approval, ...] = ()) -> li
             line += f"  -> {', '.join(c.name for c in output)}"
         lines.append(line)
     lines += [f"    dropped {d.step} ({d.rule})" for d in plan.dropped]
+    lines += [f"    moved {m.step} before {m.before} ({m.rule})" for m in plan.moved]
     lines += [f"Warning: {w.describe()}" for w in plan.warnings]
     reads = ", ".join(sorted(plan.read_tables))
     lines.append(f"Reads {reads} from {plan.source} (snapshot {plan.snapshot_id}).")
