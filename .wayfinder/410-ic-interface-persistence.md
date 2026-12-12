@@ -68,3 +68,9 @@ The maintainer chose migration `0010`, ADR 0018 and a CLI-only MVP on 2026-12-11
 - **Rule 5:** each compile and each run has a trace ID. The events are `intent.compiled`, `intent.refused`, `plan.approved`, `plan_run.started`, `plan_run.step_finished`, `plan_run.completed` and `plan_run.failed`. They carry ids, hashes, rule codes, failure classes, counts and durations, never the Request, a value, SQL or the model's text.
 - **HTTP API: none in the MVP.** Read-only endpoints, and approval over HTTP, are issue #189.
 - **ADR:** [ADR 0018](../docs/adr/0018-intent-compiler-compiles-a-typed-ir.md) (proposed). The model produces only the written form of a typed IR. The compiler builds SQL from that IR with sqlglot and runs it on DuckDB, with the source attached read-only. No SQL or code from a model ever runs.
+
+## HTTP API, issue #189 (2026-12-11)
+
+- `datafoundry serve` lists and reports Intent Compiler's records, read-only: `GET /api/plans` (every compile, a Plan or a refusal, newest first, with its source, origin, Step count and whether it is approved), `/api/plans/{id}` (the same JSON as `plan.json`), `/api/plan-runs` (newest first, with outcome, failed Step, failure class and result row count) and `/api/plan-runs/{id}` (as `plan_run.json`). An unknown id is 404.
+- The IntentStore gains `attempts()` and `runs()`, newest first.
+- Nothing compiles, approves or runs over HTTP. An Approval over HTTP would need the CSRF token Verdicts use (ADR 0015) and its own threat-model work: a page that approves sends the Plan to run with the serving user's name. It stays a CLI command.

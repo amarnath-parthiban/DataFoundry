@@ -85,19 +85,12 @@ class PostgresIntentStore:
     def attempt(self, plan_id: UUID) -> PlanAttempt | None:
         with self._engine.connect() as connection:
             row = connection.execute(select(intent_plan).where(intent_plan.c.id == plan_id)).first()
-        if row is None:
-            return None
-        return PlanAttempt(
-            id=row.id,
-            intent_id=row.intent_id,
-            trace_id=row.trace_id,
-            snapshot_id=row.snapshot_id,
-            outcome=row.outcome,
-            issues=tuple(Issue.model_validate(i) for i in row.validation["issues"]),
-            plan=Plan.model_validate(row.plan) if row.plan is not None else None,
-            plan_hash=row.plan_hash,
-            compiled_at=row.compiled_at,
-        )
+        return None if row is None else _attempt(row._asdict())
+
+    def attempts(self) -> tuple[PlanAttempt, ...]:
+        query = select(intent_plan).order_by(intent_plan.c.compiled_at.desc(), intent_plan.c.id)
+        with self._engine.connect() as connection:
+            return tuple(_attempt(row._asdict()) for row in connection.execute(query))
 
     def add_approval(self, approval: Approval) -> None:
         with self._engine.begin() as connection:
@@ -148,6 +141,11 @@ class PostgresIntentStore:
             row = connection.execute(select(plan_run).where(plan_run.c.id == run_id)).first()
         return None if row is None else _run(row._asdict())
 
+    def runs(self) -> tuple[PlanRun, ...]:
+        query = select(plan_run).order_by(plan_run.c.started_at.desc(), plan_run.c.id)
+        with self._engine.connect() as connection:
+            return tuple(_run(row._asdict()) for row in connection.execute(query))
+
     def events(self, run_id: UUID) -> tuple[PlanRunEvent, ...]:
         query = (
             select(plan_run_event)
@@ -197,6 +195,20 @@ def _run_row(run: PlanRun) -> dict[str, Any]:
     }
 
 
+def _attempt(row: dict[str, Any]) -> PlanAttempt:
+    return PlanAttempt(
+        id=row["id"],
+        intent_id=row["intent_id"],
+        trace_id=row["trace_id"],
+        snapshot_id=row["snapshot_id"],
+        outcome=row["outcome"],
+        issues=tuple(Issue.model_validate(i) for i in row["validation"]["issues"]),
+        plan=Plan.model_validate(row["plan"]) if row["plan"] is not None else None,
+        plan_hash=row["plan_hash"],
+        compiled_at=row["compiled_at"],
+    )
+
+
 def _run(row: dict[str, Any]) -> PlanRun:
     return PlanRun(
         id=row["id"],
@@ -240,6 +252,10 @@ class InMemoryIntentStore:
     def attempt(self, plan_id: UUID) -> PlanAttempt | None:
         return self._attempts.get(plan_id)
 
+    def attempts(self) -> tuple[PlanAttempt, ...]:
+        found = sorted(self._attempts.values(), key=lambda a: a.id)
+        return tuple(sorted(found, key=lambda a: a.compiled_at, reverse=True))
+
     def add_approval(self, approval: Approval) -> None:
         self._approvals.append(approval)
 
@@ -255,6 +271,10 @@ class InMemoryIntentStore:
 
     def run(self, run_id: UUID) -> PlanRun | None:
         return self._runs.get(run_id)
+
+    def runs(self) -> tuple[PlanRun, ...]:
+        found = sorted(self._runs.values(), key=lambda r: r.id)
+        return tuple(sorted(found, key=lambda r: r.started_at, reverse=True))
 
     def events(self, run_id: UUID) -> tuple[PlanRunEvent, ...]:
         return self._events.get(run_id, ())

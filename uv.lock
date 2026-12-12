@@ -352,6 +352,7 @@ version = "0.2.0"
 source = { editable = "apps/api" }
 dependencies = [
     { name = "datafoundry-data-mirage" },
+    { name = "datafoundry-intent-compiler" },
     { name = "datafoundry-pipeline-autopsy" },
     { name = "datafoundry-schema-archaeologist" },
     { name = "fastapi" },
@@ -361,6 +362,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
+    { name = "datafoundry-intent-compiler", editable = "modules/intent_compiler" },
     { name = "datafoundry-pipeline-autopsy", editable = "modules/pipeline_autopsy" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
     { name = "fastapi", specifier = ">=0.165" },

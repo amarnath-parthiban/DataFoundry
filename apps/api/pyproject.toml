@@ -6,6 +6,7 @@ requires-python = ">=3.13,<3.14"
 license = "MIT"
 dependencies = [
     "datafoundry-data-mirage",
+    "datafoundry-intent-compiler",
     "datafoundry-pipeline-autopsy",
     "datafoundry-schema-archaeologist",
     "fastapi>=0.165",
@@ -14,6 +15,7 @@ dependencies = [
 
 [tool.uv.sources]
 datafoundry-data-mirage = { workspace = true }
+datafoundry-intent-compiler = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
 

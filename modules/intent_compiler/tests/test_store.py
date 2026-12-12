@@ -60,6 +60,9 @@ def _round_trips(store: api.IntentStore, sources: Sources, tmp_path: Path) -> No
     )
     assert store.run(run.id) == run
     assert [e.position for e in store.events(run.id)] == list(range(len(store.events(run.id))))
+    assert store.runs() == (run,)
+    assert sorted(a.id for a in store.attempts()) == sorted([refused.id, attempt.id])
+    assert store.attempts()[0].compiled_at >= store.attempts()[1].compiled_at  # newest first
     store.add_invocation(
         api.ModelInvocation(
             id=uuid4(),
