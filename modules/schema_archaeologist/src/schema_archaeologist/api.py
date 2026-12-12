@@ -92,7 +92,8 @@ from schema_archaeologist.infrastructure.tables import metadata
 
 def connect(database_url: str) -> Adapters:
     """The default adapters: PostgreSQL app state at `database_url`, each source kind's reader."""
-    engine = create_engine(database_url)
+    # A failed statement's error, which the CLI logs, must not quote a Verdict's note or name.
+    engine = create_engine(database_url, hide_parameters=True)
     model, model_sha256 = load_model()
     return Adapters(
         sources=PostgresDataSourceRepository(engine),

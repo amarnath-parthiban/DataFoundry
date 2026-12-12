@@ -38,7 +38,8 @@ from schema_archaeologist import api as sa
 
 def connect(database_url: str) -> DatasetRepository:
     """SyntheticDataset records in the PostgreSQL app database at `database_url`."""
-    return PostgresDatasetRepository(create_engine(database_url))
+    # A failed statement's error, which the CLI logs, must not quote the values it stores.
+    return PostgresDatasetRepository(create_engine(database_url, hide_parameters=True))
 
 
 def in_memory() -> DatasetRepository:

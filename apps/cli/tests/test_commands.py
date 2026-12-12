@@ -465,6 +465,11 @@ def test_verdicts_are_recorded_logged_and_reported(
         "reject",
     )
     assert "not a key" not in json.dumps(_log_lines(tmp_path, "verdict-reject"))
+    # A failed Verdict's logged error and traceback leave its note out too.
+    assert main.run(["verdict", "accept", claim_id, "--note", "secret " * 300]) == 1
+    failed = _log_lines(tmp_path, "verdict-accept")
+    assert failed[-1]["event"] == "command.failed"
+    assert "secret" not in json.dumps(failed)
 
     main.run(["report", run_id, "--out", str(tmp_path / "second")])
     path = Path(capsys.readouterr().out.splitlines()[0])
