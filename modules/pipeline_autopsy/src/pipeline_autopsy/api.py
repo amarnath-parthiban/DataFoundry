@@ -15,16 +15,19 @@ from pipeline_autopsy.application.investigate import investigate as _investigate
 from pipeline_autopsy.application.narrate import NarrationError
 from pipeline_autopsy.application.narrate import narrate as _narrate
 from pipeline_autopsy.application.ports import (
+    Decision,
     Investigation,
     ModelInvocation,
     Narration,
     NarrationModel,
     Store,
     StoredWorkflowRun,
+    SuspectVerdict,
     WorkflowRunRepository,
 )
 from pipeline_autopsy.application.report import InvestigationReport, ReportNode
 from pipeline_autopsy.application.report import build_report as _build_report
+from pipeline_autopsy.application.verdict import record_verdict as _record_verdict
 from pipeline_autopsy.evaluation.harness import (
     AutopsyEvaluation,
     PassBar,
@@ -49,9 +52,11 @@ from pipeline_autopsy.infrastructure.report import write_investigation_report
 from pipeline_autopsy.infrastructure.repositories import (
     InMemoryInvestigationRepository,
     InMemoryNarrationRepository,
+    InMemorySuspectVerdictRepository,
     InMemoryWorkflowRunRepository,
     PostgresInvestigationRepository,
     PostgresNarrationRepository,
+    PostgresSuspectVerdictRepository,
     PostgresWorkflowRunRepository,
 )
 from pipeline_autopsy.infrastructure.tables import metadata
@@ -81,6 +86,7 @@ def connect(database_url: str) -> Store:
         workflow_runs=PostgresWorkflowRunRepository(engine),
         investigations=PostgresInvestigationRepository(engine),
         narrations=PostgresNarrationRepository(engine),
+        suspect_verdicts=PostgresSuspectVerdictRepository(engine),
     )
 
 
@@ -90,6 +96,7 @@ def in_memory() -> Store:
         workflow_runs=InMemoryWorkflowRunRepository(),
         investigations=InMemoryInvestigationRepository(),
         narrations=InMemoryNarrationRepository(),
+        suspect_verdicts=InMemorySuspectVerdictRepository(),
     )
 
 
@@ -155,7 +162,33 @@ def investigate(
 def build_report(store: Store, investigation_id: UUID) -> InvestigationReport:
     """A stored Investigation with its WorkflowRun's lineage, for `investigation.json` and the
     offline page (`write_investigation_report`)."""
-    return _build_report(investigation_id, store.workflow_runs, store.investigations)
+    return _build_report(
+        investigation_id, store.workflow_runs, store.investigations, store.suspect_verdicts
+    )
+
+
+def record_verdict(
+    store: Store,
+    investigation_id: UUID,
+    node: str,
+    decision: Decision,
+    *,
+    decided_by: str,
+    note: str | None = None,
+) -> SuspectVerdict:
+    """A person's Verdict on the Investigation's Suspect at `node` (ticket 217). The
+    Investigation and its ranking never change, and `eval` never counts a Verdict; a later
+    Investigation of the same node and class shows it as history only."""
+    return _record_verdict(
+        investigation_id,
+        node,
+        decision,
+        store.workflow_runs,
+        store.investigations,
+        store.suspect_verdicts,
+        decided_by=decided_by,
+        note=note,
+    )
 
 
 def narrator(model: str = DEFAULT_MODEL, *, url: str | None = None) -> NarrationModel:
@@ -207,6 +240,7 @@ def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
 __all__ = [
     "AutopsyEvaluation",
     "Chinook",
+    "Decision",
     "EventBatch",
     "EventParseError",
     "EventSource",
@@ -238,6 +272,7 @@ __all__ = [
     "Store",
     "StoredWorkflowRun",
     "Suspect",
+    "SuspectVerdict",
     "Truth",
     "WorkflowRun",
     "WorkflowRunRepository",
@@ -257,6 +292,7 @@ __all__ = [
     "narrator",
     "read_workflow_run",
     "reconstruct",
+    "record_verdict",
     "simulate",
     "split_by_workflow_run",
     "write_autopsy_evaluation",

@@ -11,8 +11,11 @@ from pipeline_autopsy.application.ports import (
     Investigation,
     InvestigationRepository,
     StoredWorkflowRun,
+    SuspectVerdict,
+    SuspectVerdictRepository,
     WorkflowRunRepository,
 )
+from pipeline_autopsy.application.verdict import latest
 from pipeline_autopsy.reconstruction.workflow import NodeId, reconstruct
 from pipeline_autopsy.root_cause.ranking import Suspect
 
@@ -34,6 +37,11 @@ class InvestigationReport(_Frozen):
     workflow_run: StoredWorkflowRun
     nodes: tuple[ReportNode, ...]  # upstream first
     edges: tuple[tuple[NodeId, NodeId], ...]  # (upstream, downstream) LineageEdges
+    # The latest Verdict on each Suspect of this Investigation (ticket 217).
+    verdicts: tuple[SuspectVerdict, ...] = ()
+    # History, not a decision here: the latest Verdict of each other Investigation of the
+    # Workflow on a counted Suspect's node and failure class, oldest first.
+    history: tuple[SuspectVerdict, ...] = ()
 
     def counted(self) -> tuple[Suspect, ...]:
         return self.investigation.counted()
@@ -43,6 +51,7 @@ def build_report(
     investigation_id: UUID,
     workflow_runs: WorkflowRunRepository,
     investigations: InvestigationRepository,
+    verdicts: SuspectVerdictRepository,
 ) -> InvestigationReport:
     """The stored Investigation, with its WorkflowRun's lineage rebuilt from the events."""
     investigation = investigations.get(investigation_id)
@@ -54,6 +63,13 @@ def build_report(
     run = reconstruct(workflow_runs.events(stored.id))
     states = {job.node: job.state for job in run.job_runs}
     suspects = {suspect.node: suspect for suspect in investigation.suspects}
+    history: list[SuspectVerdict] = []
+    for suspect in investigation.counted():
+        earlier: dict[UUID, SuspectVerdict] = {}
+        for verdict in verdicts.for_subject(stored.namespace, suspect.node, suspect.failure_class):
+            if verdict.investigation_id != investigation_id:
+                earlier[verdict.investigation_id] = verdict
+        history.extend(earlier.values())
     return InvestigationReport(
         investigation=investigation,
         workflow_run=stored,
@@ -67,4 +83,6 @@ def build_report(
             for node in run.order()
         ),
         edges=tuple((edge.upstream, edge.downstream) for edge in run.edges),
+        verdicts=tuple(latest(verdicts.for_investigation(investigation_id)).values()),
+        history=tuple(sorted(history, key=lambda verdict: verdict.decided_at)),
     )

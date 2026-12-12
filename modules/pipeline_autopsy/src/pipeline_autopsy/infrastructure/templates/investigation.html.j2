@@ -8,6 +8,7 @@
 {%- set inv = report.investigation %}
 {%- set run = report.workflow_run %}
 {%- set counted = report.counted() %}
+{%- set judged = {} %}{% for v in report.verdicts %}{% set _ = judged.update({v.node: v}) %}{% endfor %}
 <title>Investigation {{ inv.id }}</title>
 <style>
 {{ kit_css | safe }}
@@ -67,10 +68,10 @@ svg .sub { fill: var(--muted); font-size: 11px; }
   <section aria-labelledby="suspects-title">
     <h2 id="suspects-title">Suspects</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th scope="col" class="num">Rank</th><th scope="col">Node</th><th scope="col">Failure class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Before discount</th><th scope="col">Explained by</th></tr></thead>
+      <thead><tr><th scope="col" class="num">Rank</th><th scope="col">Node</th><th scope="col">Failure class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Before discount</th><th scope="col">Explained by</th><th scope="col">Verdict</th></tr></thead>
       <tbody>
       {%- for s in inv.suspects %}
-        <tr><td class="num">{{ s.rank }}</td><td class="mono">{{ s.node }}</td><td>{{ (s.failure_class or "") | replace("_", " ") }}</td><td class="num">{{ "%.2f" | format(s.score) }}</td><td class="num">{{ "%.2f" | format(s.raw_score) }}</td><td class="mono">{{ s.evidence.explained_by | join(", ") }}</td></tr>
+        <tr><td class="num">{{ s.rank }}</td><td class="mono">{{ s.node }}</td><td>{{ (s.failure_class or "") | replace("_", " ") }}</td><td class="num">{{ "%.2f" | format(s.score) }}</td><td class="num">{{ "%.2f" | format(s.raw_score) }}</td><td class="mono">{{ s.evidence.explained_by | join(", ") }}</td><td>{% set v = judged.get(s.node) %}{% if v %}{{ v.decision }}ed by {{ v.decided_by }}, {{ v.decided_at.strftime("%Y-%m-%d") }}{% if v.note %}: {{ v.note }}{% endif %}{% endif %}</td></tr>
       {%- endfor %}
       </tbody>
     </table></div>
@@ -84,6 +85,10 @@ svg .sub { fill: var(--muted); font-size: 11px; }
     {%- for s in counted %}
     <h3>#{{ s.rank }} <span class="mono">{{ s.node }}</span></h3>
     <p class="evidence-meta">{% if s.evidence.started_at %}Started {{ s.evidence.started_at.strftime("%Y-%m-%d %H:%M:%S") }} UTC. {% endif %}{% if s.evidence.upstream %}Upstream: {% for u in s.evidence.upstream %}<span class="mono">{{ u.node }}</span> {{ u.state }}{% if u.ended_at %} at {{ u.ended_at.strftime("%H:%M:%S") }}{% endif %}{{ "; " if not loop.last }}{% endfor %}. {% endif %}Cites {{ s.evidence.event_ids | length }} ExecutionEvents.</p>
+    {%- set earlier = report.history | selectattr("node", "equalto", s.node) | selectattr("failure_class", "equalto", s.failure_class) | list %}
+    {%- if earlier %}
+    <p class="evidence-meta">History, not a Verdict on this run: this node and class were {% for v in earlier %}{{ v.decision }}ed in Investigation <span class="mono">{{ v.investigation_id }}</span> by {{ v.decided_by }} on {{ v.decided_at.strftime("%Y-%m-%d") }}{{ "; " if not loop.last }}{% endfor %}.</p>
+    {%- endif %}
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Detector</th><th scope="col">Metric</th><th scope="col">Subject</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Healthy median</th><th scope="col" class="num">Spread (MAD)</th><th scope="col" class="num">z</th><th scope="col" class="num">Score</th><th scope="col">Detail</th></tr></thead>
       <tbody>
