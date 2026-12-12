@@ -1,15 +1,18 @@
 """SQLAlchemy table definitions for Pipeline Autopsy's app state (ticket 209, ADR 0003).
 
-All five tables are immutable; the triggers live in migration 0004, since autogenerate cannot
-see triggers. Job runs and LineageEdges are not stored: they are recomputed from the events.
+All six tables are immutable; the triggers live in migrations 0004 and 0011, since
+autogenerate cannot see triggers. Job runs and LineageEdges are not stored: they are
+recomputed from the events.
 """
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     MetaData,
     Table,
@@ -91,4 +94,20 @@ narration = Table(
     Column("valid", Boolean, nullable=False),
     Column("statements", JSONB, nullable=False),
     Column("rejection_reason", Text),
+)
+
+suspect_verdict = Table(
+    "suspect_verdict",
+    metadata,
+    Column("id", SqlUuid, primary_key=True),
+    Column("investigation_id", SqlUuid, ForeignKey("investigation.id"), nullable=False, index=True),
+    Column("namespace", Text, nullable=False),
+    Column("node", Text, nullable=False),
+    Column("failure_class", Text),
+    Column("decision", Text, nullable=False),
+    Column("note", Text),
+    Column("decided_by", Text, nullable=False),
+    Column("decided_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("decision IN ('accept', 'reject')", name="ck_suspect_verdict_decision"),
+    Index("ix_suspect_verdict_subject", "namespace", "node", "failure_class"),
 )
