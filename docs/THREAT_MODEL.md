@@ -58,7 +58,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 ### Logs
 
 - One JSONL file per invocation in `DATAFOUNDRY_LOG_DIR` (default `~/.datafoundry/logs`), plus human-readable lines on stderr.
-- Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING.
+- Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING, and the app-state engines hide parameters in their errors (see Verdicts).
 - Logged: IDs, counts, durations, error class and message, and the names of DataSources, assets and columns. Logs can therefore reveal source structure.
 - A database driver's error message can echo a value or a host and user name. It is logged as the error message.
 - Logs are kept forever, with no rotation. Delete the directory to remove them.
