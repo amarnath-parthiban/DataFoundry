@@ -819,6 +819,15 @@ def test_autopsy_simulate_ingest_and_investigate(
     ]
     assert main.run(["autopsy", "report", failing]) == 1  # a WorkflowRun id, not an Investigation's
     assert "No Investigation" in capsys.readouterr().err
+
+    assert main.run(["autopsy", "incidents", "datafoundry.autopsy.chinook"]) == 0
+    printed = capsys.readouterr()
+    assert "1 incidents from 1 investigated failures; window 3 consecutive runs" in printed.err
+    (line,) = printed.out.splitlines()
+    assert line.startswith("job:build_revenue_report  job_error  1 failures  ")
+    assert line.endswith(investigation)
+    assert main.run(["autopsy", "incidents", "elsewhere"]) == 1
+    assert "No WorkflowRun in Workflow 'elsewhere'" in capsys.readouterr().err
     assert main.run(["autopsy", "investigate", healthy[-1]]) == 0
     printed = capsys.readouterr()
     assert "No anomaly found." in printed.err

@@ -77,6 +77,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "ingest"): "autopsy ingest",
     ("autopsy", "split"): "autopsy split",
     ("autopsy", "investigate"): "autopsy investigate",
+    ("autopsy", "incidents"): "autopsy incidents",
     ("autopsy", "eval"): "autopsy eval",
     ("autopsy", "report"): "autopsy report",
     ("autopsy", "narrate"): "autopsy narrate",
@@ -854,6 +855,32 @@ def autopsy_investigate(
             err=True,
         )
     typer.echo(found.id)
+
+
+@autopsy_app.command("incidents")
+def autopsy_incidents(
+    namespace: Annotated[str, typer.Argument(help="A Workflow: its OpenLineage namespace.")],
+    window: Annotated[
+        int, typer.Option(min=1, help="Consecutive runs within which a failure joins the last.")
+    ] = autopsy.WINDOW_RUNS,
+) -> None:
+    """Group the Workflow's investigated failures into Incidents: the same top Suspect, node
+    and failure class, each within --window consecutive runs of the one before. Computed from
+    stored Investigations; nothing is stored. Prints one line per Incident, earliest first."""
+    found = autopsy.incidents(autopsy_store(), namespace, window_runs=window)
+    failures = sum(len(incident.members) for incident in found)
+    typer.echo(
+        f"{len(found)} incidents from {failures} investigated failures;"
+        f" window {window} consecutive runs",
+        err=True,
+    )
+    for incident in found:
+        first, last = incident.members[0], incident.members[-1]
+        typer.echo(
+            f"{incident.node}  {incident.failure_class}  {len(incident.members)} failures"
+            f"  {first.started_at:%Y-%m-%d %H:%M} to {last.started_at:%Y-%m-%d %H:%M}"
+            f"  {','.join(str(member.investigation_id) for member in incident.members)}"
+        )
 
 
 @autopsy_app.command("report")

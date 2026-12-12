@@ -76,6 +76,16 @@ class PostgresWorkflowRunRepository:
         with self._engine.connect() as connection:
             return tuple(RunEvent.model_validate(row) for row in connection.scalars(query))
 
+    def runs(self, namespace: str) -> tuple[StoredWorkflowRun, ...]:
+        query = (
+            select(workflow_run)
+            .where(workflow_run.c.namespace == namespace)
+            .order_by(workflow_run.c.started_at, workflow_run.c.id)
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(StoredWorkflowRun.model_validate(dict(row)) for row in rows)
+
     def _one(self, condition: Any) -> StoredWorkflowRun | None:
         with self._engine.connect() as connection:
             row = connection.execute(select(workflow_run).where(condition)).mappings().first()
@@ -117,6 +127,10 @@ class InMemoryWorkflowRunRepository:
 
     def events(self, run_id: UUID) -> tuple[RunEvent, ...]:
         return self._events.get(run_id, ())
+
+    def runs(self, namespace: str) -> tuple[StoredWorkflowRun, ...]:
+        found = [run for run in self._runs.values() if run.namespace == namespace]
+        return tuple(sorted(found, key=lambda run: (run.started_at, run.id)))
 
 
 RESULTS_SCHEMA_VERSION = 1
@@ -166,6 +180,14 @@ class PostgresInvestigationRepository:
             row = connection.execute(query).mappings().first()
         return None if row is None else _investigation(dict(row))
 
+    def for_workflow_runs(self, run_ids: Sequence[UUID]) -> tuple[Investigation, ...]:
+        if not run_ids:
+            return ()
+        query = select(investigation).where(investigation.c.workflow_run_id.in_(run_ids))
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(_investigation(dict(row)) for row in rows)
+
 
 class InMemoryInvestigationRepository:
     def __init__(self) -> None:
@@ -180,6 +202,12 @@ class InMemoryInvestigationRepository:
     def get(self, investigation_id: UUID) -> Investigation | None:
         row = self._rows.get(investigation_id)
         return None if row is None else _investigation(row)
+
+    def for_workflow_runs(self, run_ids: Sequence[UUID]) -> tuple[Investigation, ...]:
+        wanted = set(run_ids)
+        return tuple(
+            _investigation(row) for row in self._rows.values() if row["workflow_run_id"] in wanted
+        )
 
 
 def _narration_row(found: Narration) -> dict[str, Any]:

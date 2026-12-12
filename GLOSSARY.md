@@ -160,7 +160,11 @@ _Avoid_: LLM call, completion
 
 **Failure scenario**:
 One failure of a known class injected at a known node of the simulated workflow, at a recorded magnitude. Its injected node and class are the ground truth an investigation's ranking is scored against. Not a benchmark: a benchmark is a database.
-_Avoid_: Test case, fault, incident
+_Avoid_: Test case, fault. A Failure scenario is not an Incident.
+
+**Incident**:
+A Workflow's failed runs whose investigations name the same top suspect, node and failure class, each within a window of consecutive runs (3 by default) of the one before. Computed on demand from stored investigations and shown with its window; never stored, so it has no lifecycle and changes nothing it groups.
+_Avoid_: Outage, alert, ticket
 
 **Narration**:
 An optional plain-language explanation of an investigation's top suspects, written by an LLM over their stored evidence. Every statement cites suspects and execution events; a narration that fails validation is kept as failed and never shown. It never changes the investigation or its ranking.

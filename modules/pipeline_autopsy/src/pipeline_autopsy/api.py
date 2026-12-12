@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 from ai import ModelReply, ModelUnavailableError
 from ai.ollama import DEFAULT_MODEL, OllamaNarrator
 from pipeline_autopsy.anomaly_detection.detectors import InvestigationConfig, Observation
+from pipeline_autopsy.application.incidents import incidents as _incidents
 from pipeline_autopsy.application.ingest import IngestError
 from pipeline_autopsy.application.ingest import ingest as _ingest
 from pipeline_autopsy.application.investigate import investigate as _investigate
@@ -69,6 +70,7 @@ from pipeline_autopsy.reconstruction.workflow import (
     WorkflowRun,
     reconstruct,
 )
+from pipeline_autopsy.root_cause.incidents import WINDOW_RUNS, Incident, IncidentMember
 from pipeline_autopsy.root_cause.narration import NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Evidence, InvestigationError, Suspect
 from schema_archaeologist import api as sa
@@ -152,6 +154,15 @@ def investigate(
     )
 
 
+def incidents(
+    store: Store, namespace: str, *, window_runs: int = WINDOW_RUNS
+) -> tuple[Incident, ...]:
+    """The Workflow's investigated failures grouped into Incidents: same top Suspect node and
+    failure class, each within `window_runs` consecutive runs of the one before (ticket 215).
+    Computed on demand; nothing is stored."""
+    return _incidents(namespace, store.workflow_runs, store.investigations, window_runs=window_runs)
+
+
 def build_report(store: Store, investigation_id: UUID) -> InvestigationReport:
     """A stored Investigation with its WorkflowRun's lineage, for `investigation.json` and the
     offline page (`write_investigation_report`)."""
@@ -205,12 +216,15 @@ def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
 
 
 __all__ = [
+    "WINDOW_RUNS",
     "AutopsyEvaluation",
     "Chinook",
     "EventBatch",
     "EventParseError",
     "EventSource",
     "Evidence",
+    "Incident",
+    "IncidentMember",
     "IngestError",
     "Investigation",
     "InvestigationConfig",
@@ -249,6 +263,7 @@ __all__ = [
     "get_investigation",
     "get_workflow_run",
     "in_memory",
+    "incidents",
     "ingest",
     "investigate",
     "load_scenarios",
