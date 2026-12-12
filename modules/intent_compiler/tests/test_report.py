@@ -60,7 +60,7 @@ def test_reports_are_written_escaped_and_hold_no_rows(sources: Sources, tmp_path
     assert "Switzerland" in page  # a reported value, in the report Step's own page
 
     plan_json, plan_html = api.write_plan_report(api.plan_report(store, attempt.id), tmp_path / "p")
-    run_json, run_html = api.write_run_report(api.run_report(store, run.id), tmp_path / "r")
+    run_json, run_html, _ = api.write_run_report(api.run_report(store, run.id), tmp_path / "r")
     for path in (plan_html, run_html):
         html = path.read_text(encoding="utf-8")
         _assert_scriptless(html)

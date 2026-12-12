@@ -1022,6 +1022,52 @@ def test_intent_compile_approve_run_and_report(
     assert out.endswith("Approved by ana.\n")
 
 
+def test_a_failed_plan_run_is_investigated_from_its_openlineage_events(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def add(*rows: tuple[int, str]) -> None:
+        with sqlite3.connect(music_db) as connection:
+            connection.executemany("INSERT INTO artist VALUES (?, ?)", rows)
+        connection.close()
+
+    add((1, "AC/DC"), (2, "Accept"))
+    assert main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"]) == 0
+    assert main.run(["snapshot", "take", "music"]) == 0
+    capsys.readouterr()
+    written = tmp_path / "positive.yaml"
+    written.write_text(
+        "source: music\nsteps:\n"
+        "  - {name: a, op: read, table: main.artist}\n"
+        "  - {name: ok, op: check, input: a, rule: range, column: artist_id, min: 1}\n"
+        "  - {name: n, op: aggregate, input: ok, measures: [{name: n, function: count}]}\n",
+        encoding="utf-8",
+    )
+    assert main.run(["intent", "compile", "--source", "music", "--file", str(written)]) == 0
+    plan_id = capsys.readouterr().out.split()[1].rstrip(",")
+
+    def run_and_ingest(number: int) -> str:
+        main.run(["intent", "run", plan_id])
+        run_id = capsys.readouterr().out.split()[-1]
+        report = tmp_path / f"report-{number}"
+        assert main.run(["intent", "report", run_id, "--out", str(report)]) == 0
+        assert main.run(["autopsy", "ingest", str(report / "openlineage.jsonl")]) == 0
+        return capsys.readouterr().out.split()[-1]
+
+    healthy = [run_and_ingest(number) for number in range(5)]  # the fewest Autopsy compares with
+    add((-1, "<b>Nobody</b>"))
+    failing = run_and_ingest(5)
+    lines = (tmp_path / "report-5" / "openlineage.jsonl").read_text(encoding="utf-8")
+    assert "Nobody" not in lines  # no value read from the source
+    assert '"message": "check_failed: the range check found 1 rows"' in lines
+    assert failing not in healthy
+    assert main.run(["autopsy", "investigate", failing]) == 0
+    investigation = capsys.readouterr().out.split()[-1]
+    report = tmp_path / "investigation"
+    assert main.run(["autopsy", "report", investigation, "--out", str(report)]) == 0
+    found = json.loads((report / "investigation.json").read_text(encoding="utf-8"))
+    assert found["investigation"]["suspects"][0]["node"].endswith("ok")
+
+
 def test_intent_eval_needs_northwind_and_never_overwrites(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

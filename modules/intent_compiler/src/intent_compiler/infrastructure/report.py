@@ -10,6 +10,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
+from intent_compiler.application.lineage import lineage_jsonl
 from intent_compiler.application.report import PlanReport, PlanRunReport, step_summary
 from report_kit import environment
 
@@ -27,8 +28,9 @@ def write_plan_report(report: PlanReport, directory: Path) -> tuple[Path, Path]:
     return json_path, html_path
 
 
-def write_run_report(report: PlanRunReport, directory: Path) -> tuple[Path, Path]:
-    """`plan_run.json` and `plan_run.html` in `directory`, which must not exist yet."""
+def write_run_report(report: PlanRunReport, directory: Path) -> tuple[Path, Path, Path]:
+    """`plan_run.json`, `plan_run.html` and the run's OpenLineage events, `openlineage.jsonl`
+    (issue #187), in `directory`, which must not exist yet."""
     directory.mkdir(parents=True)
     json_path = directory / "plan_run.json"
     json_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -37,7 +39,9 @@ def write_run_report(report: PlanRunReport, directory: Path) -> tuple[Path, Path
         report=report, summary=step_summary, payload=_payload
     )
     html_path.write_text(html, encoding="utf-8", newline="\n")
-    return json_path, html_path
+    lineage_path = directory / "openlineage.jsonl"
+    lineage_path.write_text(lineage_jsonl(report), encoding="utf-8", newline="\n")
+    return json_path, html_path, lineage_path
 
 
 def render_table(
