@@ -32,6 +32,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
   - SQLite files are opened with `mode=ro`.
   - MySQL and MariaDB, DuckDB files and Parquet or CSV folders are only ever reached through DuckDB (below); no other driver connects to them.
 - Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL, MySQL or MariaDB password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
+- The probe copies each table it reads into DuckDB, which holds 4 GB in memory and spills the rest, source values included, to a temporary folder of its own (`datafoundry-probe-*` in the system temp directory, ticket 020). The folder is deleted when the analysis ends; a crash or a killed process can leave it behind, so the temp directory needs the same care as the source.
 - Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this. On MySQL or MariaDB, use a user with `SELECT` only.
 - Reflection reads catalog metadata only. Later commands that profile data will read values through the same read-only connections.
 - `datafoundry export --validate` writes only to the shadow database the user names. It refuses a database that holds any table or view, so neither a source nor the app database qualifies, and it rolls back everything it created. No source data is copied there, only the snapshot's table definitions. The shadow URL must not contain a password: PostgreSQL reads it from `PGPASSWORD`.
