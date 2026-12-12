@@ -84,6 +84,7 @@ class DuckDbProbeSession:
     def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
         self._connection = connection
         self._copies: dict[str, str] = {}
+        self._samples: dict[str, str] = {}
         self._distincts: dict[tuple[str, tuple[str, ...]], tuple[str, int]] = {}
         self._made = 0
 
@@ -97,6 +98,18 @@ class DuckDbProbeSession:
             self._connection.execute(f"CREATE TEMP TABLE {name} AS SELECT * FROM {source}")
             self._copies[qualified_name] = name
         return self._copies[qualified_name]
+
+    def _sample(self, qualified_name: str) -> str:
+        """The asset's dependency sample, drawn once: every pair of a large table used to draw
+        it again, which scanned TPC-H SF1's `lineitem` once per pair (issue #149)."""
+        if qualified_name not in self._samples:
+            name = _identifier(f"sample_{len(self._samples)}")
+            self._connection.execute(
+                f"CREATE TEMP TABLE {name} AS SELECT * FROM {self._local(qualified_name)}"
+                f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8)"
+            )
+            self._samples[qualified_name] = name
+        return self._samples[qualified_name]
 
     def profile(self, assets: Sequence[AssetStructure]) -> list[AssetProfile]:
         started = time.perf_counter()
@@ -311,11 +324,8 @@ class DuckDbProbeSession:
             a, b = _identifier(determinant), _identifier(dependent)
             # shortcut: a sample can hide a violation, so a large table may report a dependency
             # that the whole table breaks; check the whole table when a Finding matters.
-            sample = (
-                f"(SELECT * FROM {self._local(asset)}"
-                f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8))"
-            )
             try:
+                sample = self._sample(asset)
                 row = self._connection.execute(
                     f"WITH g AS (SELECT {a} AS a, {b} AS b, count(*) AS c FROM {sample}"
                     f" WHERE {a} IS NOT NULL GROUP BY {a}, {b}),"
