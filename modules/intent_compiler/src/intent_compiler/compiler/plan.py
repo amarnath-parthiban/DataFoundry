@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from intent_compiler.compiler.optimizer import Dropped, optimize
+from intent_compiler.compiler.optimizer import Dropped, Moved, optimize
 from intent_compiler.compiler.sql import check_query, compile_step, ordered_output, render
 from intent_compiler.ir.issues import Issue
 from intent_compiler.ir.model import SINKS, Check, Intent, intent_hash
@@ -18,7 +18,7 @@ from intent_compiler.validation.passes import CheckedIntent, Origin, OutputColum
 
 PLAN_SCHEMA_VERSION: Literal[1] = 1
 # Bumped whenever a change alters the SQL any Intent compiles to; recorded with every Plan.
-COMPILER_VERSION = "1"
+COMPILER_VERSION = "2"  # 2: filter_before_join (issue #186)
 
 
 class _Frozen(BaseModel):
@@ -48,6 +48,9 @@ class Plan(_Frozen):
     intent: Intent  # as optimized
     steps: tuple[CompiledStep, ...]
     dropped: tuple[Dropped, ...]
+    # Issue #186; empty in Plans compiled before it, and then left out of the hash, so their
+    # Approvals still match.
+    moved: tuple[Moved, ...] = ()
     warnings: tuple[Issue, ...]
     approval_needed: bool
     # The output of the last Step that returns a table, in its total order; None if none does.
@@ -55,14 +58,19 @@ class Plan(_Frozen):
     result_sql: str | None
 
     def plan_hash(self) -> str:
+        # An empty `moved` is left out, so a Plan from before issue #186 keeps its hash.
+        exclude = {"moved"} if not self.moved else None
         canonical = json.dumps(
-            self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            self.model_dump(mode="json", exclude=exclude),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
         )
         return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def compile_plan(checked: CheckedIntent) -> Plan:
-    optimized, dropped = optimize(checked.intent)
+    optimized, dropped, moved = optimize(checked.intent, checked.source)
     types, issues = type_check(optimized, checked.source)
     # Each rule keeps the output types, so a checked Intent always checks again.
     assert not issues, issues
@@ -88,6 +96,7 @@ def compile_plan(checked: CheckedIntent) -> Plan:
         intent=optimized,
         steps=tuple(steps),
         dropped=dropped,
+        moved=moved,
         warnings=checked.warnings,
         approval_needed=checked.approval_needed,
         result_step=result,

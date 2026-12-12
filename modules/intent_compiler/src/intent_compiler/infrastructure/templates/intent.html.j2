@@ -43,4 +43,7 @@ Needs no approval: it was written by hand and exports nothing.
 {%- if plan.dropped %}
 <p>The optimizer dropped {% for d in plan.dropped %}<span class="mono">{{ d.step }}</span> ({{ d.rule | replace("_", " ") }}){{ ", " if not loop.last }}{% endfor %}; the result is the same without {{ "them" if plan.dropped | length > 1 else "it" }}.</p>
 {%- endif %}
+{%- if plan.moved %}
+<p>The optimizer moved {% for m in plan.moved %}<span class="mono">{{ m.step }}</span> before <span class="mono">{{ m.before }}</span> ({{ m.rule | replace("_", " ") }}){{ ", " if not loop.last }}{% endfor %}, so the join holds fewer rows; the result is the same.</p>
+{%- endif %}
 {%- endmacro %}

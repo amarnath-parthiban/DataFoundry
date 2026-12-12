@@ -73,6 +73,28 @@ def test_reports_are_written_escaped_and_hold_no_rows(sources: Sources, tmp_path
         api.write_plan_report(api.plan_report(store, attempt.id), tmp_path / "p")
 
 
+def test_a_moved_step_is_listed_in_the_lines_and_the_page(sources: Sources, tmp_path: Path) -> None:
+    store = api.in_memory()
+    on = [{"left": "customer_id", "right": "customer_id"}]
+    intent = api.load_document(
+        {
+            "source": "northwind",
+            "steps": [
+                {"name": "o", "op": "read", "table": "public.orders"},
+                {"name": "c", "op": "read", "table": "public.customers"},
+                {"name": "j", "op": "join", "left": "o", "right": "c", "on": on},
+                {"name": "f", "op": "filter", "input": "j", "where": "country = 'France'"},
+            ],
+        }
+    )
+    attempt = api.compile_intent(store, sources, intent, origin="file", trace_id="t")
+    assert "    moved f before j (filter_before_join)" in api.plan_lines(attempt)
+    _, html = api.write_plan_report(api.plan_report(store, attempt.id), tmp_path / "p")
+    text = html.read_text(encoding="utf-8")
+    assert '<span class="mono">f</span> before <span class="mono">j</span>' in text
+    assert "(filter before join)" in text
+
+
 def test_a_refused_plan_reports_its_issues(sources: Sources, tmp_path: Path) -> None:
     store = api.in_memory()
     intent = api.load_document(

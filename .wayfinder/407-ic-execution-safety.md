@@ -33,7 +33,7 @@ Decided on 2026-12-11 from the research of [401](401-ic-tooling-state.md) and th
   - a `select` followed by a `select` of a subset becomes the second alone;
   - a `sort` whose order the next Step discards (`aggregate`, `distinct`, `join` or another `sort`) is dropped, but never before a `limit`.
 
-  Each rule has a test that the Plan gives the same result before and after, on Chinook and on the Northwind copy. Reordering is later (403).
+  Each rule has a test that the Plan gives the same result before and after, on Chinook and on the Northwind copy. Reordering is later (403); issue #186 added one move, below.
 - **The runner** (`runtime/`) opens an in-memory DuckDB and attaches the source read-only with `source_access.attach_read_only`, the shared package Schema Archaeologist and Data Mirage use (ADR 0006).
   - It runs the Steps in order, each as a temporary table of the run.
   - A `check` runs a query counting the rows that break it. Any count above zero stops the run.
@@ -62,3 +62,11 @@ Decided on 2026-12-11 from the research of [401](401-ic-tooling-state.md) and th
   - The PlanRun records the Step that failed and its failure class (`check_failed`, `engine_error`, `timeout`, `memory_limit`, `row_limit`, `source_changed`). For a check, it records the rule and the count of rows that broke it.
   - DuckDB's own message is printed for the person but not stored, because it can quote a value (as `docs/THREAT_MODEL.md` already does for profiling).
 - **OpenLineage: not in the MVP.** A PlanRun emits DataFoundry's own structured events with its trace ID (rule 5; the event names are ticket 410's). Writing OpenLineage events that `autopsy ingest` could read is a later issue (ticket 408).
+
+## Filter before join, issue #186 (2026-12-11)
+
+- After the three drop rules, a fourth rule moves Steps: `filter_before_join`. A filter that is the only reader of a join, and reads columns of one side only, filters that side before the join instead. Before a left join only a filter on the left side moves, because one on the right side would keep, with nulls, the left rows it drops. A filter on a key both sides share is a left-side filter.
+- The filter keeps its name, and the join's readers become the filter's, so every later Step reads the same rows. Each Step runs as a table of its own, so the join then holds only the rows the filter keeps.
+- The Plan lists each Step moved (`moved`: the Step, the Step it now runs before, and the rule), and `plan.html` and `intent plan` show them. The Plan shown for approval is still the Plan that runs.
+- `COMPILER_VERSION` is 2. A Plan that moved nothing leaves `moved` out of its hash, so the hash of a Plan stored before is unchanged.
+- Tests: golden SQL, the cases that must not move, and a run on the Northwind copy for an inner join (right side) and a left join (left side) that gives the same rows and result hash as the Intent written with the filter first. No reference case in ticket 409's files has both a join and a filter, so the reference ceiling does not exercise the rule.
