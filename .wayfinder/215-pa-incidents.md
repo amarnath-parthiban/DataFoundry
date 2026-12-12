@@ -71,3 +71,5 @@ Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
 - **Window:** 3 consecutive scheduled runs. A wall-clock window, if ever used, defaults to 48 hours and is recorded in the Incident's config.
 - Open before building: questions 3 (a second simulated Workflow), 4 (Incident lifecycle) and 5 (the glossary's _Avoid_ entry).
 - **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
+
+- **Answered by the maintainer on 2026-12-11:** Q3, no second simulated Workflow; option A groups within one Workflow. Q4, an Incident is a read-only grouping computed on demand, with no stored state or lifecycle; the window is shown with the result. Q5, `GLOSSARY.md` gets an Incident entry (the group), and Failure scenario's _Avoid_ note says a Failure scenario is not an Incident. No question is open.
