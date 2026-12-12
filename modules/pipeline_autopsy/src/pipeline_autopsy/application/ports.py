@@ -100,7 +100,7 @@ class SuspectVerdict(BaseModel):
     Investigation or its ranking (rule 10, ADR 0009); the latest on a Suspect counts. It does
     not carry forward: a later Investigation only shows it as history."""
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True)  # a note stays out of logs
 
     id: UUID
     investigation_id: UUID

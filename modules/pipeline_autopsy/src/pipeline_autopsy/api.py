@@ -81,7 +81,8 @@ from schema_archaeologist import api as sa
 
 def connect(database_url: str) -> Store:
     """Pipeline Autopsy's state in the PostgreSQL app database at `database_url`."""
-    engine = create_engine(database_url)
+    # A failed statement's error, which the CLI logs, must not quote a Verdict's note or name.
+    engine = create_engine(database_url, hide_parameters=True)
     return Store(
         workflow_runs=PostgresWorkflowRunRepository(engine),
         investigations=PostgresInvestigationRepository(engine),

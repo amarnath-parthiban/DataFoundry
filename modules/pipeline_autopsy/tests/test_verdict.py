@@ -126,3 +126,15 @@ def test_postgres_keeps_verdicts_it_cannot_change(
                 connection.execute(text(statement))
     finally:
         engine.dispose()
+
+
+def test_errors_never_quote_a_note_or_a_name(chinook: api.Chinook, tmp_path: Path) -> None:
+    """The CLI logs a failed command's error: it must not carry the note or the name."""
+    store = api.in_memory()
+    first, _ = _two_investigations(store, chinook, tmp_path, seed=0)
+
+    with pytest.raises(ValueError, match="2000") as error:
+        api.record_verdict(store, first, REPORT, "accept", decided_by="ana", note="secret " * 300)
+    assert "secret" not in str(error.value)
+    postgres = api.connect("postgresql+psycopg://u@127.0.0.1:1/none")
+    assert postgres.suspect_verdicts._engine.hide_parameters  # type: ignore[attr-defined]
