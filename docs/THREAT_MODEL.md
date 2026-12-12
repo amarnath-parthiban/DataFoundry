@@ -58,7 +58,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 ### Logs
 
 - One JSONL file per invocation in `DATAFOUNDRY_LOG_DIR` (default `~/.datafoundry/logs`), plus human-readable lines on stderr.
-- Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING.
+- Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING, and the app-state engines hide parameters in their errors (see Verdicts).
 - Logged: IDs, counts, durations, error class and message, and the names of DataSources, assets and columns. Logs can therefore reveal source structure.
 - A database driver's error message can echo a value or a host and user name. It is logged as the error message.
 - Logs are kept forever, with no rotation. Delete the directory to remove them.
@@ -171,6 +171,7 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - A Verdict stores who decided (the OS username, or `--by`) and an optional note of up to 2,000 characters. Both appear in later `run.json` and `run.html` files of the same source.
 - The note is free text, so it is never logged: the `verdict.recorded` and `contract_verdict.recorded` events carry only IDs and the decision.
 - A Verdict posted through the HTTP API is recorded by the same use case, so the same holds. Its `decided_by` defaults to the OS user running `datafoundry serve`.
+- The CLI logs a failed command's error, so a failed `verdict` or `contract verdict` must not quote the note or the name either: the app-state engines of Schema Archaeologist, ContractBreaker, Data Mirage and Intent Compiler hide statement parameters, and a Verdict or ContractVerdict hides its input in validation errors.
 - A reject changes later runs of its source: the claim is not selected again, and a rejected Key takes its Relationships with it (ticket 017). Each run's config lists the IDs of the Verdicts that did so, and the report shows each with who decided it and when (not its note), so a suppression is always traceable to who decided it. A Verdict counts only for a candidate, and shows only on a later claim, with exactly the names of the claim it was made on: a `subject_key` joins names unescaped, so a column named `a, b` would otherwise share one with the Key `(a, b)`. Verdicts never reach the scoring model or `eval`, so a bad reject cannot skew the evaluation or another source.
 
 ### The HTTP API

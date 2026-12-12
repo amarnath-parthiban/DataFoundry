@@ -81,7 +81,8 @@ __all__ = [
 
 def connect(database_url: str) -> ContractRunRepository:
     """ContractBreaker's state in the PostgreSQL app database at `database_url`."""
-    return PostgresContractRunRepository(create_engine(database_url))
+    # A failed statement's error, which the CLI logs, must not quote a Verdict's note or name.
+    return PostgresContractRunRepository(create_engine(database_url, hide_parameters=True))
 
 
 def in_memory() -> ContractRunRepository:

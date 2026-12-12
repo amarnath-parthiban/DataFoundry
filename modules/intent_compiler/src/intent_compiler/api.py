@@ -107,7 +107,8 @@ __all__ = [
 
 def connect(database_url: str) -> IntentStore:
     """Intent Compiler's state in the PostgreSQL app database at `database_url`."""
-    return PostgresIntentStore(create_engine(database_url))
+    # A failed statement's error, which the CLI logs, must not quote a Request or a name.
+    return PostgresIntentStore(create_engine(database_url, hide_parameters=True))
 
 
 def in_memory() -> IntentStore:
