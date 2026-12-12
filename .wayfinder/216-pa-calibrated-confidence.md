@@ -62,3 +62,5 @@ Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
 - **Option B waits** for real external incidents (#77).
 - Open before building: questions 2, 3 and 4 (simulated fitting, which cases, the unit).
 - **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
+
+- **Answered by the maintainer on 2026-12-11:** Q2, a calibration fit on simulated data is acceptable, report-only and labelled as simulated. Q3, fitting uses the 126 benchmark cases, cross-validated leave-one-scenario-out, with the held-out sets sealed. Q4, the unit is "the top Suspect is right", one per Investigation, matching AC@1. No question is open.

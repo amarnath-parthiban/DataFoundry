@@ -64,3 +64,7 @@ Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
 - Any re-ranker stays a separate, optional, validated result and never replaces the stored ranking (ADR 0009).
 - Open before building B: questions 2-5.
 - **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
+
+- **Answered by the maintainer on 2026-12-11**, for B if A finds headroom: Q2, B is adopted only if it beats the ranker on AC@1 on the 126 cases and the held-out seeds. Q3, a hybrid (the LLM breaks near-ties only) counts, reported apart from a full re-rank. Q4, `qwen3:8b` only, already pinned. Q5, option C is not worth it: the risk is designing cases to suit the LLM. No question is open.
+
+- **Option A run, 2026-12-11 (issue #85 closed):** `datafoundry autopsy eval` on main at 0fbaf76, 126 development cases (3 seeds, manifest version 2, algorithm version 2), 15 healthy controls: AC@1 1.00, AC@3 1.00, false-positive rate 0.00, no misses, median 0.003 s. Baselines: earliest anomaly AC@1 0.86, blame symptom 0.24, random 0.13. Class accuracy is 0.976 (node right, class wrong in 3 cases), which a re-ranker of nodes would not change. There is no headroom on this benchmark, so B is not built. #78 (ticket 216) waits on headroom too and stays blocked until the benchmark gains cases the ranker misses.

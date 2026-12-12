@@ -44,3 +44,5 @@ Grilled 2026-11-28. Inputs: [Persistence of snapshots, runs and results](010-per
 - **Retention:** kept forever, with no rotation or cleanup command. The user deletes the directory. Documented in the README and `THREAT_MODEL.md` (logs hold asset and column names).
 - **Tests:** (1) `analyze` on SQLite Chinook with in-memory repositories: every line parses and has `trace_id`; the sequence is `command.started`, `run.started`, phases in order, `run.completed`, `command.completed`; the run's metadata records the same `trace_id`. (2) `source add` with a password URL: the password appears nowhere in the log file.
 - **OpenTelemetry** stays out until a second process exists (a worker or the API). Its logs bridge hooks stdlib `logging` then.
+
+- **Answered by the maintainer on 2026-12-11 (issue #86):** `datafoundry serve` does not meet the trigger: it is one CLI invocation with one trace ID (ticket 019). The trigger is a separate worker (`apps/worker`) or a producer sending events live. When built, spans go to the console or a file only, with no collector service.

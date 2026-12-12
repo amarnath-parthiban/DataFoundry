@@ -74,3 +74,5 @@ The maintainer chose the pass bars on 2026-12-11: the first guess of [402](402-i
   - execution match at least 0.70 on development's `compile` cases and at least 0.60 on the holdout's.
 
   The reliability score, IR validity, IR match and latency are reported, not bars. A miss is reported, never tuned away. The bars may change only before the holdout is first opened.
+
+Amended 2026-12-11 by [ticket 411](411-ic-baseline-execution.md) and [ADR 0019](../docs/adr/0019-evaluation-runs-baseline-sql-under-guards.md), issue #190: `intent eval` may run the text-to-SQL baseline's SQL on the Northwind copy under named guards, locally only, and score it by execution match beside the scores above.

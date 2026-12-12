@@ -68,3 +68,5 @@ Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
 - **Order:** after Incidents (ticket 215).
 - The proposals in questions 3 and 4 are accepted: a Verdict judges a Suspect, and `autopsy eval` counts ground truth only. Open before building: questions 1 and 5.
 - **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
+
+- **Answered by the maintainer on 2026-12-11:** Q1, build it after Incidents without waiting for more external pipelines; Airflow file ingest (ticket 212) gives real runs a human check. Q5, the CLI only, mirroring `datafoundry verdict`; a post through `serve` may follow #70's Verdict endpoint later, and the offline report pages stay scriptless. No question is open.
