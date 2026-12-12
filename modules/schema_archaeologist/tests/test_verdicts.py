@@ -395,6 +395,16 @@ def test_verdicts_stay_in_their_data_source() -> None:
     assert repository.for_source(UUID(int=3)) == []
 
 
+def test_errors_never_quote_a_note() -> None:
+    """The CLI logs a failed command's error: it must not carry the note."""
+    long_note = _verdict("key:a(x)", 0).model_dump() | {"note": "secret " * 300}
+    with pytest.raises(ValueError, match="2000") as error:
+        api.Verdict.model_validate(long_note)
+    assert "secret" not in str(error.value)
+    adapters = api.connect("postgresql+psycopg://u@127.0.0.1:1/none")
+    assert adapters.verdicts._engine.hide_parameters  # type: ignore[attr-defined]
+
+
 def test_a_reject_in_one_source_never_suppresses_a_claim_in_another(
     analyzed: tuple[api.Adapters, api.DataSource, api.AnalysisRun],
 ) -> None:

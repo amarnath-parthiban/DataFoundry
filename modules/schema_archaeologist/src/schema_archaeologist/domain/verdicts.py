@@ -31,7 +31,8 @@ Decision = Literal["accept", "reject"]
 
 
 class Verdict(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    # A validation error, which the CLI logs, must not quote the note.
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     schema_version: Literal[1] = VERDICT_SCHEMA_VERSION
     id: UUID
