@@ -6,11 +6,17 @@ at generation, then range overlap and distinct counts, then (in the probe) conta
 """
 
 import itertools
+import math
 from collections.abc import Iterable, Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict
 
-from schema_archaeologist.domain.profiles import ColumnProfile, InclusionCandidate, Scalar
+from schema_archaeologist.domain.profiles import (
+    ColumnProfile,
+    Containment,
+    InclusionCandidate,
+    Scalar,
+)
 from schema_archaeologist.domain.structure import AssetStructure, SnapshotStructure
 from schema_archaeologist.domain.types import TypeFamily, type_family
 
@@ -222,3 +228,50 @@ def prune(
             continue
         kept.append(candidate)
     return kept
+
+
+def column_pairs(candidate: InclusionCandidate) -> list[InclusionCandidate]:
+    """A composite candidate's single-column pairs, in column order."""
+    return [
+        InclusionCandidate(
+            dependent_asset=candidate.dependent_asset,
+            dependent_columns=(dependent,),
+            referenced_asset=candidate.referenced_asset,
+            referenced_columns=(referenced,),
+        )
+        for dependent, referenced in zip(
+            candidate.dependent_columns, candidate.referenced_columns, strict=True
+        )
+    ]
+
+
+def fails_by_pairs(
+    candidate: InclusionCandidate,
+    pairs: Mapping[InclusionCandidate, Containment],
+    profiles: Profiles,
+    row_counts: Mapping[str, int],
+    min_containment: float,
+) -> bool:
+    """True when the column pairs' exact containments prove that the composite candidate
+    cannot hold (`Containment.holds`), so its tuples need not be probed (issue #42).
+
+    A tuple is contained only if each of its values is, so every value a pair misses leaves
+    at least one tuple missing. Distinct tuples number at most the row count and at most the
+    product of the columns' distinct counts. Sound only when no dependent column has a null:
+    a missed value may otherwise sit only in rows that drop out of the tuples."""
+    if len(candidate.dependent_columns) < 2:
+        return False
+    columns = [profiles[(candidate.dependent_asset, c)] for c in candidate.dependent_columns]
+    if any(c.null_count for c in columns):
+        return False
+    results = [pairs.get(pair) for pair in column_pairs(candidate)]
+    if any(r is None or r.error is not None for r in results):
+        return False
+    missing = max(r.missing_distinct for r in results if r is not None)
+    tuples = min(
+        row_counts.get(candidate.dependent_asset, 0), math.prod(c.distinct_count for c in columns)
+    )
+    if tuples == 0:
+        return False
+    best_ratio = 1 - missing / tuples
+    return best_ratio < min_containment and (missing > 1 or best_ratio < 0.5)
