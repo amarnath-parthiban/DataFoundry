@@ -91,6 +91,9 @@ class DuckDbDataProbe:
                 config={
                     "memory_limit": _MEMORY_LIMIT,
                     "temp_directory": spill,
+                    # Copies a table in parallel: 6 times faster on TPC-H SF1's `lineitem`.
+                    # Every query is order-free; the dependency sample picks rows by content.
+                    "preserve_insertion_order": False,
                 },
             )
             try:
@@ -123,12 +126,13 @@ class DuckDbProbeSession:
 
     def _sample(self, qualified_name: str) -> str:
         """The asset's dependency sample, drawn once: every pair of a large table used to draw
-        it again, which scanned TPC-H SF1's `lineitem` once per pair (issue #149)."""
+        it again, which scanned TPC-H SF1's `lineitem` once per pair (issue #149). The rows with
+        the smallest whole-row hash: chosen by content, since the copies keep no row order."""
         if qualified_name not in self._samples:
             name = _identifier(f"sample_{len(self._samples)}")
             self._connection.execute(
-                f"CREATE TABLE {name} AS SELECT * FROM {self._local(qualified_name)}"
-                f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8)"
+                f"CREATE TABLE {name} AS SELECT * FROM {self._local(qualified_name)} AS t"
+                f" ORDER BY hash(t) LIMIT {_DEPENDENCY_SAMPLE}"
             )
             self._samples[qualified_name] = name
         return self._samples[qualified_name]
