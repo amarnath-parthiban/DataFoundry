@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -137,6 +138,43 @@ def test_key_check(session: DuckDbProbeSession) -> None:
     title = session.key_check("main.album", ("title",))
     assert (title.rows_with_null, title.is_unique) == (1, False)
     assert session.key_check("main.album", ("album_id", "title")).is_unique is False
+
+
+@pytest.mark.parametrize(
+    ("asset", "columns"),
+    [
+        ("main.artist", ("artist_id",)),
+        ("main.album", ("album_id",)),
+        ("main.album", ("title",)),
+        ("main.album", ("album_id", "title")),
+        ("main.album", ("album_id", "artist_id")),
+    ],
+)
+def test_is_key_agrees_with_key_check(
+    session: DuckDbProbeSession, asset: str, columns: tuple[str, ...]
+) -> None:
+    assert session.is_key(asset, columns) == session.key_check(asset, columns).is_unique
+
+
+def test_is_key_rejects_from_its_slice_without_a_full_check(tmp_path: Path) -> None:
+    path = tmp_path / "copies.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE t (a INTEGER, b TEXT)")
+        # Every pair twice: some pair's hash falls in the slice, with its copy.
+        rows = [(i, f"v{i}") for i in range(500)]
+        connection.executemany("INSERT INTO t VALUES (?, ?)", rows + rows)
+    connection.close()
+    source = new_data_source(
+        id=uuid4(),
+        name="copies",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    with DuckDbDataProbe().open(source, None) as probe:
+        assert isinstance(probe, DuckDbProbeSession)
+        with patch.object(DuckDbProbeSession, "key_check", side_effect=AssertionError):
+            assert probe.is_key("main.t", ("a", "b")) is False
 
 
 def test_key_check_counts_by_hash_past_the_exact_gap(tmp_path: Path) -> None:

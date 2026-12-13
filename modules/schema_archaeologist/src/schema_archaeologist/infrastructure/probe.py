@@ -55,6 +55,9 @@ _MEMORY_LIMIT = "4GB"
 # A hashed distinct count can only fall short of the true one, by a hash collision: about
 # 1e-4 expected at 60 million rows. A shortfall this small is counted again exactly.
 _EXACT_GAP = 10
+# `is_key` first looks for a duplicate among the rows whose tuple hash is 0 modulo this: equal
+# tuples hash alike, so they fall in the slice together. 64 halved TPC-H SF1's Key checks.
+_KEY_SLICE = 64
 
 
 def _scalar(value: object) -> Scalar:
@@ -275,6 +278,18 @@ class DuckDbProbeSession:
             rows_with_null=rows_with_null,
             distinct_count=distinct,
         )
+
+    def is_key(self, asset: str, columns: tuple[str, ...]) -> bool:
+        """Exact: a duplicate in the slice is a duplicate in the table, so only the sets with
+        none there get the full `key_check` (issue #42)."""
+        names = ", ".join(_identifier(c) for c in columns)
+        not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
+        row = self._connection.execute(
+            f"SELECT count(*) > count(DISTINCT ({names})) FROM {self._local(asset)}"
+            f" WHERE {not_null} AND hash({names}) % {_KEY_SLICE} = 0"
+        ).fetchone()
+        assert row is not None
+        return not row[0] and self.key_check(asset, columns).is_unique
 
     def attribute_agreement(
         self, candidate: InclusionCandidate, pairs: Sequence[tuple[str, str]]

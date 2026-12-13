@@ -151,8 +151,7 @@ def infer(
             to_check = candidates.composite_key_candidates(
                 structure, profiles, row_counts, keys, width, config.max_composite_key_checks
             )
-            checks = [probe.key_check(c.asset, c.columns) for c in to_check]
-            keys += [KeyCandidate(asset=k.asset, columns=k.columns) for k in checks if k.is_unique]
+            keys += [c for c in to_check if probe.is_key(c.asset, c.columns)]
         raw = candidates.relationship_candidates(structure, keys, config.max_composite_pairings)
         step.count_out = len(raw)
 
