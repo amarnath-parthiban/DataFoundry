@@ -275,6 +275,16 @@ def test_fails_by_pairs_rejects_a_composite_whose_column_misses_most_values() ->
     assert not candidates.fails_by_pairs(nullable, pairs, profiles, {"a.dep": 11}, 0.9)
 
 
+def test_fails_by_pairs_rejects_a_composite_whose_few_valued_column_is_never_contained() -> None:
+    # Two missing values among 1000 tuples: only the contained-values bound rejects it, as
+    # TPC-H SF10's `l_shipinstruct` paired with `o_comment` (issue #42).
+    dependent = [(i, "AB"[i % 2]) for i in range(1000)]
+    referenced = [(i, "other") for i in range(1000)]
+    candidate, pairs, profiles, exact = _composite_case(dependent, referenced)
+    assert not exact.holds(0.9)
+    assert candidates.fails_by_pairs(candidate, pairs, profiles, {"a.dep": 1000}, 0.9)
+
+
 pair_value = st.one_of(st.none(), st.integers(0, 4))
 
 

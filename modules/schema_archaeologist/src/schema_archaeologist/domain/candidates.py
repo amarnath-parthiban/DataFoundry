@@ -256,9 +256,11 @@ def fails_by_pairs(
     cannot hold (`Containment.holds`), so its tuples need not be probed (issue #42).
 
     A tuple is contained only if each of its values is, so every value a pair misses leaves
-    at least one tuple missing. Distinct tuples number at most the row count and at most the
-    product of the columns' distinct counts. Sound only when no dependent column has a null:
-    a missed value may otherwise sit only in rows that drop out of the tuples."""
+    at least one tuple missing, and contained tuples number at most one column's contained
+    values times the other columns' distinct counts. Distinct tuples number at most the row
+    count and the product of the columns' distinct counts, and at least the largest column's
+    distinct count. Sound only when no dependent column has a null: a value may otherwise
+    sit only in rows that drop out of the tuples."""
     if len(candidate.dependent_columns) < 2:
         return False
     columns = [profiles[(candidate.dependent_asset, c)] for c in candidate.dependent_columns]
@@ -268,10 +270,14 @@ def fails_by_pairs(
     if any(r is None or r.error is not None for r in results):
         return False
     missing = max(r.missing_distinct for r in results if r is not None)
-    tuples = min(
-        row_counts.get(candidate.dependent_asset, 0), math.prod(c.distinct_count for c in columns)
-    )
+    distincts = [c.distinct_count for c in columns]
+    tuples = min(row_counts.get(candidate.dependent_asset, 0), math.prod(distincts))
     if tuples == 0:
         return False
-    best_ratio = 1 - missing / tuples
+    contained = min(
+        (d - r.missing_distinct) * math.prod(distincts) // d
+        for d, r in zip(distincts, results, strict=True)
+        if r is not None
+    )
+    best_ratio = min(1 - missing / tuples, contained / max(distincts))
     return best_ratio < min_containment and (missing > 1 or best_ratio < 0.5)
