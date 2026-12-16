@@ -130,9 +130,17 @@ class DuckDbProbeSession:
         the smallest whole-row hash: chosen by content, since the copies keep no row order."""
         if qualified_name not in self._samples:
             name = _identifier(f"sample_{len(self._samples)}")
+            table = self._local(qualified_name)
+            # Columns by name, not the row alias: a column named like the alias would win.
+            columns = ", ".join(
+                _identifier(column)
+                for (column,) in self._connection.execute(
+                    f"SELECT column_name FROM (DESCRIBE {table})"
+                ).fetchall()
+            )
             self._connection.execute(
-                f"CREATE TABLE {name} AS SELECT * FROM {self._local(qualified_name)} AS t"
-                f" ORDER BY hash(t) LIMIT {_DEPENDENCY_SAMPLE}"
+                f"CREATE TABLE {name} AS SELECT * FROM {table}"
+                f" ORDER BY hash({columns}) LIMIT {_DEPENDENCY_SAMPLE}"
             )
             self._samples[qualified_name] = name
         return self._samples[qualified_name]
@@ -362,8 +370,8 @@ class DuckDbProbeSession:
     def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
         """For each `(asset, determinant, dependent)`: the rows outside each determinant
         group's most common dependent value (the g3 error of the dependency). A pair that
-        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, with a
-        fixed seed, so the counts are the sample's."""
+        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, the
+        rows with the smallest whole-row hash, so the counts are the sample's."""
         started = time.perf_counter()
         found = []
         for asset, determinant, dependent in pairs:

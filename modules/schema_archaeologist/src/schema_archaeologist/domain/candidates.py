@@ -269,15 +269,16 @@ def fails_by_pairs(
     results = [pairs.get(pair) for pair in column_pairs(candidate)]
     if any(r is None or r.error is not None for r in results):
         return False
-    missing = max(r.missing_distinct for r in results if r is not None)
-    distincts = [c.distinct_count for c in columns]
+    probed = [r for r in results if r is not None]
+    missing = max(r.missing_distinct for r in probed)
+    # The probe's own distinct counts, under the same equality as the composite's join.
+    distincts = [r.dependent_distinct for r in probed]
     tuples = min(row_counts.get(candidate.dependent_asset, 0), math.prod(distincts))
     if tuples == 0:
         return False
     contained = min(
         (d - r.missing_distinct) * math.prod(distincts) // d
-        for d, r in zip(distincts, results, strict=True)
-        if r is not None
+        for d, r in zip(distincts, probed, strict=True)
     )
     best_ratio = min(1 - missing / tuples, contained / max(distincts))
     return best_ratio < min_containment and (missing > 1 or best_ratio < 0.5)

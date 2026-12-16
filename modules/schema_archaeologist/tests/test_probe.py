@@ -184,6 +184,33 @@ def test_the_dependency_sample_is_chosen_by_content_not_row_order(tmp_path: Path
     assert samples[0] == samples[1]
 
 
+def test_the_dependency_sample_hashes_whole_rows_when_a_column_is_named_t(
+    tmp_path: Path,
+) -> None:
+    # A column named like a row alias would be hashed alone, and the sample would hold one
+    # of its two values only.
+    path = tmp_path / "t.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE x (a INTEGER, t INTEGER)")
+        connection.executemany("INSERT INTO x VALUES (?, ?)", [(i, i % 2) for i in range(300)])
+    connection.close()
+    source = new_data_source(
+        id=uuid4(),
+        name="t",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    with (
+        patch("schema_archaeologist.infrastructure.probe._DEPENDENCY_SAMPLE", 40),
+        DuckDbDataProbe().open(source, None) as probe,
+    ):
+        assert isinstance(probe, DuckDbProbeSession)
+        sample = probe._sample("main.x")
+        query = f"SELECT DISTINCT t FROM {sample}"  # noqa: S608 - the probe's own quoted name
+        assert len(probe._connection.execute(query).fetchall()) == 2
+
+
 def test_is_key_rejects_from_its_slice_without_a_full_check(tmp_path: Path) -> None:
     path = tmp_path / "copies.db"
     with sqlite3.connect(path) as connection:
