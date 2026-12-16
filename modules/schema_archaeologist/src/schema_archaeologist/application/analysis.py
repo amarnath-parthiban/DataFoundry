@@ -151,8 +151,7 @@ def infer(
             to_check = candidates.composite_key_candidates(
                 structure, profiles, row_counts, keys, width, config.max_composite_key_checks
             )
-            checks = [probe.key_check(c.asset, c.columns) for c in to_check]
-            keys += [KeyCandidate(asset=k.asset, columns=k.columns) for k in checks if k.is_unique]
+            keys += [c for c in to_check if probe.is_key(c.asset, c.columns)]
         raw = candidates.relationship_candidates(structure, keys, config.max_composite_pairings)
         step.count_out = len(raw)
 
@@ -161,7 +160,23 @@ def infer(
         step.count_out = len(kept)
 
     with phases.phase("probe containment", count_in=len(kept)) as step:
-        containments = [c for c in probe.containment(kept) if c.holds(config.min_containment)]
+        # Single-column candidates and every composite's column pairs first: the pairs can
+        # prove a composite fails without probing its tuples, the costly part (issue #42).
+        single = [c for c in kept if len(c.dependent_columns) == 1]
+        pairs = list(dict.fromkeys(single + [p for c in kept for p in candidates.column_pairs(c)]))
+        probed = dict(zip(pairs, probe.containment(pairs), strict=True))
+        composite = [
+            c
+            for c in kept
+            if c not in probed
+            and not candidates.fails_by_pairs(
+                c, probed, profiles, row_counts, config.min_containment
+            )
+        ]
+        probed |= dict(zip(composite, probe.containment(composite), strict=True))
+        containments = [
+            probed[c] for c in kept if c in probed and probed[c].holds(config.min_containment)
+        ]
         step.count_out = len(containments)
     # shortcut: leading Keys are added after containment, so no Relationship candidate
     # references one; generate them with the others if a benchmark needs such a reference.

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
@@ -225,3 +227,82 @@ def test_prune_never_drops_a_candidate_that_would_hold(
     )
     if containment.holds(threshold):
         assert candidates.prune([candidate], profiles, {"a.ref": len(referenced)}, threshold)
+
+
+def _contained(
+    candidate: InclusionCandidate,
+    dependent: Sequence[tuple[Scalar, ...]],
+    referenced: Sequence[tuple[Scalar, ...]],
+) -> Containment:
+    """The exact containment of non-null dependent tuples in non-null referenced tuples."""
+    values = {t for t in dependent if None not in t}
+    found = {t for t in referenced if None not in t}
+    return Containment(
+        candidate=candidate, dependent_distinct=len(values), missing_distinct=len(values - found)
+    )
+
+
+def _composite_case(
+    dependent: Sequence[tuple[Scalar, Scalar]], referenced: Sequence[tuple[Scalar, Scalar]]
+) -> tuple[
+    InclusionCandidate, dict[InclusionCandidate, Containment], candidates.Profiles, Containment
+]:
+    candidate = InclusionCandidate(
+        dependent_asset="a.dep",
+        dependent_columns=("x", "y"),
+        referenced_asset="a.ref",
+        referenced_columns=("p", "q"),
+    )
+    pairs = {
+        pair: _contained(pair, [(row[i],) for row in dependent], [(row[i],) for row in referenced])
+        for i, pair in enumerate(candidates.column_pairs(candidate))
+    }
+    profiles = {
+        ("a.dep", "x"): _profile("a.dep", "x", [row[0] for row in dependent]),
+        ("a.dep", "y"): _profile("a.dep", "y", [row[1] for row in dependent]),
+    }
+    return candidate, pairs, profiles, _contained(candidate, dependent, referenced)
+
+
+def test_fails_by_pairs_rejects_a_composite_whose_column_misses_most_values() -> None:
+    dependent = [(i, f"c{i}") for i in range(10)]
+    referenced = [(i, "other") for i in range(10)]
+    candidate, pairs, profiles, exact = _composite_case(dependent, referenced)
+    assert not exact.holds(0.9)
+    assert candidates.fails_by_pairs(candidate, pairs, profiles, {"a.dep": 10}, 0.9)
+    # A null in a dependent column turns the bound off.
+    nullable, pairs, profiles, _ = _composite_case([*dependent, (None, "c0")], referenced)
+    assert not candidates.fails_by_pairs(nullable, pairs, profiles, {"a.dep": 11}, 0.9)
+
+
+def test_fails_by_pairs_rejects_a_composite_whose_few_valued_column_is_never_contained() -> None:
+    # Two missing values among 1000 tuples: only the contained-values bound rejects it, as
+    # TPC-H SF10's `l_shipinstruct` paired with `o_comment` (issue #42).
+    dependent = [(i, "AB"[i % 2]) for i in range(1000)]
+    referenced = [(i, "other") for i in range(1000)]
+    candidate, pairs, profiles, exact = _composite_case(dependent, referenced)
+    assert not exact.holds(0.9)
+    assert candidates.fails_by_pairs(candidate, pairs, profiles, {"a.dep": 1000}, 0.9)
+
+
+pair_value = st.one_of(st.none(), st.integers(0, 4))
+
+
+@given(
+    st.lists(st.tuples(pair_value, pair_value), min_size=1, max_size=12),
+    st.lists(st.tuples(pair_value, pair_value), min_size=1, max_size=12),
+    st.floats(0.5, 1),
+    st.booleans(),
+)
+def test_fails_by_pairs_never_rejects_a_composite_that_would_hold(
+    dependent: list[tuple[Scalar, Scalar]],
+    referenced: list[tuple[Scalar, Scalar]],
+    threshold: float,
+    nulls: bool,
+) -> None:
+    if not nulls:  # else few examples would have a null-free dependent side
+        dependent = [(0 if x is None else x, 0 if y is None else y) for x, y in dependent]
+    candidate, pairs, profiles, exact = _composite_case(dependent, referenced)
+    if exact.holds(threshold):
+        rows = {"a.dep": len(dependent)}
+        assert not candidates.fails_by_pairs(candidate, pairs, profiles, rows, threshold)

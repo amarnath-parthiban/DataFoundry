@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -137,6 +138,98 @@ def test_key_check(session: DuckDbProbeSession) -> None:
     title = session.key_check("main.album", ("title",))
     assert (title.rows_with_null, title.is_unique) == (1, False)
     assert session.key_check("main.album", ("album_id", "title")).is_unique is False
+
+
+@pytest.mark.parametrize(
+    ("asset", "columns"),
+    [
+        ("main.artist", ("artist_id",)),
+        ("main.album", ("album_id",)),
+        ("main.album", ("title",)),
+        ("main.album", ("album_id", "title")),
+        ("main.album", ("album_id", "artist_id")),
+    ],
+)
+def test_is_key_agrees_with_key_check(
+    session: DuckDbProbeSession, asset: str, columns: tuple[str, ...]
+) -> None:
+    assert session.is_key(asset, columns) == session.key_check(asset, columns).is_unique
+
+
+def test_the_dependency_sample_is_chosen_by_content_not_row_order(tmp_path: Path) -> None:
+    rows = [(i, f"v{i % 7}") for i in range(300)]
+    samples = []
+    for name, ordered in (("forward", rows), ("backward", rows[::-1])):
+        path = tmp_path / f"{name}.db"
+        with sqlite3.connect(path) as connection:
+            connection.execute("CREATE TABLE t (a INTEGER, b TEXT)")
+            connection.executemany("INSERT INTO t VALUES (?, ?)", ordered)
+        connection.close()
+        source = new_data_source(
+            id=uuid4(),
+            name=name,
+            url=f"sqlite:///{path.as_posix()}",
+            password_env=None,
+            added_at=datetime.now(UTC),
+        )
+        with (
+            patch("schema_archaeologist.infrastructure.probe._DEPENDENCY_SAMPLE", 40),
+            DuckDbDataProbe().open(source, None) as probe,
+        ):
+            assert isinstance(probe, DuckDbProbeSession)
+            sample = probe._sample("main.t")
+            query = f"SELECT * FROM {sample}"  # noqa: S608 - the probe's own quoted name
+            samples.append(sorted(probe._connection.execute(query).fetchall()))
+    assert len(samples[0]) == 40
+    assert samples[0] == samples[1]
+
+
+def test_the_dependency_sample_hashes_whole_rows_when_a_column_is_named_t(
+    tmp_path: Path,
+) -> None:
+    # A column named like a row alias would be hashed alone, and the sample would hold one
+    # of its two values only.
+    path = tmp_path / "t.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE x (a INTEGER, t INTEGER)")
+        connection.executemany("INSERT INTO x VALUES (?, ?)", [(i, i % 2) for i in range(300)])
+    connection.close()
+    source = new_data_source(
+        id=uuid4(),
+        name="t",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    with (
+        patch("schema_archaeologist.infrastructure.probe._DEPENDENCY_SAMPLE", 40),
+        DuckDbDataProbe().open(source, None) as probe,
+    ):
+        assert isinstance(probe, DuckDbProbeSession)
+        sample = probe._sample("main.x")
+        query = f"SELECT DISTINCT t FROM {sample}"  # noqa: S608 - the probe's own quoted name
+        assert len(probe._connection.execute(query).fetchall()) == 2
+
+
+def test_is_key_rejects_from_its_slice_without_a_full_check(tmp_path: Path) -> None:
+    path = tmp_path / "copies.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE t (a INTEGER, b TEXT)")
+        # Every pair twice: some pair's hash falls in the slice, with its copy.
+        rows = [(i, f"v{i}") for i in range(500)]
+        connection.executemany("INSERT INTO t VALUES (?, ?)", rows + rows)
+    connection.close()
+    source = new_data_source(
+        id=uuid4(),
+        name="copies",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    with DuckDbDataProbe().open(source, None) as probe:
+        assert isinstance(probe, DuckDbProbeSession)
+        with patch.object(DuckDbProbeSession, "key_check", side_effect=AssertionError):
+            assert probe.is_key("main.t", ("a", "b")) is False
 
 
 def test_key_check_counts_by_hash_past_the_exact_gap(tmp_path: Path) -> None:

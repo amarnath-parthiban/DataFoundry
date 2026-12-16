@@ -55,6 +55,9 @@ _MEMORY_LIMIT = "4GB"
 # A hashed distinct count can only fall short of the true one, by a hash collision: about
 # 1e-4 expected at 60 million rows. A shortfall this small is counted again exactly.
 _EXACT_GAP = 10
+# `is_key` first looks for a duplicate among the rows whose tuple hash is 0 modulo this: equal
+# tuples hash alike, so they fall in the slice together. 64 halved TPC-H SF1's Key checks.
+_KEY_SLICE = 64
 
 
 def _scalar(value: object) -> Scalar:
@@ -88,6 +91,9 @@ class DuckDbDataProbe:
                 config={
                     "memory_limit": _MEMORY_LIMIT,
                     "temp_directory": spill,
+                    # Copies a table in parallel: 6 times faster on TPC-H SF1's `lineitem`.
+                    # Every query is order-free; the dependency sample picks rows by content.
+                    "preserve_insertion_order": False,
                 },
             )
             try:
@@ -120,12 +126,21 @@ class DuckDbProbeSession:
 
     def _sample(self, qualified_name: str) -> str:
         """The asset's dependency sample, drawn once: every pair of a large table used to draw
-        it again, which scanned TPC-H SF1's `lineitem` once per pair (issue #149)."""
+        it again, which scanned TPC-H SF1's `lineitem` once per pair (issue #149). The rows with
+        the smallest whole-row hash: chosen by content, since the copies keep no row order."""
         if qualified_name not in self._samples:
             name = _identifier(f"sample_{len(self._samples)}")
+            table = self._local(qualified_name)
+            # Columns by name, not the row alias: a column named like the alias would win.
+            columns = ", ".join(
+                _identifier(column)
+                for (column,) in self._connection.execute(
+                    f"SELECT column_name FROM (DESCRIBE {table})"
+                ).fetchall()
+            )
             self._connection.execute(
-                f"CREATE TABLE {name} AS SELECT * FROM {self._local(qualified_name)}"
-                f" USING SAMPLE reservoir({_DEPENDENCY_SAMPLE} ROWS) REPEATABLE (8)"
+                f"CREATE TABLE {name} AS SELECT * FROM {table}"
+                f" ORDER BY hash({columns}) LIMIT {_DEPENDENCY_SAMPLE}"
             )
             self._samples[qualified_name] = name
         return self._samples[qualified_name]
@@ -276,6 +291,18 @@ class DuckDbProbeSession:
             distinct_count=distinct,
         )
 
+    def is_key(self, asset: str, columns: tuple[str, ...]) -> bool:
+        """Exact: a duplicate in the slice is a duplicate in the table, so only the sets with
+        none there get the full `key_check` (issue #42)."""
+        names = ", ".join(_identifier(c) for c in columns)
+        not_null = " AND ".join(f"{_identifier(c)} IS NOT NULL" for c in columns)
+        row = self._connection.execute(
+            f"SELECT count(*) > count(DISTINCT ({names})) FROM {self._local(asset)}"
+            f" WHERE {not_null} AND hash({names}) % {_KEY_SLICE} = 0"
+        ).fetchone()
+        assert row is not None
+        return not row[0] and self.key_check(asset, columns).is_unique
+
     def attribute_agreement(
         self, candidate: InclusionCandidate, pairs: Sequence[tuple[str, str]]
     ) -> list[AttributeAgreement]:
@@ -343,8 +370,8 @@ class DuckDbProbeSession:
     def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
         """For each `(asset, determinant, dependent)`: the rows outside each determinant
         group's most common dependent value (the g3 error of the dependency). A pair that
-        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, with a
-        fixed seed, so the counts are the sample's."""
+        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, the
+        rows with the smallest whole-row hash, so the counts are the sample's."""
         started = time.perf_counter()
         found = []
         for asset, determinant, dependent in pairs:

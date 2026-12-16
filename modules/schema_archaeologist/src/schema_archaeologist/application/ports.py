@@ -47,6 +47,10 @@ class ProbeSession(Protocol):
 
     def key_check(self, asset: str, columns: tuple[str, ...]) -> KeyCheck: ...
 
+    def is_key(self, asset: str, columns: tuple[str, ...]) -> bool:
+        """`key_check(...).is_unique`, exactly, but free to reject from part of the rows."""
+        ...
+
     def attribute_agreement(
         self, candidate: InclusionCandidate, pairs: Sequence[tuple[str, str]]
     ) -> list[AttributeAgreement]:
