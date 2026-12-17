@@ -26,7 +26,10 @@ main > section.scorecard { margin-top: 8px; }
 .scorecard table { font-size: 15px; }
 .scorecard th, .scorecard td { padding: 14px 16px; vertical-align: top; }
 .scorecard thead th { padding-top: 10px; padding-bottom: 10px; }
-.scorecard tbody th a { color: var(--ink); text-decoration: none; font-weight: 650; }
+.scorecard tbody th a {
+  color: var(--ink); font-weight: 650;
+  text-decoration: underline; text-decoration-color: var(--baseline); text-decoration-thickness: 1px;
+}
 .scorecard tbody th a:hover { color: var(--link); text-decoration: underline; }
 .ver { font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .tallies { min-width: 15rem; }

@@ -31,7 +31,7 @@ Every module is measured against a pass bar set before its results, on benchmark
 
 ## Operating Context
 
-- Release reports are static, self-contained pages on GitHub Pages, published from `reports/` by `pages.yml` on each tag. They fetch nothing.
+- Release reports are static, self-contained pages on GitHub Pages, published from `reports/` by `pages.yml` on each tag. They load only files from this site and fetch nothing from another host.
 - The local page runs on 127.0.0.1 under a strict Content Security Policy: no inline script or style, no external fonts or CDNs.
 
 ## Capabilities and Constraints
@@ -59,5 +59,5 @@ Every module is measured against a pass bar set before its results, on benchmark
 
 1. Show the measurement next to the claim.
 2. State a miss where a reader looks for the result, never in a footnote.
-3. Work offline and fetch nothing.
+3. Work offline and fetch nothing from another host.
 4. Keep the same vocabulary and look across the CLI, the reports and the page.

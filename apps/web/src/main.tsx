@@ -85,7 +85,8 @@ function useLoad<T>(path: string | undefined): [Loaded<T>, () => void] {
 function useRoute(): [Tab, string | undefined] {
   const read = () => {
     const [tab, run] = window.location.hash.slice(1).split("/");
-    return [TABS.some((t) => t.id === tab) ? (tab as Tab) : "review", run || undefined] as const;
+    // The fragment is any link's to set: only a UUID reaches a fetch path.
+    return [TABS.some((t) => t.id === tab) ? (tab as Tab) : "review", run && UUID.test(run) ? run : undefined] as const;
   };
   const [route, setRoute] = useState(read);
   useEffect(() => {
@@ -152,6 +153,25 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 const ID_COLUMNS = new Set(["id", "run", "snapshot", "plan", "workflow_run"]);
+const LABELS: Record<string, string> = { id: "ID", url: "URL" };
+/** The list columns that hold a timestamp; any other value is shown as it is. */
+const STAMPS = new Set(["created", "compiled", "started"]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function label(column: string): string {
+  const words = column.replaceAll("_", " ");
+  return LABELS[column] ?? words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function when(column: string, value: Value): ReactNode {
+  const time = STAMPS.has(column) && typeof value === "string" ? Date.parse(value) : NaN;
+  return Number.isNaN(time) ? shown(value) : <time dateTime={value as string}>{stamp.format(time)}</time>;
+}
+
+function counted(value: Value, noun: string): string {
+  return `${shown(value)} ${noun}${value === 1 ? "" : "s"}`;
+}
 
 function shown(value: Value): string {
   if (value === null) return "none";
@@ -174,7 +194,7 @@ function Records({ path, empty, title }: { path: string; empty: ReactNode; title
           <tr>
             {Object.keys(state.data[0]).map((c) => (
               <th key={c} scope="col">
-                {c.replaceAll("_", " ")}
+                {label(c)}
               </th>
             ))}
           </tr>
@@ -184,7 +204,7 @@ function Records({ path, empty, title }: { path: string; empty: ReactNode; title
             <tr key={String(row.id ?? i)}>
               {Object.entries(row).map(([c, v]) => (
                 <td key={c} className={ID_COLUMNS.has(c) ? "mono id" : typeof v === "number" ? "num" : undefined}>
-                  {shown(v)}
+                  {when(c, v)}
                 </td>
               ))}
             </tr>
@@ -217,7 +237,8 @@ function RunList({ runs, current }: { runs: Row[]; current?: string }) {
                   <span className={`status status-${shown(run.status)}`}>{shown(run.status)}</span>
                 </span>
                 <span className="run-counts">
-                  {shown(run.keys)} keys · {shown(run.relationships)} relationships · {shown(run.findings)} findings
+                  {counted(run.keys, "key")} · {counted(run.relationships, "relationship")} ·{" "}
+                  {counted(run.findings, "finding")}
                 </span>
               </a>
             </li>

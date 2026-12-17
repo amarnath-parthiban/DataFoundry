@@ -31,6 +31,6 @@ Read. The visitor is a reviewer who came to learn how each release did, and to o
 
 ## Constraints
 
-- CSP meta: `default-src 'none'; style-src 'self'`. No script and no inline style, so the strip is inline SVG with presentation attributes only.
+- CSP meta: `default-src 'none'; style-src 'self'; img-src 'self'`. No script and no inline style, so the strip is inline SVG with presentation attributes only.
 - Released pages, `kit.css` and its package copy stay unchanged. The page's own rules go in `reports/site.css`, linked after the kit.
 - Every number comes from `reports/**/{evaluation,holdout,mirage_evaluation,contract_evaluation,intent_evaluation}.json` as published.

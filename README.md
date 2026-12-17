@@ -6,7 +6,7 @@ It runs on your machine at no cost. Every module works without an LLM. Where a l
 
 ![A Schema Archaeologist run report for stripped Pagila: the inferred relationship graph, a confidence threshold, one Relationship's Evidence and the rivals it beat, then the evaluation page's pass bar, per-database F1 against baselines, and calibration plot.](reports/v0.2.0/demo.gif)
 
-**[Release reports](https://amarnath-parthiban.github.io/DataFoundry/)**: every evaluation, sample report and worked example, served from [`reports/`](reports/). Each page is self-contained and fetches nothing.
+**[Release reports](https://amarnath-parthiban.github.io/DataFoundry/)**: every evaluation, sample report and worked example, served from [`reports/`](reports/). Each page loads only files from this site and fetches nothing from another host.
 
 ## Modules
 
@@ -25,7 +25,7 @@ The modules share one app database, one CLI (`datafoundry`), and one vocabulary 
 - **Local and read-only.** Sources are opened read-only. A source URL never holds a password: you name the environment variable that does. The HTTP API listens on `127.0.0.1` only.
 - **Evidence, not assertions.** Every Key, Relationship, Suspect and Violation keeps the measurements it rests on. Reports show them.
 - **Deterministic core, optional model.** Inference, generation, ranking and testing are statistical or rule-based. Ollama, when present, only narrates or proposes, and its output is validated before use ([AI engineering](docs/AI_ENGINEERING.md)).
-- **Measured.** Each module has a versioned benchmark, a pass bar set before the results, and a sealed holdout opened once per release ([evaluation strategy](docs/EVALUATION_STRATEGY.md)).
+- **Measured.** Each module has a versioned benchmark, a versioned pass bar and a sealed holdout opened once per release ([evaluation strategy](docs/EVALUATION_STRATEGY.md)). A release that misses its bar says so.
 - **Immutable history.** Snapshots, runs, datasets and events are never overwritten.
 
 The design decisions are in [`.wayfinder/`](.wayfinder/000-map.md) and [`docs/adr/`](docs/adr/). How the code fits together is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), and what it defends against is in [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md).

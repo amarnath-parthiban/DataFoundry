@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T00:00:00Z",
+  "title": "Design System: DataFoundry reports and review desk",
+  "extensions": {
+    "colorMeta": {
+      "page": {"role": "neutral", "displayName": "Page", "canonical": "#f1f3f5", "dark": "#101214"},
+      "surface": {"role": "neutral", "displayName": "Surface", "canonical": "#fcfcfb", "dark": "#1a1a19"},
+      "raised": {"role": "neutral", "displayName": "Raised", "canonical": "#e8ebee", "dark": "#222321"},
+      "ink": {"role": "neutral", "displayName": "Ink", "canonical": "#1d2733", "dark": "#f0efec"},
+      "ink-2": {"role": "neutral", "displayName": "Ink 2", "canonical": "#4f5b67", "dark": "#c3c2b7"},
+      "muted": {"role": "neutral", "displayName": "Muted", "canonical": "#5f6a75", "dark": "#9a988f"},
+      "hair": {"role": "neutral", "displayName": "Hair", "canonical": "#dde1e5", "dark": "#2c2c2a"},
+      "baseline": {"role": "neutral", "displayName": "Baseline", "canonical": "#c3c8cd", "dark": "#383835"},
+      "accent": {"role": "primary", "displayName": "Accent", "canonical": "#2a78d6", "dark": "#3987e5"},
+      "link": {"role": "secondary", "displayName": "Link", "canonical": "#1f62b3", "dark": "#7fb0f0"},
+      "good": {"role": "signal", "displayName": "Good", "canonical": "#006300", "dark": "#0ca30c"},
+      "critical": {"role": "signal", "displayName": "Critical", "canonical": "#b8322f", "dark": "#e66767"},
+      "serious": {"role": "signal", "displayName": "Serious", "canonical": "#ec835a", "dark": "#ec835a"},
+      "focus": {"role": "signal", "displayName": "Focus", "canonical": "#c2410c", "dark": "#ec835a"}
+    },
+    "typographyMeta": {
+      "masthead": {"displayName": "Masthead", "purpose": "Page h1."},
+      "headline": {"displayName": "Headline", "purpose": "Section h2."},
+      "title": {"displayName": "Title", "purpose": "h3."},
+      "body": {"displayName": "Body", "purpose": "Default text; tables use 14px."},
+      "label": {"displayName": "Label", "purpose": "Table headers, pane titles, tabular figures."},
+      "mono": {"displayName": "Mono", "purpose": "Ids, commands, tags."}
+    },
+    "shadows": [
+      {"name": "current-run-line", "value": "inset 0 0 0 1px var(--baseline)", "purpose": "Marks the current run in the list."},
+      {"name": "sticky-header-line", "value": "inset 0 -1px 0 var(--hair)", "purpose": "Hairline under sticky table headers."}
+    ],
+    "motion": [
+      {"name": "hover-fade", "value": "150ms ease-out", "purpose": "Background and border colour on run list, filter and buttons."},
+      {"name": "skeleton-pulse", "value": "1.2s ease-in-out infinite alternate, opacity 1 to 0.45", "purpose": "Loading rows; only when reduced motion is not requested."}
+    ],
+    "breakpoints": [
+      {"name": "phone-claims", "value": "600px"},
+      {"name": "kit-bar", "value": "640px"},
+      {"name": "index-scorecard", "value": "760px"},
+      {"name": "desk-stack", "value": "900px"}
+    ]
+  },
+  "components": [
+    {
+      "name": "Check strip",
+      "kind": "custom",
+      "description": "Met is a solid ink square; missed is an open critical square with a diagonal.",
+      "html": "<svg class=\"ds-strip\" width=\"24\" height=\"12\" viewBox=\"0 0 24 12\" aria-hidden=\"true\"><rect class=\"ds-met\" x=\"0\" y=\"1\" width=\"10\" height=\"10\"/><rect class=\"ds-miss\" x=\"14.75\" y=\"1.75\" width=\"8.5\" height=\"8.5\"/><path class=\"ds-miss\" d=\"M14.75 10.25L23.25 1.75\"/></svg>",
+      "css": ".ds-strip { display: block; overflow: visible; } .ds-met { fill: var(--ink); } .ds-miss { fill: none; stroke: var(--critical); stroke-width: 1.5; }"
+    },
+    {
+      "name": "Confidence rule",
+      "kind": "custom",
+      "description": "56px hairline track with an ink fill to the confidence value.",
+      "html": "<svg class=\"ds-rule\" width=\"56\" height=\"6\" viewBox=\"0 0 56 6\" aria-hidden=\"true\"><rect class=\"ds-track\" x=\"0\" y=\"2.5\" width=\"56\" height=\"1\"/><rect class=\"ds-fill\" x=\"0\" y=\"1\" width=\"38\" height=\"4\"/></svg>",
+      "css": ".ds-track { fill: var(--baseline); } .ds-fill { fill: var(--ink); }"
+    },
+    {
+      "name": "Segmented filter",
+      "kind": "chip",
+      "refersTo": "filter-segment",
+      "description": "Radios drawn as one segmented control.",
+      "html": "<span class=\"ds-seg\">All <span class=\"ds-n\">12</span></span><span class=\"ds-seg ds-on\">Open <span class=\"ds-n\">5</span></span>",
+      "css": ".ds-seg { display: inline-flex; gap: 6px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--baseline); margin-left: -1px; background: var(--surface); color: var(--ink); font-size: 14px; align-items: center; } .ds-on { background: var(--ink); color: var(--surface); border-color: var(--ink); } .ds-n { font-variant-numeric: tabular-nums; opacity: 0.75; }"
+    },
+    {
+      "name": "Verdict pair",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Accept and Reject joined; pressed fills good or critical.",
+      "html": "<span class=\"ds-decide\"><button class=\"ds-btn ds-acc\" aria-pressed=\"true\">Accept</button><button class=\"ds-btn ds-rej\" aria-pressed=\"false\">Reject</button></span>",
+      "css": ".ds-decide { display: inline-flex; } .ds-btn { min-height: 32px; padding: 4px 12px; border: 1px solid var(--baseline); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; } .ds-acc { border-radius: 6px 0 0 6px; } .ds-rej { border-radius: 0 6px 6px 0; margin-left: -1px; } .ds-btn:hover:not([aria-pressed=\"true\"]) { background: var(--wash); } .ds-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } .ds-acc[aria-pressed=\"true\"] { background: var(--good); border-color: var(--good); color: #fff; }"
+    },
+    {
+      "name": "Empty state",
+      "kind": "card",
+      "refersTo": "state-empty",
+      "description": "Dashed box with the CLI command that fills it.",
+      "html": "<div class=\"ds-empty\">No datasets yet. Generate one from a run with <code>datafoundry generate &lt;run-id&gt;</code>.</div>",
+      "css": ".ds-empty { padding: 20px; border: 1px dashed var(--baseline); border-radius: 6px; background: var(--surface); color: var(--ink-2); max-width: 72ch; } .ds-empty code { font-family: var(--code); padding: 1px 5px; border-radius: 4px; background: var(--raised); }"
+    },
+    {
+      "name": "Error state",
+      "kind": "card",
+      "refersTo": "state-problem",
+      "description": "Solid critical border with message and retry.",
+      "html": "<div class=\"ds-problem\" role=\"alert\"><p>Could not load.</p><button class=\"ds-btn\">Retry</button></div>",
+      "css": ".ds-problem { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 20px; border: 1px solid var(--critical); border-radius: 6px; background: var(--surface); color: var(--ink); } .ds-problem p { margin: 0; } .ds-btn { min-height: 32px; padding: 4px 12px; border: 1px solid var(--baseline); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Scorecard on Cool Paper",
+    "overview": "Two surfaces share one kit (reports/kit.css, byte-identical to the report_kit package copy, ADR 0012). The release index is a Read surface: a scorecard of every release's pass bar, then one certificate per release. The local review page is an Operate surface: a desk with runs on the left and the selected run's claims on the right. Both are cool paper with white surfaces, ink text and hairline rules. Status is stated in shape and words, never by colour alone.",
+    "keyCharacteristics": [
+      "Role tokens only; text tokens hold 4.5:1 on page, surface and raised.",
+      "System type, no web fonts, tabular figures on numbers.",
+      "1px hairlines, 6px corners, no shadows.",
+      "Ink is the one strong mark: met squares, confidence fill, checked filter, certificate rule.",
+      "Page rules go in the page stylesheet after the kit; the kit stays unchanged."
+    ],
+    "rules": [
+      {"name": "The Shape Before Colour Rule", "body": "Met is a solid ink square, missed an open red square with a diagonal; a Verdict is a pressed button. Colour reinforces and never carries the state alone.", "section": "colors"},
+      {"name": "The Ink Is the Mark Rule", "body": "The strongest fill on a page is ink. Green and red fill only a pressed Verdict.", "section": "colors"}
+    ],
+    "dos": [
+      "Do use kit role tokens (--surface, --ink, --hair) and add page rules in the page stylesheet after the kit.",
+      "Do pair every status colour with a shape or word.",
+      "Do keep both surfaces CSP-clean: no inline style attributes, no style props, no style elements; bars and strips are inline SVG with presentation attributes and classes only.",
+      "Do keep the index's CSP (default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'); images are same-origin files.",
+      "Do render names from untrusted sources as text only.",
+      "Do use tabular-nums for any number that sits in a column."
+    ],
+    "donts": [
+      "Don't add web fonts, or any asset from another origin.",
+      "Don't add shadows, gradients or corners above 6px.",
+      "Don't edit kit.css or its package copy for one page's needs.",
+      "Don't use colour alone for met or missed, or for a Verdict.",
+      "Don't draw pass or fail with green fills on the index; met is ink."
+    ]
+  }
+}
