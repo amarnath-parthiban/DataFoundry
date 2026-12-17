@@ -1,5 +1,6 @@
 """The HTTP API through FastAPI's TestClient, with in-memory app state."""
 
+import re
 import sqlite3
 import uuid
 from datetime import UTC, datetime
@@ -13,6 +14,14 @@ from datafoundry_api import server
 from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
+
+PAGE = Path(__file__).parent / "page"  # stands in for apps/web/dist
+
+
+def _token(client: TestClient) -> str:
+    found = re.search(r'<meta name="csrf-token" content="([^"]+)" />', client.get("/").text)
+    assert found is not None
+    return found.group(1)
 
 
 class State:
@@ -34,7 +43,7 @@ def _client(
     base_url: str = "http://127.0.0.1:8000",
     raise_server_exceptions: bool = True,
 ) -> TestClient:
-    app = server.create_app(state.adapters, state.datasets, state.store, state.intents)
+    app = server.create_app(state.adapters, state.datasets, state.store, state.intents, PAGE)
     return TestClient(
         app,
         base_url=base_url,
@@ -291,8 +300,8 @@ def test_a_verdict_needs_the_csrf_token(
     assert client.post("/api/verdicts", json=body, headers=wrong).status_code == 403
     # Refused before the body is read: an invalid body is not even validated (no 422).
     assert client.post("/api/verdicts", content=b"not json", headers=wrong).status_code == 403
-    token = {"X-CSRF-Token": client.get("/api/csrf").json()["token"]}
-    other = _client(state).get("/api/csrf").json()["token"]
+    token = {"X-CSRF-Token": _token(client)}
+    other = _token(_client(state))
     assert other != token["X-CSRF-Token"]  # one secret per process, never a constant
     assert client.get(f"/api/runs/{run_id}").json()["verdicts"] == {}
 
@@ -335,13 +344,13 @@ def test_only_this_machine_is_answered_and_no_origin_is_allowed(state: State) ->
     assert _client(state, base_url="http://localhost:8000").get("/api/sources").status_code == 200
     # DNS rebinding: a page on another name resolved to 127.0.0.1 sends its own name as Host.
     rebound = _client(state, base_url="http://attacker.example:8000")
-    assert rebound.get("/api/csrf").status_code == 403
+    assert rebound.get("/").status_code == 403
     assert _client(state, base_url="http://127.0.0.1.attacker.example").get("/").status_code == 403
     # A peer that is not a loopback address, as if the app were served on another address.
-    assert _client(state, peer="192.168.1.20").get("/api/csrf").status_code == 403
-    assert _client(state, peer="testclient").get("/api/csrf").status_code == 403
+    assert _client(state, peer="192.168.1.20").get("/").status_code == 403
+    assert _client(state, peer="testclient").get("/").status_code == 403
 
-    cross = _client(state).get("/api/csrf", headers={"Origin": "http://attacker.example"})
+    cross = _client(state).get("/", headers={"Origin": "http://attacker.example"})
     assert "access-control-allow-origin" not in cross.headers
     preflight = _client(state).options(
         "/api/verdicts",
@@ -352,7 +361,13 @@ def test_only_this_machine_is_answered_and_no_origin_is_allowed(state: State) ->
 
 
 def test_every_response_forbids_sniffing_caching_and_framing(state: State) -> None:
-    hardening = {"x-content-type-options", "cache-control", "x-frame-options"}
+    hardening = {
+        "x-content-type-options",
+        "cache-control",
+        "x-frame-options",
+        "cross-origin-resource-policy",
+        "cross-origin-opener-policy",
+    }
     for response in (
         _client(state).get("/api/sources"),  # 200
         _client(state).get(f"/api/runs/{uuid.uuid4()}"),  # 404
@@ -363,4 +378,44 @@ def test_every_response_forbids_sniffing_caching_and_framing(state: State) -> No
             "x-content-type-options": "nosniff",
             "cache-control": "no-store",
             "x-frame-options": "DENY",
+            "cross-origin-resource-policy": "same-origin",
+            "cross-origin-opener-policy": "same-origin",
         }
+
+
+def test_the_page_is_served_with_the_token_and_the_api_no_longer_hands_it_out(
+    state: State,
+) -> None:
+    client = _client(state)
+    page = client.get("/")
+    assert page.status_code == 200
+    assert page.headers["content-type"].startswith("text/html")
+    assert page.headers["content-security-policy"] == server.CONTENT_SECURITY_POLICY
+    assert "script-src 'self';" in server.CONTENT_SECURITY_POLICY  # no inline script
+    assert page.text.count('name="csrf-token"') == 1
+    assert len(_token(client)) >= 43  # 32 random bytes
+    script = client.get("/assets/app.js")
+    assert script.status_code == 200
+    assert script.headers["x-content-type-options"] == "nosniff"
+    assert script.headers["content-type"].startswith("text/javascript")  # else refused
+    # Encoded, so the client sends them as written and StaticFiles resolves the dot segments:
+    # inside the assets folder they still find the file, and nothing outside it is served.
+    assert client.get("/assets/sub/%2e%2e/app.js").status_code == 200
+    for escape in ("/assets/%2e%2e/index.html", "/assets/..%5Cindex.html", "/assets/%2e%2e%2fx"):
+        assert client.get(escape).status_code == 404, escape
+    assert client.get("/api/csrf").status_code == 404
+    # Without a built page nothing hands the token out, so nothing can post a Verdict.
+    bare = server.create_app(state.adapters, state.datasets, state.store, state.intents)
+    local = TestClient(bare, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
+    assert local.get("/").status_code == 404
+
+
+def test_a_page_folder_without_assets_is_refused(state: State, tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("<html><head></head></html>", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        server.create_app(state.adapters, state.datasets, state.store, state.intents, tmp_path)
+
+
+def test_a_page_without_one_head_is_refused() -> None:
+    with pytest.raises(ValueError, match="</head>"):
+        server.with_token("<html><body></body></html>", "t")

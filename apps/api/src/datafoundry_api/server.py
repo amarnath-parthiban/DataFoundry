@@ -3,20 +3,23 @@
 Ticket 019 and ADR 0015. It listens on 127.0.0.1 only and has no authentication, so every
 request must come from a loopback address with a local Host header, and every write must carry
 the per-process CSRF token and no foreign Origin. There is no CORS: other origins cannot read a
-response.
+response. The token is written only into the built page served at `/` (issue #213).
 """
 
 import getpass
 import ipaddress
+import mimetypes
 import secrets
 import uuid
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
 import uvicorn
 from fastapi import FastAPI, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from data_mirage import api as mirage
@@ -31,10 +34,24 @@ HOST = "127.0.0.1"
 _LOCAL_NAMES = frozenset({"127.0.0.1", "localhost"})
 # A Verdict with a 2,000-character note, every character escaped, fits in this.
 MAX_BODY = 32 * 1024
+# The page runs only its own scripts and styles, talks only to this server and cannot be
+# framed; an injected name can run nothing. API responses carry it too, harmlessly.
+CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self';"
+    " img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none';"
+    " frame-ancestors 'none'"
+)
+# Windows maps .js to text/plain in its registry, which nosniff makes the browser refuse.
+for _type, _suffix in (("text/javascript", ".js"), ("text/css", ".css")):
+    mimetypes.add_type(_type, _suffix)
 _HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "no-store",
     "X-Frame-Options": "DENY",
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    # No other origin may load a response, the page and its token included, even opaquely.
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
 }
 
 
@@ -52,8 +69,10 @@ def create_app(
     datasets: mirage.DatasetRepository,
     store: autopsy.Store,
     intents: intent.IntentStore,
+    web: Path | None = None,
 ) -> FastAPI:
-    """The API over the given app state. Only the CLI reads configuration, so it passes them."""
+    """The API over the given app state, and the built page in `web` at `/` when given. Only
+    the CLI reads configuration, so it passes them."""
     # No /docs or /redoc: their pages load scripts from a CDN.
     app = FastAPI(title="DataFoundry", docs_url=None, redoc_url=None)
     csrf_token = secrets.token_urlsafe(32)
@@ -151,10 +170,15 @@ def create_app(
         """The PlanRun's report, as `datafoundry intent report` writes it to plan_run.json."""
         return _json(intent.run_report(intents, run_id).model_dump_json())
 
-    @app.get("/api/csrf")
-    def csrf() -> dict[str, str]:
-        """The token a Verdict post sends as X-CSRF-Token. Other origins cannot read it."""
-        return {"token": csrf_token}
+    if web is not None:
+        page = with_token((web / "index.html").read_text(encoding="utf-8"), csrf_token)
+        app.mount("/assets", StaticFiles(directory=web / "assets"))
+
+        @app.get("/", include_in_schema=False)
+        def index() -> HTMLResponse:
+            """The built page with this process's CSRF token in it: the one place the token is
+            given out (issue #213), and other origins cannot read it."""
+            return HTMLResponse(page)
 
     @app.post("/api/verdicts", status_code=201)
     def post_verdict(verdict: VerdictPost) -> dict[str, str]:
@@ -179,6 +203,14 @@ def serve(app: FastAPI, *, port: int) -> None:
     uvicorn.run(app, host=HOST, port=port, proxy_headers=False)
 
 
+def with_token(page: str, csrf_token: str) -> str:
+    """The page with the token in a `csrf-token` meta element, which its script reads."""
+    if page.count("</head>") != 1:
+        raise ValueError("The built page has no single </head>; build apps/web again.")
+    meta = f'<meta name="csrf-token" content="{csrf_token}" />'  # URL-safe base64: no escaping
+    return page.replace("</head>", f"{meta}\n</head>")
+
+
 def _refusal(request: Request, csrf_token: str) -> Response | None:
     """The response that refuses `request`, or None. Checked before the body is read."""
     host = request.headers.get("host", "").rsplit(":", 1)[0]
@@ -191,7 +223,7 @@ def _refusal(request: Request, csrf_token: str) -> Response | None:
         return _error(403, "Writes from another origin are refused.")
     token = request.headers.get("x-csrf-token", "")
     if not secrets.compare_digest(token.encode(), csrf_token.encode()):
-        return _error(403, "Send the token from GET /api/csrf as X-CSRF-Token.")
+        return _error(403, "Send the token in the page at / as X-CSRF-Token.")
     length = request.headers.get("content-length", "")
     if not (length.isascii() and length.isdigit()):
         return _error(411, "Send a Content-Length.")

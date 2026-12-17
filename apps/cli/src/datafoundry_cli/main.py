@@ -1518,13 +1518,30 @@ def _print_attempt(
 @app.command("serve")
 def serve(
     port: Annotated[int, typer.Option(min=1, max=65535, help="The port on 127.0.0.1.")] = 8000,
+    web: Annotated[
+        Path | None,
+        typer.Option(
+            help="The built page, served at / if present; by default apps/web/dist in this"
+            " checkout (npm run build in apps/web). Its scripts run with the Verdict token."
+        ),
+    ] = None,
 ) -> None:
-    """Serve the HTTP API on 127.0.0.1 until Ctrl+C. It has no authentication, so it never
-    listens on another address and answers only this machine (ticket 019)."""
-    app = server.create_app(adapters(), datasets(), autopsy_store(), intent_store())
+    """Serve the HTTP API, and the built page at /, on 127.0.0.1 until Ctrl+C. It has no
+    authentication, so it never listens on another address and answers only this machine
+    (ticket 019). Only the page holds the token a Verdict needs (issue #213)."""
+    web = (web or _WEB).resolve()  # never a folder that happens to sit under the working one
+    page = web if (web / "index.html").is_file() else None
+    if page is None:
+        typer.echo(f"No built page in {web}: serving the API only, so no Verdicts.", err=True)
+    else:
+        typer.echo(f"Serving the page in {web}", err=True)
+    app = server.create_app(adapters(), datasets(), autopsy_store(), intent_store(), page)
+    typer.echo(f"http://{server.HOST}:{port}/", err=True)
     server.serve(app, port=port)
 
 
+# apps/web/dist in the checkout this CLI runs from: apps/cli/src/datafoundry_cli/main.py.
+_WEB = Path(__file__).resolve().parents[4] / "apps" / "web" / "dist"
 _PRIVACY_WARNINGS = {
     "exact_copy": "generated rows copy source rows",
     "dcr_share": "generated rows sit closer to the fitted rows than to the held-out rows",
