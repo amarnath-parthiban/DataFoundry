@@ -24,6 +24,10 @@ type Report = {
   verdicts: Record<string, { decision: Decision; decided_by: string }>;
 };
 
+// `datafoundry serve` writes its per-process CSRF token into the page it serves (issue #213).
+// The Vite dev server's page has none: it can browse, not post a Verdict.
+const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+
 async function get<T>(path: string): Promise<T> {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`GET ${path} failed: ${response.status}`);
@@ -102,13 +106,14 @@ function App() {
 
   async function decide(claim: Claim, decision: Decision) {
     try {
-      // The token changes whenever the server restarts, so fetch it for each post.
-      const { token } = await get<{ token: string }>("/api/csrf");
+      if (!csrfToken) throw new Error("Open the page from datafoundry serve to post a Verdict.");
       const response = await fetch("/api/verdicts", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         body: JSON.stringify({ claim_id: claim.id, decision }),
       });
+      // The token changes whenever the server restarts; reloading the page fetches the new one.
+      if (response.status === 403) throw new Error("Refused: reload the page and try again.");
       if (!response.ok) throw new Error(`The Verdict was not recorded: ${response.status}`);
       setReport(await get<Report>(`/api/runs/${runId}`));
       setError(undefined);

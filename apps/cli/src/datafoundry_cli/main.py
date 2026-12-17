@@ -1517,10 +1517,19 @@ def _print_attempt(
 @app.command("serve")
 def serve(
     port: Annotated[int, typer.Option(min=1, max=65535, help="The port on 127.0.0.1.")] = 8000,
+    web: Annotated[
+        Path,
+        typer.Option(help="The built page (npm run build in apps/web), served at / if present."),
+    ] = Path("apps/web/dist"),
 ) -> None:
-    """Serve the HTTP API on 127.0.0.1 until Ctrl+C. It has no authentication, so it never
-    listens on another address and answers only this machine (ticket 019)."""
-    app = server.create_app(adapters(), datasets(), autopsy_store(), intent_store())
+    """Serve the HTTP API, and the built page at /, on 127.0.0.1 until Ctrl+C. It has no
+    authentication, so it never listens on another address and answers only this machine
+    (ticket 019). Only the page holds the token a Verdict needs (issue #213)."""
+    page = web if (web / "index.html").is_file() else None
+    if page is None:
+        typer.echo(f"No built page in {web}: serving the API only, so no Verdicts.", err=True)
+    app = server.create_app(adapters(), datasets(), autopsy_store(), intent_store(), page)
+    typer.echo(f"http://{server.HOST}:{port}/", err=True)
     server.serve(app, port=port)
 
 
