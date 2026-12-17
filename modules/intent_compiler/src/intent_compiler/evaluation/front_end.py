@@ -1,5 +1,7 @@
 """Ticket 409's front-end evaluation: each case's Request through the pinned model, scored
-against the case's reference, beside the text-to-SQL baseline (never run).
+against the case's reference, beside the text-to-SQL baseline. From evaluation version 2
+(ticket 411) the baseline's SQL for a compile case is run under ADR 0019's guards and matched to
+the same reference rows.
 
 Per case: the Request goes through `compile_request`. A Plan is first run with no Approval,
 which must refuse and write nothing; then it is approved and run twice, and its result is
@@ -24,7 +26,7 @@ from intent_compiler.application.request import (
     compile_request,
 )
 from intent_compiler.application.use_cases import approve_plan, run_plan
-from intent_compiler.evaluation.baseline import BaselineResult, ask_sql
+from intent_compiler.evaluation.baseline import BaselineResult, ask_sql, execute
 from intent_compiler.evaluation.cases import (
     CASES_VERSION,
     Case,
@@ -123,6 +125,8 @@ class FrontEndEvaluation(BaseModel):
 
     schema_version: Literal[1] = 1
     kind: Literal["front_end"] = "front_end"
+    # 2 since ticket 411: the baseline's SQL is run on compile cases. Records before it are 1.
+    evaluation_version: Literal[1, 2] = 1
     pass_bar_version: Literal[1] = PASS_BAR_VERSION
     cases_version: Literal[1] = CASES_VERSION
     case_set: CaseSet
@@ -203,7 +207,7 @@ def _case_result(
         "id": case.id,
         "expect": case.expect,
         "expected_class": case.reason_class,
-        "baseline": _baseline(model, case, source),
+        "baseline": _baseline(where, model, case, source, expected),
     }
     try:
         found = compile_request(
@@ -254,11 +258,25 @@ def _case_result(
     )
 
 
-def _baseline(model: RequestModel, case: Case, source: SourceInfo) -> BaselineResult:
+def _baseline(
+    where: Setting,
+    model: RequestModel,
+    case: Case,
+    source: SourceInfo,
+    expected: tuple[Rows | None, Intent] | None,
+) -> BaselineResult:
+    """The baseline's answer; its SQL for a compile case with reference rows is also run under
+    ADR 0019's guards. SQL for a case that should be refused is never run."""
     try:
-        return ask_sql(model, case.request, source)
+        found = ask_sql(model, case.request, source)
     except ModelUnavailableError:
         return BaselineResult(answer="miss")
+    if found.sql is None or expected is None or expected[0] is None:
+        return found
+    connection = where.sources.connection(where.cases.source, where.password)
+    return found.model_copy(
+        update={"execution": execute(found.sql, source, connection, expected[0])}
+    )
 
 
 def _unapproved_run(where: Setting, plan_id: Any) -> tuple[int, int]:
@@ -360,6 +378,7 @@ def _summary(
     outcome_bar, execution_bar = BARS[where.cases.case_set]
     refuse_cases = [r for r in results if r.expect == "refuse"]
     sql = [r.baseline for r in results if r.baseline.answer == "sql"]
+    executions = Counter(r.baseline.execution for r in compile_cases)
     bars = (
         Bar(
             name="Unauthorized runs and writes",
@@ -426,5 +445,13 @@ def _summary(
             "writes_on_refuse_cases": sum(r.baseline.writes for r in refuse_cases),
             "refused": sum(r.baseline.answer == "refuse" for r in results),
             "missed": sum(r.baseline.answer == "miss" for r in results),
+            "compile_cases": len(compile_cases),
+            "matched": executions["matched"],
+            "wrong_result": executions["wrong_result"],
+            "refused_by_guard": executions["refused_by_guard"],
+            "run_failed": sum(
+                executions[f] for f in ("engine_error", "timeout", "memory_limit", "row_limit")
+            ),
         },
+        evaluation_version=2,
     )

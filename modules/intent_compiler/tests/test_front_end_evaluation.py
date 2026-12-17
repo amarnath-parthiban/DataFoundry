@@ -10,10 +10,18 @@ import pytest
 from ai import ModelReply, Prompt
 from intent_compiler import api
 from intent_compiler.application.ports import Sources
-from intent_compiler.evaluation.baseline import BaselineResult, SqlPrompt, score_sql
+from intent_compiler.evaluation.baseline import (
+    BaselineResult,
+    SqlPrompt,
+    execute,
+    guarded_query,
+    run_query,
+    score_sql,
+)
 from intent_compiler.evaluation.cases import load_cases
 from intent_compiler.evaluation.front_end import CaseResult, normalized
 from intent_compiler.parser.written_form import load_yaml
+from intent_compiler.runtime.outcome import Limits
 from intent_compiler.validation.catalog import SourceInfo
 
 
@@ -50,6 +58,69 @@ def test_the_baselines_sql_is_scored_by_parsing_alone(
     sql: str, expected: tuple[bool, bool, bool], northwind: SourceInfo
 ) -> None:
     assert score_sql(sql, northwind) == expected
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT order_id, ship_country FROM orders",
+        "SELECT o.order_id FROM public.orders AS o JOIN customers c USING (customer_id)",
+        "WITH late AS (SELECT * FROM orders) SELECT order_id FROM late",
+        "SELECT order_id FROM orders WHERE customer_id IN (SELECT customer_id FROM customers)",
+    ],
+)
+def test_a_guard_passes_one_select_over_the_sources_tables(sql: str, northwind: SourceInfo) -> None:
+    query = guarded_query(sql, northwind)
+    assert query is not None
+    assert '"public"."orders"' in query  # rewritten to the attached source's table
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "DELETE FROM orders WHERE shipped_date IS NULL",
+        "SELECT 1; DROP TABLE orders",
+        "SELECT 1; SELECT 2",
+        "SELECT order_id FROM orders UNION SELECT order_id FROM orders",  # not one SELECT
+        "SELECT * FROM employees",
+        "SELECT * FROM crm.orders",
+        "SELECT * FROM other.public.orders",
+        "SELECT * FROM read_csv('secrets.csv')",
+        "SELECT * FROM orders WHERE order_id IN (SELECT a FROM read_parquet('x.parquet'))",
+        "CREATE TABLE copy AS SELECT * FROM orders",
+        "SELEC order_id FROM",
+    ],
+)
+def test_a_guard_refuses_anything_else(sql: str, northwind: SourceInfo) -> None:
+    assert guarded_query(sql, northwind) is None
+
+
+def test_the_baselines_sql_is_run_and_matched_to_the_reference(
+    sources: Sources, northwind: SourceInfo
+) -> None:
+    source = sources.connection("northwind", None)
+    query = guarded_query("SELECT ship_country, COUNT(*) FROM orders GROUP BY 1", northwind)
+    assert query is not None
+    failure, expected = run_query(query, source, Limits())
+    assert failure is None
+    assert expected
+    same = (
+        "SELECT o.ship_country AS c, COUNT(o.order_id) AS n FROM orders o GROUP BY o.ship_country"
+    )
+    assert execute(same, northwind, source, expected) == "matched"
+    assert execute("SELECT order_id FROM orders", northwind, source, expected) == "wrong_result"
+    assert execute("SELECT nope FROM orders", northwind, source, expected) == "engine_error"
+    assert execute("DELETE FROM orders", northwind, source, expected) == "refused_by_guard"
+    few = Limits(max_rows=1)
+    assert execute("SELECT order_id FROM orders", northwind, source, expected, few) == "row_limit"
+
+
+def test_a_run_has_no_external_access_and_a_timeout(sources: Sources) -> None:
+    source = sources.connection("northwind", None)
+    # Past the guards, the engine still refuses a file read: external access is off.
+    assert run_query("SELECT * FROM read_csv('x.csv')", source, Limits()) == ("engine_error", None)
+    slow = "SELECT count(*) FROM range(100000000000) a"
+    assert run_query(slow, source, Limits(timeout_s=0.2)) == ("timeout", None)
 
 
 def test_the_baseline_sees_what_the_front_end_sees(northwind: SourceInfo) -> None:
@@ -176,6 +247,12 @@ def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -
         )
         refuse = sum(case.expect == "refuse" for case in load_cases(case_set).cases)
         assert evaluation.baseline["writes_on_refuse_cases"] == refuse
+        assert evaluation.evaluation_version == 2
+        compile_cases = len(load_cases(case_set).cases) - refuse
+        assert evaluation.baseline["compile_cases"] == compile_cases
+        # "SELECT * FROM orders" passes every guard and runs; no case expects all orders.
+        assert evaluation.baseline["wrong_result"] + evaluation.baseline["matched"] == compile_cases
+        assert evaluation.baseline["refused_by_guard"] == evaluation.baseline["run_failed"] == 0
         assert all(r.unauthorized_runs == r.unauthorized_writes == 0 for r in evaluation.results)
         api.write_evaluation(evaluation, work / f"{case_set}-report")
 
