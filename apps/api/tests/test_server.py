@@ -102,6 +102,49 @@ def test_lists_and_reports_are_the_cli_rows_and_report_json(
     assert client.get(f"/api/datasets/{dataset_id}").json()["id"] == dataset_id
 
 
+def test_a_run_diff_is_the_diff_json(
+    state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
+) -> None:
+    source = api.get_source(state.adapters, "shop")
+    api.take_snapshot(state.adapters, source, None)
+    later = api.analyze(state.adapters, source, None, trace_id=uuid.uuid4().hex).id
+    diff = client.get(f"/api/runs/{run_id}/diff/{later}")
+    assert diff.status_code == 200
+    assert diff.json() == api.diff_runs(state.adapters, run_id, later).model_dump(mode="json")
+    assert diff.json()["claims"]["added"] == []  # the same source, analyzed again
+
+    other_path = tmp_path / "other.db"
+    sqlite3.connect(other_path).close()
+    other = api.add_source(state.adapters, name="other", url=f"sqlite:///{other_path.as_posix()}")
+    api.take_snapshot(state.adapters, other, None)
+    elsewhere = api.analyze(state.adapters, other, None, trace_id=uuid.uuid4().hex).id
+    refused = client.get(f"/api/runs/{run_id}/diff/{elsewhere}")
+    assert refused.status_code == 404
+    assert "different sources" in refused.json()["detail"]
+    assert client.get(f"/api/runs/{run_id}/diff/{uuid.uuid4()}").status_code == 404
+    assert client.get(f"/api/runs/{run_id}/diff/not-a-uuid").status_code == 422
+
+
+def test_an_export_is_the_cli_text_and_never_touches_a_database(
+    state: State, client: TestClient, run_id: uuid.UUID
+) -> None:
+    exported = api.export_run(state.adapters, run_id)
+    for name in ("sql", "dbml", "mermaid"):
+        found = client.get(f"/api/runs/{run_id}/export", params={"format": name}).json()
+        assert found["format"] == name
+        assert found["text"] == api.render(exported, api.ExportFormat(name))
+    assert client.get(f"/api/runs/{run_id}/export").json()["format"] == "sql"
+    confident = client.get(f"/api/runs/{run_id}/export", params={"min_confidence": 0.0}).json()
+    expected = api.render(
+        api.export_run(state.adapters, run_id, min_confidence=0.0), api.ExportFormat.SQL
+    )
+    assert confident["text"] == expected
+    for wrong in ({"format": "xml"}, {"min_confidence": 2}, {"validate": "postgresql://x"}):
+        answer = client.get(f"/api/runs/{run_id}/export", params=wrong)
+        assert answer.status_code == (200 if "validate" in wrong else 422)
+    assert client.get(f"/api/runs/{uuid.uuid4()}/export").status_code == 404
+
+
 def test_investigation_report_is_the_stored_report(
     state: State, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
