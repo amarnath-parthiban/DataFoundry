@@ -125,6 +125,26 @@ def test_a_run_diff_is_the_diff_json(
     assert client.get(f"/api/runs/{run_id}/diff/not-a-uuid").status_code == 422
 
 
+def test_an_export_is_the_cli_text_and_never_touches_a_database(
+    state: State, client: TestClient, run_id: uuid.UUID
+) -> None:
+    exported = api.export_run(state.adapters, run_id)
+    for name in ("sql", "dbml", "mermaid"):
+        found = client.get(f"/api/runs/{run_id}/export", params={"format": name}).json()
+        assert found["format"] == name
+        assert found["text"] == api.render(exported, api.ExportFormat(name))
+    assert client.get(f"/api/runs/{run_id}/export").json()["format"] == "sql"
+    confident = client.get(f"/api/runs/{run_id}/export", params={"min_confidence": 0.0}).json()
+    expected = api.render(
+        api.export_run(state.adapters, run_id, min_confidence=0.0), api.ExportFormat.SQL
+    )
+    assert confident["text"] == expected
+    for wrong in ({"format": "xml"}, {"min_confidence": 2}, {"validate": "postgresql://x"}):
+        answer = client.get(f"/api/runs/{run_id}/export", params=wrong)
+        assert answer.status_code == (200 if "validate" in wrong else 422)
+    assert client.get(f"/api/runs/{uuid.uuid4()}/export").status_code == 404
+
+
 def test_investigation_report_is_the_stored_report(
     state: State, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

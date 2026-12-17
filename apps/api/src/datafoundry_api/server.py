@@ -11,10 +11,11 @@ import ipaddress
 import secrets
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Annotated
 from urllib.parse import urlsplit
 
 import uvicorn
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -95,6 +96,23 @@ def create_app(
         """The two runs' claims compared, as `datafoundry run diff` writes diff.json (issue
         #211). Both runs must have completed on one source."""
         return _json(api.diff_runs(adapters, old_id, new_id).model_dump_json())
+
+    @app.get("/api/runs/{run_id}/export")
+    def export_run(
+        run_id: uuid.UUID,
+        export_format: Annotated[api.ExportFormat, Query(alias="format")] = api.ExportFormat.SQL,
+        min_confidence: Annotated[float | None, Query(ge=0.0, le=1.0)] = None,
+    ) -> dict[str, object]:
+        """The run's accepted Keys and Relationships as DDL, DBML or Mermaid text, as
+        `datafoundry export` prints them, with the Findings of exported Relationships the data
+        contradicts (issue #212). Text only: trying the DDL on a shadow database starts work,
+        so it stays a CLI option."""
+        exported = api.export_run(adapters, run_id, min_confidence=min_confidence)
+        return {
+            "format": export_format.value,
+            "text": api.render(exported, export_format),
+            "findings": [{"id": str(f.id), "message": f.message} for f in exported.findings],
+        }
 
     @app.get("/api/datasets")
     def list_datasets(run: uuid.UUID | None = None) -> list[rows.Row]:
