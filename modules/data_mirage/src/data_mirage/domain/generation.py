@@ -13,8 +13,12 @@ date or time column whose fitted values all differ stays unique: its repeats are
 (issue 53). In the copula, a date column that is never before another date column of its table
 in any fitted row keeps its own draw, except in rows where that draw falls before the latest of
 those starts: there it becomes that start plus a non-negative gap, or swaps draws with a row
-that can take it, so the order holds in every row (issue 62). All randomness comes from numpy
-PCG64 streams seeded by (seed, table, purpose), so the output depends only on the inputs.
+that can take it, so the order holds in every row (issue 62). Tables are modelled parents
+first. A child's date column that is never before a parent's date in any fitted row, and whose
+earliest fitted value is before that parent date's latest, is drawn by a copula conditioned on
+the generated parent date with the smallest median gap, and kept after every such parent date
+by the same repair (ADR 0016, proposed). All randomness comes from numpy PCG64 streams seeded by
+(seed, table, purpose), so the output depends only on the inputs.
 """
 
 import math
@@ -24,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from functools import reduce
+from itertools import combinations
 from uuid import UUID
 
 import numpy as np
@@ -183,11 +188,20 @@ def generate(
 
     _copy_links(links, values, methods)
 
+    # Every table's split first: a parent's held-out rows must be known before its children are
+    # fitted. Each split reads only its own table's stream, so the order changes no draw.
     for index, table in enumerate(tables):
+        split = _streams(config.seed, index)(_SPLIT)
+        fit_rows[table.name] = tuple(
+            _fit_rows(source[table.name].rows, config.holdout_share, split)
+        )
+    copula = config.generator != "independent_marginals"  # the baseline stays independent
+    dated: dict[str, list[str]] = {}  # each modelled table's marginal columns, for its children
+
+    for index, table in _modelling_order(tables, relationships):
         stream = _streams(config.seed, index)
         n = rows[table.name]
-        fit = _fit_rows(source[table.name].rows, config.holdout_share, stream(_SPLIT))
-        fit_rows[table.name] = tuple(fit)
+        fit = list(fit_rows[table.name])
         modelled: dict[str, tuple[_Marginal, list[object], int]] = {}
         for position, column in enumerate(table.columns):
             if column.name in values[table.name]:
@@ -204,22 +218,52 @@ def generate(
             methods[table.name][column.name] = marginal
             if text is not None:
                 texts[table.name][column.name] = text
-        gaps = (
-            {}  # the baseline stays independent marginals
-            if config.generator == "independent_marginals"
-            else _gaps(table.name, modelled, source, fit, config.rare_label_min_rows)
+        conditions, given, sourced = (
+            _conditions(
+                table.name,
+                modelled,
+                source,
+                fit_rows,
+                relationships,
+                dated,
+                config.rare_label_min_rows,
+            )
+            if copula
+            else ({}, [], {})
         )
-        uniforms = _uniforms(modelled, n, len(fit), config, stream)
+        gaps = (
+            _gaps(
+                table.name,
+                modelled,
+                source,
+                fit,
+                config.rare_label_min_rows,
+                {name: c.starts for name, c in conditions.items()},
+                sourced,
+            )
+            if copula
+            else {}
+        )
+        joins = {r: parent_rows(r, values[r.parent], values[table.name]) for r in sourced}
+        uniforms = _uniforms(
+            modelled,
+            n,
+            len(fit),
+            config,
+            stream,
+            [(g.scores, g.normal_scores(_parent_dates(g.start, values, joins))) for g in given],
+        )
         for name in [*(c for c in modelled if c not in gaps), *gaps]:  # each start first
             marginal, fitted, position = modelled[name]
             drawn = marginal.sample(uniforms[name])
             if unique := unique_rule(marginal.method, fitted):
                 drawn = _without_repeats(drawn, marginal, stream(_UNIQUE, position))
             if name in gaps:
-                latest = latest_start(gaps[name].starts, values, table.name, {})
+                latest = latest_start(gaps[name].starts, values, table.name, joins)
                 drawn = _repaired(drawn, gaps[name], latest, unique, stream(_ORDER, position))
             values[table.name][name] = drawn
             methods[table.name][name] = marginal.method
+        dated[table.name] = [c for c, m in methods[table.name].items() if m == "marginal"]
 
     return Generated(
         tables=tuple(
@@ -909,28 +953,32 @@ def _gaps(
     source: Mapping[str, SourceTable],
     fit: Sequence[int],
     min_rows: int,
+    across: Mapping[str, Sequence[Start]] | None = None,
+    links: Mapping[Relationship, np.ndarray] | None = None,
 ) -> dict[str, _Gap]:
     """The table's date columns kept after starts in the same table (issue 62), each after its
-    own starts. Orders can form a cycle only through nulls; a column in one waits for no start
-    that is not drawn yet. A child's dates are not kept after its parent's: the parent's date is
-    not in the child's copula, so the gap would be drawn blind to it. A column is kept after its
-    starts only when at least `min_rows` fitted rows have a gap, and a weekday's own gaps are
-    read only when at least `min_rows` fitted rows start on it."""
+    own starts, and those drawn after a parent's date (ADR 0016) kept after each of `across`'s
+    parent dates too, read through `links`. Orders can form a cycle only through nulls; a
+    column in one waits for no start that is not drawn yet. A column is kept after its starts
+    only when at least `min_rows` fitted rows have a gap, and a weekday's own gaps are read
+    only when at least `min_rows` fitted rows start on it."""
+    across, links = across or {}, links or {}
     names = [c for c, (m, _, _) in modelled.items() if m.method == "marginal"]
     orders = date_orders(table, {table: names}, source, {table: fit}, ())
-    ends = list(dict.fromkeys(then for _, _, then in orders))
+    ends = list(dict.fromkeys([*(then for _, _, then in orders), *across]))
     done = set(modelled) - set(ends)
-    real = {table: source[table].columns}
+    real = {table: source[table].columns, **{r.parent: source[r.parent].columns for r in links}}
     gaps: dict[str, _Gap] = {}
     while ends:
         name = next((c for c in ends if all(f in done for _, f, t in orders if t == c)), ends[0])
         ends.remove(name)
-        starts = tuple((r, f) for r, f, t in orders if t == name and f in done)
+        within = tuple((r, f) for r, f, t in orders if t == name and f in done)
+        starts = (*within, *across.get(name, ()))
         done.add(name)
         if not starts:
             continue
         _, values, _ = modelled[name]
-        latest = latest_start(starts, real, table, {})[fit]
+        latest = latest_start(starts, real, table, links)[fit]
         # Never negative: every start is never after the column in a fitted row.
         offsets = _numbers(real[table][name])[fit] - latest
         pool = np.sort(offsets[~np.isnan(offsets)])
@@ -947,6 +995,142 @@ def _gaps(
             by_weekday={day: o for day, o in by_weekday.items() if len(o) >= min_rows},
         )
     return gaps
+
+
+def _modelling_order(
+    tables: Sequence[Table], relationships: Sequence[Relationship]
+) -> list[tuple[int, Table]]:
+    """Each table with its position by name, parents before their children, so a child's copula
+    can read its parent's generated dates (ADR 0016); otherwise by name. A cycle is broken at
+    the first of its tables by name."""
+    parents = {
+        t.name: {r.parent for r in relationships if r.child == t.name and r.parent != t.name}
+        for t in tables
+    }
+    left = list(enumerate(tables))
+    done: set[str] = set()
+    order = []
+    while left:
+        ready = next((i for i, (_, t) in enumerate(left) if parents[t.name] <= done), 0)
+        index, table = left.pop(ready)
+        order.append((index, table))
+        done.add(table.name)
+    return order
+
+
+@dataclass(frozen=True)
+class _Given:
+    """A parent's date joined onto a child's fitted rows: a column its copula is conditioned
+    on, never written (ADR 0016)."""
+
+    start: tuple[Relationship, str]
+    scores: np.ndarray  # normal scores per fitted row, NaN where the parent row is held out
+    ranked: np.ndarray  # the known rows' values, sorted, null as -inf
+
+    def normal_scores(self, numbers: np.ndarray) -> np.ndarray:
+        """Generated parent dates' normal scores, read among the fitted ones as `_normal_scores`
+        ranks them: the average rank of equal values, nulls lowest."""
+        x = np.where(np.isnan(numbers), -np.inf, numbers)
+        left = np.searchsorted(self.ranked, x, side="left")
+        right = np.searchsorted(self.ranked, x, side="right")
+        return np.asarray(ndtri((left + right + 1) / 2 / (len(self.ranked) + 1)), dtype=float)
+
+
+@dataclass(frozen=True)
+class _Condition:
+    """A child's date column drawn from its own marginal by a copula conditioned on one parent
+    date, then kept after every parent date it is never before in the source (ADR 0016)."""
+
+    start: tuple[Relationship, str]  # the parent date its copula is conditioned on
+    starts: tuple[Start, ...]  # every parent date it is never before; the repair keeps them
+
+
+def _conditions(
+    table: str,
+    modelled: Mapping[str, tuple[_Marginal, list[object], int]],
+    source: Mapping[str, SourceTable],
+    fitted: Mapping[str, Sequence[int]],
+    relationships: Sequence[Relationship],
+    parents: Mapping[str, Sequence[str]],
+    min_rows: int,
+) -> tuple[dict[str, _Condition], list[_Given], dict[Relationship, np.ndarray]]:
+    """The table's date columns kept after a parent's date (ADR 0016), the parent dates its
+    copula is conditioned on, and the source's links to those parents (-1 where a parent row is
+    held out, has no match or the foreign key is null).
+
+    A modelled, non-unique date column never before a date of an already generated parent in
+    any fitted row (`date_orders`) is conditioned on the parent date with the smallest median
+    gap, of those with at least `min_rows` fitted rows that have a gap. Only rows whose parent
+    row is fitted are read: a held-out row of the parent decides nothing."""
+    names = [
+        c
+        for c, (m, values, _) in modelled.items()
+        if m.method == "marginal" and date_kind(values) and not unique_rule(m.method, values)
+    ]
+    columns = {table: names, **{p: parents[p] for p in parents}}
+    orders = [
+        (r, p, c)
+        for r, p, c in date_orders(table, columns, source, fitted, relationships)
+        if r is not None and r.parent in parents
+    ]
+    fit = list(fitted[table])
+    rows: dict[Relationship, np.ndarray] = {}  # -2 where the parent row is held out
+    conditions: dict[str, _Condition] = {}
+    given: dict[tuple[Relationship, str], _Given] = {}
+    for name in names:
+        _, values, _ = modelled[name]
+        end = _numbers(values)
+        # A parent date never after the column's earliest fitted value cannot be broken by a
+        # draw from the column's own marginal: neither conditioned on nor repaired.
+        earliest = np.nanmin(end) if (~np.isnan(end)).any() else np.inf
+        starts = [
+            (r, p)
+            for r, p, then in orders
+            if then == name and earliest < _latest(source[r.parent].columns[p], fitted[r.parent])
+        ]
+        best: tuple[float, tuple[Relationship, str], np.ndarray, np.ndarray] | None = None
+        for r, p in starts:
+            if r not in rows:
+                found = parent_rows(r, source[r.parent].columns, source[table].columns)
+                found[(found >= 0) & ~np.isin(found, fitted[r.parent])] = -2
+                rows[r] = found
+            at = rows[r][fit]
+            known = at != -2
+            dates = np.append(_numbers(source[r.parent].columns[p]), np.nan)[np.maximum(at, -1)]
+            gaps = end - dates
+            present = known & ~np.isnan(gaps)
+            if present.sum() < min_rows:
+                continue
+            median = float(np.median(gaps[present]))
+            if best is None or median < best[0]:
+                best = (median, (r, p), known, dates)
+        if best is None:
+            continue
+        _, start, known, dates = best
+        conditions[name] = _Condition(start, tuple(starts))
+        if start not in given:
+            ranking = np.where(np.isnan(dates[known]), -np.inf, dates[known])
+            parent_scores = np.full(len(fit), np.nan)
+            parent_scores[known] = ndtri(rankdata(ranking) / (len(ranking) + 1))
+            given[start] = _Given(start, parent_scores, np.sort(ranking))
+    used = {r for c in conditions.values() for r, _ in c.starts if r is not None}
+    return conditions, list(given.values()), {r: np.maximum(rows[r], -1) for r in used}
+
+
+def _latest(column: Sequence[object], rows: Sequence[int]) -> float:
+    """The latest of the column's values in the given rows, -inf when all are null."""
+    numbers = _numbers(column)[list(rows)]
+    return float(np.nanmax(numbers)) if (~np.isnan(numbers)).any() else -np.inf
+
+
+def _parent_dates(
+    start: tuple[Relationship, str],
+    values: Mapping[str, Mapping[str, Sequence[object]]],
+    joins: Mapping[Relationship, np.ndarray],
+) -> np.ndarray:
+    """Per generated row of the child, its parent's date as a number, NaN where none."""
+    r, column = start
+    return np.asarray(np.append(_numbers(values[r.parent][column]), np.nan)[joins[r]])
 
 
 def _repaired(
@@ -1012,14 +1196,31 @@ def _uniforms(
     fitted_rows: int,
     config: GenerationConfig,
     stream: Callable[..., np.random.Generator],
+    given: Sequence[tuple[np.ndarray, np.ndarray]] = (),
 ) -> dict[str, np.ndarray]:
     """Each modelled column's uniform positions: jointly from the Gaussian copula, or
-    independently for the baseline (and wherever a correlation cannot be estimated)."""
-    if config.generator == "independent_marginals" or len(modelled) < 2 or fitted_rows < 2:
+    independently for the baseline (and wherever a correlation cannot be estimated). Each of
+    `given` is a parent date's fitted normal scores and its generated rows' normal scores: the
+    draw is conditioned on them (ADR 0016)."""
+    alone = len(modelled) + len(given) < 2
+    if config.generator == "independent_marginals" or alone or fitted_rows < 2:
         return {name: stream(_COLUMN, p).random(n) for name, (_, _, p) in modelled.items()}
-    scores = np.column_stack([_normal_scores(m, fitted) for m, fitted, _ in modelled.values()])
-    root = _correlation_root(scores)
-    u = np.asarray(ndtr(stream(_COPULA).standard_normal((n, len(modelled))) @ root.T), dtype=float)
+    scores = np.column_stack(
+        [_normal_scores(m, fitted) for m, fitted, _ in modelled.values()]
+        + [fitted_scores for fitted_scores, _ in given]
+    )
+    k = len(modelled)
+    noise = stream(_COPULA).standard_normal((n, k))
+    if not given:
+        z = noise @ _correlation_root(scores).T
+    else:
+        root = correlation_root(_correlation(scores))
+        full = root @ root.T
+        own, between, parents = full[:k, :k], full[:k, k:], full[k:, k:]
+        weights = np.linalg.solve(parents, between.T).T
+        known = np.column_stack([generated for _, generated in given])
+        z = known @ weights.T + noise @ _covariance_root(own - weights @ between.T).T
+    u = np.asarray(ndtr(z), dtype=float)
     return {name: u[:, i] for i, name in enumerate(modelled)}
 
 
@@ -1033,9 +1234,33 @@ def _normal_scores(marginal: _Marginal, fitted: Sequence[object]) -> np.ndarray:
 def _correlation_root(scores: np.ndarray) -> np.ndarray:
     """A matrix R with R @ R.T the scores' correlation, made positive definite. A constant
     column has no correlation and stays independent."""
+    return correlation_root(_correlation(scores))
+
+
+def _correlation(scores: np.ndarray) -> np.ndarray:
+    """The scores' correlation, 0 for a constant column. A pair with a column that has NaN
+    scores (a parent's held-out rows, ADR 0016) is read over the rows where both have one."""
+    missing = np.isnan(scores)
+    complete = np.flatnonzero(~missing.any(axis=0))
+    k = scores.shape[1]
+    correlation = np.eye(k)
     with np.errstate(invalid="ignore", divide="ignore"):
-        correlation = np.nan_to_num(np.atleast_2d(np.corrcoef(scores, rowvar=False)), nan=0.0)
-    return correlation_root(correlation)
+        if len(complete):
+            block = np.atleast_2d(np.corrcoef(scores[:, complete], rowvar=False))
+            correlation[np.ix_(complete, complete)] = block
+        for i, j in combinations(range(k), 2):
+            if i in complete and j in complete:
+                continue
+            both = ~missing[:, i] & ~missing[:, j]
+            pair = np.corrcoef(scores[both, i], scores[both, j])[0, 1] if both.sum() > 1 else 0
+            correlation[i, j] = correlation[j, i] = pair
+    return np.nan_to_num(correlation, nan=0.0)
+
+
+def _covariance_root(covariance: np.ndarray) -> np.ndarray:
+    """A matrix R with R @ R.T the covariance, its negative eigenvalues (rounding) as 0."""
+    eigenvalues, vectors = np.linalg.eigh(covariance)
+    return vectors * np.sqrt(np.clip(eigenvalues, 0, None))
 
 
 def correlation_root(correlation: np.ndarray) -> np.ndarray:
