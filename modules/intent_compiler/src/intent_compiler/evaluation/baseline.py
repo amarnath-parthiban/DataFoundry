@@ -317,15 +317,17 @@ def run_query(
             return "refused_by_guard", None
         if fired.is_set():
             return "timeout", None
-        rows = connection.execute(query).fetchmany(max_rows + 1)
+        result = connection.execute(query)
+        try:
+            rows = result.fetchmany(max_rows + 1)
+        except (OverflowError, ValueError):  # a value Python cannot hold, a huge INTERVAL say
+            return "wrong_result", None
     except duckdb.InterruptException:
         return "timeout", None
     except duckdb.OutOfMemoryException:
         return "memory_limit", None
     except duckdb.Error:
         return "engine_error", None
-    except (OverflowError, ValueError):  # a value Python cannot hold, such as a huge INTERVAL
-        return "wrong_result", None
     finally:
         done.set()
         watcher.join()
