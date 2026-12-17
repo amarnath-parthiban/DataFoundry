@@ -825,6 +825,15 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert main.run(["autopsy", "report", failing]) == 1  # a WorkflowRun id, not an Investigation's
     assert "No Investigation" in capsys.readouterr().err
 
+    assert main.run(["autopsy", "investigations", "--json"]) == 0
+    (listed,) = json.loads(capsys.readouterr().out)
+    assert (listed["id"], listed["workflow_run"]) == (investigation, failing)
+    assert (listed["workflow"], listed["top_suspect"], listed["failure_class"]) == (
+        "datafoundry.autopsy.chinook",
+        "job:build_revenue_report",
+        "job_error",
+    )
+
     assert main.run(["autopsy", "incidents", "datafoundry.autopsy.chinook"]) == 0
     printed = capsys.readouterr()
     assert "1 incidents from 1 investigated failures; window 3 consecutive runs" in printed.err

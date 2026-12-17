@@ -157,6 +157,10 @@ class InvestigationRepository(Protocol):
         """Every Investigation of these WorkflowRuns, in no particular order."""
         ...
 
+    def list(self) -> tuple[Investigation, ...]:
+        """Every Investigation, newest first (issue #210)."""
+        ...
+
 
 class NarrationRepository(Protocol):
     def add(self, invocation: ModelInvocation, narration: Narration) -> None:

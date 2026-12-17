@@ -99,6 +99,10 @@ def create_app(
         """The SyntheticDataset's record, as `datafoundry dataset report` writes it."""
         return _json(mirage.get_dataset(datasets, dataset_id).model_dump_json())
 
+    @app.get("/api/investigations")
+    def list_investigations() -> list[rows.Row]:
+        return rows.investigations(store)
+
     @app.get("/api/investigations/{investigation_id}")
     def investigation_report(investigation_id: uuid.UUID) -> Response:
         """The Investigation's report, as `datafoundry autopsy report` writes it."""

@@ -77,6 +77,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "ingest"): "autopsy ingest",
     ("autopsy", "split"): "autopsy split",
     ("autopsy", "investigate"): "autopsy investigate",
+    ("autopsy", "investigations"): "autopsy investigations",
     ("autopsy", "incidents"): "autopsy incidents",
     ("autopsy", "eval"): "autopsy eval",
     ("autopsy", "report"): "autopsy report",
@@ -867,6 +868,13 @@ def autopsy_investigate(
             err=True,
         )
     typer.echo(found.id)
+
+
+@autopsy_app.command("investigations")
+def autopsy_investigations(as_json: AsJson = False) -> None:
+    """List stored Investigations, newest first, with each one's top counted Suspect (issue
+    #210). The rows are those GET /api/investigations returns."""
+    _print_rows(rows.investigations(autopsy_store()), as_json)
 
 
 @autopsy_app.command("incidents")

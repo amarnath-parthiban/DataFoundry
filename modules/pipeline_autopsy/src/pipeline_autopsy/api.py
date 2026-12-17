@@ -253,6 +253,11 @@ def evaluate_narration(
     )
 
 
+def list_investigations(store: Store) -> tuple[Investigation, ...]:
+    """Every stored Investigation, newest first (issue #210)."""
+    return store.investigations.list()
+
+
 def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
     found = store.investigations.get(investigation_id)
     if found is None:
@@ -313,6 +318,7 @@ __all__ = [
     "incidents",
     "ingest",
     "investigate",
+    "list_investigations",
     "load_scenarios",
     "metadata",
     "narrate",
