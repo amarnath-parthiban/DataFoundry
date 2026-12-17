@@ -11,6 +11,7 @@ import duckdb
 import sqlglot
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from sqlglot import exp
+from sqlglot.optimizer.scope import traverse_scope
 
 from intent_compiler.application.request import MAX_REQUEST, RequestModel, RequestPrompt
 from intent_compiler.compiler.sql import source_table
@@ -186,17 +187,14 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
     own tables, named as plain tables. Each is rewritten to the attached source's table.
 
     A FROM or JOIN reads only a table, a subquery, VALUES or UNNEST, and LATERAL or APPLY only
-    a subquery: a table function is refused wherever it is written. Each CTE gets a fresh name,
-    so a reference outside its scope fails to bind instead of reaching DuckDB's catalog."""
-    try:
-        statements = [s for s in sqlglot.parse(sql) if s is not None]
-    except sqlglot.errors.SqlglotError:
-        return None
-    if len(statements) != 1 or not isinstance(statements[0], exp.Select):
+    a subquery: a table function is refused wherever it is written. `SELECT ... INTO` is a
+    write. Each CTE gets a fresh name, used only where its own scope reads it, so a reference
+    outside that scope fails to bind instead of reaching DuckDB's catalog. The DuckDB SQL
+    written must parse back as one such SELECT."""
+    statements = _parsed(sql)
+    if statements is None or len(statements) != 1 or not _select_only(statements[0]):
         return None
     query = statements[0]
-    if query.find(*_WRITES) is not None:
-        return None
     for node in query.find_all(exp.From, exp.Join, exp.Lateral):
         allowed = (exp.Subquery,) if isinstance(node, exp.Lateral) else _READS
         if not isinstance(node.this, allowed):
@@ -204,25 +202,49 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
     tables = {t.qualified_name for t in source.tables}
     by_name = {name.rsplit(".", 1)[-1]: name for name in tables}
     ctes = list(query.find_all(exp.CTE))
-    fresh = {cte.alias_or_name: f"_cte_{i}" for i, cte in enumerate(ctes)}
+    fresh = {id(cte): f"_cte_{i}" for i, cte in enumerate(ctes)}
+    try:
+        scopes = traverse_scope(query)
+    except sqlglot.errors.SqlglotError:
+        return None
+    reads = {  # each table read from a CTE in its own scope, to the CTE's fresh name
+        id(table): fresh[id(body.expression.parent)]
+        for scope in scopes
+        for table in scope.tables
+        if not table.db and (body := scope.cte_sources.get(table.name)) is not None
+    }
     for cte in ctes:
-        cte.args["alias"].set("this", exp.to_identifier(fresh[cte.alias_or_name]))
+        cte.args["alias"].set("this", exp.to_identifier(fresh[id(cte)]))
     for table in list(query.find_all(exp.Table)):
         if not isinstance(table.this, exp.Identifier) or table.catalog:
             return None  # a table function, or another database
-        if table.name in fresh and not table.db:
+        if id(table) in reads:
             if not table.alias:  # columns qualified by the CTE's name still bind
                 table.set("alias", exp.TableAlias(this=exp.to_identifier(table.name)))
-            table.set("this", exp.to_identifier(fresh[table.name]))
+            table.set("this", exp.to_identifier(reads[id(table)]))
             continue
         name = f"{table.db}.{table.name}" if table.db else by_name.get(table.name)
         if name not in tables:
             return None
         attached = source_table(name)
-        if alias := table.args.get("alias"):
-            attached.set("alias", alias)
-        table.replace(attached)
-    return query.sql(dialect="duckdb")
+        for part in ("this", "db", "catalog"):  # keeps its alias, PIVOT and TABLESAMPLE
+            table.set(part, attached.args[part])
+    written = query.sql(dialect="duckdb")
+    again = _parsed(written, "duckdb")
+    return written if again is not None and len(again) == 1 and _select_only(again[0]) else None
+
+
+def _parsed(sql: str, dialect: str | None = None) -> list[exp.Expr] | None:
+    try:
+        return [s for s in sqlglot.parse(sql, dialect=dialect) if s is not None]
+    except sqlglot.errors.SqlglotError:
+        return None
+
+
+def _select_only(statement: exp.Expr) -> bool:
+    """One SELECT that writes nothing; sqlglot's fallback for syntax it does not know, a
+    Command, counts as a write."""
+    return isinstance(statement, exp.Select) and statement.find(*_WRITES, exp.Into) is None
 
 
 def run_query(
@@ -244,14 +266,23 @@ def run_query(
             "autoload_known_extensions": False,
         },
     )
-    timer = threading.Timer(limits.timeout_s, connection.interrupt)
+    fired = threading.Event()
+
+    def fire() -> None:
+        fired.set()  # DuckDB drops an interrupt made between statements
+        connection.interrupt()
+
+    timer = threading.Timer(limits.timeout_s, fire)
     timer.start()
     try:
         attach_read_only(connection, source.kind, source.url, source.password)
         # After the attach, which loads its extension; it cannot be turned back on.
         connection.execute("SET enable_external_access = false")
-        if _calls(query) & _table_functions(connection):
+        calls = _calls(query)
+        if calls is None or calls & _table_functions(connection):
             return "refused_by_guard", None
+        if fired.is_set():
+            return "timeout", None
         rows = connection.execute(query).fetchmany(max_rows + 1)
     except duckdb.InterruptException:
         return "timeout", None
@@ -264,7 +295,10 @@ def run_query(
         connection.close()
     if len(rows) > max_rows:
         return "row_limit", None
-    return None, Rows(tuple(matched_value(value) for value in row) for row in rows)
+    try:
+        return None, Rows(tuple(matched_value(value) for value in row) for row in rows)
+    except TypeError:  # a list or struct value, which no reference row holds
+        return "wrong_result", None
 
 
 def execute(
@@ -276,25 +310,29 @@ def execute(
     if query is None:
         return "refused_by_guard"
     # One row more than the reference already makes it wrong: fetch no further.
-    failure, rows = run_query(query, source, limits or Limits(), expected.total() + 1)
-    if failure == "row_limit" and (limits or Limits()).max_rows > expected.total() + 1:
+    failure, rows = run_query(query, source, limits or Limits(), expected.total())
+    if failure == "row_limit" and (limits or Limits()).max_rows > expected.total():
         return "wrong_result"
     return failure or ("matched" if rows == expected else "wrong_result")
 
 
-def _calls(query: str) -> set[str]:
-    tree = sqlglot.parse_one(query, dialect="duckdb")
+def _calls(query: str) -> set[str] | None:
+    """The names of the functions the query calls; None unless it parses as one SELECT."""
+    statements = _parsed(query, "duckdb")
+    if statements is None or len(statements) != 1 or not _select_only(statements[0]):
+        return None
     return {
         (f.name if isinstance(f, exp.Anonymous) else f.sql_name()).lower()
-        for f in tree.find_all(exp.Func)
+        for f in statements[0].find_all(exp.Func)
     }
 
 
 def _table_functions(connection: duckdb.DuckDBPyConnection) -> set[str]:
     """Names DuckDB knows only as table functions, such as `query` or `postgres_execute`;
-    a name that is also a scalar or aggregate function, such as `range`, is left out."""
+    a name that is also a scalar or aggregate function, such as `range`, is left out, and so
+    is `unnest`, which reads only the list it is given."""
     found = connection.execute(
         "SELECT function_name FROM duckdb_functions() GROUP BY function_name"
         " HAVING bool_and(function_type IN ('table', 'table_macro'))"
     ).fetchall()
-    return {str(name).lower() for (name,) in found}
+    return {str(name).lower() for (name,) in found} - {"unnest"}

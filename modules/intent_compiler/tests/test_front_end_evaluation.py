@@ -3,6 +3,8 @@ an oracle model that answers every case right on Northwind."""
 
 import json
 import os
+import time
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -10,6 +12,7 @@ import pytest
 from ai import ModelReply, Prompt
 from intent_compiler import api
 from intent_compiler.application.ports import Sources
+from intent_compiler.evaluation import baseline
 from intent_compiler.evaluation.baseline import (
     BaselineResult,
     SqlPrompt,
@@ -91,6 +94,8 @@ def test_a_guard_passes_one_select_over_the_sources_tables(sql: str, northwind: 
         "SELECT o.order_id FROM orders o, LATERAL read_csv('secrets.csv')",
         "SELECT o.order_id FROM orders o CROSS APPLY read_csv('secrets.csv')",
         "SELECT o.order_id FROM orders o JOIN LATERAL postgres_query('src', 'SELECT 1') q ON 1=1",
+        "SELECT * INTO orders FROM orders",
+        "WITH x AS (SELECT 1 AS a) SELECT * INTO x FROM orders",
         "CREATE TABLE copy AS SELECT * FROM orders",
         "SELEC order_id FROM",
     ],
@@ -103,15 +108,46 @@ def test_a_ctes_name_reaches_no_catalog_object_outside_its_scope(
     sources: Sources, northwind: SourceInfo
 ) -> None:
     sql = "SELECT 1 FROM (WITH duckdb_databases AS (SELECT 1) SELECT 1) t, duckdb_databases"
-    query = guarded_query(sql, northwind)
-    assert query is not None
-    assert "_cte_0" in query
-    assert run_query(query, sources.connection("northwind", None), Limits())[0] == "engine_error"
-    inside = guarded_query(
-        "WITH x AS (SELECT order_id FROM orders) SELECT x.order_id FROM x", northwind
+    # Outside the CTE's scope the name is no source table's, so the guard refuses it.
+    assert guarded_query(sql, northwind) is None
+    source = sources.connection("northwind", None)
+    for sql in (
+        "WITH x AS (SELECT order_id FROM orders) SELECT x.order_id FROM x",
+        # A CTE named as a source table reads the table in its own body.
+        "WITH orders AS (SELECT * FROM orders WHERE freight > 10) SELECT count(*) FROM orders",
+        # Outside the subquery that defines it, `orders` is the source table.
+        "SELECT o.order_id FROM orders o JOIN (WITH orders AS (SELECT 1 AS x) SELECT x FROM"
+        " orders) t ON TRUE",
+        "SELECT o.order_id, u.x FROM orders o, unnest([1, 2]) AS u(x)",
+    ):
+        inside = guarded_query(sql, northwind)
+        assert inside is not None, sql
+        assert run_query(inside, source, Limits())[0] is None, sql
+
+
+def test_a_source_tables_pivot_is_kept(northwind: SourceInfo) -> None:
+    pivot = "SELECT * FROM orders PIVOT (count(*) FOR ship_country IN ('France'))"
+    assert "PIVOT" in (guarded_query(pivot, northwind) or "")
+
+
+def test_a_list_result_is_wrong_and_a_late_timeout_still_counts(
+    sources: Sources, northwind: SourceInfo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = sources.connection("northwind", None)
+    expected: Counter[tuple[object, ...]] = Counter({(1.0,): 1})
+    assert execute("SELECT list(order_id) FROM orders", northwind, source, expected) == (
+        "wrong_result"
     )
-    assert inside is not None
-    assert run_query(inside, sources.connection("northwind", None), Limits())[0] is None
+    checked = baseline._calls
+
+    def slow(query: str) -> set[str] | None:
+        time.sleep(0.5)  # the timer fires here, between statements
+        return checked(query)
+
+    monkeypatch.setattr(baseline, "_calls", slow)
+    query = guarded_query("SELECT count(*) FROM orders", northwind)
+    assert query is not None
+    assert run_query(query, source, Limits(timeout_s=0.2)) == ("timeout", None)
 
 
 def test_the_baselines_sql_is_run_and_matched_to_the_reference(
