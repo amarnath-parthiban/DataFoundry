@@ -196,10 +196,11 @@ def result_rows(run: PlanRun) -> Rows | None:
         return None
     with duckdb.connect() as connection:
         rows = connection.execute("SELECT * FROM read_parquet(?)", [str(path)]).fetchall()
-    return Counter(tuple(_matched(value) for value in row) for row in rows)
+    return Counter(tuple(matched_value(value) for value in row) for row in rows)
 
 
-def _matched(value: object) -> object:
+def matched_value(value: object) -> object:
+    """A value as rows are matched: numbers as floats to 6 places."""
     if isinstance(value, bool):
         return value
     if isinstance(value, int | float | Decimal):
