@@ -126,6 +126,8 @@ def plan_runs(store: intent.IntentStore) -> list[Row]:
     ]
 
 
+# shortcut: loads every Investigation's results to count Suspects, and one query per row for
+# its Workflow; fine for a local store, page or join them past thousands.
 def investigations(store: autopsy.Store) -> list[Row]:
     """Each Investigation with its WorkflowRun's Workflow and its top counted Suspect, if any."""
     found: list[Row] = []

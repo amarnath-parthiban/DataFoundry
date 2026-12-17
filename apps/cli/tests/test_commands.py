@@ -1169,3 +1169,11 @@ def test_names_from_producers_are_shown_escaped() -> None:
     assert main._shown(hostile) == repr(hostile)
     assert "\x1b" not in main._shown(hostile)
     assert main._shown("job:join_sales") == "job:join_sales"
+
+
+def test_list_tables_show_names_escaped(capsys: pytest.CaptureFixture[str]) -> None:
+    """Every list printed as a table escapes a cell such as a namespace from a producer."""
+    main._print_rows([{"workflow": "ns\x1b[2J", "top": "job:a"}], as_json=False)
+    printed = capsys.readouterr().out
+    assert "\x1b" not in printed
+    assert repr("ns\x1b[2J") in printed

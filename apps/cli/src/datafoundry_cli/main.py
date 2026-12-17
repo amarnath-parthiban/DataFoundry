@@ -1553,11 +1553,14 @@ def _env_password(name: str | None) -> str | None:
 
 
 def _print_rows(rows: list[dict[str, object]], as_json: bool) -> None:
-    """Print rows as a JSON array, or as a table under a header when there are any."""
+    """Print rows as a JSON array, or as a table under a header when there are any. A cell
+    with control or bidi characters, such as a node id from an OpenLineage producer, is printed
+    as its escaped repr."""
     if as_json:
         typer.echo(json.dumps(rows, indent=2))
         return
-    table = [list(rows[0]), *([str(v) for v in row.values()] for row in rows)] if rows else []
+    cells = ([_shown(str(v)) for v in row.values()] for row in rows)
+    table = [list(rows[0]), *cells] if rows else []
     widths = [max(map(len, column)) for column in zip(*table, strict=True)]
     for line in table:
         typer.echo("  ".join(c.ljust(w) for c, w in zip(line, widths, strict=True)).rstrip())
