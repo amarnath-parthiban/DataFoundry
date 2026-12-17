@@ -14,7 +14,7 @@ from sqlglot import exp
 from sqlglot.optimizer.scope import traverse_scope
 
 from intent_compiler.application.request import MAX_REQUEST, RequestModel, RequestPrompt
-from intent_compiler.compiler.sql import source_table
+from intent_compiler.compiler.sql import SOURCE_ALIAS, source_table
 from intent_compiler.evaluation.cases import ReasonClass
 from intent_compiler.evaluation.reference import Rows, matched_value
 from intent_compiler.runtime.outcome import Limits, Source
@@ -189,16 +189,16 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
     A FROM or JOIN reads only a table, a subquery, VALUES or UNNEST, and LATERAL or APPLY only
     a subquery: a table function is refused wherever it is written. `SELECT ... INTO` is a
     write. Each CTE gets a fresh name, used only where its own scope reads it, so a reference
-    outside that scope fails to bind instead of reaching DuckDB's catalog. The DuckDB SQL
-    written must parse back as one such SELECT."""
+    outside that scope fails to bind instead of reaching DuckDB's catalog. A type name sqlglot
+    does not know is refused, since it is written back verbatim. The DuckDB SQL written must
+    parse back as one such SELECT that reads only the attached source's tables and its own
+    CTEs."""
     statements = _parsed(sql)
     if statements is None or len(statements) != 1 or not _select_only(statements[0]):
         return None
     query = statements[0]
-    for node in query.find_all(exp.From, exp.Join, exp.Lateral):
-        allowed = (exp.Subquery,) if isinstance(node, exp.Lateral) else _READS
-        if not isinstance(node.this, allowed):
-            return None  # a table function, written after FROM, JOIN, LATERAL or APPLY
+    if not _shaped(query):
+        return None
     tables = {t.qualified_name for t in source.tables}
     by_name = {name.rsplit(".", 1)[-1]: name for name in tables}
     ctes = list(query.find_all(exp.CTE))
@@ -207,12 +207,16 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
         scopes = traverse_scope(query)
     except sqlglot.errors.SqlglotError:
         return None
-    reads = {  # each table read from a CTE in its own scope, to the CTE's fresh name
-        id(table): fresh[id(body.expression.parent)]
-        for scope in scopes
-        for table in scope.tables
-        if not table.db and (body := scope.cte_sources.get(table.name)) is not None
-    }
+    reads: dict[int, str] = {}  # each table read from a CTE in its own scope: its fresh name
+    for scope in scopes:
+        for table in scope.tables:
+            body = None if table.db else scope.cte_sources.get(table.name)
+            if body is None:
+                continue
+            cte = body.expression.find_ancestor(exp.CTE)
+            if cte is None or id(cte) not in fresh:
+                return None
+            reads[id(table)] = fresh[id(cte)]
     for cte in ctes:
         cte.args["alias"].set("this", exp.to_identifier(fresh[id(cte)]))
     for table in list(query.find_all(exp.Table)):
@@ -231,7 +235,33 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
             table.set(part, attached.args[part])
     written = query.sql(dialect="duckdb")
     again = _parsed(written, "duckdb")
-    return written if again is not None and len(again) == 1 and _select_only(again[0]) else None
+    if again is None or len(again) != 1 or not _select_only(again[0]) or not _shaped(again[0]):
+        return None
+    return written if _reads_only(again[0], tables, set(fresh.values())) else None
+
+
+def _shaped(query: exp.Expr) -> bool:
+    """A FROM or JOIN reads a table, a subquery, VALUES or UNNEST, LATERAL only a subquery,
+    and no type is one sqlglot does not know."""
+    for node in query.find_all(exp.From, exp.Join, exp.Lateral):
+        allowed = (exp.Subquery,) if isinstance(node, exp.Lateral) else _READS
+        if not isinstance(node.this, allowed):
+            return False  # a table function, written after FROM, JOIN, LATERAL or APPLY
+    return all(t.this != exp.DataType.Type.USERDEFINED for t in query.find_all(exp.DataType))
+
+
+def _reads_only(query: exp.Expr, tables: set[str], ctes: set[str]) -> bool:
+    """Every table the written SQL reads, parsed back: one of the attached source's own, or
+    one of the query's CTEs by its fresh name."""
+    for table in query.find_all(exp.Table):
+        if not isinstance(table.this, exp.Identifier):
+            return False
+        if table.catalog:
+            if table.catalog != SOURCE_ALIAS or f"{table.db}.{table.name}" not in tables:
+                return False
+        elif table.db or table.name not in ctes:
+            return False
+    return True
 
 
 def _parsed(sql: str, dialect: str | None = None) -> list[exp.Expr] | None:
@@ -266,14 +296,18 @@ def run_query(
             "autoload_known_extensions": False,
         },
     )
-    fired = threading.Event()
+    fired, done = threading.Event(), threading.Event()
 
-    def fire() -> None:
-        fired.set()  # DuckDB drops an interrupt made between statements
-        connection.interrupt()
+    def watch() -> None:
+        if done.wait(limits.timeout_s):
+            return
+        fired.set()
+        while not done.is_set():  # DuckDB drops an interrupt made between statements: repeat
+            connection.interrupt()
+            done.wait(0.05)
 
-    timer = threading.Timer(limits.timeout_s, fire)
-    timer.start()
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
     try:
         attach_read_only(connection, source.kind, source.url, source.password)
         # After the attach, which loads its extension; it cannot be turned back on.
@@ -290,8 +324,11 @@ def run_query(
         return "memory_limit", None
     except duckdb.Error:
         return "engine_error", None
+    except (OverflowError, ValueError):  # a value Python cannot hold, such as a huge INTERVAL
+        return "wrong_result", None
     finally:
-        timer.cancel()
+        done.set()
+        watcher.join()
         connection.close()
     if len(rows) > max_rows:
         return "row_limit", None

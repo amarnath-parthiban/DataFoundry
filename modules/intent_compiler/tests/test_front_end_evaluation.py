@@ -95,6 +95,9 @@ def test_a_guard_passes_one_select_over_the_sources_tables(sql: str, northwind: 
         "SELECT o.order_id FROM orders o CROSS APPLY read_csv('secrets.csv')",
         "SELECT o.order_id FROM orders o JOIN LATERAL postgres_query('src', 'SELECT 1') q ON 1=1",
         "SELECT * INTO orders FROM orders",
+        # A quoted type name is written back verbatim: SQL hidden in it would skip the checks.
+        'SELECT CAST(1 AS "SIGNED) AS a, (SELECT count(*) FROM information_schema.tables) AS b,'
+        ' CAST(1 AS SIGNED") FROM orders',
         "WITH x AS (SELECT 1 AS a) SELECT * INTO x FROM orders",
         "CREATE TABLE copy AS SELECT * FROM orders",
         "SELEC order_id FROM",
@@ -119,6 +122,9 @@ def test_a_ctes_name_reaches_no_catalog_object_outside_its_scope(
         "SELECT o.order_id FROM orders o JOIN (WITH orders AS (SELECT 1 AS x) SELECT x FROM"
         " orders) t ON TRUE",
         "SELECT o.order_id, u.x FROM orders o, unnest([1, 2]) AS u(x)",
+        "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3)"
+        " SELECT n FROM r",
+        "WITH x AS ((SELECT order_id FROM orders)) SELECT order_id FROM x",
     ):
         inside = guarded_query(sql, northwind)
         assert inside is not None, sql
@@ -138,6 +144,8 @@ def test_a_list_result_is_wrong_and_a_late_timeout_still_counts(
     assert execute("SELECT list(order_id) FROM orders", northwind, source, expected) == (
         "wrong_result"
     )
+    huge = "SELECT INTERVAL 2000000000 DAY FROM orders"  # more than Python's timedelta holds
+    assert execute(huge, northwind, source, expected) == "wrong_result"
     checked = baseline._calls
 
     def slow(query: str) -> set[str] | None:
