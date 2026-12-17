@@ -102,6 +102,29 @@ def test_lists_and_reports_are_the_cli_rows_and_report_json(
     assert client.get(f"/api/datasets/{dataset_id}").json()["id"] == dataset_id
 
 
+def test_a_run_diff_is_the_diff_json(
+    state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
+) -> None:
+    source = api.get_source(state.adapters, "shop")
+    api.take_snapshot(state.adapters, source, None)
+    later = api.analyze(state.adapters, source, None, trace_id=uuid.uuid4().hex).id
+    diff = client.get(f"/api/runs/{run_id}/diff/{later}")
+    assert diff.status_code == 200
+    assert diff.json() == api.diff_runs(state.adapters, run_id, later).model_dump(mode="json")
+    assert diff.json()["claims"]["added"] == []  # the same source, analyzed again
+
+    other_path = tmp_path / "other.db"
+    sqlite3.connect(other_path).close()
+    other = api.add_source(state.adapters, name="other", url=f"sqlite:///{other_path.as_posix()}")
+    api.take_snapshot(state.adapters, other, None)
+    elsewhere = api.analyze(state.adapters, other, None, trace_id=uuid.uuid4().hex).id
+    refused = client.get(f"/api/runs/{run_id}/diff/{elsewhere}")
+    assert refused.status_code == 404
+    assert "different sources" in refused.json()["detail"]
+    assert client.get(f"/api/runs/{run_id}/diff/{uuid.uuid4()}").status_code == 404
+    assert client.get(f"/api/runs/{run_id}/diff/not-a-uuid").status_code == 422
+
+
 def test_investigation_report_is_the_stored_report(
     state: State, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

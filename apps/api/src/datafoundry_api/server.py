@@ -90,6 +90,12 @@ def create_app(
         """The run's report, as `datafoundry report` writes it to run.json."""
         return _json(api.build_report(adapters, run_id).model_dump_json())
 
+    @app.get("/api/runs/{old_id}/diff/{new_id}")
+    def run_diff(old_id: uuid.UUID, new_id: uuid.UUID) -> Response:
+        """The two runs' claims compared, as `datafoundry run diff` writes diff.json (issue
+        #211). Both runs must have completed on one source."""
+        return _json(api.diff_runs(adapters, old_id, new_id).model_dump_json())
+
     @app.get("/api/datasets")
     def list_datasets(run: uuid.UUID | None = None) -> list[rows.Row]:
         return rows.datasets(datasets, run)
