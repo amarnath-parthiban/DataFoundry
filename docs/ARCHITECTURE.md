@@ -7,7 +7,7 @@ DataFoundry is one modular monolith. It has three modules, Schema Archaeologist,
 ```
 apps/cli/                          datafoundry_cli: the composition root (Typer)
 apps/api/                          datafoundry_api: the HTTP API (FastAPI) and the list rows the CLI prints
-apps/web/                          a Vite, React and TypeScript page over the HTTP API
+apps/web/                          a Vite, React and TypeScript page over the HTTP API, styled by the report kit
 modules/schema_archaeologist/
   src/schema_archaeologist/
     api.py                         the only import the CLI may use
