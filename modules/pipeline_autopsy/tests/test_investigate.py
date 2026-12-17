@@ -144,10 +144,10 @@ def _investigates(store: api.Store, chinook: api.Chinook, tmp_path: Path, *, see
     with pytest.raises(LookupError):
         api.get_investigation(store, failing.id)
 
-    assert api.list_investigations(store) == (found,)
+    assert found in api.list_investigations(store)  # a shared database may hold others
     again = api.investigate(store, failing.id, trace_id="c" * 32)
     listed = api.list_investigations(store)
-    assert {i.id for i in listed} == {found.id, again.id}
+    assert {found.id, again.id} <= {i.id for i in listed}
     created = [i.created_at for i in listed]
     assert created == sorted(created, reverse=True)  # newest first
 
