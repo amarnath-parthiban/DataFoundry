@@ -2,6 +2,7 @@
 
 import sqlite3
 import uuid
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -117,6 +118,37 @@ def test_investigation_report_is_the_stored_report(
     assert client.get(f"/api/investigations/{found}").status_code == 404
     monkeypatch.setattr(autopsy, "build_report", build_report)
     assert client.get(f"/api/investigations/{found}").json() == {"investigation": {"id": "x"}}
+
+
+def test_investigations_are_listed_newest_first(state: State, client: TestClient) -> None:
+    assert client.get("/api/investigations").json() == []
+    older, newer = (
+        autopsy.Investigation(
+            id=uuid.uuid4(),
+            workflow_run_id=uuid.uuid4(),  # not stored: its Workflow is unknown
+            healthy_run_ids=(),
+            created_at=datetime(2026, 12, day, tzinfo=UTC),
+            trace_id="a" * 32,
+            algorithm_version="2",
+            config=autopsy.InvestigationConfig(),
+            suspects=(),
+        )
+        for day in (1, 2)
+    )
+    state.store.investigations.add(older)
+    state.store.investigations.add(newer)
+    listed = client.get("/api/investigations").json()
+    assert [i["id"] for i in listed] == [str(newer.id), str(older.id)]
+    assert listed[0] == {
+        "id": str(newer.id),
+        "workflow": None,
+        "workflow_run": str(newer.workflow_run_id),
+        "created": "2026-12-02T00:00:00+00:00",
+        "algorithm_version": "2",
+        "suspects": 0,
+        "top_suspect": None,
+        "failure_class": None,
+    }
 
 
 def test_plans_and_plan_runs_are_listed_and_their_reports_served(

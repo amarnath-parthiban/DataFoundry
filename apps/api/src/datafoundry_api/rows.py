@@ -5,6 +5,7 @@ from collections import Counter
 
 from data_mirage import api as mirage
 from intent_compiler import api as intent
+from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
 Row = dict[str, object]
@@ -123,3 +124,27 @@ def plan_runs(store: intent.IntentStore) -> list[Row]:
         }
         for run in store.runs()
     ]
+
+
+# shortcut: loads every Investigation's results to count Suspects, and one query per row for
+# its Workflow; fine for a local store, page or join them past thousands.
+def investigations(store: autopsy.Store) -> list[Row]:
+    """Each Investigation with its WorkflowRun's Workflow and its top counted Suspect, if any."""
+    found: list[Row] = []
+    for investigation in autopsy.list_investigations(store):
+        run = store.workflow_runs.get(investigation.workflow_run_id)
+        counted = investigation.counted()
+        top = counted[0] if counted else None
+        found.append(
+            {
+                "id": str(investigation.id),
+                "workflow": run.namespace if run else None,
+                "workflow_run": str(investigation.workflow_run_id),
+                "created": investigation.created_at.isoformat(timespec="seconds"),
+                "algorithm_version": investigation.algorithm_version,
+                "suspects": len(counted),
+                "top_suspect": top.node if top else None,
+                "failure_class": top.failure_class if top else None,
+            }
+        )
+    return found

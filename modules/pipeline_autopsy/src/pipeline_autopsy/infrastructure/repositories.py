@@ -197,6 +197,14 @@ class PostgresInvestigationRepository:
                 found.extend(_investigation(dict(row)) for row in rows)
         return tuple(found)
 
+    def list(self) -> tuple[Investigation, ...]:
+        query = select(investigation).order_by(
+            investigation.c.created_at.desc(), investigation.c.id
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(_investigation(dict(row)) for row in rows)
+
 
 class InMemoryInvestigationRepository:
     def __init__(self) -> None:
@@ -217,6 +225,11 @@ class InMemoryInvestigationRepository:
         return tuple(
             _investigation(row) for row in self._rows.values() if row["workflow_run_id"] in wanted
         )
+
+    def list(self) -> tuple[Investigation, ...]:
+        found = sorted(self._rows.values(), key=lambda row: str(row["id"]))
+        found.sort(key=lambda row: row["created_at"], reverse=True)  # stable: ties by id
+        return tuple(_investigation(row) for row in found)
 
 
 def _narration_row(found: Narration) -> dict[str, Any]:

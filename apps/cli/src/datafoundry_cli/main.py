@@ -77,6 +77,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "ingest"): "autopsy ingest",
     ("autopsy", "split"): "autopsy split",
     ("autopsy", "investigate"): "autopsy investigate",
+    ("autopsy", "investigations"): "autopsy investigations",
     ("autopsy", "incidents"): "autopsy incidents",
     ("autopsy", "eval"): "autopsy eval",
     ("autopsy", "report"): "autopsy report",
@@ -869,6 +870,13 @@ def autopsy_investigate(
     typer.echo(found.id)
 
 
+@autopsy_app.command("investigations")
+def autopsy_investigations(as_json: AsJson = False) -> None:
+    """List stored Investigations, newest first, with each one's top counted Suspect (issue
+    #210). The rows are those GET /api/investigations returns."""
+    _print_rows(rows.investigations(autopsy_store()), as_json)
+
+
 @autopsy_app.command("incidents")
 def autopsy_incidents(
     namespace: Annotated[str, typer.Argument(help="A Workflow: its OpenLineage namespace.")],
@@ -1545,11 +1553,14 @@ def _env_password(name: str | None) -> str | None:
 
 
 def _print_rows(rows: list[dict[str, object]], as_json: bool) -> None:
-    """Print rows as a JSON array, or as a table under a header when there are any."""
+    """Print rows as a JSON array, or as a table under a header when there are any. A cell
+    with control or bidi characters, such as a node id from an OpenLineage producer, is printed
+    as its escaped repr."""
     if as_json:
         typer.echo(json.dumps(rows, indent=2))
         return
-    table = [list(rows[0]), *([str(v) for v in row.values()] for row in rows)] if rows else []
+    cells = ([_shown(str(v)) for v in row.values()] for row in rows)
+    table = [list(rows[0]), *cells] if rows else []
     widths = [max(map(len, column)) for column in zip(*table, strict=True)]
     for line in table:
         typer.echo("  ".join(c.ljust(w) for c, w in zip(line, widths, strict=True)).rstrip())
