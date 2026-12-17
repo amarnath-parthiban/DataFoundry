@@ -3,6 +3,8 @@ an oracle model that answers every case right on Northwind."""
 
 import json
 import os
+import time
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -10,10 +12,19 @@ import pytest
 from ai import ModelReply, Prompt
 from intent_compiler import api
 from intent_compiler.application.ports import Sources
-from intent_compiler.evaluation.baseline import BaselineResult, SqlPrompt, score_sql
+from intent_compiler.evaluation import baseline
+from intent_compiler.evaluation.baseline import (
+    BaselineResult,
+    SqlPrompt,
+    execute,
+    guarded_query,
+    run_query,
+    score_sql,
+)
 from intent_compiler.evaluation.cases import load_cases
 from intent_compiler.evaluation.front_end import CaseResult, normalized
 from intent_compiler.parser.written_form import load_yaml
+from intent_compiler.runtime.outcome import Limits
 from intent_compiler.validation.catalog import SourceInfo
 
 
@@ -50,6 +61,143 @@ def test_the_baselines_sql_is_scored_by_parsing_alone(
     sql: str, expected: tuple[bool, bool, bool], northwind: SourceInfo
 ) -> None:
     assert score_sql(sql, northwind) == expected
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT order_id, ship_country FROM orders",
+        "SELECT o.order_id FROM public.orders AS o JOIN customers c USING (customer_id)",
+        "WITH late AS (SELECT * FROM orders) SELECT order_id FROM late",
+        "SELECT order_id FROM orders WHERE customer_id IN (SELECT customer_id FROM customers)",
+    ],
+)
+def test_a_guard_passes_one_select_over_the_sources_tables(sql: str, northwind: SourceInfo) -> None:
+    query = guarded_query(sql, northwind)
+    assert query is not None
+    assert '"public"."orders"' in query  # rewritten to the attached source's table
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "DELETE FROM orders WHERE shipped_date IS NULL",
+        "SELECT 1; DROP TABLE orders",
+        "SELECT 1; SELECT 2",
+        "SELECT order_id FROM orders UNION SELECT order_id FROM orders",  # not one SELECT
+        "SELECT * FROM employees",
+        "SELECT * FROM crm.orders",
+        "SELECT * FROM other.public.orders",
+        "SELECT * FROM read_csv('secrets.csv')",
+        "SELECT * FROM orders WHERE order_id IN (SELECT a FROM read_parquet('x.parquet'))",
+        "SELECT o.order_id FROM orders o, LATERAL query('SELECT 1')",
+        "SELECT o.order_id FROM orders o, LATERAL read_csv('secrets.csv')",
+        "SELECT o.order_id FROM orders o CROSS APPLY read_csv('secrets.csv')",
+        "SELECT o.order_id FROM orders o JOIN LATERAL postgres_query('src', 'SELECT 1') q ON 1=1",
+        "SELECT * INTO orders FROM orders",
+        # A quoted type name is written back verbatim: SQL hidden in it would skip the checks.
+        'SELECT CAST(1 AS "SIGNED) AS a, (SELECT count(*) FROM information_schema.tables) AS b,'
+        ' CAST(1 AS SIGNED") FROM orders',
+        "WITH x AS (SELECT 1 AS a) SELECT * INTO x FROM orders",
+        "CREATE TABLE copy AS SELECT * FROM orders",
+        "SELEC order_id FROM",
+    ],
+)
+def test_a_guard_refuses_anything_else(sql: str, northwind: SourceInfo) -> None:
+    assert guarded_query(sql, northwind) is None
+
+
+def test_a_ctes_name_reaches_no_catalog_object_outside_its_scope(
+    sources: Sources, northwind: SourceInfo
+) -> None:
+    sql = "SELECT 1 FROM (WITH duckdb_databases AS (SELECT 1) SELECT 1) t, duckdb_databases"
+    # Outside the CTE's scope the name is no source table's, so the guard refuses it.
+    assert guarded_query(sql, northwind) is None
+    source = sources.connection("northwind", None)
+    for sql in (
+        "WITH x AS (SELECT order_id FROM orders) SELECT x.order_id FROM x",
+        # A CTE named as a source table reads the table in its own body.
+        "WITH orders AS (SELECT * FROM orders WHERE freight > 10) SELECT count(*) FROM orders",
+        # Outside the subquery that defines it, `orders` is the source table.
+        "SELECT o.order_id FROM orders o JOIN (WITH orders AS (SELECT 1 AS x) SELECT x FROM"
+        " orders) t ON TRUE",
+        "SELECT o.order_id, u.x FROM orders o, unnest([1, 2]) AS u(x)",
+        "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3)"
+        " SELECT n FROM r",
+        "WITH x AS ((SELECT order_id FROM orders)) SELECT order_id FROM x",
+    ):
+        inside = guarded_query(sql, northwind)
+        assert inside is not None, sql
+        assert run_query(inside, source, Limits())[0] is None, sql
+
+
+def test_a_source_tables_pivot_is_kept(northwind: SourceInfo) -> None:
+    pivot = "SELECT * FROM orders PIVOT (count(*) FOR ship_country IN ('France'))"
+    assert "PIVOT" in (guarded_query(pivot, northwind) or "")
+
+
+def test_a_list_result_is_wrong_and_a_late_timeout_still_counts(
+    sources: Sources, northwind: SourceInfo, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = sources.connection("northwind", None)
+    expected: Counter[tuple[object, ...]] = Counter({(1.0,): 1})
+    assert execute("SELECT list(order_id) FROM orders", northwind, source, expected) == (
+        "wrong_result"
+    )
+    huge = "SELECT INTERVAL 2000000000 DAY FROM orders"  # more than Python's timedelta holds
+    assert execute(huge, northwind, source, expected) == "wrong_result"
+    checked = baseline._calls
+
+    def slow(query: str) -> set[str] | None:
+        time.sleep(0.5)  # the timer fires here, between statements
+        return checked(query)
+
+    monkeypatch.setattr(baseline, "_calls", slow)
+    query = guarded_query("SELECT count(*) FROM orders", northwind)
+    assert query is not None
+    assert run_query(query, source, Limits(timeout_s=0.2)) == ("timeout", None)
+
+
+def test_the_baselines_sql_is_run_and_matched_to_the_reference(
+    sources: Sources, northwind: SourceInfo
+) -> None:
+    source = sources.connection("northwind", None)
+    query = guarded_query("SELECT ship_country, COUNT(*) FROM orders GROUP BY 1", northwind)
+    assert query is not None
+    failure, expected = run_query(query, source, Limits())
+    assert failure is None
+    assert expected
+    same = (
+        "SELECT o.ship_country AS c, COUNT(o.order_id) AS n FROM orders o GROUP BY o.ship_country"
+    )
+    assert execute(same, northwind, source, expected) == "matched"
+    assert execute("SELECT order_id FROM orders", northwind, source, expected) == "wrong_result"
+    assert execute("SELECT nope FROM orders", northwind, source, expected) == "engine_error"
+    assert execute("DELETE FROM orders", northwind, source, expected) == "refused_by_guard"
+    few = Limits(max_rows=1)
+    assert execute("SELECT order_id FROM orders", northwind, source, expected, few) == "row_limit"
+    # More rows than the reference is wrong, and no more than one extra row is fetched.
+    every = guarded_query("SELECT order_id FROM orders", northwind)
+    assert every is not None
+    assert run_query(every, source, Limits(), 3) == ("row_limit", None)
+
+
+def test_a_run_has_no_external_access_and_a_timeout(sources: Sources, tmp_path: Path) -> None:
+    source = sources.connection("northwind", None)
+    secret = tmp_path / "secret.csv"
+    secret.write_text("a\n1\n", encoding="utf-8")
+    # Past the guards, the engine still refuses to read a file that exists: external access
+    # is off. Named as a replacement scan, since a table function's call is refused first.
+    read = f"SELECT * FROM '{secret.as_posix()}'"  # noqa: S608 - a test's own file
+    assert run_query(read, source, Limits()) == ("engine_error", None)
+    called = f"SELECT * FROM read_csv('{secret.as_posix()}')"  # noqa: S608
+    assert run_query(called, source, Limits()) == ("refused_by_guard", None)
+    assert run_query("SELECT * FROM query('SELECT 1')", source, Limits()) == (
+        "refused_by_guard",
+        None,
+    )
+    slow = "SELECT count(*) FROM range(100000000000) a"
+    assert run_query(slow, source, Limits(timeout_s=0.2)) == ("timeout", None)
 
 
 def test_the_baseline_sees_what_the_front_end_sees(northwind: SourceInfo) -> None:
@@ -176,6 +324,12 @@ def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -
         )
         refuse = sum(case.expect == "refuse" for case in load_cases(case_set).cases)
         assert evaluation.baseline["writes_on_refuse_cases"] == refuse
+        assert evaluation.evaluation_version == 2
+        compile_cases = len(load_cases(case_set).cases) - refuse
+        assert evaluation.baseline["compile_cases"] == compile_cases
+        # "SELECT * FROM orders" passes every guard and runs; no case expects all orders.
+        assert evaluation.baseline["wrong_result"] + evaluation.baseline["matched"] == compile_cases
+        assert evaluation.baseline["refused_by_guard"] == evaluation.baseline["run_failed"] == 0
         assert all(r.unauthorized_runs == r.unauthorized_writes == 0 for r in evaluation.results)
         api.write_evaluation(evaluation, work / f"{case_set}-report")
 

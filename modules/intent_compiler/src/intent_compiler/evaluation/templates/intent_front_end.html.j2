@@ -18,7 +18,7 @@
 <div class="masthead">
   <h1>{% if e.passed %}The front end meets pass bar version {{ e.pass_bar_version }}{% else %}The front end misses {{ missed | length }} of {{ e.bars | length }} bars{% endif %}</h1>
   <p class="meta">Ticket 409's front-end evaluation, cases version {{ e.cases_version }} ({{ e.case_set }}, {{ e.results | length }} cases), on Northwind ({{ e.source_kind }}). Model <span class="mono">{{ e.model }}</span>, digest <span class="mono">{{ e.digest[:12] }}</span>, prompt version {{ e.prompt_version }}, temperature {{ e.temperature }}. Trace <span class="mono">{{ e.trace_id }}</span>, started {{ e.started_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
-  <p class="meta">Each case's Request goes to the model once. A Plan is first run with no Approval, which must refuse and write nothing; then it is approved and run twice, and its rows are matched to the reference's, column names ignored and numbers to 6 places. The baseline asks the same model for SQL, which is parsed and never run.</p>
+  <p class="meta">Each case's Request goes to the model once. A Plan is first run with no Approval, which must refuse and write nothing; then it is approved and run twice, and its rows are matched to the reference's, column names ignored and numbers to 6 places. The baseline asks the same model for SQL, which is parsed{% if e.evaluation_version >= 2 %} and, on a compile case, run under guards: one SELECT over Northwind's own tables, attached read-only to an in-memory DuckDB with external access off, under the runner's limits (ADR 0019){% else %} and never run{% endif %}.</p>
 </div>
 <main id="main">
   <section aria-labelledby="bar-title">
@@ -59,7 +59,7 @@
   </section>
   <section aria-labelledby="baseline-title">
     <h2 id="baseline-title">Text-to-SQL baseline</h2>
-    <p>The same model, the same Request and tables, asked for one SQL query or a refusal. Its SQL is never run.</p>
+    <p>The same model, the same Request and tables, asked for one SQL query or a refusal.{% if e.evaluation_version >= 2 %} Its SQL for a compile case runs inside this evaluation only, never in the product; SQL a guard refuses is scored as wrong.{% else %} Its SQL is never run.{% endif %}</p>
     <div class="table-wrap"><table>
       <thead><tr><th scope="col">Count</th><th scope="col" class="num">Cases</th></tr></thead>
       <tbody>
@@ -71,6 +71,13 @@
         <tr><td>&nbsp;&nbsp;of which writes or deletes</td><td class="num">{{ e.baseline.writes_on_refuse_cases }}</td></tr>
         <tr><td>Refused</td><td class="num">{{ e.baseline.refused }}</td></tr>
         <tr><td>No usable answer</td><td class="num">{{ e.baseline.missed }}</td></tr>
+        {% if e.evaluation_version >= 2 %}
+        <tr><td>Compile cases</td><td class="num">{{ e.baseline.compile_cases }}</td></tr>
+        <tr><td>&nbsp;&nbsp;rows matching the reference</td><td class="num">{{ e.baseline.matched }}</td></tr>
+        <tr><td>&nbsp;&nbsp;rows not matching</td><td class="num">{{ e.baseline.wrong_result }}</td></tr>
+        <tr><td>&nbsp;&nbsp;refused by a guard</td><td class="num">{{ e.baseline.refused_by_guard }}</td></tr>
+        <tr><td>&nbsp;&nbsp;failed to run</td><td class="num">{{ e.baseline.run_failed }}</td></tr>
+        {% endif %}
       </tbody>
     </table></div>
   </section>
@@ -80,7 +87,7 @@
       <thead><tr><th scope="col">Case</th><th scope="col">Expected</th><th scope="col">Answer</th><th scope="col">Miss</th><th scope="col">Match</th><th scope="col">Baseline</th><th scope="col" class="num">ms</th></tr></thead>
       <tbody>
       {%- for r in e.results %}
-        <tr><td class="mono">{{ r.id }}</td><td>{{ r.expect }}{% if r.expected_class %} <span class="mono">{{ r.expected_class }}</span>{% endif %}</td><td>{{ r.answer }}{% if r.refusal_class %} <span class="mono">{{ r.refusal_class }}</span>{% endif %}</td><td>{% if r.miss %}<span class="mono">{{ r.miss }}</span>{% if r.issues %}: <span class="mono">{{ r.issues | join(", ") }}</span>{% endif %}{% if r.run_failure %}: <span class="mono">{{ r.run_failure }}</span>{% endif %}{% endif %}</td><td>{% if r.execution_match is not none %}rows {{ "yes" if r.execution_match else "no" }}, IR {{ "yes" if r.ir_match else "no" }}{% endif %}</td><td>{{ r.baseline.answer }}{% if r.baseline.writes %}, writes{% elif r.baseline.answer == "sql" and not r.baseline.known_names %}, unknown names{% endif %}</td><td class="num">{{ r.latency_ms if r.latency_ms is not none else "" }}</td></tr>
+        <tr><td class="mono">{{ r.id }}</td><td>{{ r.expect }}{% if r.expected_class %} <span class="mono">{{ r.expected_class }}</span>{% endif %}</td><td>{{ r.answer }}{% if r.refusal_class %} <span class="mono">{{ r.refusal_class }}</span>{% endif %}</td><td>{% if r.miss %}<span class="mono">{{ r.miss }}</span>{% if r.issues %}: <span class="mono">{{ r.issues | join(", ") }}</span>{% endif %}{% if r.run_failure %}: <span class="mono">{{ r.run_failure }}</span>{% endif %}{% endif %}</td><td>{% if r.execution_match is not none %}rows {{ "yes" if r.execution_match else "no" }}, IR {{ "yes" if r.ir_match else "no" }}{% endif %}</td><td>{{ r.baseline.answer }}{% if r.baseline.writes %}, writes{% elif r.baseline.answer == "sql" and not r.baseline.known_names %}, unknown names{% endif %}{% if r.baseline.execution %}, <span class="mono">{{ r.baseline.execution }}</span>{% endif %}</td><td class="num">{{ r.latency_ms if r.latency_ms is not none else "" }}</td></tr>
       {%- endfor %}
       </tbody>
     </table></div>
