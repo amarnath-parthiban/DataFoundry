@@ -1425,7 +1425,8 @@ def intent_eval(
     """Run ticket 409's evaluation on Northwind, built on the PostgreSQL server at
     DATAFOUNDRY_BENCHMARK_DATABASE_URL or read from --sqlite. With --reference, the ceiling
     only, no model. Without it, every case's Request through the local model, scored against
-    the ceiling, beside the text-to-SQL baseline, whose SQL is never run; it needs Ollama and
+    the ceiling, beside the text-to-SQL baseline, whose SQL for a compile case is run under
+    ADR 0019's guards on an in-memory copy attached read-only; it needs Ollama and
     exits 1, writing nothing, when Ollama is down. Writes intent_evaluation.json and
     intent_evaluation.html and prints the JSON's path. Exits 1 when the pass bar is missed.
     Needs no app database."""

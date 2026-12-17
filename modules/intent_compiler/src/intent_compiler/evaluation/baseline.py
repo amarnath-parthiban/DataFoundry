@@ -177,10 +177,17 @@ def _known_names(query: exp.Query, source: SourceInfo) -> bool:
     return all(c.name in columns | aliases for c in query.find_all(exp.Column))
 
 
+_READS = (exp.Table, exp.Subquery, exp.Values, exp.Unnest, exp.Lateral)
+
+
 def guarded_query(sql: str, source: SourceInfo) -> str | None:
     """The SQL as DuckDB SQL over the attached source, or None where a guard refuses it (ADR
     0019): it must parse as exactly one SELECT that writes nothing and reads only the source's
-    own tables, named as plain tables. Each is rewritten to the attached source's table."""
+    own tables, named as plain tables. Each is rewritten to the attached source's table.
+
+    A FROM or JOIN reads only a table, a subquery, VALUES or UNNEST, and LATERAL or APPLY only
+    a subquery: a table function is refused wherever it is written. Each CTE gets a fresh name,
+    so a reference outside its scope fails to bind instead of reaching DuckDB's catalog."""
     try:
         statements = [s for s in sqlglot.parse(sql) if s is not None]
     except sqlglot.errors.SqlglotError:
@@ -190,13 +197,23 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
     query = statements[0]
     if query.find(*_WRITES) is not None:
         return None
+    for node in query.find_all(exp.From, exp.Join, exp.Lateral):
+        allowed = (exp.Subquery,) if isinstance(node, exp.Lateral) else _READS
+        if not isinstance(node.this, allowed):
+            return None  # a table function, written after FROM, JOIN, LATERAL or APPLY
     tables = {t.qualified_name for t in source.tables}
     by_name = {name.rsplit(".", 1)[-1]: name for name in tables}
-    ctes = {cte.alias_or_name for cte in query.find_all(exp.CTE)}
+    ctes = list(query.find_all(exp.CTE))
+    fresh = {cte.alias_or_name: f"_cte_{i}" for i, cte in enumerate(ctes)}
+    for cte in ctes:
+        cte.args["alias"].set("this", exp.to_identifier(fresh[cte.alias_or_name]))
     for table in list(query.find_all(exp.Table)):
         if not isinstance(table.this, exp.Identifier) or table.catalog:
             return None  # a table function, or another database
-        if table.name in ctes and not table.db:
+        if table.name in fresh and not table.db:
+            if not table.alias:  # columns qualified by the CTE's name still bind
+                table.set("alias", exp.TableAlias(this=exp.to_identifier(table.name)))
+            table.set("this", exp.to_identifier(fresh[table.name]))
             continue
         name = f"{table.db}.{table.name}" if table.db else by_name.get(table.name)
         if name not in tables:
@@ -208,10 +225,15 @@ def guarded_query(sql: str, source: SourceInfo) -> str | None:
     return query.sql(dialect="duckdb")
 
 
-def run_query(query: str, source: Source, limits: Limits) -> tuple[Execution | None, Rows | None]:
+def run_query(
+    query: str, source: Source, limits: Limits, max_rows: int | None = None
+) -> tuple[Execution | None, Rows | None]:
     """Run a guarded query on an in-memory DuckDB with the source attached read-only and
     external access off, under the runner's limits: one thread, a memory limit, no spilling, a
-    timeout and a row limit (ADR 0019). The failure, or the rows as `result_rows` gives them."""
+    timeout from before the attach and a row limit, at most `max_rows` when given (ADR 0019).
+    A call of any function DuckDB knows only as a table function, the attached source's
+    extension's included, is refused. The failure, or the rows as `result_rows` gives them."""
+    max_rows = limits.max_rows if max_rows is None else min(max_rows, limits.max_rows)
     connection = duckdb.connect(
         ":memory:",
         config={
@@ -223,12 +245,14 @@ def run_query(query: str, source: Source, limits: Limits) -> tuple[Execution | N
         },
     )
     timer = threading.Timer(limits.timeout_s, connection.interrupt)
+    timer.start()
     try:
         attach_read_only(connection, source.kind, source.url, source.password)
         # After the attach, which loads its extension; it cannot be turned back on.
         connection.execute("SET enable_external_access = false")
-        timer.start()
-        rows = connection.execute(query).fetchmany(limits.max_rows + 1)
+        if _calls(query) & _table_functions(connection):
+            return "refused_by_guard", None
+        rows = connection.execute(query).fetchmany(max_rows + 1)
     except duckdb.InterruptException:
         return "timeout", None
     except duckdb.OutOfMemoryException:
@@ -238,7 +262,7 @@ def run_query(query: str, source: Source, limits: Limits) -> tuple[Execution | N
     finally:
         timer.cancel()
         connection.close()
-    if len(rows) > limits.max_rows:
+    if len(rows) > max_rows:
         return "row_limit", None
     return None, Rows(tuple(matched_value(value) for value in row) for row in rows)
 
@@ -251,5 +275,26 @@ def execute(
     query = guarded_query(sql, info)
     if query is None:
         return "refused_by_guard"
-    failure, rows = run_query(query, source, limits or Limits())
+    # One row more than the reference already makes it wrong: fetch no further.
+    failure, rows = run_query(query, source, limits or Limits(), expected.total() + 1)
+    if failure == "row_limit" and (limits or Limits()).max_rows > expected.total() + 1:
+        return "wrong_result"
     return failure or ("matched" if rows == expected else "wrong_result")
+
+
+def _calls(query: str) -> set[str]:
+    tree = sqlglot.parse_one(query, dialect="duckdb")
+    return {
+        (f.name if isinstance(f, exp.Anonymous) else f.sql_name()).lower()
+        for f in tree.find_all(exp.Func)
+    }
+
+
+def _table_functions(connection: duckdb.DuckDBPyConnection) -> set[str]:
+    """Names DuckDB knows only as table functions, such as `query` or `postgres_execute`;
+    a name that is also a scalar or aggregate function, such as `range`, is left out."""
+    found = connection.execute(
+        "SELECT function_name FROM duckdb_functions() GROUP BY function_name"
+        " HAVING bool_and(function_type IN ('table', 'table_macro'))"
+    ).fetchall()
+    return {str(name).lower() for (name,) in found}

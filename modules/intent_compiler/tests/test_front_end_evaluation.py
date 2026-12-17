@@ -87,12 +87,31 @@ def test_a_guard_passes_one_select_over_the_sources_tables(sql: str, northwind: 
         "SELECT * FROM other.public.orders",
         "SELECT * FROM read_csv('secrets.csv')",
         "SELECT * FROM orders WHERE order_id IN (SELECT a FROM read_parquet('x.parquet'))",
+        "SELECT o.order_id FROM orders o, LATERAL query('SELECT 1')",
+        "SELECT o.order_id FROM orders o, LATERAL read_csv('secrets.csv')",
+        "SELECT o.order_id FROM orders o CROSS APPLY read_csv('secrets.csv')",
+        "SELECT o.order_id FROM orders o JOIN LATERAL postgres_query('src', 'SELECT 1') q ON 1=1",
         "CREATE TABLE copy AS SELECT * FROM orders",
         "SELEC order_id FROM",
     ],
 )
 def test_a_guard_refuses_anything_else(sql: str, northwind: SourceInfo) -> None:
     assert guarded_query(sql, northwind) is None
+
+
+def test_a_ctes_name_reaches_no_catalog_object_outside_its_scope(
+    sources: Sources, northwind: SourceInfo
+) -> None:
+    sql = "SELECT 1 FROM (WITH duckdb_databases AS (SELECT 1) SELECT 1) t, duckdb_databases"
+    query = guarded_query(sql, northwind)
+    assert query is not None
+    assert "_cte_0" in query
+    assert run_query(query, sources.connection("northwind", None), Limits())[0] == "engine_error"
+    inside = guarded_query(
+        "WITH x AS (SELECT order_id FROM orders) SELECT x.order_id FROM x", northwind
+    )
+    assert inside is not None
+    assert run_query(inside, sources.connection("northwind", None), Limits())[0] is None
 
 
 def test_the_baselines_sql_is_run_and_matched_to_the_reference(
@@ -113,12 +132,26 @@ def test_the_baselines_sql_is_run_and_matched_to_the_reference(
     assert execute("DELETE FROM orders", northwind, source, expected) == "refused_by_guard"
     few = Limits(max_rows=1)
     assert execute("SELECT order_id FROM orders", northwind, source, expected, few) == "row_limit"
+    # More rows than the reference is wrong, and no more than one extra row is fetched.
+    every = guarded_query("SELECT order_id FROM orders", northwind)
+    assert every is not None
+    assert run_query(every, source, Limits(), 3) == ("row_limit", None)
 
 
-def test_a_run_has_no_external_access_and_a_timeout(sources: Sources) -> None:
+def test_a_run_has_no_external_access_and_a_timeout(sources: Sources, tmp_path: Path) -> None:
     source = sources.connection("northwind", None)
-    # Past the guards, the engine still refuses a file read: external access is off.
-    assert run_query("SELECT * FROM read_csv('x.csv')", source, Limits()) == ("engine_error", None)
+    secret = tmp_path / "secret.csv"
+    secret.write_text("a\n1\n", encoding="utf-8")
+    # Past the guards, the engine still refuses to read a file that exists: external access
+    # is off. Named as a replacement scan, since a table function's call is refused first.
+    read = f"SELECT * FROM '{secret.as_posix()}'"  # noqa: S608 - a test's own file
+    assert run_query(read, source, Limits()) == ("engine_error", None)
+    called = f"SELECT * FROM read_csv('{secret.as_posix()}')"  # noqa: S608
+    assert run_query(called, source, Limits()) == ("refused_by_guard", None)
+    assert run_query("SELECT * FROM query('SELECT 1')", source, Limits()) == (
+        "refused_by_guard",
+        None,
+    )
     slow = "SELECT count(*) FROM range(100000000000) a"
     assert run_query(slow, source, Limits(timeout_s=0.2)) == ("timeout", None)
 
