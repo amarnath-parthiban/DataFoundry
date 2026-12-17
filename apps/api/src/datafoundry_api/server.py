@@ -38,7 +38,7 @@ MAX_BODY = 32 * 1024
 # framed; an injected name can run nothing. API responses carry it too, harmlessly.
 CONTENT_SECURITY_POLICY = (
     "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self';"
-    " img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none';"
+    " img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none';"
     " frame-ancestors 'none'"
 )
 # Windows maps .js to text/plain in its registry, which nosniff makes the browser refuse.
@@ -49,6 +49,9 @@ _HEADERS = {
     "Cache-Control": "no-store",
     "X-Frame-Options": "DENY",
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    # No other origin may load a response, the page and its token included, even opaquely.
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
 }
 
 
@@ -169,7 +172,7 @@ def create_app(
 
     if web is not None:
         page = with_token((web / "index.html").read_text(encoding="utf-8"), csrf_token)
-        app.mount("/assets", StaticFiles(directory=web / "assets", check_dir=False))
+        app.mount("/assets", StaticFiles(directory=web / "assets"))
 
         @app.get("/", include_in_schema=False)
         def index() -> HTMLResponse:

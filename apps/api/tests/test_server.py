@@ -350,7 +350,7 @@ def test_only_this_machine_is_answered_and_no_origin_is_allowed(state: State) ->
     assert _client(state, peer="192.168.1.20").get("/").status_code == 403
     assert _client(state, peer="testclient").get("/").status_code == 403
 
-    cross = _client(state).get("/api/csrf", headers={"Origin": "http://attacker.example"})
+    cross = _client(state).get("/", headers={"Origin": "http://attacker.example"})
     assert "access-control-allow-origin" not in cross.headers
     preflight = _client(state).options(
         "/api/verdicts",
@@ -361,7 +361,13 @@ def test_only_this_machine_is_answered_and_no_origin_is_allowed(state: State) ->
 
 
 def test_every_response_forbids_sniffing_caching_and_framing(state: State) -> None:
-    hardening = {"x-content-type-options", "cache-control", "x-frame-options"}
+    hardening = {
+        "x-content-type-options",
+        "cache-control",
+        "x-frame-options",
+        "cross-origin-resource-policy",
+        "cross-origin-opener-policy",
+    }
     for response in (
         _client(state).get("/api/sources"),  # 200
         _client(state).get(f"/api/runs/{uuid.uuid4()}"),  # 404
@@ -372,6 +378,8 @@ def test_every_response_forbids_sniffing_caching_and_framing(state: State) -> No
             "x-content-type-options": "nosniff",
             "cache-control": "no-store",
             "x-frame-options": "DENY",
+            "cross-origin-resource-policy": "same-origin",
+            "cross-origin-opener-policy": "same-origin",
         }
 
 
@@ -390,12 +398,22 @@ def test_the_page_is_served_with_the_token_and_the_api_no_longer_hands_it_out(
     assert script.status_code == 200
     assert script.headers["x-content-type-options"] == "nosniff"
     assert script.headers["content-type"].startswith("text/javascript")  # else refused
-    assert client.get("/assets/../index.html").status_code == 404
+    # Encoded, so the client sends them as written and StaticFiles resolves the dot segments:
+    # inside the assets folder they still find the file, and nothing outside it is served.
+    assert client.get("/assets/sub/%2e%2e/app.js").status_code == 200
+    for escape in ("/assets/%2e%2e/index.html", "/assets/..%5Cindex.html", "/assets/%2e%2e%2fx"):
+        assert client.get(escape).status_code == 404, escape
     assert client.get("/api/csrf").status_code == 404
     # Without a built page nothing hands the token out, so nothing can post a Verdict.
     bare = server.create_app(state.adapters, state.datasets, state.store, state.intents)
     local = TestClient(bare, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
     assert local.get("/").status_code == 404
+
+
+def test_a_page_folder_without_assets_is_refused(state: State, tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("<html><head></head></html>", encoding="utf-8")
+    with pytest.raises(RuntimeError):
+        server.create_app(state.adapters, state.datasets, state.store, state.intents, tmp_path)
 
 
 def test_a_page_without_one_head_is_refused() -> None:
