@@ -78,6 +78,14 @@ def _tree(node: exp.Expr, depth: int, refuse: _Refuse) -> Any:
     ):
         # `DATE '1998-01-01'` is a date literal, not a cast; every other cast is refused.
         return {"kind": "literal", "type": "date", "value": node.this.this}
+    if (
+        isinstance(node, exp.Date)
+        and isinstance(node.this, exp.Literal)
+        and node.this.is_string
+        and [key for key, value in node.args.items() if value] == ["this"]
+    ):
+        # `DATE('1998-01-01')`, the same literal written as a call; no other function is.
+        return {"kind": "literal", "type": "date", "value": node.this.this}
     for table in (_ARITHMETIC, _COMPARISON, _LOGICAL):
         op = table.get(type(node))
         if op is not None:

@@ -84,7 +84,7 @@ def test_an_intent_answer_is_compiled_as_a_request_and_needs_approval(sources: S
         None,
     )
     assert (invocation.prompt_version, invocation.latency_ms, invocation.answer_tokens) == (
-        1,
+        2,
         1200,
         90,
     )

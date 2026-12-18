@@ -58,3 +58,5 @@ The maintainer chose YAML of the IR and `qwen3:8b` on 2026-12-11. The rest follo
   `gemma3:12b` stays pinned for comparison runs. Trying another model follows `docs/AI_ENGINEERING.md`: ask before pulling, pin the digest, run `intent eval` and record the result.
 - **Rule 11:** `intent compile --file <intent.yaml>` never calls a model. `intent compile --request "<text>"` exits 1 with "Ollama is not reachable" and stores no Plan when Ollama is down. Ticket 410 names the commands.
 - **`docs/AI_ENGINEERING.md` gains an "Intent Compiler's front end" section when it is built.** It records what the model sees, the schema, the checks, the records and events, and the evaluation results (409), in the same form as the narrators' sections.
+
+Amended 2026-12-17 (prompt version 2): the parser reads `DATE('1997-01-01')`, a call with one text literal, as the date literal `DATE '1997-01-01'`. It makes the same tree, so the IR and its whitelist do not change; `DATE` with any other argument, and every other function but `days_between`, is still `unsupported_expression`. There is still one call and no retry loop.

@@ -178,6 +178,8 @@ With `--request`, the pinned local model (`qwen3:8b` in Ollama) writes the Inten
 
 Intent Compiler 0.1.0 misses its pass bar on development and on the holdout: `qwen3:8b` reaches 0.68 and 0.67 outcome accuracy (bars 0.80 and 0.70) and 0.54 and 0.45 execution match (bars 0.70 and 0.60). Nothing ran without an Approval, and every reference Intent passes the ceiling. See the [release reports](reports/intent/v0.1.0/).
 
+Prompt version 2, written from those development misses, meets the development bars: 0.88 outcome accuracy and 0.79 execution match in the [committed run](reports/intent/prompt-v2/development/), with nothing run without an Approval. It was tuned on development and has not been scored on a holdout, so it is not a release result.
+
 ## The web page and API
 
 `datafoundry serve` runs a local HTTP API over the same app state and serves the web page in `apps/web` at `http://127.0.0.1:8000/`. The page opens on a review desk: the latest analysis run's claims that have no Verdict yet, each with its confidence, to accept or reject in place. Its tabs list the sources, runs, synthetic datasets, Investigations and Plans. Build it once; it needs Node.js:
