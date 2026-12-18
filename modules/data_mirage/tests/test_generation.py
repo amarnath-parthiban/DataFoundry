@@ -10,6 +10,8 @@ import pytest
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
+from scipy.special import ndtri
+from scipy.stats import ks_2samp, rankdata
 
 from data_mirage.domain import dp
 from data_mirage.domain.dp import generate_dp
@@ -20,7 +22,9 @@ from data_mirage.domain.generation import (
     GenerationError,
     _Gap,
     _gaps,
+    _Given,
     _Marginal,
+    _modelling_order,
     _repaired,
     _without_repeats,
     generate,
@@ -880,6 +884,155 @@ def test_held_out_rows_never_decide_an_order() -> None:
         for booked, left, back in zip(trip["booked"], trip["left"], trip["back"], strict=True):
             start = max(s for s in (booked, left) if isinstance(s, date))
             assert not isinstance(back, date) or back - start < far
+
+
+# A child named before its parent, so the parent is generated first only by the modelling order.
+LINES = Blueprint(
+    tables=(
+        _table(
+            "s.line",
+            ("id", "integer", False),
+            ("order_id", "integer", False),
+            ("shipped", "temporal", False),
+            ("received", "temporal", True),
+            ("qty", "integer", False),
+        ),
+        _table("s.order", ("id", "integer", False), ("placed", "temporal", True)),
+    ),
+    keys=(
+        Key(table="s.line", columns=("id",), primary=True),
+        Key(table="s.order", columns=("id",), primary=True),
+    ),
+    relationships=(_fk("s.line", ("order_id",), "s.order", ("id",)),),
+)
+LINK = "s.line (order_id) -> s.order (id)"
+
+
+def _lines(orders: int = 200, lines: int = 800) -> dict[str, SourceTable]:
+    """Orders placed over two years; each line ships 0 to 29 days after its order is placed and
+    arrives 1 to 7 days after it ships (null in every ninth line)."""
+    rng = np.random.default_rng(11)
+    placed = [date(2022, 1, 1) + timedelta(days=int(d)) for d in rng.integers(0, 730, orders)]
+    owner = [int(o) for o in rng.integers(0, orders, lines)]
+    shipped = [
+        placed[o] + timedelta(days=int(d))
+        for o, d in zip(owner, rng.integers(0, 30, lines), strict=True)
+    ]
+    received = [
+        None if i % 9 == 0 else s + timedelta(days=int(d))
+        for i, (s, d) in enumerate(zip(shipped, rng.integers(1, 8, lines), strict=True))
+    ]
+    return {
+        "s.line": SourceTable(
+            lines,
+            {
+                "id": list(range(lines)),
+                "order_id": [o + 1 for o in owner],
+                "shipped": shipped,
+                "received": received,
+                "qty": [int(q) for q in rng.integers(1, 10, lines)],
+            },
+        ),
+        "s.order": SourceTable(orders, {"id": list(range(1, orders + 1)), "placed": placed}),
+    }
+
+
+def _gaps_after_placed(generated: Generated) -> list[int]:
+    """Each generated line's days from its order being placed to its shipping."""
+    tables = {t.name: t.columns for t in generated.tables}
+    order, line = tables["s.order"], tables["s.line"]
+    placed = dict(zip(order["id"], order["placed"], strict=True))
+    return [
+        (shipped - placed[o]).days  # type: ignore[operator]
+        for o, shipped in zip(line["order_id"], line["shipped"], strict=True)
+        if placed[o] is not None and shipped is not None
+    ]
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_a_childs_dates_are_drawn_after_its_parents_date(seed: int) -> None:
+    # ADR 0016: the line's copula is conditioned on its order's generated date.
+    source = _lines()
+    config = GenerationConfig(seed=seed)
+    generated = generate(LINES, source, config)
+    fidelity = measure(config.generator, source, generated)
+    assert fidelity.date_orders is not None
+    rates = {(o.relationship, *o.columns): o.violation_rate for o in fidelity.date_orders}
+    assert rates == {
+        (None, "shipped", "received"): 0,
+        (LINK, "placed", "shipped"): 0,
+        (LINK, "placed", "received"): 0,
+    }
+    gaps = _gaps_after_placed(generated)
+    assert min(gaps) >= 0
+    # Drawn from its own marginal near its order's date, not as a gap: most lines ship within
+    # the source's largest gap, 29 days, though not all (ADR 0016's measurements).
+    assert float(np.mean(np.array(gaps) <= 29)) > 0.6
+    # The line's own dates keep their spread: the prototype drawn blind to the parent lost it.
+    line = generated.tables[0].columns
+    made = [d.toordinal() for d in line["shipped"] if isinstance(d, date)]
+    real = [d.toordinal() for d in source["s.line"].columns["shipped"] if isinstance(d, date)]
+    assert ks_2samp(made, real).statistic < 0.1
+    assert any(v is None for v in line["received"])  # nulls stay
+
+
+def test_the_baseline_draws_a_childs_dates_blind_to_its_parents() -> None:
+    source = _lines()
+    config = GenerationConfig(generator="independent_marginals")
+    fidelity = measure(config.generator, source, generate(LINES, source, config))
+    assert fidelity.date_orders is not None
+    rates = {(o.relationship, *o.columns): o.violation_rate for o in fidelity.date_orders}
+    assert rates[(LINK, "placed", "shipped")]  # measured, not kept
+
+
+def test_a_held_out_parent_decides_nothing() -> None:
+    source = _lines()
+    order_ids = source["s.line"].columns["order_id"]
+    for seed in range(3):
+        config = GenerationConfig(seed=seed)  # the split depends on the seed
+        fitted = set(generate(LINES, source, config).fitted["s.order"])
+        held_out = next(i for i in range(200) if i not in fitted and i + 1 in order_ids)
+        placed = list(source["s.order"].columns["placed"])
+        placed[held_out] = date(1900, 1, 1)  # decades before its lines: a gap no copy may read
+        order = SourceTable(200, {"id": list(range(1, 201)), "placed": placed})
+        changed = generate(LINES, {**source, "s.order": order}, config)
+        assert changed.tables == generate(LINES, source, config).tables
+
+
+def test_a_child_date_without_a_parent_date_is_not_drawn_after_it() -> None:
+    # A line ships for an order with no date: no gap to draw from, so shipped keeps its own draw.
+    source = _lines()
+    fitted = generate(LINES, source, GenerationConfig()).fitted
+    order_ids = source["s.line"].columns["order_id"]
+    undated = next(i for i in fitted["s.order"] if i + 1 in order_ids)
+    placed = list(source["s.order"].columns["placed"])
+    placed[undated] = None
+    changed = {**source, "s.order": SourceTable(200, {"id": list(range(1, 201)), "placed": placed})}
+    gaps = _gaps_after_placed(generate(LINES, changed, GenerationConfig()))
+    assert min(gaps) < 0 or max(gaps) > 29
+
+
+def test_parents_are_modelled_before_their_children() -> None:
+    line, order = LINES.tables
+    assert [(i, t.name) for i, t in _modelling_order(LINES.tables, LINES.relationships)] == [
+        (1, "s.order"),
+        (0, "s.line"),
+    ]
+    both_ways = (*LINES.relationships, _fk("s.order", ("id",), "s.line", ("id",)))
+    assert [t.name for _, t in _modelling_order((line, order), both_ways)] == [
+        "s.line",  # a cycle: broken at the first by name
+        "s.order",
+    ]
+
+
+def test_a_generated_parent_date_is_ranked_as_the_fitted_ones_are() -> None:
+    fitted = np.asarray([3.0, 1.0, np.nan, 1.0, 7.0])
+    ranking = np.where(np.isnan(fitted), -np.inf, fitted)
+    scores = ndtri(rankdata(ranking) / (len(ranking) + 1))
+    given = _Given(start=(LINES.relationships[0], "placed"), scores=scores, ranked=np.sort(ranking))
+    assert np.allclose(given.normal_scores(fitted), scores)
+    between = given.normal_scores(np.asarray([2.0]))[0]  # between 1 and 3
+    assert scores[1] < between < scores[0]
 
 
 @settings(max_examples=40, deadline=None)
