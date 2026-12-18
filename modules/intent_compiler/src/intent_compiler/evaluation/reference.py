@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict
 from intent_compiler.application.ports import IntentStore, Sources
 from intent_compiler.application.records import PlanRun
 from intent_compiler.application.use_cases import approve_plan, compile_intent, run_plan
-from intent_compiler.evaluation.cases import CASES_VERSION, Case, CaseFile, CaseSet, load_cases
+from intent_compiler.evaluation.cases import Case, CaseFile, CaseSet, CasesVersion, load_cases
 from intent_compiler.evaluation.cases import reference_intent as _reference
 from intent_compiler.infrastructure.report import render_table
 from intent_compiler.infrastructure.repositories import InMemoryIntentStore
@@ -60,7 +60,7 @@ class ReferenceEvaluation(BaseModel):
     schema_version: Literal[1] = 1
     kind: Literal["reference"] = "reference"
     pass_bar_version: Literal[1] = PASS_BAR_VERSION
-    cases_version: Literal[1] = CASES_VERSION
+    cases_version: CasesVersion
     case_set: CaseSet
     source_kind: str
     trace_id: str
@@ -121,6 +121,7 @@ def evaluate_reference(
     )
     return ReferenceEvaluation(
         case_set=case_set,
+        cases_version=where.cases.version,
         source_kind=where.source_kind,
         trace_id=where.trace_id,
         started_at=started_at,

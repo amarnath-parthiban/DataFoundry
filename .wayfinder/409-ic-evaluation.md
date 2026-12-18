@@ -76,3 +76,10 @@ The maintainer chose the pass bars on 2026-12-11: the first guess of [402](402-i
   The reliability score, IR validity, IR match and latency are reported, not bars. A miss is reported, never tuned away. The bars may change only before the holdout is first opened.
 
 Amended 2026-12-11 by [ticket 411](411-ic-baseline-execution.md) and [ADR 0019](../docs/adr/0019-evaluation-runs-baseline-sql-under-guards.md), issue #190: `intent eval` may run the text-to-SQL baseline's SQL on the Northwind copy under named guards, locally only, and score it by execution match beside the scores above.
+
+Amended 2026-12-18 by the maintainer's decision to release prompt version 2 as Intent Compiler 0.2.0: **holdout version 2.** Version 1 was opened for 0.1.0, and prompt version 2 was written from development's misses, so a new sealed holdout replaces it in `evaluation/holdout.json`. Version 1 stays in tag `ic-v0.1.0`. Development stays version 1, and the pass bar stays version 1.
+
+- **Who wrote it:** a fresh subagent that had never seen prompt version 2, the development cases or their misses, or any model output. It was given only this ticket's case format and classes, Northwind's tables and columns, the language of ticket 404, and the mix of version 1. It checked each reference with a script that compiles and runs it, with no model.
+- **Mix:** 15 cases, ids `k01` to `k15`: 11 `compile` (one ends in an `export`, one in a `report`), 2 `out_of_scope`, 1 `unknown_data` and 1 `ambiguous`, as in version 1.
+- **Checked before any model saw it:** all 11 references compile, run and repeat (`intent eval --reference --holdout`). None needed a fix, and no Request was changed.
+- **Sealed:** it was committed before the front end was run on it, with SHA-256 `fbe606eb2cdb6c2247d48277cecd55f9231fbd6963f43d40079ef70f13fed99f` (the file as committed, LF line endings). It is run once, for 0.2.0's release reports.
