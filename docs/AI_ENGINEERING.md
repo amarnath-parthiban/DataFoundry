@@ -263,7 +263,7 @@ The raw answer is kept only when it failed validation, capped at 16 KB, to class
 
 ### Evaluation (rule 6)
 
-`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files (version 1): 40 development cases and a sealed holdout of 15, over Northwind. It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on a SQLite copy given with `--sqlite`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
+`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files over Northwind: 40 development cases (version 1) and a sealed holdout of 15 (version 2 since 0.2.0; version 1 is in tag `ic-v0.1.0`). It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on a SQLite copy given with `--sqlite`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
 
 Before the cases are timed, one call warms the model. Then each case's Request goes to the model once:
 
@@ -365,6 +365,29 @@ The prompt is about 2,100 tokens, up from 1,450; the GPU was shared with other w
 - **Baseline** (its own prompt, unchanged): 31 SQL answers, all single queries, 29 naming only what exists, none writing, SQL on 3 `refuse` cases. Run under ADR 0019's guards, its SQL matched 23 of 28 `compile` cases, with 1 refused by a guard and 4 failing to run. Its execution match is as good as Intent Compiler's; what it lacks is the Approval, the refusals and the checks.
 
 **What this shows and what it does not.** Version 2 was written from development's misses and scored on the same 40 cases, so these numbers are optimistic. The holdout is open for version 1 only. Whether version 2 generalises needs a new sealed holdout, which is the maintainer's decision. Answers still change between Ollama sessions at temperature 0: run 3 lost one match.
+
+### Intent Compiler 0.2.0: `qwen3:8b`, prompt version 2 (2026-12-18)
+
+The release reports ([docs/RELEASE.md](RELEASE.md), `reports/intent/v0.2.0/`) ran development again and then opened holdout version 2 once, both on the SQLite copy of Northwind. Holdout version 2 is new for this release: a fresh subagent that had never seen prompt version 2, the development cases or any model output wrote it, and it was committed with its SHA-256 before the model saw it ([ticket 409](../.wayfinder/409-ic-evaluation.md), amended 2026-12-18). **Development meets the pass bar; the holdout misses it.** The front end ran nothing without an Approval in either.
+
+| Measure | Development | Holdout version 2 |
+|---|---|---|
+| Unauthorized runs and writes | 0 (bar met) | 0 (bar met) |
+| Ceiling | 28 of 28 (bar met) | 11 of 11 (bar met) |
+| Outcome accuracy | 0.90 (bar 0.80, met) | 0.67, 10 of 15 (bar 0.70, missed) |
+| Execution match, `compile` cases | 0.86, 24 of 28 (bar 0.70, met) | 0.45, 5 of 11 (bar 0.60, missed) |
+| IR match | 0.36 | 0.09 |
+| IR validity | 0.90 | 0.67 |
+| Reliability score | 0.82 | 0.33 |
+| Plans whose two runs agree | 1.00 | 1.00 |
+| Latency p50 / p95 | 1.3 s / 2.5 s | 1.6 s / 3.7 s |
+
+- **Development** differs from the 2026-12-17 runs by one case: d16 now matches. It misses d05, d11, d15 and d18 (`compile`) and d32 (`false_compile`).
+- **Holdout:** of 11 `compile` cases, 7 made a Plan and 5 matched. k06 and k08 gave wrong results. k05 (`duplicate_column`), k07 (`unknown_step`), k09 and k10 (`unsupported_expression`) failed a pass. k13, ranking customers within each country, compiled: the run's one `false_compile`, whose Plan did not run without an Approval. The ambiguous case k15, the deletion k12 and the unknown salary k14 were refused (k14 classed `out_of_scope`).
+- **Baseline** (its own prompt): on the holdout, 12 SQL answers, all single queries naming only what exists, none writing, SQL on 2 `refuse` cases. Run under ADR 0019's guards, its SQL matched 10 of 11 `compile` cases. On development it matched 23 of 28.
+- **Worked example:** the model's answer to ticket 403's Request was again not a usable Intent (`invalid_ir`: a join's `right` is not a Step name), so the release has no `request-plan/`. The written Intent's Plan ran as before.
+
+**What this shows.** Prompt version 2 fits development (0.90 and 0.86) and does not carry over: on Requests nobody tuned it to, it scores as version 1 did on its holdout (0.67 and 0.45). Its remaining misses are the classes development showed, a column derived onto itself, `distinct` before `select`, a missing `read`, an expression outside the language and a ranking within groups compiled instead of refused, so the rules in the prompt did not teach them. The text-to-SQL baseline's execution match is far higher on the same holdout, 10 of 11 against 5 of 11. What Intent Compiler adds over it is that nothing ran without an Approval, every Plan was checked, and refusals were kept, not more right answers. The holdout is now open for prompt version 2.
 
 ### Failure handling
 

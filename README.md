@@ -16,7 +16,7 @@ It runs on your machine at no cost. Every module works without an LLM. Where a l
 | [Data Mirage](#data-mirage) | Generates a synthetic relational copy and measures its fidelity and privacy risk | 0.1.0 | Passes on 3 of 5 databases; misses the rare-copy rate on AdventureWorks and one Northwind seed |
 | [Pipeline Autopsy](#pipeline-autopsy) | Ranks the likely root causes of a failed pipeline run from OpenLineage events | not yet released | AC@1 1.00 on 126 simulated cases, no false positives on healthy controls |
 | [ContractBreaker](#contractbreaker) | Tests an HTTP service against its OpenAPI contract with Schemathesis and checks of its own | 0.1.0 | Detection 0.65 on development defects (plain Schemathesis 0.59). Misses 4 of 7 bar checks |
-| [Intent Compiler](#intent-compiler) | Compiles a typed Intent, written or proposed by a local model, into a Plan that runs only after approval | 0.1.0 | Outcome accuracy 0.68 with `qwen3:8b`. Nothing ran without an Approval |
+| [Intent Compiler](#intent-compiler) | Compiles a typed Intent, written or proposed by a local model, into a Plan that runs only after approval | 0.2.0 | Development met (outcome accuracy 0.90). Holdout missed: 0.67 and execution match 0.45. Nothing ran without an Approval |
 
 The modules share one app database, one CLI (`datafoundry`), and one vocabulary ([GLOSSARY.md](GLOSSARY.md)). A person's Verdict (accept or reject) is recorded on claims, Suspects and Violations alike, and never silently retrains anything.
 
@@ -178,7 +178,7 @@ With `--request`, the pinned local model (`qwen3:8b` in Ollama) writes the Inten
 
 Intent Compiler 0.1.0 misses its pass bar on development and on the holdout: `qwen3:8b` reaches 0.68 and 0.67 outcome accuracy (bars 0.80 and 0.70) and 0.54 and 0.45 execution match (bars 0.70 and 0.60). Nothing ran without an Approval, and every reference Intent passes the ceiling. See the [release reports](reports/intent/v0.1.0/).
 
-Prompt version 2, written from those development misses, meets the development bars: 0.88 outcome accuracy and 0.79 execution match in the [committed run](reports/intent/prompt-v2/development/), with nothing run without an Approval. It was tuned on development and has not been scored on a holdout, so it is not a release result.
+Intent Compiler 0.2.0 ships prompt version 2, written from those development misses. It meets the bar on development, 0.90 outcome accuracy and 0.86 execution match, and misses it on a new sealed holdout written for this release: 0.67 and 0.45 (bars 0.70 and 0.60). The prompt fits the cases it was tuned on and does not carry over; the text-to-SQL baseline matched 10 of the holdout's 11 results to its 5. Nothing ran without an Approval. See the [release reports](reports/intent/v0.2.0/).
 
 ## The web page and API
 
