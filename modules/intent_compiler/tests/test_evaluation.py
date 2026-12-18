@@ -15,17 +15,22 @@ from intent_compiler.ir.model import Read
 
 
 @pytest.mark.parametrize(
-    ("case_set", "prefix", "counts"),
+    ("case_set", "version", "prefix", "counts"),
     [
-        ("development", "d", {"compile": 28, "out_of_scope": 6, "unknown_data": 3, "ambiguous": 3}),
-        ("holdout", "h", {"compile": 11, "out_of_scope": 2, "unknown_data": 1, "ambiguous": 1}),
+        (
+            "development",
+            1,
+            "d",
+            {"compile": 28, "out_of_scope": 6, "unknown_data": 3, "ambiguous": 3},
+        ),
+        ("holdout", 2, "k", {"compile": 11, "out_of_scope": 2, "unknown_data": 1, "ambiguous": 1}),
     ],
 )
 def test_case_files_hold_ticket_409s_mix_and_every_reference_parses(
-    case_set: str, prefix: str, counts: dict[str, int]
+    case_set: str, version: int, prefix: str, counts: dict[str, int]
 ) -> None:
     cases = api.load_cases(case_set)  # type: ignore[arg-type]
-    assert (cases.version, cases.case_set, cases.source) == (1, case_set, "northwind")
+    assert (cases.version, cases.case_set, cases.source) == (version, case_set, "northwind")
     assert [c.id for c in cases.cases] == [
         f"{prefix}{n:02d}" for n in range(1, len(cases.cases) + 1)
     ]
@@ -52,6 +57,7 @@ def test_some_development_cases_export() -> None:
 def test_the_page_says_which_references_miss(tmp_path: Path) -> None:
     evaluation = api.ReferenceEvaluation(
         case_set="development",
+        cases_version=1,
         source_kind="postgresql",
         trace_id="t",
         started_at=datetime.now(UTC),

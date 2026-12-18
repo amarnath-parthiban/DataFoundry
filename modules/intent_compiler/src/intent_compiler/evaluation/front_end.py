@@ -28,9 +28,9 @@ from intent_compiler.application.request import (
 from intent_compiler.application.use_cases import approve_plan, run_plan
 from intent_compiler.evaluation.baseline import BaselineResult, ask_sql, execute
 from intent_compiler.evaluation.cases import (
-    CASES_VERSION,
     Case,
     CaseSet,
+    CasesVersion,
     ReasonClass,
     reference_intent,
 )
@@ -128,7 +128,7 @@ class FrontEndEvaluation(BaseModel):
     # 2 since ticket 411: the baseline's SQL is run on compile cases. Records before it are 1.
     evaluation_version: Literal[1, 2] = 1
     pass_bar_version: Literal[1] = PASS_BAR_VERSION
-    cases_version: Literal[1] = CASES_VERSION
+    cases_version: CasesVersion
     case_set: CaseSet
     source_kind: str
     trace_id: str
@@ -408,6 +408,7 @@ def _summary(
     latencies = [r.latency_ms for r in results if r.latency_ms is not None]
     return FrontEndEvaluation(
         case_set=where.cases.case_set,
+        cases_version=where.cases.version,
         source_kind=where.source_kind,
         trace_id=where.trace_id,
         started_at=started_at,
