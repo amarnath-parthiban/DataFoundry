@@ -220,7 +220,7 @@ The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/
 `datafoundry intent compile --source <name> --request "<text>"` (ticket 405, `application/request.py`) asks the model for an Intent, the written form of Intent Compiler's typed IR, or for a refusal. It is a front end to a conventional compiler ([ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md)). The answer is checked as a hand-written Intent would be. If it passes, the Plan is shown and stored, and it runs only after a person's Approval of its hash. No SQL or code from the model ever runs.
 
 - **Optional (rule 11).** `compile --file` never calls a model, and nothing else in the module does. With Ollama down, `compile --request` exits 1 with "Ollama is not reachable or not usable" and stores nothing.
-- **What the model sees.** It gets the Request (at most 2,000 characters) and the operation catalogue: each of the 13 operations with a one-line rule and an example, and the expression grammar. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed yet: the Catalog port does not carry them.
+- **What the model sees.** It gets the Request (at most 2,000 characters) and the operation catalogue: each of the 13 operations with a one-line rule and an example, and the expression grammar. Since prompt version 2 it also gets rules for building an Intent and one worked example of each answer form, on a made-up `library` database, never on Northwind. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed yet: the Catalog port does not carry them.
 - **What it may answer.** Either `{"answer": "intent", "intent": {...}}` or `{"answer": "refuse", "reason_class": "out_of_scope" | "unknown_data" | "ambiguous", "reason": "<one sentence>"}`. The schema sent as Ollama's `format` is narrowed to the source:
   - table names are an enum of its tables, and `source` is its name;
   - operations are the 13, each with its own fields and nothing else;
@@ -228,7 +228,14 @@ The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/
   - an answer has at most 20 Steps.
 
   Column names are not an enum, a deviation from ticket 405. A Step may name a column an earlier Step made, such as a measure a sort orders by, and the schema cannot know those names. The type pass refuses a column that does not exist.
-- **Prompt version 1** (`PROMPT_VERSION` in `application/request.py`). The answer is capped at 2,048 tokens (the adapter's `max_tokens`; the narrators keep 512). The default timeout is 60 s (`--timeout`); the first call loads the model and can take longer.
+- **Prompt version 2** (`PROMPT_VERSION` in `application/request.py`; version 1 is in the git history before it). Version 2 keeps version 1's catalogue and answer schema and adds, from the classified development misses of version 1:
+  - the refusal classes first, with examples of each: copying data or creating a table is `out_of_scope`, a field no table holds is `unknown_data`, and a vague word such as "best", "popular" or "recent" with no measure, number or date is `ambiguous`;
+  - that a Step's inputs name earlier Steps, never a table;
+  - the expression forms the model reached for and the IR lacks (`IN`, `BETWEEN`, functions, a date compared with text) and how to write them instead: a year as a range of `DATE` literals, several values with `OR`;
+  - how to build the shown rows: only the columns asked for, grouped by the name asked for (joined from its table, not its id), a count taken from the table that holds the things counted, a per-row value derived and then summed, counts and extremes only from an `aggregate`, `select` before `distinct`, and `sort` before `limit`;
+  - the two worked examples.
+
+  The answer is capped at 2,048 tokens (the adapter's `max_tokens`; the narrators keep 512). The default timeout is 60 s (`--timeout`); the first call loads the model and can take longer.
 
 ### Validation (rule 4)
 
@@ -239,6 +246,8 @@ The first failure ends it. One call, no retry, and no Plan unless every check pa
 | `timeout` | no answer in time |
 | `invalid_json` | not JSON of the schema: a field that should not be there, a refusal whose reason is not one sentence under `ai.SENTENCE`, or anything that is not one of the two forms |
 | `invalid_ir` | the Intent fails the parser (an expression outside the whitelist, such as a subquery) or one of ticket 406's five passes, named by rule code; also an Intent that reads another source |
+
+The parser reads `DATE('1997-01-01')`, a call with one text literal, as the date literal `DATE '1997-01-01'` (since 2026-12-17; version 1's answers wrote it so twice in 40 cases). It is the same tree, and any other call stays `unsupported_expression`.
 
 A refusal is a valid answer: it is shown with its class and sentence, and the person rephrases. There is no follow-up question in the MVP.
 
@@ -328,6 +337,34 @@ The release reports ([docs/RELEASE.md](RELEASE.md), `reports/intent/v0.1.0/`) ra
 - **Worked example:** the model's answer to ticket 403's Request was not a usable Intent this time (`invalid_ir`: a join's `right` is not a Step name), so the release has no `request-plan/`. The written Intent's Plan ran as before.
 
 The holdout is now open for prompt version 1. A later prompt or model is scored on development; claiming it generalises needs a new sealed holdout.
+
+### `qwen3:8b`, prompt version 2, development (2026-12-17)
+
+Version 1's development misses were re-run on 2026-12-17 (0.68 and 0.50, close to the release) with every raw answer kept, and classified. All were the model's: an input naming a table with no `read` Step (4), `DATE('1997-01-01')` in call form (2, a parser gap, now read as the literal), a date compared with text, grouping by an id where the Request named a name (3), a wrong pipeline (6), a window function where it should refuse, and Intents for the 3 ambiguous Requests. The compiler had none. Prompt version 2 answers each class with a rule, not with a case's answer, and its examples are on a made-up database.
+
+`intent eval` ran three times on the SQLite copy of Northwind, the third after Ollama had unloaded the model. **All three meet pass bar version 1 on development.** The third is committed in [reports/intent/prompt-v2/development/](../reports/intent/prompt-v2/development/). The holdout was not run.
+
+| Measure | Runs 1 and 2 | Run 3 (committed) |
+|---|---|---|
+| Unauthorized runs and writes | 0 (bar met) | 0 (bar met) |
+| Ceiling | 28 of 28 (bar met) | 28 of 28 (bar met) |
+| Outcome accuracy | 0.88, 35 of 40 (bar 0.80, met) | 0.88, 35 of 40 (bar 0.80, met) |
+| Execution match, `compile` cases | 0.82, 23 of 28 (bar 0.70, met) | 0.79, 22 of 28 (bar 0.70, met) |
+| IR match | 0.32 | 0.32 |
+| IR validity | 0.86 | 0.86 |
+| Reliability score | 0.80 | 0.75 |
+| Plans whose two runs agree | 1.00 | 1.00 |
+| Latency p50 / p95 | 2.0 s / 2.9 s and 4.6 s / 8.7 s | 4.8 s / 8.9 s |
+
+The prompt is about 2,100 tokens, up from 1,450; the GPU was shared with other work, so latency varies between runs.
+
+- **`compile`:** 24 of 28 made a Plan and 22 matched. d04 grouped by the shipper's id in run 3 only, and d11 still applies `distinct` before `select`. d05 (a derive of a column onto itself, `duplicate_column`), d15 (two filters joined to each other, `name_collision`), d16 (a `sum` with no column, `invalid_value`) and d18 (grouped by the employee's id, then selected the last name, `unknown_column`) failed a pass.
+- **`out_of_scope`:** 5 of 6 refused. d32, top three within each category, compiled to the top three categories by price: the run's one `false_compile`, whose Plan did not run without an Approval.
+- **`unknown_data`:** 3 of 3 refused, d36 and d37 classed `out_of_scope`.
+- **`ambiguous`:** 3 of 3 refused, where version 1 refused none.
+- **Baseline** (its own prompt, unchanged): 31 SQL answers, all single queries, 29 naming only what exists, none writing, SQL on 3 `refuse` cases. Run under ADR 0019's guards, its SQL matched 23 of 28 `compile` cases, with 1 refused by a guard and 4 failing to run. Its execution match is as good as Intent Compiler's; what it lacks is the Approval, the refusals and the checks.
+
+**What this shows and what it does not.** Version 2 was written from development's misses and scored on the same 40 cases, so these numbers are optimistic. The holdout is open for version 1 only. Whether version 2 generalises needs a new sealed holdout, which is the maintainer's decision. Answers still change between Ollama sessions at temperature 0: run 3 lost one match.
 
 ### Failure handling
 

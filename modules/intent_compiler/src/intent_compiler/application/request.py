@@ -20,7 +20,7 @@ from intent_compiler.ir.issues import IntentRefusedError, Issue
 from intent_compiler.parser.written_form import load_document
 from intent_compiler.validation.catalog import SourceInfo
 
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 MAX_REQUEST = 2000
 MAX_TEXT = 200  # an expression string, a title or a refusal's reason
 # The IR allows 50 Steps; an answer is held to fewer so it cannot run on (ticket 405's schema).
@@ -66,15 +66,20 @@ Answer with JSON in one of two forms:
 {{"answer": "intent", "intent": {{"source": "<database>", "steps": [<Step>, ...]}}}}
 {{"answer": "refuse", "reason_class": "<class>", "reason": "<one sentence>"}}
 
-Refuse instead of answering when:
-- out_of_scope: the Request asks to delete, update or insert data, to write to the database, \
-to send anything, or needs an operation the language lacks, such as ranking within groups;
-- unknown_data: it needs a table or column the database does not have;
-- ambiguous: it can be read in more than one way, such as "best" or "recent" with no measure. \
-Say in the reason what is unclear.
+First decide whether to refuse. Refuse when:
+- out_of_scope: the Request asks to delete, update, insert or copy data, to create a table, \
+to write to the database, to send or email anything, or needs what the language lacks, such \
+as a rank, or the first rows of each group;
+- unknown_data: it asks for data that no table or column below holds, such as a table or a \
+field the database does not have;
+- ambiguous: it picks rows by a vague word and gives no measure, number or date, such as \
+"best", "popular", "important" or "recent". Never guess the measure or the date. Say in the \
+reason what is unclear.
+Otherwise answer with an Intent.
 
 Steps. Each has a unique "name" (a letter, then letters, digits or underscores) and an "op". \
-A Step takes earlier Steps by name and its output is a table. The operations:
+A Step's "input", "left" and "right" name earlier Steps, never a table: a table is used only \
+through a read Step. Each Step's output is a table. The operations:
 - read: a table. {{"name": "orders", "op": "read", "table": "public.orders"}}
 - select: keep some columns, in that order. {{"name": "kept", "op": "select", "input": \
 "orders", "columns": ["order_id", "freight"]}}
@@ -108,10 +113,42 @@ shipped_date)"}}
 - report: a page of a Step's rows, only when the Request asks for a page or report. \
 {{"name": "page", "op": "report", "input": "top", "title": "Top countries"}}
 
-Expressions use column names, numbers, 'text' in single quotes, DATE 'YYYY-MM-DD', \
-+ - * /, = != < <= > >=, AND, OR, NOT, IS NULL, IS NOT NULL and days_between(start, end), \
-the days from start to end. Nothing else. A limit needs a sort before it. Use at most \
-{MAX_ANSWER_STEPS} Steps.
+Expressions use column names alone (never table.column), numbers, 'text' in single quotes, \
+DATE 'YYYY-MM-DD', + - * /, = != < <= > >=, AND, OR, NOT, IS NULL, IS NOT NULL and \
+days_between(start, end), the days from start to end. Nothing else: no IN, BETWEEN, LIKE, \
+CASE or other function. Compare a date column only with DATE '...'. A year is a range of \
+dates: order_date >= DATE '1997-01-01' AND order_date < DATE '1998-01-01'. Several values \
+are joined by OR: city = 'London' OR city = 'Paris'.
+
+How to build it:
+- The rows shown are the output of the last Step that is not an export or a report. They \
+hold the columns the Request asks for, in its order, and no other, not even an id. When it \
+asks for whole rows, such as "all customers", keep every column. An aggregate's output is \
+its group_by columns, then its measures.
+- Group by exactly what the Request shows each result by. When that is a name kept in \
+another table, such as a company, category or last name, read that table, select its key \
+and the name, join on the key, and group by the name alone.
+- A count of things per group counts rows of the table that holds the things.
+- A total of a value worked out per row: derive it, then aggregate it with sum.
+- Counts, totals, averages and the earliest or latest values come only from an aggregate.
+- Each value once: select the columns, then distinct.
+- The first n by some order: sort, then limit, then select.
+- Use at most {MAX_ANSWER_STEPS} Steps.
+
+Example, on another database. Tables: public.books: book_id integer not null, title text, \
+author_id integer, price decimal. public.authors: author_id integer not null, full_name text, \
+country text.
+Request: What is the average price of each author's books, by the author's full name?
+{{"answer": "intent", "intent": {{"source": "library", "steps": [{{"name": "books", "op": \
+"read", "table": "public.books"}}, {{"name": "authors", "op": "read", "table": \
+"public.authors"}}, {{"name": "named", "op": "select", "input": "authors", "columns": \
+["author_id", "full_name"]}}, {{"name": "written", "op": "join", "left": "books", "right": \
+"named", "how": "inner", "on": [{{"left": "author_id", "right": "author_id"}}]}}, {{"name": \
+"per_author", "op": "aggregate", "input": "written", "group_by": ["full_name"], "measures": \
+[{{"name": "average_price", "function": "avg", "column": "price"}}]}}]}}}}
+Request: Which books are the best?
+{{"answer": "refuse", "reason_class": "ambiguous", "reason": "The Request does not say what \
+makes a book best, such as its price or how often it is borrowed."}}
 """  # noqa: S608 - a prompt, not SQL
 
 
