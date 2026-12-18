@@ -128,6 +128,8 @@ def test_expression_strings_become_trees(text: str, tree: object) -> None:
         "upper(a)",
         "DATE(a)",
         "DATE(12)",
+        "DATE('1998-01-01', 'x')",
+        "DATE('1998-01-01', a)",
         "days_between(a)",
         "a || b",
         "*",
