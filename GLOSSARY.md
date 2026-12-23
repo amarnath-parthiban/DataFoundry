@@ -151,12 +151,12 @@ A job run or lineage dataset that an investigation ranks as a possible root caus
 _Avoid_: Candidate, hypothesis, root cause (before it is confirmed)
 
 **Narration**:
-A plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation. In Schema Archaeologist, a narration is a plain-language account of why one relationship was selected, written from its evidence during an analysis run that asks for it, and kept with its text only if every number and name it writes is in that evidence; it never changes the claim.
-_Avoid_: Explanation (alone), summary, diagnosis
+An optional plain-language account of an investigation's top suspects, written by a language model from their evidence and kept only if it passes checks against that evidence: one statement per suspect, the ranker's top suspect as the leading cause, each statement citing that suspect's own execution events and quoting only its numbers. A narration that fails the checks is stored as failed and never shown as an explanation. It never changes the investigation or its ranking. In Schema Archaeologist, a narration is a plain-language account of why one relationship was selected, written from its evidence during an analysis run that asks for it, and kept with its text only if every number and name it writes is in that evidence; it never changes the claim.
+_Avoid_: Explanation (alone), summary, diagnosis, AI answer
 
-**Model invocation**:
+**ModelInvocation**:
 One call to a language model: the model and its digest, the prompt version, the temperature, the latency, the token counts, and the raw answer, valid or not, with the reason it was rejected.
-_Avoid_: LLM call, completion
+_Avoid_: LLM call, prompt, completion
 
 **Failure scenario**:
 One failure of a known class injected at a known node of the simulated workflow, at a recorded magnitude. Its injected node and class are the ground truth an investigation's ranking is scored against. Not a benchmark: a benchmark is a database.
@@ -165,14 +165,6 @@ _Avoid_: Test case, fault. A Failure scenario is not an Incident.
 **Incident**:
 A Workflow's failed runs whose investigations name the same top suspect, node and failure class, each within a window of consecutive runs (3 by default) of the one before. Computed on demand from stored investigations and shown with its window; never stored, so it has no lifecycle and changes nothing it groups.
 _Avoid_: Outage, alert, ticket
-
-**Narration**:
-An optional plain-language explanation of an investigation's top suspects, written by an LLM over their stored evidence. Every statement cites suspects and execution events; a narration that fails validation is kept as failed and never shown. It never changes the investigation or its ranking.
-_Avoid_: Summary, explanation (as the record), AI answer
-
-**ModelInvocation**:
-One recorded LLM request and response, with its latency and metadata.
-_Avoid_: LLM call, prompt
 
 **Contract**:
 An API specification ContractBreaker tested, stored as an immutable record identified by the SHA-256 hash of its text. In the MVP, an OpenAPI 3.0 or 3.1 document.
