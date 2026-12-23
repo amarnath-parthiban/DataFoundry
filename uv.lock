@@ -490,7 +490,7 @@ requires-dist = [
 
 [[package]]
 name = "datafoundry-pipeline-autopsy"
-version = "0.0.0"
+version = "0.1.0"
 source = { editable = "modules/pipeline_autopsy" }
 dependencies = [
     { name = "datafoundry-ai" },

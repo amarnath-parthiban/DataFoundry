@@ -103,6 +103,8 @@ class AutopsyEvaluation(_Frozen):
     schema_version: Literal[1] = 1
     created_at: datetime
     trace_id: str
+    # What the cases are. Recorded runs, when there are any, are never pooled with these.
+    evidence: Literal["simulated"] = "simulated"
     holdout: bool
     source: str = "chinook"  # the benchmark, or a SQLite file's name (ticket 219)
     manifest_version: int
