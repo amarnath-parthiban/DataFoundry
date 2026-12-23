@@ -238,6 +238,12 @@ Tickets [406](../.wayfinder/406-ic-validation-permissions.md), [407](../.wayfind
 
 - On first use DuckDB downloads its `sqlite`, `postgres`, `mysql` and `tpch` extensions (`mysql` only when a MySQL or MariaDB source is used) from its signed extension repository and caches them under `~/.duckdb`. Later runs work offline.
 
+### Git
+
+- A command that stores a run or an evaluation starts the `git` on `PATH` twice, with fixed arguments and no shell, to read the commit and whether code files changed. It only reads, and it names the folder that holds DataFoundry's own code, never the current folder or a path from the user.
+- Windows looks for a program in the current folder first. A `git.exe` found there is not run, and the commit is stored as absent.
+- What is stored is the hash and the mark: no branch, author, remote or file name.
+
 ### Benchmark downloads
 
 `eval` downloads benchmark files the first time it needs them. They are data, not trusted code. A benchmark's `ground_truth.json`, `undeclared_but_valid.json` and `roles.json` are different: they ship in the package and are trusted like its code, so a change to them is reviewed like a code change.

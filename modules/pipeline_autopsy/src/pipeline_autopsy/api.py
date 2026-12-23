@@ -131,6 +131,7 @@ def simulate(
 def evaluate(
     *,
     trace_id: str,
+    code_commit: str | None = None,
     holdout: bool = False,
     source: Path | None = None,
     progress: Callable[[str], None] | None = None,
@@ -140,7 +141,12 @@ def evaluate(
     scores the sealed seeds and magnitudes instead, once per release. `source` runs it on a
     SQLite file with Chinook's tables instead of the benchmark (ticket 219)."""
     return _evaluate(
-        chinook(source), load_scenarios(), trace_id=trace_id, holdout=holdout, progress=progress
+        chinook(source),
+        load_scenarios(),
+        trace_id=trace_id,
+        code_commit=code_commit,
+        holdout=holdout,
+        progress=progress,
     )
 
 
@@ -164,12 +170,22 @@ def get_workflow_run(store: Store, run_id: UUID) -> tuple[StoredWorkflowRun, Wor
 
 
 def investigate(
-    store: Store, run_id: UUID, *, trace_id: str, config: InvestigationConfig | None = None
+    store: Store,
+    run_id: UUID,
+    *,
+    trace_id: str,
+    code_commit: str | None = None,
+    config: InvestigationConfig | None = None,
 ) -> Investigation:
     """Rank a stored WorkflowRun's nodes against the Workflow's earlier COMPLETE runs, and
     store the Investigation. Raises InvestigationError with fewer than 5 healthy runs."""
     return _investigate(
-        run_id, store.workflow_runs, store.investigations, trace_id=trace_id, config=config
+        run_id,
+        store.workflow_runs,
+        store.investigations,
+        trace_id=trace_id,
+        code_commit=code_commit,
+        config=config,
     )
 
 
@@ -235,6 +251,7 @@ def evaluate_narration(
     model: NarrationModel,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     holdout: bool = False,
     scenarios: list[str] | None = None,
     progress: Callable[[str], None] | None = None,
@@ -247,6 +264,7 @@ def evaluate_narration(
         load_scenarios(),
         model,
         trace_id=trace_id,
+        code_commit=code_commit,
         holdout=holdout,
         scenarios=scenarios,
         progress=progress,

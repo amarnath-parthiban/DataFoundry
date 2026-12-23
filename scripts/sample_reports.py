@@ -13,6 +13,7 @@ import uuid
 from importlib.resources import files
 from pathlib import Path
 
+from datafoundry_cli.code_commit import code_commit
 from schema_archaeologist import api
 
 
@@ -31,7 +32,12 @@ def main() -> int:
         source = api.add_source(adapters, name=name, url=database.source.url)
         api.take_snapshot(adapters, source, database.password)
         run = api.analyze(
-            adapters, source, database.password, trace_id=uuid.uuid4().hex, config=config
+            adapters,
+            source,
+            database.password,
+            trace_id=uuid.uuid4().hex,
+            code_commit=code_commit(),
+            config=config,
         )
         report = api.build_report(adapters, run.id)
         api.write_json_report(report, out / name)

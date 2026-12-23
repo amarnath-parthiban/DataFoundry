@@ -6,6 +6,7 @@ import pytest
 
 from pipeline_autopsy import api
 from pipeline_autopsy.evaluation.simulator import Injection, run_pipeline
+from pipeline_autopsy.infrastructure.repositories import _investigation, _investigation_row
 from pipeline_autopsy.ingestion.openlineage import dump_event
 
 
@@ -39,6 +40,21 @@ def test_the_report_holds_the_lineage_and_every_suspect(
     assert all(node.state == "COMPLETE" for node in jobs)
     with pytest.raises(LookupError):
         api.build_report(store, found.workflow_run_id)
+
+
+def test_an_investigation_stored_before_commits_were_kept_still_loads(
+    chinook: api.Chinook, tmp_path: Path
+) -> None:
+    store, found = _investigated(chinook, tmp_path)
+    row = _investigation_row(found.model_copy(update={"code_commit": "f" * 40}))
+    assert _investigation(row).code_commit == "f" * 40
+    del row["results"]["code_commit"]
+
+    assert _investigation(row) == found
+    _, html_path = api.write_investigation_report(
+        api.build_report(store, found.id), tmp_path / "out"
+    )
+    assert 'Code commit <span class="mono">not recorded</span>' in html_path.read_text("utf-8")
 
 
 def test_the_page_is_offline_scriptless_and_escapes_text(

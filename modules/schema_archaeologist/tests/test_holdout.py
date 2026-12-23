@@ -111,7 +111,10 @@ def test_the_holdout_is_scored_by_a_model_not_trained_on_it(
     monkeypatch.setenv("DATAFOUNDRY_BENCHMARK_DIR", str(tmp_path))
     holdout = _holdout(school, tmp_path)
     model, sha256 = load_model()
-    report = harness.evaluate_holdout(holdout, model, sha256, trace_id="a" * 32)
+    report = harness.evaluate_holdout(
+        holdout, model, sha256, trace_id="a" * 32, code_commit="f" * 40
+    )
+    assert report.code_commit == "f" * 40
     assert report.result.database == "school"
     assert report.result.keys.recall > 0
     assert report.calibration.count > 0

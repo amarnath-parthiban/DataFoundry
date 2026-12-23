@@ -32,6 +32,7 @@ import uuid
 from importlib.resources import files
 from pathlib import Path
 
+from datafoundry_cli.code_commit import code_commit
 from intent_compiler import api as intent
 from schema_archaeologist import api as sa
 
@@ -72,6 +73,7 @@ def demo(url: str, password: str | None, out: Path, schema: str = "public") -> i
         attempt.id,
         password=password,
         trace_id=trace_id,
+        code_commit=code_commit(),
         out=out / "exports",
         runs_root=out / "runs",
     )

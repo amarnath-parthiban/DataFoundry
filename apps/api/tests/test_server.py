@@ -200,6 +200,7 @@ def test_investigations_are_listed_newest_first(state: State, client: TestClient
         "suspects": 0,
         "top_suspect": None,
         "failure_class": None,
+        "code_commit": "not recorded",
     }
 
 
@@ -232,6 +233,7 @@ def test_plans_and_plan_runs_are_listed_and_their_reports_served(
         planned.id,
         password=None,
         trace_id="t",
+        code_commit="f" * 40,
         runs_root=tmp_path / "runs",
     )
     assert outcome.succeeded
@@ -254,7 +256,7 @@ def test_plans_and_plan_runs_are_listed_and_their_reports_served(
         str(planned.id),
         "completed",
     )
-    assert listed["result_rows"] == 30
+    assert (listed["result_rows"], listed["code_commit"]) == (30, "f" * 40)
     report = client.get(f"/api/plans/{planned.id}").json()
     assert report == intent.plan_report(state.intents, planned.id).model_dump(mode="json")
     run_report = client.get(f"/api/plan-runs/{run.id}").json()

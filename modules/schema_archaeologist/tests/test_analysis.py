@@ -2,6 +2,7 @@
 
 import math
 import sqlite3
+from importlib.metadata import version
 from pathlib import Path
 
 import duckdb
@@ -31,14 +32,15 @@ def test_completed_run_records_config_phases_row_counts_and_profiles(
     setup: tuple[api.Adapters, api.DataSource, Path],
 ) -> None:
     adapters, source, _ = setup
-    run = api.analyze(adapters, source, None, trace_id="a" * 32)
+    run = api.analyze(adapters, source, None, trace_id="a" * 32, code_commit="f" * 40)
 
     assert run.status == "completed"
     assert run.config.model == adapters.model
     assert run.config.model_sha256 == adapters.model_sha256
     assert run.config.model.kind == "prior"
     assert (run.config.max_composite_key_checks, run.config.max_composite_pairings) == (200, 50)
-    assert run.algorithm_version == "0.2.0"
+    assert run.algorithm_version == version("datafoundry-schema-archaeologist")
+    assert run.metadata.code_commit == "f" * 40
     assert [p.name for p in run.metadata.phases] == [
         "read structure",
         "profile",
@@ -196,17 +198,18 @@ def test_a_run_counts_checks_that_failed_by_error_class(tmp_path: Path) -> None:
     assert run.metadata.checks_line().endswith(" 1 failed (BinderException 1).")
 
 
-def test_a_run_stored_before_checks_were_counted_still_loads(
+def test_a_run_stored_before_checks_and_commits_were_kept_still_loads(
     setup: tuple[api.Adapters, api.DataSource, Path],
 ) -> None:
     adapters, source, _ = setup
-    run = api.analyze(adapters, source, None, trace_id="e" * 32)
-    # The row as PostgreSQL returns it, without the field.
+    run = api.analyze(adapters, source, None, trace_id="e" * 32, code_commit="f" * 40)
+    # The row as PostgreSQL returns it, without the fields.
     row = run.model_dump(exclude={"config", "metadata"})
     row["config"] = run.config.model_dump(mode="json")
     row["run_metadata"] = run.metadata.model_dump(mode="json")
     assert row["run_metadata"].pop("checks") is not None
+    assert row["run_metadata"].pop("code_commit") == "f" * 40
 
     old = _run(row)
-    assert old.metadata == run.metadata.model_copy(update={"checks": None})
+    assert old.metadata == run.metadata.model_copy(update={"checks": None, "code_commit": None})
     assert "not recorded" in old.metadata.checks_line()

@@ -24,6 +24,7 @@ import uuid
 from pathlib import Path
 
 from data_mirage import api as mirage
+from datafoundry_cli.code_commit import code_commit
 from schema_archaeologist import api as sa
 
 SEEDS = [0, 1, 2]
@@ -41,6 +42,7 @@ def main() -> int:
         sa.benchmark_names(),
         seeds=SEEDS,
         trace_id=uuid.uuid4().hex,
+        code_commit=code_commit(),
         server_url=server_url,
         # Issue #51: the first release under pass bar version "3" reports version "2" beside it.
         # Drop this after that release.

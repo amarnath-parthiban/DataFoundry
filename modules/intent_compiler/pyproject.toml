@@ -1,6 +1,6 @@
 [project]
 name = "datafoundry-intent-compiler"
-version = "0.2.0"
+version = "0.3.0.dev0"
 description = "Compiles an Intent, a typed IR written as YAML or produced from a Request, into SQL run read-only on DuckDB."
 requires-python = ">=3.13,<3.14"
 license = "MIT"

@@ -90,9 +90,11 @@ def test_generates_a_sqlite_copy_with_its_record(
             datasets=datasets,
             password_of=_no_password,
             trace_id="a" * 32,
+            code_commit="f" * 40,
             out=out,
         )
 
+    assert made.dataset.code_commit == "f" * 40
     assert api.get_dataset(datasets, made.dataset.id) == made.dataset
     report = api.write_json_report(made.dataset, tmp_path / "report")
     assert report.read_text("utf-8") == made.record_path.read_text("utf-8")
@@ -262,6 +264,13 @@ def test_unknown_or_incomplete_output_is_refused(tmp_path: Path) -> None:
                 trace_id="a" * 32,
                 out_format=out_format,
             )
+
+
+def test_a_published_record_still_loads_without_its_commit() -> None:
+    path = Path(__file__).parents[3] / "reports/mirage/v0.1.0/pagila/dataset/dataset.json"
+    published = api.SyntheticDataset.model_validate_json(path.read_text("utf-8"))
+
+    assert (published.data_mirage_version, published.code_commit) == ("0.1.0", None)
 
 
 def test_an_unknown_dataset_is_reported() -> None:
@@ -623,6 +632,7 @@ def test_postgres_stores_a_dataset_it_cannot_change(postgres_url: str, tmp_path:
         datasets=datasets,
         password_of=_no_password,
         trace_id="a" * 32,
+        code_commit="f" * 40,
         out=tmp_path / "copy.sqlite",
     )
     assert api.get_dataset(datasets, made.dataset.id) == made.dataset

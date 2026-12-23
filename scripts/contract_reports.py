@@ -19,6 +19,7 @@ import tempfile
 from pathlib import Path
 
 from contract_breaker import api as contract
+from datafoundry_cli.code_commit import code_commit
 
 
 def main() -> int:
@@ -28,8 +29,9 @@ def main() -> int:
         return 2
     workers = max(1, (os.cpu_count() or 2) // 2)
 
+    commit = code_commit()
     for split in ("development", "holdout"):
-        evaluation = contract.evaluate(split, workers=workers)
+        evaluation = contract.evaluate(split, workers=workers, code_commit=commit)
         contract.write_evaluation(evaluation, out / split)
         for criterion in evaluation.criteria:
             state = "pass" if criterion.passed else "MISS"

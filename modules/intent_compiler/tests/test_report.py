@@ -9,6 +9,7 @@ import pytest
 
 from intent_compiler import api
 from intent_compiler.application.ports import Sources
+from intent_compiler.infrastructure.repositories import _run, _run_row
 
 LATE_ORDERS = files("intent_compiler").joinpath("examples/late_orders.yaml").read_text()
 HOSTILE = "<script>alert(1)</script>"
@@ -71,6 +72,23 @@ def test_reports_are_written_escaped_and_hold_no_rows(sources: Sources, tmp_path
     assert stored["attempt"]["plan_hash"] == attempt.plan_hash
     with pytest.raises(FileExistsError):
         api.write_plan_report(api.plan_report(store, attempt.id), tmp_path / "p")
+
+
+def test_a_published_run_still_loads_and_its_page_says_no_commit_was_recorded(
+    tmp_path: Path,
+) -> None:
+    path = Path(__file__).parents[3] / "reports/intent/v0.2.0/demo/report/plan_run.json"
+    old = api.PlanRunReport.model_validate_json(path.read_text("utf-8"))
+    row = _run_row(old.run)
+    del row["result"]["code_commit"]
+    assert _run(row) == old.run
+    assert old.run.code_commit is None
+    new = old.model_copy(update={"run": old.run.model_copy(update={"code_commit": "f" * 40})})
+    assert _run(_run_row(new.run)) == new.run
+
+    for report, shown in ((old, "not recorded"), (new, "f" * 40)):
+        _, html_path, _ = api.write_run_report(report, tmp_path / shown[:3])
+        assert f'Code commit <span class="mono">{shown}</span>' in html_path.read_text("utf-8")
 
 
 def test_a_moved_step_is_listed_in_the_lines_and_the_page(sources: Sources, tmp_path: Path) -> None:

@@ -86,6 +86,9 @@ class PlanRun(_Frozen):
     plan_id: UUID
     approval_id: UUID | None
     trace_id: str
+    # The Git commit of the code that made this, with "-dirty" after it when that code had
+    # uncommitted changes. None outside a checkout, and in records from before it was kept.
+    code_commit: str | None = None
     started_at: datetime
     finished_at: datetime
     outcome: Literal["completed", "failed"]

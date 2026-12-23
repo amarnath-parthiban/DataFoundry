@@ -50,6 +50,9 @@ class RunMetadata(_Frozen):
 
     schema_version: Literal[1] = RUN_SCHEMA_VERSION
     trace_id: str
+    # The Git commit of the code that made this, with "-dirty" after it when that code had
+    # uncommitted changes. None outside a checkout, and in records from before it was kept.
+    code_commit: str | None = None
     phases: tuple[PhaseTiming, ...] = ()
     row_counts: dict[str, int] = Field(default_factory=dict)
     # Only with `analyze --narrate` and a reachable model (ticket 018); it never changes a claim.

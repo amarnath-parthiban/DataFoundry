@@ -153,6 +153,7 @@ def _investigation_row(found: Investigation) -> dict[str, Any]:
             "schema_version": RESULTS_SCHEMA_VERSION,
             "suspects": [suspect.model_dump(mode="json") for suspect in found.suspects],
             "blind": None if found.blind is None else list(found.blind),
+            "code_commit": found.code_commit,
         },
     }
 
@@ -166,7 +167,12 @@ def _investigation(row: dict[str, Any]) -> Investigation:
         )
     fields = {key: value for key, value in row.items() if key != "results"}
     return Investigation.model_validate(
-        {**fields, "suspects": results["suspects"], "blind": results.get("blind")}
+        {
+            **fields,
+            "suspects": results["suspects"],
+            "blind": results.get("blind"),
+            "code_commit": results.get("code_commit"),
+        }
     )
 
 

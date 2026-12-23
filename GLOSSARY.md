@@ -30,6 +30,10 @@ _Avoid_: Schema version, table snapshot
 One traceable execution of analysis against exactly one schema snapshot, under a recorded algorithm version and configuration. Re-analysing the same snapshot produces a new run.
 _Avoid_: Job, scan, execution
 
+**Code commit**:
+The Git commit of the DataFoundry code that made a stored run, SyntheticDataset or evaluation, marked `-dirty` when that code had uncommitted changes. It is "not recorded" outside a checkout, and for anything stored before it was kept.
+_Avoid_: Version (the module's release number), revision
+
 **ColumnProfile**:
 The statistics and inferred properties of one column, as produced by an analysis run.
 _Avoid_: Column stats

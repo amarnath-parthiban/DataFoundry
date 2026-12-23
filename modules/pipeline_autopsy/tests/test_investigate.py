@@ -131,8 +131,9 @@ def _investigates(store: api.Store, chinook: api.Chinook, tmp_path: Path, *, see
     killed = Injection("job_error", "job:ingest_tracks", 0.25, seed=seed)
     healthy, failing = _ingest_history(store, chinook, tmp_path, seed=seed, failing=killed)
 
-    found = api.investigate(store, failing.id, trace_id="b" * 32)
+    found = api.investigate(store, failing.id, trace_id="b" * 32, code_commit="f" * 40)
 
+    assert found.code_commit == "f" * 40
     assert found.healthy_run_ids == tuple(run.id for run in healthy)
     assert (found.counted()[0].node, found.counted()[0].failure_class) == (
         "job:ingest_tracks",

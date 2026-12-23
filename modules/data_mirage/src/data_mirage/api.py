@@ -61,6 +61,7 @@ def generate(
     datasets: DatasetRepository,
     password_of: Callable[[str | None], str | None],
     trace_id: str,
+    code_commit: str | None = None,
     seed: int = 0,
     generator: GeneratorName = "gaussian_copula",
     out: Path | str | None = None,
@@ -118,6 +119,7 @@ def generate(
         target=target,
         record_path=record_path,
         trace_id=trace_id,
+        code_commit=code_commit,
         keep=keep,
         series=series,
     )

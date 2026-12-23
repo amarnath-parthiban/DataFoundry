@@ -143,6 +143,7 @@ def run_plan(
     limits: Limits,
     render_report: ReportRenderer,
     trace_id: str,
+    code_commit: str | None = None,
     clock: Clock = _now,
 ) -> tuple[PlanRun, Outcome]:
     """Run a stored Plan. Refuses to start, storing nothing, without a matching Approval when
@@ -214,6 +215,7 @@ def run_plan(
         plan_id=attempt.id,
         approval_id=approval.id if approval else None,
         trace_id=trace_id,
+        code_commit=code_commit,
         started_at=started,
         finished_at=clock(),
         outcome="completed" if outcome.succeeded else "failed",

@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 from contract_breaker import api
+from datafoundry_cli.code_commit import code_commit
 
 DEFECT = "book_title_server_error"
 
@@ -42,7 +43,14 @@ def main() -> int:
     runs = api.in_memory()
     clean = api.run(runs, "sample", trace_id="demo", seed=args.seed)
     print(f"Clean service: {clean.requests} requests, {len(clean.violations)} Violations.")
-    defective = api.run(runs, "sample", trace_id="demo", seed=args.seed, defects=[DEFECT])
+    defective = api.run(
+        runs,
+        "sample",
+        trace_id="demo",
+        code_commit=code_commit(),
+        seed=args.seed,
+        defects=[DEFECT],
+    )
     print(f"With {DEFECT} on ({api.DEFECTS[DEFECT]}):")
     print(f"  {defective.requests} requests, {len(defective.violations)} Violations.\n")
     for violation in defective.violations:

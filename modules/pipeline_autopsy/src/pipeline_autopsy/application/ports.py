@@ -44,6 +44,9 @@ class Investigation(BaseModel):
     created_at: datetime
     trace_id: str
     algorithm_version: str
+    # The Git commit of the code that made this, with "-dirty" after it when that code had
+    # uncommitted changes. None outside a checkout, and in records from before it was kept.
+    code_commit: str | None = None
     config: InvestigationConfig
     suspects: tuple[Suspect, ...]  # every node, ranked, those under the threshold included
     # Failure classes whose detector had nothing to compare (ticket 212); None when stored

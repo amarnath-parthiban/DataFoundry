@@ -102,8 +102,9 @@ def test_an_evaluation_is_written_as_json_and_an_offline_page(
         }
     )
 
-    report = evaluate(chinook, manifest, trace_id="a" * 32, seeds=(0,))
+    report = evaluate(chinook, manifest, trace_id="a" * 32, code_commit="f" * 40, seeds=(0,))
 
+    assert report.code_commit == "f" * 40
     assert (len(report.cases), len(report.controls)) == (2, 5)
     assert report.metrics.ac1 == 1.0
     assert report.metrics.false_positive_rate == 0.0

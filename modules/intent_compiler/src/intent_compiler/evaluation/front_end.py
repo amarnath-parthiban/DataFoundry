@@ -133,6 +133,8 @@ class FrontEndEvaluation(BaseModel):
     case_set: CaseSet
     source_kind: str
     trace_id: str
+    # As on PlanRun; None in records from before it was kept.
+    code_commit: str | None = None
     started_at: datetime
     model: str
     digest: str
@@ -169,11 +171,12 @@ def evaluate_front_end(
     *,
     case_set: CaseSet = "development",
     schema: str = "public",
+    code_commit: str | None = None,
 ) -> FrontEndEvaluation:
     """Register the Northwind at `url` in memory, run the ceiling, then put every case's Request
     to `model` and to the baseline. Everything it writes goes under `work`, which must not exist
     yet. Raises ModelUnavailableError, with no evaluation, when the model cannot be reached."""
-    where = setting(url, password, work, case_set, schema)
+    where = setting(url, password, work, case_set, schema, code_commit)
     source = where.sources.source(where.cases.source)
     assert source is not None  # registered by `setting`
     _warm_up(model, source)
@@ -418,6 +421,7 @@ def _summary(
         cases_version=where.cases.version,
         source_kind=where.source_kind,
         trace_id=where.trace_id,
+        code_commit=where.code_commit,
         started_at=started_at,
         model=model.model,
         digest=model.digest,

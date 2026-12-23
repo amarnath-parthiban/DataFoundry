@@ -376,6 +376,7 @@
     ["Trace ID", code(run.metadata.trace_id)],
     ["Started", utc(run.started_at)],
     ["Algorithm version", run.algorithm_version],
+    ["Code commit", code(run.metadata.code_commit ?? "not recorded")],
     ["Scoring model", `${model.version}, ${model.kind === "prior" ? "a hand-set prior" : "trained"}`],
     ["Trained on", model.trained_on.length
       ? model.trained_on.map((t) => t.database).join(", ")

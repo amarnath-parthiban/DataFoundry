@@ -107,6 +107,8 @@ class AutopsyEvaluation(_Frozen):
     source: str = "chinook"  # the benchmark, or a SQLite file's name (ticket 219)
     manifest_version: int
     algorithm_version: str
+    # As on Investigation; None in records from before it was kept.
+    code_commit: str | None = None
     config: InvestigationConfig
     pass_bar: PassBar
     seeds: tuple[int, ...]
@@ -129,6 +131,7 @@ class AutopsyEvaluation(_Frozen):
         controls: Sequence[ControlResult],
         *,
         trace_id: str,
+        code_commit: str | None = None,
         holdout: bool,
         source: str = "chinook",
         manifest: ScenarioManifest,
@@ -153,6 +156,7 @@ class AutopsyEvaluation(_Frozen):
             source=source,
             manifest_version=manifest.version,
             algorithm_version=ALGORITHM_VERSION,
+            code_commit=code_commit,
             config=config,
             pass_bar=bar,
             seeds=tuple(seeds),
@@ -179,6 +183,7 @@ def evaluate(
     manifest: ScenarioManifest,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     holdout: bool = False,
     seeds: Sequence[int] | None = None,
     config: InvestigationConfig | None = None,
@@ -228,6 +233,7 @@ def evaluate(
         cases,
         controls,
         trace_id=trace_id,
+        code_commit=code_commit,
         holdout=holdout,
         source=chinook.name,
         manifest=manifest,

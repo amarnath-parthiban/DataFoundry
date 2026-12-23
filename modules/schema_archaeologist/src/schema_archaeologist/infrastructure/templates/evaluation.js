@@ -569,7 +569,8 @@
   const config = data.config;
   for (const [k, v] of [
     ["Report", data.id], ["Trace ID", data.trace_id], ["Started", started.toISOString().replace("T", " ").slice(0, 19) + " UTC"],
-    ["Algorithm version", data.algorithm_version], ["Engines", engines],
+    ["Algorithm version", data.algorithm_version],
+    ["Code commit", data.code_commit ?? "not recorded"], ["Engines", engines],
     ["Thresholds", `containment at least ${config.min_containment}, Key confidence ${config.min_key_confidence}, Relationship confidence ${config.min_relationship_confidence}, Keys up to ${config.max_key_width} columns`],
     ["Report schema", `version ${data.schema_version}`],
   ]) {

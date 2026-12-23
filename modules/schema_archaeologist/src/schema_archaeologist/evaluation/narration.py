@@ -74,6 +74,8 @@ class NarrationEvaluation(_Frozen):
     engine: str
     benchmarks: tuple[str, ...]
     algorithm_version: str
+    # As on RunMetadata; None in records from before it was kept.
+    code_commit: str | None = None
     scoring_model_version: str
     model: str
     model_digest: str
@@ -95,6 +97,7 @@ def evaluate_narration(
     model: NarrationModel,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     engine: Literal["sqlite", "postgresql"] = "sqlite",
     server_url: str | None = None,
     cache: Path | None = None,
@@ -168,6 +171,7 @@ def evaluate_narration(
         engine=engine,
         benchmarks=tuple(names),
         algorithm_version=algorithm_version(),
+        code_commit=code_commit,
         scoring_model_version=scoring_model.version,
         model=model_name or getattr(model, "model", type(model).__name__),
         model_digest=digest,

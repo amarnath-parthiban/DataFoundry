@@ -25,6 +25,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from datafoundry_cli.code_commit import code_commit
 from pipeline_autopsy import api
 from pipeline_autopsy.evaluation.harness import BASELINES
 
@@ -47,7 +48,7 @@ def main() -> int:
     for name in truth.healthy_runs:
         api.ingest(store, out / "runs" / name, trace_id="demo")
     failing = api.ingest(store, out / "runs" / truth.failing_run, trace_id="demo")
-    found = api.investigate(store, failing.id, trace_id="demo")
+    found = api.investigate(store, failing.id, trace_id="demo", code_commit=code_commit())
     _, workflow_run = api.get_workflow_run(store, failing.id)
     symptom = BASELINES["blame_symptom"](workflow_run, found.suspects, found.config, args.seed)
     json_path, html_path = api.write_investigation_report(

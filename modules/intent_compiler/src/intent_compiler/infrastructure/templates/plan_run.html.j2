@@ -12,7 +12,7 @@
 {{ kit.topbar("Intent Compiler", "PlanRun", [("outcome-title", "Outcome"), ("steps-title", "Steps"), ("events-title", "Events (" ~ (report.events | length) ~ ")")], "plan_run.json") }}
 <div class="masthead">
   <h1>{% if run.outcome == "completed" %}The Plan ran: {{ run.result_rows if run.result_rows is not none else "no" }} result row{{ "s" if run.result_rows != 1 }}{% else %}The Plan failed at <span class="mono">{{ run.failed_step }}</span>: {{ run.failure_class | replace("_", " ") }}{% endif %}</h1>
-  <p class="meta">PlanRun <span class="mono">{{ run.id }}</span>, trace <span class="mono">{{ run.trace_id }}</span>, from {{ run.started_at.strftime("%Y-%m-%d %H:%M:%S") }} to {{ run.finished_at.strftime("%H:%M:%S") }} UTC. Plan <span class="mono">{{ attempt.id }}</span>, SHA-256 <span class="mono">{{ attempt.plan_hash[:12] }}</span>, on {{ plan.source }}.</p>
+  <p class="meta">PlanRun <span class="mono">{{ run.id }}</span>, trace <span class="mono">{{ run.trace_id }}</span>, from {{ run.started_at.strftime("%Y-%m-%d %H:%M:%S") }} to {{ run.finished_at.strftime("%H:%M:%S") }} UTC. Plan <span class="mono">{{ attempt.id }}</span>, SHA-256 <span class="mono">{{ attempt.plan_hash[:12] }}</span>, on {{ plan.source }}. Code commit <span class="mono">{{ run.code_commit or "not recorded" }}</span>.</p>
   {%- if report.plan.intent.request %}
   <blockquote class="request">{{ report.plan.intent.request }}</blockquote>
   {%- endif %}

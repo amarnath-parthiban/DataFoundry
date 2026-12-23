@@ -15,6 +15,7 @@ import uuid
 from collections import Counter
 from pathlib import Path
 
+from datafoundry_cli.code_commit import code_commit
 from schema_archaeologist import api
 
 
@@ -29,7 +30,9 @@ def main() -> int:
         return 1
     model, sha256 = api.load_model()
     benchmark = api.load_benchmark(name, holdout=True)
-    report = api.evaluate_holdout(benchmark, model, sha256, trace_id=uuid.uuid4().hex)
+    report = api.evaluate_holdout(
+        benchmark, model, sha256, trace_id=uuid.uuid4().hex, code_commit=code_commit()
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="")
     keys, links = report.result.keys, report.result.relationships

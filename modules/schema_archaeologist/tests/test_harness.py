@@ -22,9 +22,12 @@ def test_each_database_is_scored_by_a_model_not_trained_on_it(
     caplog.set_level(logging.INFO)
     tpch = benchmarks.load_benchmark("tpch")
     report = harness.evaluate_prepared(
-        [(tpch, benchmarks.prepare(tpch, tmp_path)), school], trace_id="e" * 32
+        [(tpch, benchmarks.prepare(tpch, tmp_path)), school],
+        trace_id="e" * 32,
+        code_commit="f" * 40,
     )
 
+    assert report.code_commit == "f" * 40
     assert [d.database for d in report.databases] == ["tpch", "school"]
     for database, model in report.fold_models.items():
         assert model.kind == "trained"
