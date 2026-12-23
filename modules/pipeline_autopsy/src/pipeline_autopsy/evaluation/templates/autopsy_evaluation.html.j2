@@ -17,8 +17,8 @@
 {%- set m = report.metrics %}
 {%- set bar = report.pass_bar %}
 {%- import "kit.html.j2" as kit %}
-{%- set sections = [("missed-title", "Missed")] if report.missed else [] %}
-{{ kit.topbar("Pipeline Autopsy", "Evaluation" ~ (", sealed holdout" if report.holdout else ""), sections + [
+{%- set sections = [("limits-title", "What it cannot diagnose")] + ([("missed-title", "Missed")] if report.missed else []) %}
+{{ kit.topbar("Pipeline Autopsy", "Simulated evaluation" ~ (", sealed holdout" if report.holdout else ""), sections + [
   ("metrics-title", "Metrics"),
   ("baselines-title", "Baselines"),
   ("classes-title", "By failure class"),
@@ -27,11 +27,24 @@
   ("controls-title", "Healthy controls (" ~ (report.controls | length) ~ ")"),
 ], "autopsy_evaluation.json") }}
 <div class="masthead">
-  <h1 class="{{ 'pass' if report.passed else 'miss' }}">{{ "Passes" if report.passed else "Misses" }} pass bar v{{ bar.version }}</h1>
+  <h1 class="{{ 'pass' if report.passed else 'miss' }}">{{ "Passes" if report.passed else "Misses" }} pass bar v{{ bar.version }} on simulated runs</h1>
+  <p class="summary">Every run here is simulated: the same project wrote the failures and the detectors that look for them. A high score shows that the ranker does what it was designed to do. It does not show how it ranks real incidents, which no evaluation has measured yet.</p>
   <p class="meta">{{ report.cases | length }} cases and {{ report.controls | length }} healthy controls; seeds {{ report.seeds | join(", ") }}; magnitudes {% for name, value in report.magnitudes.items() %}{{ name }} {{ value }}{{ ", " if not loop.last }}{% endfor %}. Source {{ "the Chinook benchmark" if report.source == "chinook" else report.source }}. Scenario manifest v{{ report.manifest_version }}, algorithm v{{ report.algorithm_version }}, created {{ report.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
   <p class="meta">Code commit <span class="mono">{{ report.code_commit or "not recorded" }}</span>.</p>
 </div>
 <main id="main">
+  <section aria-labelledby="limits-title">
+    <h2 id="limits-title">What it cannot diagnose</h2>
+    <ul>
+      <li>Wrong values whose row counts and null shares look normal. Nothing measures them.</li>
+      <li>A cause outside the lineage, such as expired credentials or a full disk. Only the job that failed is named.</li>
+      <li>A failure in the first runs. It needs at least {{ report.config.min_healthy_runs }} healthy runs to compare with.</li>
+      <li>Fewer rows, more nulls or broken references, unless the producer sends statistics facets. Most do not; the simulated runs do.</li>
+      <li>Two unrelated failures in one run. It ranks them in one list and does not separate them.</li>
+    </ul>
+    <p>A Suspect that ranks first is where to look first, not a proven cause.</p>
+  </section>
+
   {%- if report.missed %}
   <section aria-labelledby="missed-title">
     <h2 id="missed-title">Missed</h2>

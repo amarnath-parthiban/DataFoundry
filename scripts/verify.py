@@ -142,9 +142,10 @@ def static(v: Verifier) -> None:
 def tests(v: Verifier) -> None:
     env = {"DATAFOUNDRY_TEST_DATABASE_URL": v.postgres_url} if v.postgres_url else {}
     done = v.command(
-        "tests", "pytest (default suite)", ["pytest", "-q", "-p", "no:cacheprovider"], env
+        "tests", "pytest (default suite)", ["pytest", "-q", "-rs", "-p", "no:cacheprovider"], env
     )
-    skipped = "skipped" in done.stdout.splitlines()[-1] if done.stdout else False
+    # By reason: the MySQL and optional-dependency tests may skip without a PostgreSQL one doing so.
+    skipped = "DATAFOUNDRY_TEST_DATABASE_URL is not set" in done.stdout
     v.record(
         "tests",
         "PostgreSQL tests ran, none skipped",
@@ -561,13 +562,14 @@ def _e2e_steps(v: Verifier, work: Path, database_url: str) -> None:
         ["contract", "report", contract_run.stdout.strip(), "--out", str(work / "contract")],
         env,
     ).splitlines()
-    page = Path(contract_pages[-1]) if len(contract_pages) == 2 else None
+    # The JSON, the page, then the run's kept junit report and pytest file.
+    page = Path(contract_pages[1]) if len(contract_pages) == 4 else None
     v.record(
         "e2e",
         "contract report writes the page, scriptless, naming each Violation and its Verdict",
         page is not None
         and page.is_file()
-        and Path(contract_pages[0]).is_file()
+        and all(Path(written).is_file() for written in contract_pages)
         and "default-src 'none'" in (text := page.read_text("utf-8"))
         and "<script" not in text
         and all(id_ in text for id_ in found)

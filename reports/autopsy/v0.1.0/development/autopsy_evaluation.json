@@ -1,0 +1,2727 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-23T21:35:54.748408Z",
+  "trace_id": "3cb76648ead64a2fbf592bc50522b764",
+  "evidence": "simulated",
+  "holdout": false,
+  "source": "chinook",
+  "manifest_version": 2,
+  "algorithm_version": "2",
+  "config": {
+    "min_healthy_runs": 5,
+    "threshold": 0.3,
+    "discount": 0.2,
+    "z_cap": 10.0,
+    "min_spread": {
+      "count": 1.0,
+      "rate": 0.01,
+      "seconds": 300.0,
+      "value": 0.01
+    }
+  },
+  "pass_bar": {
+    "version": "1",
+    "min_ac1": 0.7,
+    "min_ac3": 0.9,
+    "ac1_beats_baselines": true,
+    "max_false_positive_rate": 0.1,
+    "max_median_latency_s": 5.0
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "magnitudes": {
+    "mild": 0.25,
+    "severe": 0.75
+  },
+  "metrics": {
+    "ac1": 1.0,
+    "ac3": 1.0,
+    "avg3": 1.0,
+    "chance3": 0.30833333333333335,
+    "lift3": 3.243243243243243,
+    "class_accuracy": 0.9761904761904762,
+    "false_positive_rate": 0.0,
+    "evidence_coverage": 1.0,
+    "median_latency_s": 0.002744249999523163
+  },
+  "baselines": {
+    "blame_symptom": {
+      "ac1": 0.23809523809523808,
+      "ac3": 1.0
+    },
+    "earliest_anomaly": {
+      "ac1": 0.8571428571428571,
+      "ac3": 1.0
+    },
+    "random": {
+      "ac1": 0.12698412698412698,
+      "ac3": 0.3492063492063492
+    }
+  },
+  "by_class": {
+    "broken_references": 1.0,
+    "job_error": 1.0,
+    "late_input": 1.0,
+    "null_shift": 1.0,
+    "row_count_drop": 1.0,
+    "schema_change": 1.0
+  },
+  "misses": {},
+  "missed": [],
+  "passed": true,
+  "cases": [
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7115000411868095,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.665699925273657,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.821799928322434,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.637299941852689,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7400001417845488,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6962999254465103,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8403999749571085,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7032000944018364,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.657199976965785,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.771599916741252,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.49680008366704,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.682899823412299,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8774000238627195,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.418299999088049,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.716100076213479,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.0809000600129366,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6944999117404222,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.637599827721715,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.798799891024828,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.646900014951825,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.140999935567379,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.974499948322773,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8544000815600157,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.951399888843298,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.6224001087248325,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.084800137206912,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.129600012674928,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6528998278081417,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6525999419391155,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.733000088483095,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.2788001224398613,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.253000158816576,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5151001755148172,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3841001093387604,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.745100064203143,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.601299900561571,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.697099931538105,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9086999129503965,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.536199986934662,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.500399947166443,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6388000696897507,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 0,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6102999690920115,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8055000584572554,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5621998831629753,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.903300104662776,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.682599937543273,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.641199950128794,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.799500012770295,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6965998113155365,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.00180003978312,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.667399985715747,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9686999041587114,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.3062000293284655,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2776000443845987,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5294999834150076,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4135999847203493,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.993799978867173,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.432200126349926,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.63409991748631,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.633600030094385,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.773999935016036,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.729400061070919,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7020000852644444,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.684700069949031,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2348998356610537,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7354001067578793,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7405000291764736,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7389999013394117,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8124998789280653,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.727700164541602,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7415999211370945,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8972001746296883,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3779000621289015,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.2750000935047865,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4933000095188618,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4028001353144646,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8516000602394342,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8500999324023724,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.63770017772913,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7384001296013594,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.530100056901574,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.543000038713217,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6365998201072216,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 1,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2546999864280224,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7214998845010996,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8538000769913197,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1413999386131763,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.70389998331666,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8748000040650368,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8349999338388443,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8282999992370605,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7447000611573458,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6654000394046307,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8479001484811306,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.748599974438548,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.9534999523311853,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.6462999414652586,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3886999115347862,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.795299980789423,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.944699954241514,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.716700080782175,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7032000944018364,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6867000851780176,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.165199887007475,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.323999863117933,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.733000088483095,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.74710007943213,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.921900013461709,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9181998688727617,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.74379993788898,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7731999289244413,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.775799948722124,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6837000623345375,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7263001538813114,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.958000171929598,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.982999896630645,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.426600083708763,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.0423998832702637,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6646999176591635,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.4700999967753887,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.716100076213479,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.022799897938967,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.609899966046214,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.208399983122945,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "mild",
+      "magnitude": 0.25,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.307200036942959,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "severe",
+      "magnitude": 0.75,
+      "seed": 2,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.967400174587965,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 10
+      }
+    }
+  ],
+  "controls": [
+    {
+      "seed": 0,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 0,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 0,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 0,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 0,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 1,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 1,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 1,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 1,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 1,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 2,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 2,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 2,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 2,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 2,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    }
+  ],
+  "decisions": [
+    {
+      "name": "AC@1",
+      "rate": 1.0,
+      "cases": 126,
+      "units": 21,
+      "bar": 0.7,
+      "at_most": false,
+      "low": 0.8453561767357979,
+      "high": 0.9999999999999999,
+      "decision": "met",
+      "units_to_decide": null
+    },
+    {
+      "name": "AC@3",
+      "rate": 1.0,
+      "cases": 126,
+      "units": 21,
+      "bar": 0.9,
+      "at_most": false,
+      "low": 0.8453561767357979,
+      "high": 0.9999999999999999,
+      "decision": "undecided",
+      "units_to_decide": 22
+    },
+    {
+      "name": "False-positive rate",
+      "rate": 0.0,
+      "cases": 15,
+      "units": 15,
+      "bar": 0.1,
+      "at_most": true,
+      "low": 0.0,
+      "high": 0.20388926630434784,
+      "decision": "undecided",
+      "units_to_decide": 22
+    }
+  ]
+}
