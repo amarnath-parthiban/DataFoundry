@@ -35,6 +35,8 @@ from schema_archaeologist.domain.features import (
     relationship_features,
 )
 from schema_archaeologist.domain.findings import (
+    MAX_AGREEMENT_PAIRS,
+    MAX_DEPENDENCY_CHECKS,
     agreement_pairs,
     dependency_candidates,
     derive_findings,
@@ -49,6 +51,7 @@ from schema_archaeologist.domain.narration import (
 )
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
+    CheckCounts,
     ColumnProfile,
     Containment,
     DataChecks,
@@ -115,6 +118,7 @@ class Inference:
     asset_profiles: list[AssetProfile]
     keys: list[KeyCandidate]
     containments: list[Containment]
+    checks: dict[str, CheckCounts]
 
     def feature_context(self, structure: SnapshotStructure) -> FeatureContext:
         return FeatureContext.build(
@@ -147,12 +151,18 @@ def infer(
 
     with phases.phase("generate candidates", count_in=len(candidates.tables(structure))) as step:
         keys = candidates.single_column_keys(structure, profiles, row_counts)
+        key_checks = CheckCounts()
         for width in range(2, config.max_key_width + 1):
-            to_check = candidates.composite_key_candidates(
+            to_check, capped = candidates.composite_key_candidates(
                 structure, profiles, row_counts, keys, width, config.max_composite_key_checks
             )
             keys += [c for c in to_check if probe.is_key(c.asset, c.columns)]
-        raw = candidates.relationship_candidates(structure, keys, config.max_composite_pairings)
+            key_checks = CheckCounts(
+                checked=key_checks.checked + len(to_check), capped=key_checks.capped + capped
+            )
+        raw, capped = candidates.relationship_candidates(
+            structure, keys, config.max_composite_pairings
+        )
         step.count_out = len(raw)
 
     with phases.phase("prune", count_in=len(raw)) as step:
@@ -181,7 +191,14 @@ def infer(
     # shortcut: leading Keys are added after containment, so no Relationship candidate
     # references one; generate them with the others if a benchmark needs such a reference.
     keys += candidates.leading_key_candidates(structure, profiles, keys, config.max_key_width)
-    return Inference(asset_profiles=asset_profiles, keys=keys, containments=containments)
+    # A candidate that was not probed was ruled out by the profiles or by its column pairs.
+    errors = (probed[c].error if c in probed else None for c in raw)
+    return Inference(
+        asset_profiles=asset_profiles,
+        keys=keys,
+        containments=containments,
+        checks={"composite_key": key_checks, "relationship": CheckCounts.of(errors, capped)},
+    )
 
 
 @dataclass(frozen=True)
@@ -275,25 +292,36 @@ def gather_checks(
     histories and denormalized columns need. Counts only."""
     parents = {(r.to_asset, r.to_columns) for r in structure.relationships}
     histories = [probe.history_check(*c) for c in history_candidates(structure, asset_profiles)]
+    links = agreement_pairs(selection, structure, asset_profiles)
+    agreements = [
+        a
+        for link, pairs in links
+        for a in probe.attribute_agreement(
+            InclusionCandidate(
+                dependent_asset=link.dependent_asset,
+                dependent_columns=link.dependent_columns,
+                referenced_asset=link.referenced_asset,
+                referenced_columns=link.referenced_columns,
+            ),
+            pairs[:MAX_AGREEMENT_PAIRS],
+        )
+    ]
+    to_check = dependency_candidates(selection, structure, asset_profiles)
+    dependencies = probe.dependencies(to_check[:MAX_DEPENDENCY_CHECKS])
     return DataChecks(
         parent_key_checks=tuple(probe.key_check(a, c) for a, c in sorted(parents)),
-        agreements=tuple(
-            a
-            for link, pairs in agreement_pairs(selection, structure, asset_profiles)
-            for a in probe.attribute_agreement(
-                InclusionCandidate(
-                    dependent_asset=link.dependent_asset,
-                    dependent_columns=link.dependent_columns,
-                    referenced_asset=link.referenced_asset,
-                    referenced_columns=link.referenced_columns,
-                ),
-                pairs,
-            )
-        ),
-        histories=tuple(h for h in histories if h is not None),
-        dependencies=tuple(
-            probe.dependencies(dependency_candidates(selection, structure, asset_profiles))
-        ),
+        agreements=tuple(agreements),
+        histories=tuple(histories),
+        dependencies=tuple(dependencies),
+        counts={
+            "attribute_agreement": CheckCounts.of(
+                (a.error for a in agreements), sum(len(p) for _, p in links) - len(agreements)
+            ),
+            "history": CheckCounts.of(h.error for h in histories),
+            "dependency": CheckCounts.of(
+                (d.error for d in dependencies), len(to_check) - len(dependencies)
+            ),
+        },
     )
 
 
@@ -303,7 +331,7 @@ def _reconcile_and_derive(
     structure: SnapshotStructure,
     inference: Inference,
     phases: Phases,
-) -> list[Finding]:
+) -> tuple[list[Finding], dict[str, CheckCounts]]:
     """Inference ran blind; now check the declared Keys and Relationships against the data."""
     with phases.phase(
         "reconcile",
@@ -317,16 +345,17 @@ def _reconcile_and_derive(
     with phases.phase(
         "derive Findings", count_in=len(selection.keys) + len(selection.relationships)
     ) as step:
+        checks = gather_checks(probe, selection, structure, inference.asset_profiles)
         findings = derive_findings(
             selection,
             structure,
             key_checks,
             containments,
             inference.asset_profiles,
-            gather_checks(probe, selection, structure, inference.asset_profiles),
+            checks,
         )
         step.count_out = len(findings)
-    return findings
+    return findings, checks.counts
 
 
 def _label_roles(
@@ -454,6 +483,7 @@ def analyze(
         row_counts: dict[str, int] | None = None,
         error: Exception | None = None,
         narration: RunNarration | None = None,
+        checks: dict[str, CheckCounts] | None = None,
     ) -> AnalysisRun:
         return AnalysisRun(
             id=run_id,
@@ -468,6 +498,7 @@ def analyze(
                 phases=tuple(phases.timings),
                 row_counts=row_counts or {},
                 narration=narration,
+                checks=checks,
             ),
             error_class=None if error is None else type(error).__name__,
             error_message=None if error is None else str(error),
@@ -487,7 +518,7 @@ def analyze(
             scored = score_inference(inference, snapshot.structure, config.model, phases)
             scored, config = _apply_verdicts(adapters, source.id, scored, config)
             selection = _select(scored, snapshot.structure, config, phases)
-            findings = _reconcile_and_derive(
+            findings, second_look = _reconcile_and_derive(
                 probe, selection, snapshot.structure, inference, phases
             )
         roles = _label_roles(selection, snapshot.structure, inference, phases)
@@ -512,7 +543,10 @@ def analyze(
         None if narrator is None else _narrate(selection.relationships, narrator, phases, log)
     )
     run = record(
-        config, row_counts={a.asset: a.row_count for a in asset_profiles}, narration=narration
+        config,
+        row_counts={a.asset: a.row_count for a in asset_profiles},
+        narration=narration,
+        checks={**inference.checks, **second_look},
     )
     with phases.phase("persist", count_in=len(profiles) + len(claims)) as step:
         adapters.runs.add(run, profiles, claims, data_source_id=source.id)

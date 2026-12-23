@@ -1,5 +1,6 @@
 """An AnalysisRun: one traceable execution of analysis against one SchemaSnapshot."""
 
+from collections import Counter
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -7,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from schema_archaeologist.domain.narration import RunNarration
+from schema_archaeologist.domain.profiles import CheckCounts
 from schema_archaeologist.domain.scoring import ScoringModel
 
 RUN_SCHEMA_VERSION: Literal[1] = 1
@@ -52,6 +54,22 @@ class RunMetadata(_Frozen):
     row_counts: dict[str, int] = Field(default_factory=dict)
     # Only with `analyze --narrate` and a reachable model (ticket 018); it never changes a claim.
     narration: RunNarration | None = None
+    # By kind of check. None on a failed run, and on a run stored before this was counted.
+    checks: dict[str, CheckCounts] | None = None
+
+    def checks_line(self) -> str:
+        """The counts over every kind, for the CLI and the report."""
+        if self.checks is None:
+            return "Checks: not recorded for this run."
+        failed: Counter[str] = Counter()
+        for counts in self.checks.values():
+            failed.update(counts.failed)
+        classes = ", ".join(f"{name} {n:,}" for name, n in sorted(failed.items()))
+        return (
+            f"Checks: {sum(c.checked for c in self.checks.values()):,} done, "
+            f"{sum(c.capped for c in self.checks.values()):,} left out by a search cap, "
+            f"{failed.total():,} failed{f' ({classes})' if classes else ''}."
+        )
 
 
 class AnalysisRun(_Frozen):

@@ -100,6 +100,34 @@ def test_containment_finds_orphans_and_survives_incomparable_columns(
     assert incomparable.ratio is None
 
 
+def test_a_check_that_fails_keeps_its_error_class_and_no_value(
+    session: DuckDbProbeSession,
+) -> None:
+    link = _candidate("main.album", ("artist_id",), "main.artist", ("artist_id",))
+
+    # No cast makes an integer a date. A text is cast to one, and the error's message quotes
+    # the text it could not cast; one such pair fails the whole batch.
+    (typed,) = session.attribute_agreement(link, [("born", "artist_id")])
+    assert (typed.error, typed.joined_rows, typed.equal_rows) == ("ConversionException", 0, 0)
+    batch = session.attribute_agreement(link, [("title", "name"), ("born", "name")])
+    assert [(a.dependent_column, a.error, a.joined_rows) for a in batch] == [
+        ("title", "ConversionException", 0),
+        ("born", "ConversionException", 0),
+    ]
+    (compared,) = session.attribute_agreement(link, [("title", "name")])
+    assert (compared.error, compared.joined_rows) == (None, 3)
+
+    history = session.history_check("main.album", "artist_id", "album_id", "born")
+    assert (history.error, history.interval_count) == ("BinderException", 0)
+
+    # Only the pair that fails is lost.
+    lost, kept = session.dependencies(
+        [("main.album", "gone", "title"), ("main.album", "album_id", "artist_id")]
+    )
+    assert (lost.error, lost.row_count) == ("BinderException", 0)
+    assert (kept.error, kept.row_count) == (None, 5)
+
+
 def test_composite_containment(session: DuckDbProbeSession) -> None:
     (result,) = session.containment(
         [

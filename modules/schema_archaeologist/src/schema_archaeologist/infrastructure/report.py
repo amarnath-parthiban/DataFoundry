@@ -48,6 +48,7 @@ def write_html_report(report: RunReport, directory: Path) -> Path:
     html = _environment.get_template("run.html.j2").render(
         title=f"{report.source_name}: run {report.run.id}",
         nonce=secrets.token_urlsafe(16),
+        checks=report.run.metadata.checks_line(),
         data=script_safe(_json(report)),
         style=_asset("run.css"),
         script=_asset("run.js"),

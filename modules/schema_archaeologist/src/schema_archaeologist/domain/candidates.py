@@ -7,6 +7,7 @@ at generation, then range overlap and distinct counts, then (in the probe) conta
 
 import itertools
 import math
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict
@@ -66,14 +67,15 @@ def composite_key_candidates(
     known_keys: Sequence[KeyCandidate],
     width: int,
     max_checks: int,
-) -> list[KeyCandidate]:
+) -> tuple[list[KeyCandidate], int]:
     """Column sets of `width` worth a uniqueness check: non-null keyable columns only, no
     superset of a known Key, and enough distinct combinations to be unique. Tables with a
     single-column Key are searched too: a unique `rowguid` or serial says nothing about
     whether another set of columns is a Key. At most `max_checks` per table, in column
-    order."""
+    order; also returns how many column sets that cap left unseen."""
     known = {(key.asset, frozenset(key.columns)) for key in known_keys}
     candidates = []
+    capped = 0
     for asset in tables(structure):
         name = asset.qualified_name
         rows = row_counts.get(name, 0)
@@ -87,7 +89,7 @@ def composite_key_candidates(
             and profiles[(name, column)].distinct_count > 1
         ]
         found = 0
-        for combination in itertools.combinations(usable, width):
+        for seen, combination in enumerate(itertools.combinations(usable, width), start=1):
             if any(
                 (name, frozenset(subset)) in known
                 for size in range(1, width)
@@ -102,8 +104,9 @@ def composite_key_candidates(
             candidates.append(KeyCandidate(asset=name, columns=combination))
             found += 1
             if found >= max_checks:
+                capped += math.comb(len(usable), width) - seen
                 break
-    return candidates
+    return candidates, capped
 
 
 def leading_key_candidates(
@@ -138,13 +141,15 @@ def leading_key_candidates(
 
 def relationship_candidates(
     structure: SnapshotStructure, keys: Iterable[KeyCandidate], max_pairings: int
-) -> list[InclusionCandidate]:
+) -> tuple[list[InclusionCandidate], int]:
     """Every type-compatible column set that could reference a Key. Single-column Keys pair
     with any table column, including on their own table; composite Keys pair column by
-    column with other tables only, at most `max_pairings` per table."""
+    column with other tables only, at most `max_pairings` per table; also returns how many
+    pairings that cap left out."""
     assets = tables(structure)
     families = {asset.qualified_name: _families(asset) for asset in assets}
     candidates = []
+    capped = 0
     for key in keys:
         key_families = [families[key.asset][column] for column in key.columns]
         for asset in assets:
@@ -162,6 +167,13 @@ def relationship_candidates(
                 and (name, combination) != (key.asset, key.columns)
             )
             limit = None if len(key.columns) == 1 else max_pairings
+            if limit is not None:
+                # Counted, not listed: a wide table has too many pairings to walk through.
+                columns = Counter(families[name].values())
+                total = math.prod(
+                    math.perm(columns[family], n) for family, n in Counter(key_families).items()
+                )
+                capped += max(0, total - limit)
             candidates += [
                 InclusionCandidate(
                     dependent_asset=name,
@@ -171,7 +183,7 @@ def relationship_candidates(
                 )
                 for combination in itertools.islice(pairings, limit)
             ]
-    return candidates
+    return candidates, capped
 
 
 def _comparable(a: Scalar, b: Scalar) -> bool:

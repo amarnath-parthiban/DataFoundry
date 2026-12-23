@@ -242,9 +242,10 @@ def naming_baseline(collected: training.Collected) -> set[RelationshipId]:
     table name followed by it, with a compatible type."""
     predicted = set()
     # Single-column only, so composite Keys need no pairings.
-    for c in candidates.relationship_candidates(
+    found, _ = candidates.relationship_candidates(
         collected.structure, collected.inference.keys, max_pairings=0
-    ):
+    )
+    for c in found:
         if len(c.dependent_columns) != 1 or c.dependent_asset == c.referenced_asset:
             continue
         dependent = tokens(c.dependent_columns[0])

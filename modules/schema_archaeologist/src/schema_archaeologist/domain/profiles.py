@@ -3,9 +3,11 @@
 These are observations, not claims. They hold statistics only, never sample values or rows.
 """
 
+from collections import Counter
+from collections.abc import Iterable
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 PROFILE_SCHEMA_VERSION: Literal[1] = 1
 
@@ -96,7 +98,8 @@ class KeyCheck(_Frozen):
 
 
 class AttributeAgreement(_Frozen):
-    """How often a child column equals a parent column on the rows its Relationship joins."""
+    """How often a child column equals a parent column on the rows its Relationship joins.
+    Here and below, `error` is set, and the counts are zero, when the probe failed."""
 
     dependent_asset: str
     dependent_column: str
@@ -104,6 +107,7 @@ class AttributeAgreement(_Frozen):
     referenced_column: str
     joined_rows: int  # joined rows where both values are present
     equal_rows: int
+    error: str | None = None
 
 
 class HistoryCheck(_Frozen):
@@ -117,6 +121,7 @@ class HistoryCheck(_Frozen):
     entity_count: int
     overlap_count: int  # intervals that start before the previous one ends
     gap_count: int  # intervals that start more than a day after the previous one ends
+    error: str | None = None
 
 
 class Dependency(_Frozen):
@@ -130,6 +135,26 @@ class Dependency(_Frozen):
     determinant_distinct: int
     dependent_distinct: int
     violating_rows: int
+    error: str | None = None
+
+
+class CheckCounts(_Frozen):
+    """What became of one kind of check, so that "absent" and "not checked" differ."""
+
+    checked: int = 0  # decided, by the profiles or by a query
+    # Left out by a search cap. For composite Keys these are column sets nobody looked at, so
+    # some of them would have been ruled out without a check.
+    capped: int = 0
+    # By the error's class name only: a message can quote a value.
+    failed: dict[str, int] = Field(default_factory=dict)
+
+    @classmethod
+    def of(cls, errors: Iterable[str | None], capped: int = 0) -> Self:
+        """Counts from each check's `error`."""
+        outcomes = Counter(errors)
+        checked = outcomes.pop(None, 0)
+        failed = {name: n for name, n in outcomes.items() if name is not None}
+        return cls(checked=checked, capped=capped, failed=failed)
 
 
 class DataChecks(_Frozen):
@@ -139,3 +164,4 @@ class DataChecks(_Frozen):
     agreements: tuple[AttributeAgreement, ...] = ()
     histories: tuple[HistoryCheck, ...] = ()
     dependencies: tuple[Dependency, ...] = ()
+    counts: dict[str, CheckCounts] = Field(default_factory=dict)  # by kind of check

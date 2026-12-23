@@ -321,12 +321,13 @@ class DuckDbProbeSession:
                 f"count(*) FILTER (WHERE {both})",
                 f"count(*) FILTER (WHERE {both} AND {equal})",
             ]
+        failure = None
         try:
             row = self._connection.execute(
                 f"SELECT {', '.join(parts)} FROM {child} c JOIN {parent} p ON {join}"
             ).fetchone()
-        except duckdb.Error:  # a pair of types DuckDB cannot compare: no claim about them
-            return []
+        except duckdb.Error as error:  # a pair of types DuckDB cannot compare: no claim
+            failure, row = type(error).__name__, (0,) * len(parts)
         assert row is not None
         self._log_batch("attribute agreement", len(pairs), started)
         return [
@@ -337,13 +338,15 @@ class DuckDbProbeSession:
                 referenced_column=p,
                 joined_rows=row[2 * i],
                 equal_rows=row[2 * i + 1],
+                error=failure,
             )
             for i, (c, p) in enumerate(pairs)
         ]
 
-    def history_check(self, asset: str, entity: str, start: str, end: str) -> HistoryCheck | None:
+    def history_check(self, asset: str, entity: str, start: str, end: str) -> HistoryCheck:
         """Each interval against the latest end among its entity's earlier intervals."""
         e, s, n = _identifier(entity), _identifier(start), _identifier(end)
+        failure = None
         try:
             row = self._connection.execute(
                 "SELECT count(*), count(DISTINCT e), count(*) FILTER (WHERE s < prev_end),"
@@ -353,8 +356,8 @@ class DuckDbProbeSession:
                 f" FROM {self._local(asset)}"
                 f" WHERE {e} IS NOT NULL AND {s} IS NOT NULL AND {n} IS NOT NULL)"
             ).fetchone()
-        except duckdb.Error:
-            return None
+        except duckdb.Error as error:
+            failure, row = type(error).__name__, (0, 0, 0, 0)
         assert row is not None
         return HistoryCheck(
             asset=asset,
@@ -365,19 +368,22 @@ class DuckDbProbeSession:
             entity_count=row[1],
             overlap_count=row[2],
             gap_count=row[3],
+            error=failure,
         )
 
     def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
         """For each `(asset, determinant, dependent)`: the rows outside each determinant
         group's most common dependent value (the g3 error of the dependency). A pair that
-        cannot be checked is left out. Tables over `_DEPENDENCY_SAMPLE` rows are sampled, the
-        rows with the smallest whole-row hash, so the counts are the sample's."""
+        cannot be checked has zero counts and its error. Tables over `_DEPENDENCY_SAMPLE`
+        rows are sampled, the rows with the smallest whole-row hash, so the counts are the
+        sample's."""
         started = time.perf_counter()
         found = []
         for asset, determinant, dependent in pairs:
             a, b = _identifier(determinant), _identifier(dependent)
             # shortcut: a sample can hide a violation, so a large table may report a dependency
             # that the whole table breaks; check the whole table when a Finding matters.
+            failure = None
             try:
                 sample = self._sample(asset)
                 row = self._connection.execute(
@@ -387,20 +393,19 @@ class DuckDbProbeSession:
                     " SELECT sum(c), count(*), sum(c) - sum(m), (SELECT count(DISTINCT b) FROM g)"
                     " FROM h"
                 ).fetchone()
-            except duckdb.Error:  # only the pair is lost, not the run
-                continue
+            except duckdb.Error as error:  # only the pair is lost, not the run
+                failure, row = type(error).__name__, (0, 0, 0, 0)
             assert row is not None
-            if row[0] is None:
-                continue
             found.append(
                 Dependency(
                     asset=asset,
                     determinant=determinant,
                     dependent=dependent,
-                    row_count=int(row[0]),
+                    row_count=int(row[0] or 0),  # NULL when no determinant is present
                     determinant_distinct=row[1],
                     dependent_distinct=row[3],
-                    violating_rows=int(row[2]),
+                    violating_rows=int(row[2] or 0),
+                    error=failure,
                 )
             )
         self._log_batch("dependencies", len(pairs), started)
