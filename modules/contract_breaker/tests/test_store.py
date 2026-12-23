@@ -49,6 +49,7 @@ def _run(violations: int) -> api.ContractRun:
         defects=(),
         settings=local_settings(seed=3, filtered_headers=("X-Key",)),
         engine_version="4.35.0",
+        code_commit="f" * 40,
         cut_short=False,
         requests=12,
         elapsed_s=0.5,

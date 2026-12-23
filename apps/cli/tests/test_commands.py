@@ -20,6 +20,8 @@ from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
+COMMIT = "f" * 40
+
 
 @pytest.fixture(autouse=True)
 def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
@@ -34,6 +36,7 @@ def app_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> api.Adapters:
     intents = intent.in_memory()
     monkeypatch.setattr(main, "intent_store", lambda: intents)
     monkeypatch.setattr(intent, "RUNS_ROOT", tmp_path / "intent-runs")
+    monkeypatch.setattr(main, "code_commit", lambda: COMMIT)
     monkeypatch.setenv("DATAFOUNDRY_LOG_DIR", str(tmp_path / "logs"))
     return adapters
 
@@ -647,6 +650,7 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
             "keys": int(counts[1]),
             "relationships": int(counts[2]),
             "findings": int(counts[3]),
+            "code_commit": COMMIT,
         }
     ]
     assert listed("dataset", "list", "--run", run_id) == [
@@ -658,6 +662,7 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
             "generator": "gaussian_copula",
             "rows": 39,
             "privacy_warnings": int(warnings[1]),
+            "code_commit": COMMIT,
         }
     ]
     assert listed("run", "list", "--source", "listed-pg") == []
@@ -842,6 +847,7 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert main.run(["autopsy", "investigations", "--json"]) == 0
     (listed,) = json.loads(capsys.readouterr().out)
     assert (listed["id"], listed["workflow_run"]) == (investigation, failing)
+    assert listed["code_commit"] == COMMIT
     assert (listed["workflow"], listed["top_suspect"], listed["failure_class"]) == (
         "datafoundry.autopsy.chinook",
         "job:build_revenue_report",
@@ -1051,6 +1057,7 @@ def test_intent_compile_approve_run_and_report(
     captured = capsys.readouterr()
     run_id = captured.out.split()[-1]
     assert captured.out.splitlines()[1].split() == ["2", "Accept"]  # by name, descending
+    assert f"Code commit: {COMMIT}" in captured.err
     assert (
         (exports / "artists" / "data.csv").read_text(encoding="utf-8").startswith("artist_id,name")
     )

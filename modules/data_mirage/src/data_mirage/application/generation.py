@@ -64,6 +64,7 @@ def generate_dataset(
     target: str,
     record_path: Path,
     trace_id: str,
+    code_commit: str | None = None,
     keep: Collection[str] = (),
     series: str | None = None,
 ) -> Generation:
@@ -157,6 +158,7 @@ def generate_dataset(
             created_at=datetime.now(UTC),
             trace_id=trace_id,
             data_mirage_version=data_mirage_version(),
+            code_commit=code_commit,
             config=config,
             sha256=sha256,
             tables=generated.summaries,

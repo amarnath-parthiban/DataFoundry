@@ -94,6 +94,19 @@ def test_the_json_holds_the_run_and_each_violations_id(tmp_path: Path) -> None:
     assert report.run.violations[0].reproduction == run.violations[0].reproduction
 
 
+def test_a_published_run_still_loads_and_its_page_says_no_commit_was_recorded(
+    tmp_path: Path,
+) -> None:
+    path = Path(__file__).parents[3] / "reports/contract/v0.1.0/demo/contract_run.json"
+    old = api.ContractRunReport.model_validate_json(path.read_text("utf-8"))
+    assert old.run.code_commit is None
+    new = old.model_copy(update={"run": old.run.model_copy(update={"code_commit": "f" * 40})})
+
+    for report, shown in ((old, "not recorded"), (new, "f" * 40)):
+        _, html_path, *_ = api.write_run_report(report, tmp_path / shown[:3])
+        assert f'Code commit <span class="mono">{shown}</span>' in html_path.read_text("utf-8")
+
+
 def test_the_page_is_offline_scriptless_and_escapes_text(tmp_path: Path) -> None:
     runs = api.in_memory()
     run = _stored(runs)

@@ -37,6 +37,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from data_mirage import api as mirage
+from datafoundry_cli.code_commit import code_commit
 from schema_archaeologist import api as sa
 from schema_archaeologist.evaluation.strip import strip_sqlite
 
@@ -79,6 +80,7 @@ def main() -> int:
         datasets=mirage.in_memory(),
         password_of=lambda _: password,
         trace_id=trace_id,
+        code_commit=code_commit(),
         seed=args.seed,
         out=out / "synthetic.sqlite",
         scale=args.scale,
@@ -120,7 +122,9 @@ def _analyze(
     Relationships with schemas dropped, since the SQLite copy has none."""
     source = sa.add_source(adapters, name=name, url=url)
     sa.take_snapshot(adapters, source, password)
-    run = sa.analyze(adapters, source, password, trace_id=trace_id, config=config)
+    run = sa.analyze(
+        adapters, source, password, trace_id=trace_id, code_commit=code_commit(), config=config
+    )
     report = sa.build_report(adapters, run.id)
     sa.write_json_report(report, directory)
     print(sa.write_html_report(report, directory))

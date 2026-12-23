@@ -26,6 +26,7 @@ from pathlib import Path
 
 from mirage_latency import peak_memory_mb
 
+from datafoundry_cli.code_commit import code_commit
 from schema_archaeologist import api
 from schema_archaeologist.evaluation import benchmarks
 from schema_archaeologist.evaluation.metrics import (
@@ -111,10 +112,15 @@ def main() -> int:
         raise SystemExit(f"{args.out} exists: latency results are never overwritten.")
     version = package_version("datafoundry-schema-archaeologist")
     shipped = Path(str(files("schema_archaeologist") / "scoring_models"))
-    fold, sha256 = api.load_model(args.model or shipped / f"sa-model-{version}-without-tpch.json")
+    # The shipped model's own version: between releases the package is ahead of it.
+    model_version = api.load_model()[0].version
+    fold, sha256 = api.load_model(
+        args.model or shipped / f"sa-model-{model_version}-without-tpch.json"
+    )
     if "tpch" in {t.database for t in fold.trained_on}:
         raise SystemExit(f"{fold.version} was trained on TPC-H: use its fold model.")
     config = api.RunConfig(model=fold, model_sha256=sha256)
+    commit = code_commit()
     benchmark = _tpch(args.scale_factor)
     runs = []
     for engine in args.engine or ENGINES:
@@ -130,6 +136,7 @@ def main() -> int:
         "schema_version": 1,
         "generated_at": datetime.now(UTC).isoformat(),
         "algorithm_version": version,
+        "code_commit": commit,
         "benchmark": "tpch",
         "scale_factor": args.scale_factor,
         "model": {"version": fold.version, "sha256": sha256},

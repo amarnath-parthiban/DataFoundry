@@ -54,10 +54,12 @@ def _round_trips(store: api.IntentStore, sources: Sources, tmp_path: Path) -> No
         attempt.id,
         password=None,
         trace_id="t",
+        code_commit="f" * 40,
         render_report=_page,
         out=tmp_path / "out",
         runs_root=tmp_path / "runs",
     )
+    assert run.code_commit == "f" * 40
     assert store.run(run.id) == run
     assert [e.position for e in store.events(run.id)] == list(range(len(store.events(run.id))))
     assert store.runs() == (run,)

@@ -22,7 +22,7 @@
 ], "contract_evaluation.json") }}
 <div class="masthead">
   <h1>{{ e.split | capitalize }} benchmark {% if e.passed %}<span class="pass">passes</span>{% else %}<span class="fail">does not pass</span>{% endif %} pass bar v{{ e.pass_bar_version }}</h1>
-  <p class="meta">Defect manifest v{{ e.manifest_version }}, Schemathesis {{ e.engine_version }}, seeds {{ e.seeds | join(", ") }}, {{ e.workers }} cases at a time. Started {{ e.started_at.strftime("%Y-%m-%d %H:%M") }} UTC; took {{ "%.0f" | format(e.wall_s) }} s. A defect counts as found in a case only if a result names its operation and check and reproduced on all 3 replays made right after the run. A miss is reported, never tuned away.</p>
+  <p class="meta">Defect manifest v{{ e.manifest_version }}, Schemathesis {{ e.engine_version }}, seeds {{ e.seeds | join(", ") }}, {{ e.workers }} cases at a time. Started {{ e.started_at.strftime("%Y-%m-%d %H:%M") }} UTC; took {{ "%.0f" | format(e.wall_s) }} s. Code commit <span class="mono">{{ e.code_commit or "not recorded" }}</span>. A defect counts as found in a case only if a result names its operation and check and reproduced on all 3 replays made right after the run. A miss is reported, never tuned away.</p>
 </div>
 <main id="main">
   <section aria-labelledby="bar-title">

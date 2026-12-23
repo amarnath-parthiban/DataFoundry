@@ -126,6 +126,7 @@ def run(
     target: str,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     spec: str | None = None,
     allow_local: bool = False,
     defects: Sequence[str] = (),
@@ -151,6 +152,7 @@ def run(
                 read_spec=read_spec,
                 runs=runs,
                 trace_id=trace_id,
+                code_commit=code_commit,
                 defects=tuple(sorted(set(defects))),
                 sample=True,
             )
@@ -178,4 +180,5 @@ def run(
         read_spec=read_spec,
         runs=runs,
         trace_id=trace_id,
+        code_commit=code_commit,
     )

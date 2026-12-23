@@ -99,6 +99,8 @@ class Evaluation(_Frozen):
     pass_bar_version: int
     manifest_version: int
     engine_version: str
+    # As on ContractRun; None in records from before it was kept.
+    code_commit: str | None = None
     split: Split
     seeds: tuple[int, ...]
     workers: int
@@ -178,6 +180,7 @@ def evaluate(
     workers: int = 8,
     runner: Callable[[Case], CaseRun] = run_case,
     engine_version: str = "4.35.0",
+    code_commit: str | None = None,
 ) -> Evaluation:
     """Run every case of the split, `workers` at a time, and score them against the pass bar."""
     started_at = datetime.now(UTC)
@@ -196,6 +199,7 @@ def evaluate(
         started_at=started_at,
         wall_s=time.perf_counter() - start,
         engine_version=engine_version,
+        code_commit=code_commit,
     )
 
 
@@ -208,6 +212,7 @@ def score(
     started_at: datetime,
     wall_s: float,
     engine_version: str,
+    code_commit: str | None = None,
 ) -> Evaluation:
     manifest = load_manifest()
     by_id = {d.id: d for d in manifest.defects}
@@ -231,6 +236,7 @@ def score(
         pass_bar_version=PASS_BAR_VERSION,
         manifest_version=manifest.version,
         engine_version=engine_version,
+        code_commit=code_commit,
         split=split,
         seeds=tuple(seeds),
         workers=workers,

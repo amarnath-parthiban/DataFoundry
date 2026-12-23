@@ -67,6 +67,8 @@ class NarrationCase(_Frozen):
 
 class NarrationEvaluation(_Frozen):
     trace_id: str
+    # As on Investigation; None in records from before it was kept.
+    code_commit: str | None = None
     created_at: datetime
     model: str
     model_digest: str
@@ -91,6 +93,7 @@ def evaluate_narration(
     model: NarrationModel,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     holdout: bool = False,
     seeds: Sequence[int] | None = None,
     scenarios: Sequence[str] | None = None,
@@ -153,6 +156,7 @@ def evaluate_narration(
     agreement = _share(case.leading_cause == case.top for case in cases)
     return NarrationEvaluation(
         trace_id=trace_id,
+        code_commit=code_commit,
         created_at=datetime.now(UTC),
         model=getattr(model, "model", type(model).__name__),
         model_digest=digest,

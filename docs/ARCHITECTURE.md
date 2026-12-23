@@ -153,6 +153,8 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir> 
 
 Every invocation gets a `trace_id`, stamped on every log line by a filter that `apps/cli` installs. Events are stdlib `logging` records with an `event` field, written as flat JSON lines ([ticket 013](../.wayfinder/013-events-and-execution-ids.md)). Run and phase lines also carry the run ID; generation lines carry the dataset ID. The domain layer logs nothing, and no line holds a value.
 
+Every stored run and evaluation also names the Git commit of the code that made it, as `code_commit`, with `-dirty` after the hash when code in the checkout had uncommitted changes. `apps/cli` and the release scripts read it once, as a command starts (`datafoundry_cli/code_commit.py`), and pass it down; no module calls Git. It is an optional field in the JSON each module already stores, so it needed no migration, and it is empty outside a checkout. Reports and lists show an empty one, and any run stored before 2026-12-23, as "not recorded". Beside it, a run keeps its module's version where it always did; between releases that is a development version ([RELEASE.md](RELEASE.md#after-a-release)).
+
 ## Evaluation
 
 `datafoundry eval` uses in-memory repositories and never touches the app database. It works as follows ([EVALUATION_STRATEGY.md](EVALUATION_STRATEGY.md)):

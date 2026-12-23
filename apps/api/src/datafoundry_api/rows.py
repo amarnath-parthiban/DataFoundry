@@ -9,6 +9,7 @@ from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
 
 Row = dict[str, object]
+NOT_RECORDED = "not recorded"  # no Git, or a run stored before its commit was kept
 
 
 def sources(adapters: api.Adapters) -> list[Row]:
@@ -65,6 +66,7 @@ def runs(adapters: api.Adapters, source: str | None = None) -> list[Row]:
                 "keys": kinds["key"],
                 "relationships": kinds["relationship"],
                 "findings": kinds["finding"],
+                "code_commit": run.metadata.code_commit or NOT_RECORDED,
             }
         )
     return found
@@ -83,6 +85,7 @@ def datasets(
             "generator": d.config.generator,
             "rows": sum(t.rows for t in d.tables),
             "privacy_warnings": len(d.privacy_risk.warnings),
+            "code_commit": d.code_commit or NOT_RECORDED,
         }
         for d in records.list(run, series)
     ]
@@ -121,6 +124,7 @@ def plan_runs(store: intent.IntentStore) -> list[Row]:
             "failed_step": run.failed_step,
             "failure_class": run.failure_class,
             "result_rows": run.result_rows,
+            "code_commit": run.code_commit or NOT_RECORDED,
         }
         for run in store.runs()
     ]
@@ -145,6 +149,7 @@ def investigations(store: autopsy.Store) -> list[Row]:
                 "suspects": len(counted),
                 "top_suspect": top.node if top else None,
                 "failure_class": top.failure_class if top else None,
+                "code_commit": investigation.code_commit or NOT_RECORDED,
             }
         )
     return found

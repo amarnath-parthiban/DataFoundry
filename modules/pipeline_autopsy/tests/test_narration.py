@@ -215,9 +215,11 @@ def test_the_evaluation_scores_validity_and_agreement(chinook: api.Chinook) -> N
         load_scenarios(),
         Scripted(half_wrong),
         trace_id="d" * 32,
+        code_commit="f" * 40,
         seeds=(0,),
         scenarios=["row-drop-invoices", "row-drop-sales"],
     )
+    assert report.code_commit == "f" * 40
 
     assert len(report.cases) + report.skipped == 4
     assert report.failures.get("contradicts_ranking", 0) == sum(

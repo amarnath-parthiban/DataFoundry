@@ -64,6 +64,7 @@
     ["Scale", scale === 1 ? "the source's row counts"
       : `${scale} × the source's row counts; kept: ${unscaled.join(", ") || "none"}`],
     ["Data Mirage", data.data_mirage_version],
+    ["Code commit", data.code_commit ?? "not recorded"],
     ["SQLite SHA-256", data.sha256],
     ["Held out for the audit", percent(config.holdout_share)],
     ["Trace ID", data.trace_id],

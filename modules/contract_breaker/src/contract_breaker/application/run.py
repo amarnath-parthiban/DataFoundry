@@ -77,6 +77,7 @@ def run_contract(
     read_spec: SpecReader,
     runs: ContractRunRepository,
     trace_id: str,
+    code_commit: str | None = None,
     defects: tuple[str, ...] = (),
     sample: bool = False,
 ) -> ContractRun:
@@ -108,6 +109,7 @@ def run_contract(
         defects=defects,
         settings=settings,
         engine_version=report.engine_version,
+        code_commit=code_commit,
         cut_short=report.stop_reason != "completed",
         requests=report.requests,
         elapsed_s=report.elapsed_s,

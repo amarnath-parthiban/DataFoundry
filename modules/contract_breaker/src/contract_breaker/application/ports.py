@@ -92,6 +92,9 @@ class ContractRun(BaseModel):
     defects: tuple[str, ...]  # the sample's switches turned on; empty for a local target
     settings: RunSettings
     engine_version: str
+    # The Git commit of the code that made this, with "-dirty" after it when that code had
+    # uncommitted changes. None outside a checkout, and in records from before it was kept.
+    code_commit: str | None = None
     cut_short: bool  # stopped by a budget before every phase finished
     requests: int
     elapsed_s: float

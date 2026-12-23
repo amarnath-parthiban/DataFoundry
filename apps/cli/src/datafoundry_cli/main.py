@@ -20,6 +20,7 @@ from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_api import rows, server
 from datafoundry_cli import logs
+from datafoundry_cli.code_commit import code_commit
 from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
 from schema_archaeologist import api
@@ -278,6 +279,7 @@ def analyze(
         data_source,
         _password(data_source),
         trace_id=logs.trace_id_var.get(),
+        code_commit=code_commit(),
         config=config,
         narrator=narrator(api.NARRATION_MODEL) if narrate else None,
     )
@@ -451,7 +453,11 @@ def evaluate(
     """
     names, chosen, server_url = _benchmarks(benchmark or api.benchmark_names(), out, engine)
     report = api.evaluate(
-        names, trace_id=logs.trace_id_var.get(), engine=chosen, server_url=server_url
+        names,
+        trace_id=logs.trace_id_var.get(),
+        code_commit=code_commit(),
+        engine=chosen,
+        server_url=server_url,
     )
     directory = out or Path.home() / ".datafoundry" / "evaluations" / str(report.id)
     for check in report.pass_bar:
@@ -537,6 +543,7 @@ def narrate_eval(
         names,
         narrator(model),
         trace_id=trace_id,
+        code_commit=code_commit(),
         engine=chosen,
         server_url=server_url,
         progress=lambda line: typer.echo(line, err=True),
@@ -641,6 +648,7 @@ def generate(
         datasets=datasets(),
         password_of=_env_password,
         trace_id=logs.trace_id_var.get(),
+        code_commit=code_commit(),
         seed=seed,
         generator=generator,
         out=out,
@@ -772,6 +780,7 @@ def dataset_eval(
         names,
         seeds=range(seeds),
         trace_id=trace_id,
+        code_commit=code_commit(),
         server_url=os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL"),
         generator=generator,
         epsilon=epsilon,
@@ -865,6 +874,7 @@ def autopsy_investigate(
         autopsy_store(),
         _uuid(workflow_run_id, "WorkflowRun"),
         trace_id=logs.trace_id_var.get(),
+        code_commit=code_commit(),
     )
     counted = found.counted()
     typer.echo(f"{len(found.healthy_run_ids)} healthy runs compared", err=True)
@@ -984,6 +994,7 @@ def autopsy_eval(
         raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
     report = autopsy.evaluate(
         trace_id=trace_id,
+        code_commit=code_commit(),
         holdout=holdout,
         source=source,
         progress=lambda line: typer.echo(line, err=True),
@@ -1058,6 +1069,7 @@ def autopsy_narrate_eval(
     report = autopsy.evaluate_narration(
         autopsy_narrator(model),
         trace_id=trace_id,
+        code_commit=code_commit(),
         holdout=holdout,
         progress=lambda line: typer.echo(line, err=True),
     )
@@ -1115,6 +1127,7 @@ def contract_run(
         contract_store(),
         target,
         trace_id=logs.trace_id_var.get(),
+        code_commit=code_commit(),
         spec=spec,
         allow_local=allow_local,
         defects=defect or (),
@@ -1134,6 +1147,7 @@ def contract_run(
         f"{found.engine_version}{cut}",
         err=True,
     )
+    typer.echo(f"Code commit: {found.code_commit or 'not recorded'}", err=True)
     if not found.violations:
         typer.echo("No violation found.", err=True)
     for violation in found.violations:
@@ -1231,7 +1245,9 @@ def contract_eval(
     )
     if directory.exists():
         raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
-    evaluation = contract.evaluate("holdout" if holdout else "development", workers=workers)
+    evaluation = contract.evaluate(
+        "holdout" if holdout else "development", workers=workers, code_commit=code_commit()
+    )
     for criterion in evaluation.criteria:
         typer.echo(
             f"{'pass' if criterion.passed else 'MISS'}  {criterion.name}: {criterion.detail}",
@@ -1389,6 +1405,7 @@ def intent_run(
         found,
         password=password,
         trace_id=logs.trace_id_var.get(),
+        code_commit=code_commit(),
         out=out,
         limits=intent.Limits(memory_limit=memory_limit, timeout_s=timeout, max_rows=max_rows),
         runs_root=intent.RUNS_ROOT,
@@ -1405,6 +1422,7 @@ def intent_run(
     else:
         typer.echo(f"Failed at {run.failed_step}: {run.failure_class}. {outcome.message}", err=True)
     typer.echo(f"Run folder {run.run_folder}", err=True)
+    typer.echo(f"Code commit: {run.code_commit or 'not recorded'}", err=True)
     typer.echo(run.id)
     if not outcome.succeeded:
         raise typer.Exit(1)
@@ -1464,11 +1482,17 @@ def intent_eval(
         url, password, schema = prepared.source.url, prepared.password, "public"
     case_set: Literal["development", "holdout"] = "holdout" if holdout else "development"
     evaluation: intent.ReferenceEvaluation | intent.FrontEndEvaluation
+    commit = code_commit()
     with tempfile.TemporaryDirectory() as scratch:
         work = Path(scratch) / "work"
         if reference:
             evaluation = intent.evaluate_reference(
-                url, password, work, case_set=case_set, schema=schema
+                url,
+                password,
+                work,
+                case_set=case_set,
+                schema=schema,
+                code_commit=commit,
             )
         else:
             try:
@@ -1479,6 +1503,7 @@ def intent_eval(
                     intent_model(model, timeout),
                     case_set=case_set,
                     schema=schema,
+                    code_commit=commit,
                 )
             except intent.ModelUnavailableError as error:
                 typer.echo(f"Ollama is not reachable or not usable: {error}", err=True)

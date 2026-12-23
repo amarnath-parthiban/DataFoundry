@@ -265,7 +265,10 @@ def test_the_evaluation_scores_validity_and_failure_classes(
     monkeypatch.setattr(evaluation, "load_benchmark", lambda name: benchmark)
     monkeypatch.setattr(evaluation, "prepare", lambda b, cache: stripped)
 
-    report = evaluation.evaluate_narration(["school"], Scripted(), trace_id="t")
+    report = evaluation.evaluate_narration(
+        ["school"], Scripted(), trace_id="t", code_commit="f" * 40
+    )
+    assert report.code_commit == "f" * 40
     assert (report.validity, report.passed, report.failures) == (1.0, True, {})
     assert report.names_its_columns == 1.0
     assert (report.model, report.model_digest, report.prompt_version) == (

@@ -16,7 +16,7 @@
 {{ kit.topbar("Intent Compiler", "Evaluation", [("ceiling-title", "Reference ceiling")], "intent_evaluation.json") }}
 <div class="masthead">
   <h1>{% if evaluation.passed %}Every reference Intent compiles, runs and repeats{% else %}{{ failed | length }} of {{ evaluation.results | length }} reference Intents miss the ceiling{% endif %}</h1>
-  <p class="meta">Ticket 409's ceiling, pass bar version {{ evaluation.pass_bar_version }}, cases version {{ evaluation.cases_version }} ({{ evaluation.case_set }}), on Northwind ({{ evaluation.source_kind }}). Trace <span class="mono">{{ evaluation.trace_id }}</span>, started {{ evaluation.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. No model was called.</p>
+  <p class="meta">Ticket 409's ceiling, pass bar version {{ evaluation.pass_bar_version }}, cases version {{ evaluation.cases_version }} ({{ evaluation.case_set }}), on Northwind ({{ evaluation.source_kind }}). Trace <span class="mono">{{ evaluation.trace_id }}</span>, started {{ evaluation.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. Code commit <span class="mono">{{ evaluation.code_commit or "not recorded" }}</span>. No model was called.</p>
   <p class="meta">Each <span class="mono">compile</span> case's reference Intent, written by hand, goes through the deterministic path: the passes, the optimizer, the compiler and a run on DuckDB, twice. It must compile, run both times and give the same result hash. The front end's answers are scored against these results.</p>
 </div>
 <main id="main">

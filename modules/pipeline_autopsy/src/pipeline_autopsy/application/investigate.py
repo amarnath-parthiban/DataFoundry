@@ -25,6 +25,7 @@ def investigate(
     investigations: InvestigationRepository,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     config: InvestigationConfig | None = None,
 ) -> Investigation:
     """Investigate one stored WorkflowRun. The healthy runs are the Workflow's COMPLETE runs
@@ -59,6 +60,7 @@ def investigate(
         created_at=datetime.now(UTC),
         trace_id=trace_id,
         algorithm_version=ALGORITHM_VERSION,
+        code_commit=code_commit,
         config=config,
         suspects=suspects,
         blind=blind_detectors(failing, baseline, config),

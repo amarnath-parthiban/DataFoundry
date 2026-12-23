@@ -68,6 +68,7 @@ class PostgresContractRunRepository:
             return ContractRun.model_validate(
                 {
                     **row,
+                    "code_commit": row["settings"].get("code_commit"),
                     "violations": [_violation(dict(found)) for found in violations],
                     "reports": {kind: content for kind, content in reports},
                 }
@@ -151,9 +152,10 @@ class InMemoryContractRunRepository:
 
 def _run_row(run: ContractRun) -> dict[str, Any]:
     return {
-        **run.model_dump(exclude={"violations", "settings", "defects", "reports"}),
+        **run.model_dump(exclude={"violations", "settings", "defects", "reports", "code_commit"}),
         "defects": list(run.defects),
-        "settings": run.settings.model_dump(mode="json"),
+        # The commit has no column of its own; `settings` is the run's JSON document.
+        "settings": run.settings.model_dump(mode="json") | {"code_commit": run.code_commit},
     }
 
 

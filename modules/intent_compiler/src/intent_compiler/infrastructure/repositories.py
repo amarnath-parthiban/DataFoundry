@@ -189,6 +189,8 @@ def _run_row(run: PlanRun) -> dict[str, Any]:
             "columns": list(run.result_columns),
             "rows": run.result_rows,
             "sha256": run.result_sha256,
+            # No column of its own; it is part of what made this result.
+            "code_commit": run.code_commit,
         },
         "run_folder": run.run_folder,
         "exports": {"schema_version": RECORD_SCHEMA_VERSION, "folders": list(run.exports)},
@@ -215,6 +217,7 @@ def _run(row: dict[str, Any]) -> PlanRun:
         plan_id=row["intent_plan_id"],
         approval_id=row["intent_approval_id"],
         trace_id=row["trace_id"],
+        code_commit=row["result"].get("code_commit"),
         started_at=row["started_at"],
         finished_at=row["finished_at"],
         outcome=row["outcome"],

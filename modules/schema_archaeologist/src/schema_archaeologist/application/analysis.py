@@ -449,6 +449,7 @@ def analyze(
     password: str | None,
     *,
     trace_id: str,
+    code_commit: str | None = None,
     config: RunConfig | None = None,
     narrator: NarrationModel | None = None,
 ) -> AnalysisRun:
@@ -495,6 +496,7 @@ def analyze(
             config=config,
             metadata=RunMetadata(
                 trace_id=trace_id,
+                code_commit=code_commit,
                 phases=tuple(phases.timings),
                 row_counts=row_counts or {},
                 narration=narration,

@@ -192,6 +192,8 @@ class EvaluationReport(_Frozen):
     trace_id: str
     started_at: datetime
     algorithm_version: str
+    # As on RunMetadata; None in records from before it was kept.
+    code_commit: str | None = None
     config: RunConfig  # the shipped model's config; each fold swaps in its own model
     databases: tuple[DatabaseResult, ...]
     pooled_keys: Score
@@ -223,6 +225,8 @@ class HoldoutReport(_Frozen):
     trace_id: str
     started_at: datetime
     algorithm_version: str
+    # As on RunMetadata; None in records from before it was kept.
+    code_commit: str | None = None
     model_version: str
     model_sha256: str
     trained_on: tuple[str, ...]
@@ -766,6 +770,7 @@ def evaluate_prepared(
     prepared: Sequence[tuple[Benchmark, Path | PreparedDatabase]],
     *,
     trace_id: str,
+    code_commit: str | None = None,
     dirty: Mapping[str, DirtyDatabase] | None = None,
     ablation: bool = True,
 ) -> EvaluationReport:
@@ -896,6 +901,7 @@ def evaluate_prepared(
         trace_id=trace_id,
         started_at=started_at,
         algorithm_version=algorithm_version(),
+        code_commit=code_commit,
         config=config,
         databases=tuple(results),
         pooled_keys=pooled_keys,
@@ -937,7 +943,12 @@ def evaluate_prepared(
 
 
 def evaluate_holdout(
-    benchmark: Benchmark, model: ScoringModel, model_sha256: str, *, trace_id: str
+    benchmark: Benchmark,
+    model: ScoringModel,
+    model_sha256: str,
+    *,
+    trace_id: str,
+    code_commit: str | None = None,
 ) -> HoldoutReport:
     """Score the sealed holdout with `model`, on its stripped SQLite copy."""
     if benchmark.name in {t.database for t in model.trained_on}:
@@ -980,6 +991,7 @@ def evaluate_holdout(
         trace_id=trace_id,
         started_at=started_at,
         algorithm_version=algorithm_version(),
+        code_commit=code_commit,
         model_version=model.version,
         model_sha256=model_sha256,
         trained_on=tuple(t.database for t in model.trained_on),
@@ -1003,6 +1015,7 @@ def evaluate(
     names: Sequence[str],
     *,
     trace_id: str,
+    code_commit: str | None = None,
     cache: Path | None = None,
     engine: Engine = "sqlite",
     server_url: str | None = None,
@@ -1020,9 +1033,11 @@ def evaluate(
         clean = [(b, prepare_postgres(b, server_url, cache)) for b in benchmarks]
         variants = {b.name: prepare_dirty(b, database, server_url) for b, database in clean}
         prepared: list[tuple[Benchmark, Path | PreparedDatabase]] = list(clean)
-        return evaluate_prepared(prepared, trace_id=trace_id, dirty=variants)
+        return evaluate_prepared(
+            prepared, trace_id=trace_id, code_commit=code_commit, dirty=variants
+        )
     prepared = [(b, prepare(b, cache)) for b in benchmarks]
-    return evaluate_prepared(prepared, trace_id=trace_id)
+    return evaluate_prepared(prepared, trace_id=trace_id, code_commit=code_commit)
 
 
 class Parity(_Frozen):

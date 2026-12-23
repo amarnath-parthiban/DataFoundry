@@ -22,6 +22,7 @@ from typing import Literal
 
 from demo_intent import demo
 
+from datafoundry_cli.code_commit import code_commit
 from intent_compiler import api as intent
 from schema_archaeologist import api as sa
 
@@ -62,11 +63,18 @@ def main() -> int:
                 shutil.copytree(example / part, out / "demo" / part)
         _strip_local_paths(out / "demo")
 
+        commit = code_commit()
         splits: tuple[Literal["development", "holdout"], ...] = ("development", "holdout")
         for split in splits:
             try:
                 evaluation = intent.evaluate_front_end(
-                    url, password, Path(scratch) / split, model, case_set=split, schema=schema
+                    url,
+                    password,
+                    Path(scratch) / split,
+                    model,
+                    case_set=split,
+                    schema=schema,
+                    code_commit=commit,
                 )
             except intent.ModelUnavailableError as error:
                 print(f"Ollama is not reachable or not usable: {error}", file=sys.stderr)

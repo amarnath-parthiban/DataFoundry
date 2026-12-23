@@ -64,6 +64,8 @@ class ReferenceEvaluation(BaseModel):
     case_set: CaseSet
     source_kind: str
     trace_id: str
+    # As on PlanRun; None in records from before it was kept.
+    code_commit: str | None = None
     started_at: datetime
     results: tuple[ReferenceResult, ...]
 
@@ -84,9 +86,17 @@ class Setting:
     source_kind: str
     work: Path
     trace_id: str
+    code_commit: str | None
 
 
-def setting(url: str, password: str | None, work: Path, case_set: CaseSet, schema: str) -> Setting:
+def setting(
+    url: str,
+    password: str | None,
+    work: Path,
+    case_set: CaseSet,
+    schema: str,
+    code_commit: str | None,
+) -> Setting:
     work.mkdir(parents=True)
     cases = load_cases(case_set)
     adapters = sa.in_memory()
@@ -101,6 +111,7 @@ def setting(url: str, password: str | None, work: Path, case_set: CaseSet, schem
         source_kind=source.kind.value,
         work=work,
         trace_id=uuid.uuid4().hex,
+        code_commit=code_commit,
     )
 
 
@@ -111,10 +122,11 @@ def evaluate_reference(
     *,
     case_set: CaseSet = "development",
     schema: str = "public",
+    code_commit: str | None = None,
 ) -> ReferenceEvaluation:
     """Register the Northwind at `url` in memory, then compile and run each reference Intent
     twice. Results, exports and reports go under `work`, which must not exist yet."""
-    where = setting(url, password, work, case_set, schema)
+    where = setting(url, password, work, case_set, schema, code_commit)
     started_at = datetime.now(UTC)
     results = tuple(
         reference_result(where, case)[0] for case in where.cases.cases if case.expect == "compile"
@@ -124,6 +136,7 @@ def evaluate_reference(
         cases_version=where.cases.version,
         source_kind=where.source_kind,
         trace_id=where.trace_id,
+        code_commit=where.code_commit,
         started_at=started_at,
         results=results,
     )

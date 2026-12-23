@@ -123,6 +123,7 @@ def run(
     *,
     password: str | None,
     trace_id: str,
+    code_commit: str | None = None,
     render_report: ReportRenderer = render_table,
     out: Path | None = None,
     runs_root: Path = RUNS_ROOT,
@@ -140,4 +141,5 @@ def run(
         limits=limits,
         render_report=render_report,
         trace_id=trace_id,
+        code_commit=code_commit,
     )

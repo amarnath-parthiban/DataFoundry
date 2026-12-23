@@ -128,6 +128,8 @@ class DatabaseResult(_Frozen):
 class MirageEvaluation(_Frozen):
     schema_version: Literal[1] = 1
     data_mirage_version: str
+    # As on SyntheticDataset; None in records from before it was kept.
+    code_commit: str | None = None
     config: GenerationConfig  # the seed field is replaced by each run's seed
     pass_bar: PassBar
     compared_bar: PassBar | None = None  # an earlier version, judged on the same runs
@@ -167,6 +169,7 @@ def evaluate(
     *,
     seeds: Sequence[int],
     trace_id: str,
+    code_commit: str | None = None,
     server_url: str | None = None,
     cache: Path | None = None,
     bar: PassBar | None = None,
@@ -223,6 +226,7 @@ def evaluate(
         )
     return MirageEvaluation(
         data_mirage_version=data_mirage_version(),
+        code_commit=code_commit,
         config=config,
         pass_bar=bar,
         compared_bar=compared_bar,

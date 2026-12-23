@@ -173,11 +173,12 @@ def test_the_evaluation_is_written_once_and_offline(tmp_path: Path) -> None:
         write_evaluation(evaluation, tmp_path / "e")
 
 
-def test_a_published_evaluation_still_loads_without_decisions() -> None:
+def test_a_published_evaluation_still_loads_without_decisions_or_its_commit() -> None:
     path = Path(__file__).parents[3] / "reports/contract/v0.1.0/development"
     published = (path / "contract_evaluation.json").read_text("utf-8")
 
-    assert Evaluation.model_validate_json(published).decisions == ()
+    old = Evaluation.model_validate_json(published)
+    assert (old.decisions, old.code_commit) == ((), None)
 
 
 def test_cases_run_one_after_another_with_one_worker() -> None:
@@ -187,8 +188,9 @@ def test_cases_run_one_after_another_with_one_worker() -> None:
         seen.append(case)
         return _perfect(case)
 
-    evaluation = evaluate("holdout", seeds=(0,), workers=1, runner=runner)
+    evaluation = evaluate("holdout", seeds=(0,), workers=1, runner=runner, code_commit="f" * 40)
 
+    assert evaluation.code_commit == "f" * 40
     assert len(seen) == (6 + 1) * 2
     assert evaluation.split == "holdout"
     assert all(c.name != "the run takes under 120 s" for c in evaluation.criteria)

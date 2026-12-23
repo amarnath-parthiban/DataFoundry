@@ -184,8 +184,18 @@ Under `reports/intent/v<version>/`:
 
 8. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach both evaluation pages and the demo's pages, and say whether the pass bar was met.
 
+## After a release
+
+Between releases a module's version is the next one with a development mark, so that a run made after a release does not report the released number (decision MD-02, 2026-12-23). Once a module's tag is pushed, in a pull request of its own:
+
+1. In the `pyproject.toml` files that release set, set the next minor version with `.dev0`: `0.3.0.dev0` after `0.2.0`.
+2. Run `uv lock`.
+
+Leave `DEFAULT_MODEL` alone: it names a file, so the released model still loads. The next release's version step removes the mark.
+
 ## Rules
 
+- Commit before writing a release's reports: the version first, and for Schema Archaeologist also the new model files and `DEFAULT_MODEL` before step 6. Each report names the commit it was made from, and `-dirty` after the hash means that code had uncommitted changes.
 - A release never retrains to improve a number it reports. A model is fit once, in step 4.
 - The pass bar is reported as it is. A release that misses it says so on its first line.
 - Stored rows are not migrated. After the first tagged release, readers accept every older `schema_version` ([ticket 010](../.wayfinder/010-persistence.md)).
