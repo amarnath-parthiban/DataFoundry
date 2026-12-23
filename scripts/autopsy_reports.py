@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
+from datafoundry_cli.code_commit import code_commit
 from pipeline_autopsy import api
 
 
@@ -40,8 +41,9 @@ def main() -> int:
             return run.returncode
         shutil.copytree(demo / "report", out / "demo")
 
+    commit = code_commit()
     for split in ("development", "holdout"):
-        report = api.evaluate(trace_id=uuid4().hex, holdout=split == "holdout")
+        report = api.evaluate(trace_id=uuid4().hex, code_commit=commit, holdout=split == "holdout")
         api.write_autopsy_evaluation(report, out / split)
         print(f"{split}  {'pass' if report.passed else 'MISS'}  {', '.join(report.missed)}")
         for sure in report.decisions:
