@@ -29,3 +29,11 @@ Option A, when it is built. It is P3: after #149 (TPC-H SF1 latency) and the Con
 - Acceptance (issue #153): violation rates across a Relationship near 0 on TPC-H and AdventureWorks, no fidelity bar newly missed, no rare-copy rate over its bound, measured with three seeds as #158 was.
 - Generation time grows by one join per conditioned Relationship; it is measured on TPC-H SF1 with `scripts/mirage_latency.py`.
 - `docs/THREAT_MODEL.md`, `docs/EVALUATION_STRATEGY.md` and ticket 101 are updated when it is built.
+
+## Held (2026-12-23)
+
+The maintainer decided to hold [pull request #224](https://github.com/amarnath-parthiban/DataFoundry/pull/224), which builds option A, and to prototype links that follow the order of dates first (roadmap items S0.4 and S3.4, decision MD-01). This ADR stays proposed.
+
+- **Measured on the branch:** AdventureWorks' order violations across a Relationship fall from rates up to 0.90 to near 0. Its share of assessed copies too close to a source record is 0.603 and 0.721 on two of three seeds, against a bar of 0.6, so the acceptance above is not met.
+- **Until then:** dates across a Relationship stay independent, and a copy can hold impossible date orders.
+- **Next:** once the prototype is measured, the maintainer chooses between merging #224 with its privacy miss documented and merging it behind an option that is off by default.
