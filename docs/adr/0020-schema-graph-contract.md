@@ -1,6 +1,6 @@
 # 20. Other modules read joins through SchemaGraph, a versioned contract
 
-Date: 2026-12-23. Status: proposed. It becomes accepted when the maintainer approves it. It carries out contract C1 of the [target architecture](../project-reinvention/05_TARGET_ARCHITECTURE_AND_INTEGRATION_CONTRACTS.md) (roadmap item S1.3, finding F-04).
+Date: 2026-12-23. Status: accepted. The maintainer approved it on 2026-12-23. It carries out contract C1 of the [target architecture](../project-reinvention/05_TARGET_ARCHITECTURE_AND_INTEGRATION_CONTRACTS.md) (roadmap item S1.3, finding F-04).
 
 ## Context
 
@@ -17,7 +17,7 @@ A reviewed Relationship is Schema Archaeologist's main result, but each module t
 ## What version 1 leaves out or leaves null
 
 - **`tier`, `confidence` and `claim_id` are null for a declaration the run did not claim.** There is no claim to describe and no Evidence to link to. They are null together, and only then.
-- **`code_commit` is null** until a run stores its commit (roadmap item S0.2).
+- **`code_commit` is null** for a run stored before its commit was kept, or made outside a Git checkout (roadmap item S0.2).
 - **`tier` is always `selected`** until runs store undecided candidates (roadmap item S1.1).
 - **`coverage` counts the checks of composite Keys and Relationships only.** The run's other checks look for Findings and say nothing about joins. It is null for a run stored before checks were counted.
 - **`cardinality` and `ordered_pairs`, the two optional fields of C1, are not there yet.** Nothing computes them. The item that needs one adds it with its producer, and the version stays 1.
