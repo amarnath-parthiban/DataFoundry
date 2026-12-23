@@ -1,0 +1,4469 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-23T21:37:40.487555Z",
+  "trace_id": "d4fb04d05ccd414c8920de2aef09ca8b",
+  "evidence": "simulated",
+  "holdout": true,
+  "source": "chinook",
+  "manifest_version": 2,
+  "algorithm_version": "2",
+  "config": {
+    "min_healthy_runs": 5,
+    "threshold": 0.3,
+    "discount": 0.2,
+    "z_cap": 10.0,
+    "min_spread": {
+      "count": 1.0,
+      "rate": 0.01,
+      "seconds": 300.0,
+      "value": 0.01
+    }
+  },
+  "pass_bar": {
+    "version": "1",
+    "min_ac1": 0.7,
+    "min_ac3": 0.9,
+    "ac1_beats_baselines": true,
+    "max_false_positive_rate": 0.1,
+    "max_median_latency_s": 5.0
+  },
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105
+  ],
+  "magnitudes": {
+    "holdout-low": 0.4,
+    "holdout-high": 0.6
+  },
+  "metrics": {
+    "ac1": 1.0,
+    "ac3": 1.0,
+    "avg3": 1.0,
+    "chance3": 0.30833333333333335,
+    "lift3": 3.243243243243243,
+    "class_accuracy": 0.9666666666666667,
+    "false_positive_rate": 0.04,
+    "evidence_coverage": 1.0,
+    "median_latency_s": 0.0027535499539226294
+  },
+  "baselines": {
+    "blame_symptom": {
+      "ac1": 0.23809523809523808,
+      "ac3": 1.0
+    },
+    "earliest_anomaly": {
+      "ac1": 0.8571428571428571,
+      "ac3": 1.0
+    },
+    "random": {
+      "ac1": 0.10952380952380952,
+      "ac3": 0.3142857142857143
+    }
+  },
+  "by_class": {
+    "broken_references": 1.0,
+    "job_error": 1.0,
+    "late_input": 1.0,
+    "null_shift": 1.0,
+    "row_count_drop": 1.0,
+    "schema_change": 1.0
+  },
+  "misses": {},
+  "missed": [],
+  "passed": true,
+  "cases": [
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.439699998125434,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.163199871778488,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6817999314516783,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.4643001165241,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.705999882891774,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.6186999641358852,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.3161998726427555,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1226000282913446,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.4795000683516264,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.4681998658925295,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.4373002126812935,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.649799920618534,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.7091998383402824,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.83259991556406,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5850001256912947,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3918000515550375,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6048000436276197,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.289800137281418,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.0610000248998404,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9132000636309385,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9444999527186155,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.364000003784895,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1125000678002834,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.767999889329076,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.3555999398231506,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5906999837607145,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6753998827189207,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6474997866898775,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2864001113921404,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.763899974524975,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.2727998439222574,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3827000986784697,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3928999435156584,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.00950014591217,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6396000757813454,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.512800205498934,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6979001704603434,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.165900008752942,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.563500078395009,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1324001029133797,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.678799908608198,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 101,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1256999354809523,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5540000535547733,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.718699863180518,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.994899870827794,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2832000870257616,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.828099997714162,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.441600129008293,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.568799864500761,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5091000609099865,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.486200166866183,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 5.6126001290977,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.412899957969785,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.73680011741817,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4575002025812864,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.599800005555153,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9959999956190586,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.039299976080656,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.275299910455942,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.4467998668551445,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7438001707196236,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7513999957591295,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6793000288307667,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.723800018429756,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.695299917832017,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7232998982071877,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7329998556524515,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8067000675946474,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7475999668240547,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6940000243484974,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.858599880710244,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9094000346958637,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3060000967234373,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.403200000524521,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5824999902397394,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4290999863296747,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6554998476058245,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6374999433755875,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7481999713927507,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.686000196263194,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.59419996291399,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6244998443871737,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.636200049892068,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 102,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.637299941852689,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.755699912086129,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7255001477897167,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.695299917832017,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1687000300735235,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7662001084536314,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.878099912777543,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.718700096011162,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.846800023689866,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9740999452769756,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.92299990542233,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9975001234561205,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.896800171583891,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.396699972450733,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5367001071572304,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5477001909166574,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.3713998962193727,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8055000584572554,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6706999633461237,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7468998450785875,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2664001919329166,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8364998288452625,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.686199964955449,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.739399904385209,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6982000563293695,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7045002207159996,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9106000438332558,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.710100030526519,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.69059999845922,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.662800019606948,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7250999119132757,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.355200005695224,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.2969001438468695,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4942001327872276,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.194799879565835,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7785999700427055,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6565000880509615,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8339000418782234,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6410999707877636,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5369999930262566,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5519998744130135,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7397999074310064,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 103,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6734001003205776,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6513999328017235,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7860000263899565,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7687998954206705,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.711700042709708,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.7841000594198704,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7227001264691353,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7071000076830387,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.741999924182892,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.780300099402666,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.662000013515353,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.808300079777837,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.744800178334117,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5173998437821865,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5198000948876143,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.44190008379519,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4256999604403973,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.9255999252200127,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.723699901252985,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.1165999826043844,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7501999866217375,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7773999609053135,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7836000081151724,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7087999042123556,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.815699903294444,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.772900043055415,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.776100067421794,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.797099994495511,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.750999992713332,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.771599916741252,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6903001125901937,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.395300194621086,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.2867999505251646,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4260999634861946,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5877999141812325,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.678000135347247,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.01840016618371,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7924999594688416,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.684500068426132,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.54100002348423,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.553800120949745,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.876700134947896,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 104,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6778001338243484,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7497000992298126,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-input-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.922500018030405,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.765099983662367,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 10
+      }
+    },
+    {
+      "scenario": "late-input-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.834900049492717,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.759800059720874,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-input-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.714499831199646,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.0274998862296343,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "row-drop-invoices",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "row_count_drop",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6907999999821186,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.732799854129553,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "row-drop-invoice-lines",
+      "failure_class": "row_count_drop",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.2371999695897102,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8139001224189997,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "row-drop-sales",
+      "failure_class": "row_count_drop",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7778998482972383,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5220999270677567,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "schema-change-tracks",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "dataset:file://landing/tracks",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.035900114104152,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5963999796658754,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "schema-change-invoices",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "dataset:file://landing/invoices",
+      "top_class": "schema_change",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.720700042322278,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.3421998377889395,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "schema-change-customers",
+      "failure_class": "schema_change",
+      "node": "dataset:file://landing/customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "dataset:file://landing/customers",
+      "top_class": "schema_change",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.6499999221414328,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.978699980303645,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-invoice-lines",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.001699922606349,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7270999271422625,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "broken-refs-invoices",
+      "failure_class": "broken_references",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.919000107795,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 1,
+        "random": 6
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8558000922203064,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "broken-refs-sales",
+      "failure_class": "broken_references",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "broken_references",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.658199915662408,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.8146998956799507,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "null-shift-customers",
+      "failure_class": "null_shift",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.757200039923191,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.760500181466341,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "null-shift-tracks",
+      "failure_class": "null_shift",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.115100087597966,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 1,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.7190998662263155,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "null-shift-sales",
+      "failure_class": "null_shift",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "null_shift",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5867001861333847,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.5445998180657625,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 1
+      }
+    },
+    {
+      "scenario": "job-error-tracks",
+      "failure_class": "job_error",
+      "node": "job:ingest_tracks",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_tracks",
+      "top_class": "job_error",
+      "nodes": 8,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.321199979633093,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.39839986898005,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "job-error-sales",
+      "failure_class": "job_error",
+      "node": "job:join_sales",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:join_sales",
+      "top_class": "job_error",
+      "nodes": 9,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.4655000306665897,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 9
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 4.255199804902077,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "job-error-report",
+      "failure_class": "job_error",
+      "node": "job:build_revenue_report",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:build_revenue_report",
+      "top_class": "job_error",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.5902000963687897,
+      "baseline_positions": {
+        "blame_symptom": 1,
+        "earliest_anomaly": 1,
+        "random": 5
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.729299943894148,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 8
+      }
+    },
+    {
+      "scenario": "late-start-invoices",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoices",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoices",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.626000205054879,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 2
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.0842998530715704,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 4
+      }
+    },
+    {
+      "scenario": "late-start-invoice-lines",
+      "failure_class": "late_input",
+      "node": "job:ingest_invoice_lines",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_invoice_lines",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 3.0338000506162643,
+      "baseline_positions": {
+        "blame_symptom": 3,
+        "earliest_anomaly": 3,
+        "random": 7
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-low",
+      "magnitude": 0.4,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.848000032827258,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 3
+      }
+    },
+    {
+      "scenario": "late-start-customers",
+      "failure_class": "late_input",
+      "node": "job:ingest_customers",
+      "magnitude_name": "holdout-high",
+      "magnitude": 0.6,
+      "seed": 105,
+      "position": 1,
+      "top_node": "job:ingest_customers",
+      "top_class": "late_input",
+      "nodes": 10,
+      "evidence_covered": true,
+      "miss": null,
+      "latency_ms": 2.702699974179268,
+      "baseline_positions": {
+        "blame_symptom": 2,
+        "earliest_anomaly": 2,
+        "random": 7
+      }
+    }
+  ],
+  "controls": [
+    {
+      "seed": 101,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 101,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 101,
+      "day": 10,
+      "flagged": 1,
+      "top_node": "job:build_revenue_report"
+    },
+    {
+      "seed": 101,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 101,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 102,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 102,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 102,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 102,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 102,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 103,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 103,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 103,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 103,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 103,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 104,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 104,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 104,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 104,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 104,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 105,
+      "day": 8,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 105,
+      "day": 9,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 105,
+      "day": 10,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 105,
+      "day": 11,
+      "flagged": 0,
+      "top_node": null
+    },
+    {
+      "seed": 105,
+      "day": 12,
+      "flagged": 0,
+      "top_node": null
+    }
+  ],
+  "decisions": [
+    {
+      "name": "AC@1",
+      "rate": 1.0,
+      "cases": 210,
+      "units": 21,
+      "bar": 0.7,
+      "at_most": false,
+      "low": 0.8453561767357979,
+      "high": 0.9999999999999999,
+      "decision": "met",
+      "units_to_decide": null
+    },
+    {
+      "name": "AC@3",
+      "rate": 1.0,
+      "cases": 210,
+      "units": 21,
+      "bar": 0.9,
+      "at_most": false,
+      "low": 0.8453561767357979,
+      "high": 0.9999999999999999,
+      "decision": "undecided",
+      "units_to_decide": 22
+    },
+    {
+      "name": "False-positive rate",
+      "rate": 0.04,
+      "cases": 25,
+      "units": 25,
+      "bar": 0.1,
+      "at_most": true,
+      "low": 0.007096050386699165,
+      "high": 0.19544472405022525,
+      "decision": "undecided",
+      "units_to_decide": 41
+    }
+  ]
+}

@@ -14,7 +14,7 @@ It runs on your machine at no cost. Every module works without an LLM. Where a l
 | --- | --- | --- | --- |
 | [Schema Archaeologist](#schema-archaeologist) | Infers Keys and Relationships from the data in an undocumented database, each with a calibrated confidence and its Evidence | 0.2.0 | Relationship precision 0.95, recall 0.80; holdout 8 of 8 Relationships. Misses 2 of 7 bar checks |
 | [Data Mirage](#data-mirage) | Generates a synthetic relational copy and measures its fidelity and privacy risk | 0.1.0 | Passes on 3 of 5 databases; misses the rare-copy rate on AdventureWorks and one Northwind seed |
-| [Pipeline Autopsy](#pipeline-autopsy) | Ranks the likely root causes of a failed pipeline run from OpenLineage events | 0.1.0 | Simulated runs only: AC@1 1.00 on 126 simulated cases, no false positives on healthy controls. Not measured on real incidents |
+| [Pipeline Autopsy](#pipeline-autopsy) | Ranks the likely root causes of a failed pipeline run from OpenLineage events | 0.1.0 | Simulated runs only: AC@1 1.00 on 126 cases and on the holdout, which has 1 false positive in 25 healthy controls. Not measured on real incidents |
 | [ContractBreaker](#contractbreaker) | Tests an HTTP service against its OpenAPI contract with Schemathesis and checks of its own | 0.1.0 | Detection 0.65 on development defects (plain Schemathesis 0.59). Misses 4 of 7 bar checks |
 | [Intent Compiler](#intent-compiler) | Compiles a typed Intent, written or proposed by a local model, into a Plan that runs only after approval | 0.2.0 | Development met (outcome accuracy 0.90). Holdout missed: 0.67 and execution match 0.45. Nothing ran without an Approval |
 
@@ -121,7 +121,7 @@ Pipeline Autopsy reads a pipeline's OpenLineage events and ranks its lineage nod
 
 **What it cannot diagnose.** Wrong values whose counts and null shares look normal; a cause outside the lineage, such as expired credentials; a failure before there are five healthy runs to compare with; and, unless the producer sends statistics facets, fewer rows, more nulls or broken references. Most producers send none ([ticket 212](.wayfinder/212-pa-external-sources.md)). A Suspect that ranks first is where to look first, not a proven cause.
 
-**Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. No evaluation on recorded incidents exists yet.
+**Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. No evaluation on recorded incidents exists yet. Release 0.1.0: [development](reports/autopsy/v0.1.0/development/autopsy_evaluation.json), [holdout](reports/autopsy/v0.1.0/holdout/autopsy_evaluation.json), and the [worked example](reports/autopsy/v0.1.0/demo/investigation.json).
 
 
 ```sh

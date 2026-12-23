@@ -1,0 +1,1690 @@
+{
+  "schema_version": 1,
+  "investigation": {
+    "id": "a213f11d-2171-4ee7-b068-c06238aa1fa1",
+    "workflow_run_id": "b1cacef7-5243-4ba6-ba78-615ca5189227",
+    "healthy_run_ids": [
+      "4188fb3b-e8cf-4fce-b189-960b5f4da582",
+      "c9413784-c214-4391-bf1c-be61ddef971e",
+      "691c2d19-82f9-41ca-a08a-ba4feab5b02b",
+      "b134ef7b-ff98-4333-89b9-35f9c8bc1199",
+      "d6c85e74-e3fd-448e-b4cc-5bac4dbc96df",
+      "5d279ffc-0e49-4643-8dc6-ff6b8137a8a2",
+      "88c6ff7c-84c3-449e-a90e-205f789c5494"
+    ],
+    "created_at": "2026-12-23T21:34:50.613068Z",
+    "trace_id": "demo",
+    "algorithm_version": "2",
+    "config": {
+      "min_healthy_runs": 5,
+      "threshold": 0.3,
+      "discount": 0.2,
+      "z_cap": 10.0,
+      "min_spread": {
+        "count": 1.0,
+        "rate": 0.01,
+        "seconds": 300.0,
+        "value": 0.01
+      }
+    },
+    "suspects": [
+      {
+        "rank": 1,
+        "node": "job:ingest_invoices",
+        "failure_class": "late_input",
+        "score": 1.0,
+        "raw_score": 1.0,
+        "first_seen": "2026-01-09T02:01:54Z",
+        "evidence": {
+          "event_ids": [
+            "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166",
+            "a0df6edc-e265-5b41-8667-c9334e095f01"
+          ],
+          "observations": [
+            {
+              "detector": "late_input",
+              "metric": "fileCount",
+              "subject": "dataset:file://landing/invoices",
+              "observed": 1.0,
+              "healthy_mean": 4.0,
+              "healthy_median": 4.0,
+              "healthy_spread": 0.0,
+              "deviation": -1.5,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166",
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:01:54Z",
+              "began_at": null
+            },
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 94.0,
+              "healthy_mean": 385.42857142857144,
+              "healthy_median": 393.0,
+              "healthy_spread": 6.0,
+              "deviation": -15.082554841929017,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio CustomerId",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 0.5212765957446809,
+              "healthy_mean": 0.1532293518946526,
+              "healthy_median": 0.15012722646310434,
+              "healthy_spread": 0.0022575522776406842,
+              "deviation": 10.07409320968287,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Total",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 0.11702127659574468,
+              "healthy_mean": 0.05936997198202413,
+              "healthy_median": 0.0583756345177665,
+              "healthy_spread": 0.0023959907518631904,
+              "deviation": 2.425185825802609,
+              "score": 0.24251858258026088,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceDate",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 0.8829787234042553,
+              "healthy_mean": 0.8671502003231314,
+              "healthy_median": 0.8651399491094147,
+              "healthy_spread": 0.004733857738856373,
+              "deviation": 0.506342165302094,
+              "score": 0.0506342165302094,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:ingest_invoices",
+              "observed": 114.0,
+              "healthy_mean": 66.42857142857143,
+              "healthy_median": 61.0,
+              "healthy_spread": 14.0,
+              "deviation": 0.17666666666666667,
+              "score": 0.017666666666666667,
+              "detail": null,
+              "event_ids": [
+                "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166"
+              ],
+              "observed_at": "2026-01-09T02:01:54Z",
+              "began_at": "2026-01-09T02:01:01Z"
+            }
+          ],
+          "started_at": "2026-01-09T02:01:54Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 2,
+        "node": "job:join_sales",
+        "failure_class": "null_shift",
+        "score": 0.2,
+        "raw_score": 1.0,
+        "first_seen": "2026-01-09T02:04:13Z",
+        "evidence": {
+          "event_ids": [
+            "9706a317-78c0-5d0e-8f1d-0ee057c4cfa7",
+            "b471d23e-8451-5520-919d-a5328cf6781d"
+          ],
+          "observations": [
+            {
+              "detector": "null_shift",
+              "metric": "nullRate CustomerId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.7443752991862135,
+              "healthy_mean": 0.0,
+              "healthy_median": 0.0,
+              "healthy_spread": 0.0,
+              "deviation": 74.43752991862135,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "nullRate InvoiceDate",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.7443752991862135,
+              "healthy_mean": 0.0,
+              "healthy_median": 0.0,
+              "healthy_spread": 0.0,
+              "deviation": 74.43752991862135,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceDate",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.03973192915270465,
+              "healthy_mean": 0.15971903924979516,
+              "healthy_median": 0.1595294117647059,
+              "healthy_spread": 0.0006509070918087057,
+              "deviation": -11.979748261200124,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "broken_references",
+              "metric": "orphanCount InvoiceId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 1555.0,
+              "healthy_mean": 0.0,
+              "healthy_median": 0.0,
+              "healthy_spread": 0.0,
+              "deviation": 1555.0,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio CustomerId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.023456199138343705,
+              "healthy_mean": 0.02822138018604577,
+              "healthy_median": 0.027777777777777776,
+              "healthy_spread": 0.0007259666819501749,
+              "deviation": -0.4321578639434071,
+              "score": 0.04321578639434071,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 2089.0,
+              "healthy_mean": 2092.4285714285716,
+              "healthy_median": 2124.0,
+              "healthy_spread": 57.0,
+              "deviation": -0.4141609926610672,
+              "score": 0.04141609926610672,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.17999042604116802,
+              "healthy_mean": 0.18419471888857922,
+              "healthy_median": 0.18364485981308412,
+              "healthy_spread": 0.0007012559616398351,
+              "deviation": -0.3654433771916099,
+              "score": 0.03654433771916099,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:join_sales",
+              "observed": 219.0,
+              "healthy_mean": 174.85714285714286,
+              "healthy_median": 174.0,
+              "healthy_spread": 25.0,
+              "deviation": 0.15,
+              "score": 0.015,
+              "detail": null,
+              "event_ids": [
+                "9706a317-78c0-5d0e-8f1d-0ee057c4cfa7"
+              ],
+              "observed_at": "2026-01-09T02:03:39Z",
+              "began_at": "2026-01-09T02:02:54Z"
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio TrackId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.8932503590234562,
+              "healthy_mean": 0.8936478837041987,
+              "healthy_median": 0.8927058823529411,
+              "healthy_spread": 0.00205167674546447,
+              "deviation": 0.05444766705150483,
+              "score": 0.005444766705150483,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio GenreId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.011488750598372427,
+              "healthy_mean": 0.011479883465510142,
+              "healthy_median": 0.011299435028248588,
+              "healthy_spread": 0.00029530848079329167,
+              "deviation": 0.018931557012383943,
+              "score": 0.0018931557012383943,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Revenue",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.0009573958831977022,
+              "healthy_mean": 0.0009566569554591786,
+              "healthy_median": 0.0009416195856873823,
+              "healthy_spread": 0.00002460904006610764,
+              "deviation": 0.0015776297510319988,
+              "score": 0.00015776297510319988,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio UnitPrice",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.0009573958831977022,
+              "healthy_mean": 0.0009566569554591786,
+              "healthy_median": 0.0009416195856873823,
+              "healthy_spread": 0.00002460904006610764,
+              "deviation": 0.0015776297510319988,
+              "score": 0.00015776297510319988,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Quantity",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.0004786979415988511,
+              "healthy_mean": 0.0004783284777295893,
+              "healthy_median": 0.00047080979284369113,
+              "healthy_spread": 0.00001230452003305382,
+              "deviation": 0.0007888148755159994,
+              "score": 0.00007888148755159994,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-01-09T02:03:39Z",
+          "upstream": [
+            {
+              "node": "job:ingest_invoice_lines",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:01:16Z"
+            },
+            {
+              "node": "job:ingest_invoices",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:02:10Z"
+            },
+            {
+              "node": "job:ingest_tracks",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:02:12Z"
+            }
+          ],
+          "explained_by": [
+            "job:ingest_invoices"
+          ]
+        }
+      },
+      {
+        "rank": 3,
+        "node": "job:ingest_invoice_lines",
+        "failure_class": "row_count_drop",
+        "score": 0.04141609926610672,
+        "raw_score": 0.04141609926610672,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "43cb944f-b2ad-5aeb-9860-2fd994a84832",
+            "feb3f5df-0a33-5319-94db-59b0add5de6d"
+          ],
+          "observations": [
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 2089.0,
+              "healthy_mean": 2092.4285714285716,
+              "healthy_median": 2124.0,
+              "healthy_spread": 57.0,
+              "deviation": -0.4141609926610672,
+              "score": 0.04141609926610672,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceId",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.17999042604116802,
+              "healthy_mean": 0.18419471888857922,
+              "healthy_median": 0.18364485981308412,
+              "healthy_spread": 0.0007012559616398351,
+              "deviation": -0.3654433771916099,
+              "score": 0.03654433771916099,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio TrackId",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.8932503590234562,
+              "healthy_mean": 0.8936478837041987,
+              "healthy_median": 0.8927058823529411,
+              "healthy_spread": 0.00205167674546447,
+              "deviation": 0.05444766705150483,
+              "score": 0.005444766705150483,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio UnitPrice",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.0009573958831977022,
+              "healthy_mean": 0.0009566569554591786,
+              "healthy_median": 0.0009416195856873823,
+              "healthy_spread": 0.00002460904006610764,
+              "deviation": 0.0015776297510319988,
+              "score": 0.00015776297510319988,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Quantity",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.0004786979415988511,
+              "healthy_mean": 0.0004783284777295893,
+              "healthy_median": 0.00047080979284369113,
+              "healthy_spread": 0.00001230452003305382,
+              "deviation": 0.0007888148755159994,
+              "score": 0.00007888148755159994,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-01-09T02:00:46Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 4,
+        "node": "job:ingest_tracks",
+        "failure_class": "late_input",
+        "score": 0.014666666666666666,
+        "raw_score": 0.014666666666666666,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "6a825b20-a578-571b-9684-dc8edf56e683",
+            "eae59d2b-a26e-55c9-8084-d2fb038e77a2"
+          ],
+          "observations": [
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:ingest_tracks",
+              "observed": 95.0,
+              "healthy_mean": 56.42857142857143,
+              "healthy_median": 51.0,
+              "healthy_spread": 8.0,
+              "deviation": 0.14666666666666667,
+              "score": 0.014666666666666666,
+              "detail": null,
+              "event_ids": [
+                "6a825b20-a578-571b-9684-dc8edf56e683"
+              ],
+              "observed_at": "2026-01-09T02:01:35Z",
+              "began_at": "2026-01-09T02:00:51Z"
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Composer",
+              "subject": "dataset:duckdb://autopsy/staging.tracks",
+              "observed": 0.2409363402797602,
+              "healthy_mean": 0.241099465764039,
+              "healthy_median": 0.24065087068227234,
+              "healthy_spread": 0.0008564087924635977,
+              "deviation": 0.028546959748787515,
+              "score": 0.0028546959748787515,
+              "detail": null,
+              "event_ids": [
+                "eae59d2b-a26e-55c9-8084-d2fb038e77a2"
+              ],
+              "observed_at": "2026-01-09T02:02:12Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-01-09T02:01:35Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 5,
+        "node": "job:build_revenue_report",
+        "failure_class": "null_shift",
+        "score": 0.010090499582190264,
+        "raw_score": 0.05045249791095132,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "e858b303-b2a1-5812-8015-cc9966230272",
+            "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+          ],
+          "observations": [
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Invoices",
+              "subject": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+              "observed": 0.36363636363636365,
+              "healthy_mean": 0.4404761904761905,
+              "healthy_median": 0.4166666666666667,
+              "healthy_spread": 0.04166666666666663,
+              "deviation": -0.5045249791095132,
+              "score": 0.05045249791095132,
+              "detail": null,
+              "event_ids": [
+                "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+              ],
+              "observed_at": "2026-01-09T02:05:47Z",
+              "began_at": null
+            },
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+              "observed": 22.0,
+              "healthy_mean": 24.0,
+              "healthy_median": 24.0,
+              "healthy_spread": 0.0,
+              "deviation": -0.4082482904638631,
+              "score": 0.040824829046386304,
+              "detail": null,
+              "event_ids": [
+                "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+              ],
+              "observed_at": "2026-01-09T02:05:47Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Revenue",
+              "subject": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+              "observed": 0.8181818181818182,
+              "healthy_mean": 0.8452380952380952,
+              "healthy_median": 0.8333333333333334,
+              "healthy_spread": 0.04166666666666663,
+              "deviation": -0.1906925178491183,
+              "score": 0.019069251784911832,
+              "detail": null,
+              "event_ids": [
+                "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+              ],
+              "observed_at": "2026-01-09T02:05:47Z",
+              "began_at": null
+            },
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:build_revenue_report",
+              "observed": 330.0,
+              "healthy_mean": 271.85714285714283,
+              "healthy_median": 306.0,
+              "healthy_spread": 21.0,
+              "deviation": 0.08,
+              "score": 0.008,
+              "detail": null,
+              "event_ids": [
+                "e858b303-b2a1-5812-8015-cc9966230272"
+              ],
+              "observed_at": "2026-01-09T02:05:30Z",
+              "began_at": "2026-01-09T02:05:06Z"
+            }
+          ],
+          "started_at": "2026-01-09T02:05:30Z",
+          "upstream": [
+            {
+              "node": "job:ingest_customers",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:01:36Z"
+            },
+            {
+              "node": "job:join_sales",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:04:13Z"
+            }
+          ],
+          "explained_by": [
+            "job:ingest_invoices",
+            "job:join_sales"
+          ]
+        }
+      },
+      {
+        "rank": 6,
+        "node": "job:ingest_customers",
+        "failure_class": "late_input",
+        "score": 0.007666666666666666,
+        "raw_score": 0.007666666666666666,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "9e6a069b-7c4c-55ca-90bb-c6442ec50b6e",
+            "aa3250db-9448-5eae-a572-f7b160094765"
+          ],
+          "observations": [
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:ingest_customers",
+              "observed": 79.0,
+              "healthy_mean": 57.142857142857146,
+              "healthy_median": 56.0,
+              "healthy_spread": 32.0,
+              "deviation": 0.07666666666666666,
+              "score": 0.007666666666666666,
+              "detail": null,
+              "event_ids": [
+                "9e6a069b-7c4c-55ca-90bb-c6442ec50b6e"
+              ],
+              "observed_at": "2026-01-09T02:01:19Z",
+              "began_at": "2026-01-09T02:00:56Z"
+            }
+          ],
+          "started_at": "2026-01-09T02:01:19Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 7,
+        "node": "dataset:file://landing/invoice_lines",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "43cb944f-b2ad-5aeb-9860-2fd994a84832",
+            "feb3f5df-0a33-5319-94db-59b0add5de6d"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 8,
+        "node": "dataset:file://landing/customers",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "9e6a069b-7c4c-55ca-90bb-c6442ec50b6e",
+            "aa3250db-9448-5eae-a572-f7b160094765"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 9,
+        "node": "dataset:file://landing/tracks",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "6a825b20-a578-571b-9684-dc8edf56e683",
+            "eae59d2b-a26e-55c9-8084-d2fb038e77a2"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 10,
+        "node": "dataset:file://landing/invoices",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166",
+            "a0df6edc-e265-5b41-8667-c9334e095f01"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    ],
+    "blind": []
+  },
+  "workflow_run": {
+    "id": "b1cacef7-5243-4ba6-ba78-615ca5189227",
+    "namespace": "datafoundry.autopsy.chinook",
+    "openlineage_run_id": "419d6692-baa8-40ab-8842-86d5d2e9d8f4",
+    "state": "COMPLETE",
+    "started_at": "2026-01-09T02:00:00Z",
+    "sha256": "13e457ba56f974f4bef4c004b7b1756a05f676cfa31ba1d2e2bd2c1fb10a2ba9",
+    "duplicates": 0,
+    "event_count": 14,
+    "ingested_at": "2026-12-23T21:34:50.601081Z",
+    "trace_id": "demo"
+  },
+  "nodes": [
+    {
+      "id": "dataset:file://landing/invoice_lines",
+      "kind": "dataset",
+      "state": null,
+      "suspect": {
+        "rank": 7,
+        "node": "dataset:file://landing/invoice_lines",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "43cb944f-b2ad-5aeb-9860-2fd994a84832",
+            "feb3f5df-0a33-5319-94db-59b0add5de6d"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "dataset:file://landing/customers",
+      "kind": "dataset",
+      "state": null,
+      "suspect": {
+        "rank": 8,
+        "node": "dataset:file://landing/customers",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "9e6a069b-7c4c-55ca-90bb-c6442ec50b6e",
+            "aa3250db-9448-5eae-a572-f7b160094765"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "dataset:file://landing/tracks",
+      "kind": "dataset",
+      "state": null,
+      "suspect": {
+        "rank": 9,
+        "node": "dataset:file://landing/tracks",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "6a825b20-a578-571b-9684-dc8edf56e683",
+            "eae59d2b-a26e-55c9-8084-d2fb038e77a2"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "dataset:file://landing/invoices",
+      "kind": "dataset",
+      "state": null,
+      "suspect": {
+        "rank": 10,
+        "node": "dataset:file://landing/invoices",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166",
+            "a0df6edc-e265-5b41-8667-c9334e095f01"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "job:ingest_invoice_lines",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 3,
+        "node": "job:ingest_invoice_lines",
+        "failure_class": "row_count_drop",
+        "score": 0.04141609926610672,
+        "raw_score": 0.04141609926610672,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "43cb944f-b2ad-5aeb-9860-2fd994a84832",
+            "feb3f5df-0a33-5319-94db-59b0add5de6d"
+          ],
+          "observations": [
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 2089.0,
+              "healthy_mean": 2092.4285714285716,
+              "healthy_median": 2124.0,
+              "healthy_spread": 57.0,
+              "deviation": -0.4141609926610672,
+              "score": 0.04141609926610672,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceId",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.17999042604116802,
+              "healthy_mean": 0.18419471888857922,
+              "healthy_median": 0.18364485981308412,
+              "healthy_spread": 0.0007012559616398351,
+              "deviation": -0.3654433771916099,
+              "score": 0.03654433771916099,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio TrackId",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.8932503590234562,
+              "healthy_mean": 0.8936478837041987,
+              "healthy_median": 0.8927058823529411,
+              "healthy_spread": 0.00205167674546447,
+              "deviation": 0.05444766705150483,
+              "score": 0.005444766705150483,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio UnitPrice",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.0009573958831977022,
+              "healthy_mean": 0.0009566569554591786,
+              "healthy_median": 0.0009416195856873823,
+              "healthy_spread": 0.00002460904006610764,
+              "deviation": 0.0015776297510319988,
+              "score": 0.00015776297510319988,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Quantity",
+              "subject": "dataset:duckdb://autopsy/staging.invoice_lines",
+              "observed": 0.0004786979415988511,
+              "healthy_mean": 0.0004783284777295893,
+              "healthy_median": 0.00047080979284369113,
+              "healthy_spread": 0.00001230452003305382,
+              "deviation": 0.0007888148755159994,
+              "score": 0.00007888148755159994,
+              "detail": null,
+              "event_ids": [
+                "feb3f5df-0a33-5319-94db-59b0add5de6d"
+              ],
+              "observed_at": "2026-01-09T02:01:16Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-01-09T02:00:46Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "job:ingest_customers",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 6,
+        "node": "job:ingest_customers",
+        "failure_class": "late_input",
+        "score": 0.007666666666666666,
+        "raw_score": 0.007666666666666666,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "9e6a069b-7c4c-55ca-90bb-c6442ec50b6e",
+            "aa3250db-9448-5eae-a572-f7b160094765"
+          ],
+          "observations": [
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:ingest_customers",
+              "observed": 79.0,
+              "healthy_mean": 57.142857142857146,
+              "healthy_median": 56.0,
+              "healthy_spread": 32.0,
+              "deviation": 0.07666666666666666,
+              "score": 0.007666666666666666,
+              "detail": null,
+              "event_ids": [
+                "9e6a069b-7c4c-55ca-90bb-c6442ec50b6e"
+              ],
+              "observed_at": "2026-01-09T02:01:19Z",
+              "began_at": "2026-01-09T02:00:56Z"
+            }
+          ],
+          "started_at": "2026-01-09T02:01:19Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "job:ingest_tracks",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 4,
+        "node": "job:ingest_tracks",
+        "failure_class": "late_input",
+        "score": 0.014666666666666666,
+        "raw_score": 0.014666666666666666,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "6a825b20-a578-571b-9684-dc8edf56e683",
+            "eae59d2b-a26e-55c9-8084-d2fb038e77a2"
+          ],
+          "observations": [
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:ingest_tracks",
+              "observed": 95.0,
+              "healthy_mean": 56.42857142857143,
+              "healthy_median": 51.0,
+              "healthy_spread": 8.0,
+              "deviation": 0.14666666666666667,
+              "score": 0.014666666666666666,
+              "detail": null,
+              "event_ids": [
+                "6a825b20-a578-571b-9684-dc8edf56e683"
+              ],
+              "observed_at": "2026-01-09T02:01:35Z",
+              "began_at": "2026-01-09T02:00:51Z"
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Composer",
+              "subject": "dataset:duckdb://autopsy/staging.tracks",
+              "observed": 0.2409363402797602,
+              "healthy_mean": 0.241099465764039,
+              "healthy_median": 0.24065087068227234,
+              "healthy_spread": 0.0008564087924635977,
+              "deviation": 0.028546959748787515,
+              "score": 0.0028546959748787515,
+              "detail": null,
+              "event_ids": [
+                "eae59d2b-a26e-55c9-8084-d2fb038e77a2"
+              ],
+              "observed_at": "2026-01-09T02:02:12Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-01-09T02:01:35Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "job:ingest_invoices",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 1,
+        "node": "job:ingest_invoices",
+        "failure_class": "late_input",
+        "score": 1.0,
+        "raw_score": 1.0,
+        "first_seen": "2026-01-09T02:01:54Z",
+        "evidence": {
+          "event_ids": [
+            "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166",
+            "a0df6edc-e265-5b41-8667-c9334e095f01"
+          ],
+          "observations": [
+            {
+              "detector": "late_input",
+              "metric": "fileCount",
+              "subject": "dataset:file://landing/invoices",
+              "observed": 1.0,
+              "healthy_mean": 4.0,
+              "healthy_median": 4.0,
+              "healthy_spread": 0.0,
+              "deviation": -1.5,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166",
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:01:54Z",
+              "began_at": null
+            },
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 94.0,
+              "healthy_mean": 385.42857142857144,
+              "healthy_median": 393.0,
+              "healthy_spread": 6.0,
+              "deviation": -15.082554841929017,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio CustomerId",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 0.5212765957446809,
+              "healthy_mean": 0.1532293518946526,
+              "healthy_median": 0.15012722646310434,
+              "healthy_spread": 0.0022575522776406842,
+              "deviation": 10.07409320968287,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Total",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 0.11702127659574468,
+              "healthy_mean": 0.05936997198202413,
+              "healthy_median": 0.0583756345177665,
+              "healthy_spread": 0.0023959907518631904,
+              "deviation": 2.425185825802609,
+              "score": 0.24251858258026088,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceDate",
+              "subject": "dataset:duckdb://autopsy/staging.invoices",
+              "observed": 0.8829787234042553,
+              "healthy_mean": 0.8671502003231314,
+              "healthy_median": 0.8651399491094147,
+              "healthy_spread": 0.004733857738856373,
+              "deviation": 0.506342165302094,
+              "score": 0.0506342165302094,
+              "detail": null,
+              "event_ids": [
+                "a0df6edc-e265-5b41-8667-c9334e095f01"
+              ],
+              "observed_at": "2026-01-09T02:02:10Z",
+              "began_at": null
+            },
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:ingest_invoices",
+              "observed": 114.0,
+              "healthy_mean": 66.42857142857143,
+              "healthy_median": 61.0,
+              "healthy_spread": 14.0,
+              "deviation": 0.17666666666666667,
+              "score": 0.017666666666666667,
+              "detail": null,
+              "event_ids": [
+                "bd7a93c1-3e6e-56d0-b8ab-4fa97ad8a166"
+              ],
+              "observed_at": "2026-01-09T02:01:54Z",
+              "began_at": "2026-01-09T02:01:01Z"
+            }
+          ],
+          "started_at": "2026-01-09T02:01:54Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "dataset:duckdb://autopsy/staging.invoice_lines",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    },
+    {
+      "id": "dataset:duckdb://autopsy/staging.customers",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    },
+    {
+      "id": "dataset:duckdb://autopsy/staging.tracks",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    },
+    {
+      "id": "dataset:duckdb://autopsy/staging.invoices",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    },
+    {
+      "id": "job:join_sales",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 2,
+        "node": "job:join_sales",
+        "failure_class": "null_shift",
+        "score": 0.2,
+        "raw_score": 1.0,
+        "first_seen": "2026-01-09T02:04:13Z",
+        "evidence": {
+          "event_ids": [
+            "9706a317-78c0-5d0e-8f1d-0ee057c4cfa7",
+            "b471d23e-8451-5520-919d-a5328cf6781d"
+          ],
+          "observations": [
+            {
+              "detector": "null_shift",
+              "metric": "nullRate CustomerId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.7443752991862135,
+              "healthy_mean": 0.0,
+              "healthy_median": 0.0,
+              "healthy_spread": 0.0,
+              "deviation": 74.43752991862135,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "nullRate InvoiceDate",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.7443752991862135,
+              "healthy_mean": 0.0,
+              "healthy_median": 0.0,
+              "healthy_spread": 0.0,
+              "deviation": 74.43752991862135,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceDate",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.03973192915270465,
+              "healthy_mean": 0.15971903924979516,
+              "healthy_median": 0.1595294117647059,
+              "healthy_spread": 0.0006509070918087057,
+              "deviation": -11.979748261200124,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "broken_references",
+              "metric": "orphanCount InvoiceId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 1555.0,
+              "healthy_mean": 0.0,
+              "healthy_median": 0.0,
+              "healthy_spread": 0.0,
+              "deviation": 1555.0,
+              "score": 1.0,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio CustomerId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.023456199138343705,
+              "healthy_mean": 0.02822138018604577,
+              "healthy_median": 0.027777777777777776,
+              "healthy_spread": 0.0007259666819501749,
+              "deviation": -0.4321578639434071,
+              "score": 0.04321578639434071,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 2089.0,
+              "healthy_mean": 2092.4285714285716,
+              "healthy_median": 2124.0,
+              "healthy_spread": 57.0,
+              "deviation": -0.4141609926610672,
+              "score": 0.04141609926610672,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio InvoiceId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.17999042604116802,
+              "healthy_mean": 0.18419471888857922,
+              "healthy_median": 0.18364485981308412,
+              "healthy_spread": 0.0007012559616398351,
+              "deviation": -0.3654433771916099,
+              "score": 0.03654433771916099,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:join_sales",
+              "observed": 219.0,
+              "healthy_mean": 174.85714285714286,
+              "healthy_median": 174.0,
+              "healthy_spread": 25.0,
+              "deviation": 0.15,
+              "score": 0.015,
+              "detail": null,
+              "event_ids": [
+                "9706a317-78c0-5d0e-8f1d-0ee057c4cfa7"
+              ],
+              "observed_at": "2026-01-09T02:03:39Z",
+              "began_at": "2026-01-09T02:02:54Z"
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio TrackId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.8932503590234562,
+              "healthy_mean": 0.8936478837041987,
+              "healthy_median": 0.8927058823529411,
+              "healthy_spread": 0.00205167674546447,
+              "deviation": 0.05444766705150483,
+              "score": 0.005444766705150483,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio GenreId",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.011488750598372427,
+              "healthy_mean": 0.011479883465510142,
+              "healthy_median": 0.011299435028248588,
+              "healthy_spread": 0.00029530848079329167,
+              "deviation": 0.018931557012383943,
+              "score": 0.0018931557012383943,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Revenue",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.0009573958831977022,
+              "healthy_mean": 0.0009566569554591786,
+              "healthy_median": 0.0009416195856873823,
+              "healthy_spread": 0.00002460904006610764,
+              "deviation": 0.0015776297510319988,
+              "score": 0.00015776297510319988,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio UnitPrice",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.0009573958831977022,
+              "healthy_mean": 0.0009566569554591786,
+              "healthy_median": 0.0009416195856873823,
+              "healthy_spread": 0.00002460904006610764,
+              "deviation": 0.0015776297510319988,
+              "score": 0.00015776297510319988,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Quantity",
+              "subject": "dataset:duckdb://autopsy/warehouse.sales",
+              "observed": 0.0004786979415988511,
+              "healthy_mean": 0.0004783284777295893,
+              "healthy_median": 0.00047080979284369113,
+              "healthy_spread": 0.00001230452003305382,
+              "deviation": 0.0007888148755159994,
+              "score": 0.00007888148755159994,
+              "detail": null,
+              "event_ids": [
+                "b471d23e-8451-5520-919d-a5328cf6781d"
+              ],
+              "observed_at": "2026-01-09T02:04:13Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-01-09T02:03:39Z",
+          "upstream": [
+            {
+              "node": "job:ingest_invoice_lines",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:01:16Z"
+            },
+            {
+              "node": "job:ingest_invoices",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:02:10Z"
+            },
+            {
+              "node": "job:ingest_tracks",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:02:12Z"
+            }
+          ],
+          "explained_by": [
+            "job:ingest_invoices"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dataset:duckdb://autopsy/warehouse.sales",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    },
+    {
+      "id": "job:build_revenue_report",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 5,
+        "node": "job:build_revenue_report",
+        "failure_class": "null_shift",
+        "score": 0.010090499582190264,
+        "raw_score": 0.05045249791095132,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "e858b303-b2a1-5812-8015-cc9966230272",
+            "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+          ],
+          "observations": [
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Invoices",
+              "subject": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+              "observed": 0.36363636363636365,
+              "healthy_mean": 0.4404761904761905,
+              "healthy_median": 0.4166666666666667,
+              "healthy_spread": 0.04166666666666663,
+              "deviation": -0.5045249791095132,
+              "score": 0.05045249791095132,
+              "detail": null,
+              "event_ids": [
+                "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+              ],
+              "observed_at": "2026-01-09T02:05:47Z",
+              "began_at": null
+            },
+            {
+              "detector": "row_count_drop",
+              "metric": "rowCount",
+              "subject": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+              "observed": 22.0,
+              "healthy_mean": 24.0,
+              "healthy_median": 24.0,
+              "healthy_spread": 0.0,
+              "deviation": -0.4082482904638631,
+              "score": 0.040824829046386304,
+              "detail": null,
+              "event_ids": [
+                "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+              ],
+              "observed_at": "2026-01-09T02:05:47Z",
+              "began_at": null
+            },
+            {
+              "detector": "null_shift",
+              "metric": "distinctRatio Revenue",
+              "subject": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+              "observed": 0.8181818181818182,
+              "healthy_mean": 0.8452380952380952,
+              "healthy_median": 0.8333333333333334,
+              "healthy_spread": 0.04166666666666663,
+              "deviation": -0.1906925178491183,
+              "score": 0.019069251784911832,
+              "detail": null,
+              "event_ids": [
+                "5ff284ca-bdea-503f-8cb2-5dd2574ee260"
+              ],
+              "observed_at": "2026-01-09T02:05:47Z",
+              "began_at": null
+            },
+            {
+              "detector": "late_input",
+              "metric": "startOffsetSeconds",
+              "subject": "job:build_revenue_report",
+              "observed": 330.0,
+              "healthy_mean": 271.85714285714283,
+              "healthy_median": 306.0,
+              "healthy_spread": 21.0,
+              "deviation": 0.08,
+              "score": 0.008,
+              "detail": null,
+              "event_ids": [
+                "e858b303-b2a1-5812-8015-cc9966230272"
+              ],
+              "observed_at": "2026-01-09T02:05:30Z",
+              "began_at": "2026-01-09T02:05:06Z"
+            }
+          ],
+          "started_at": "2026-01-09T02:05:30Z",
+          "upstream": [
+            {
+              "node": "job:ingest_customers",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:01:36Z"
+            },
+            {
+              "node": "job:join_sales",
+              "state": "COMPLETE",
+              "ended_at": "2026-01-09T02:04:13Z"
+            }
+          ],
+          "explained_by": [
+            "job:ingest_invoices",
+            "job:join_sales"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dataset:duckdb://autopsy/reporting.revenue_by_country",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    }
+  ],
+  "edges": [
+    [
+      "dataset:duckdb://autopsy/staging.customers",
+      "job:build_revenue_report"
+    ],
+    [
+      "dataset:duckdb://autopsy/staging.invoice_lines",
+      "job:join_sales"
+    ],
+    [
+      "dataset:duckdb://autopsy/staging.invoices",
+      "job:join_sales"
+    ],
+    [
+      "dataset:duckdb://autopsy/staging.tracks",
+      "job:join_sales"
+    ],
+    [
+      "dataset:duckdb://autopsy/warehouse.sales",
+      "job:build_revenue_report"
+    ],
+    [
+      "dataset:file://landing/customers",
+      "job:ingest_customers"
+    ],
+    [
+      "dataset:file://landing/invoice_lines",
+      "job:ingest_invoice_lines"
+    ],
+    [
+      "dataset:file://landing/invoices",
+      "job:ingest_invoices"
+    ],
+    [
+      "dataset:file://landing/tracks",
+      "job:ingest_tracks"
+    ],
+    [
+      "job:build_revenue_report",
+      "dataset:duckdb://autopsy/reporting.revenue_by_country"
+    ],
+    [
+      "job:ingest_customers",
+      "dataset:duckdb://autopsy/staging.customers"
+    ],
+    [
+      "job:ingest_invoice_lines",
+      "dataset:duckdb://autopsy/staging.invoice_lines"
+    ],
+    [
+      "job:ingest_invoices",
+      "dataset:duckdb://autopsy/staging.invoices"
+    ],
+    [
+      "job:ingest_tracks",
+      "dataset:duckdb://autopsy/staging.tracks"
+    ],
+    [
+      "job:join_sales",
+      "dataset:duckdb://autopsy/warehouse.sales"
+    ]
+  ],
+  "verdicts": [],
+  "history": []
+}
