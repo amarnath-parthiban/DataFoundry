@@ -12,8 +12,6 @@ from hypothesis import strategies as st
 from schema_archaeologist import api
 from schema_archaeologist.domain.claims import ClaimDiff, Evidence, diff_claims
 
-REPORTS = Path(__file__).parents[3] / "reports"
-
 
 def _key(asset: str, confidence: float) -> api.InferredKey:
     return api.InferredKey(
@@ -45,9 +43,9 @@ def test_every_subject_lands_in_exactly_one_group(
     assert diff_claims(before, before, threshold) == ClaimDiff(unchanged=len(before))
 
 
-def _pagila(version: str) -> api.RunReport:
+def _pagila(reports: Path, version: str) -> api.RunReport:
     """Stripped Pagila scored by that release's Pagila fold model, from its release report."""
-    html = (REPORTS / f"v{version}" / "pagila-clean" / "run.html").read_text(encoding="utf-8")
+    html = (reports / f"v{version}" / "pagila-clean" / "run.html").read_text(encoding="utf-8")
     data = re.search(r'<script type="application/json" id="run-data">(.*?)</script>', html, re.S)
     assert data
     return api.RunReport.model_validate_json(data.group(1))
@@ -64,11 +62,12 @@ def _snapshot(snapshot_id: UUID, source: api.DataSource, taken_at: datetime) -> 
 
 
 @pytest.fixture
-def pagila() -> tuple[api.Adapters, api.RunReport, api.RunReport]:
+def pagila(repo_root: Path) -> tuple[api.Adapters, api.RunReport, api.RunReport]:
     """The 0.1.0 and 0.2.0 Pagila runs stored as two runs of one source."""
     adapters = api.in_memory()
     source = api.add_source(adapters, name="pagila", url="sqlite:///pagila.db")
-    old, new = _pagila("0.1.0"), _pagila("0.2.0")
+    reports = repo_root / "reports"
+    old, new = _pagila(reports, "0.1.0"), _pagila(reports, "0.2.0")
     for report in (old, new):
         adapters.snapshots.add(_snapshot(report.run.snapshot_id, source, report.run.started_at))
         adapters.runs.add(report.run, report.profiles, report.claims, source.id)

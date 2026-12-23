@@ -58,12 +58,11 @@ jobs:
         run: |
           {
             echo "## Mutation testing (${{ matrix.module }} domain layer)"
-            if [ -f mutants/mutmut-cicd-stats.json ]; then
-              uv run --no-sync python -c "import json; s = json.load(open('mutants/mutmut-cicd-stats.json')); done = s['killed'] + s['survived']; print(f\"Score {s['killed'] / done:.1%}: {s['killed']} killed, {s['survived']} survived of {s['total']} mutants; {s['no_tests']} with no covering test, {s['timeout']} timed out, {s['suspicious']} suspicious.\" if done else 'No mutant was run.')"
-            else
-              echo "mutmut produced no stats. The end of its log:"
+            if ! { [ -f mutants/mutmut-cicd-stats.json ] &&
+              uv run --no-sync python -c "import json, sys; s = json.load(open('mutants/mutmut-cicd-stats.json')); done = s['killed'] + s['survived']; print(f\"Score {s['killed'] / done:.1%}: {s['killed']} killed, {s['survived']} survived of {s['total']} mutants; {s['no_tests']} with no covering test, {s['timeout']} timed out, {s['suspicious']} suspicious.\") if done else sys.exit(1)"; }; then
+              echo "mutmut scored no mutant, usually because a test fails before any mutation. The end of its log:"
               echo '```'
-              tr '\r' '\n' < "$GITHUB_WORKSPACE/mutmut.log" | grep -av '^$' | tail -n 15
+              tr '\r' '\n' < "$GITHUB_WORKSPACE/mutmut.log" | grep -av '^$' | tail -n 40
               echo '```'
             fi
             echo
@@ -75,5 +74,7 @@ jobs:
         run: >-
           uv run --no-sync python -c "import json, os, sys;
           s = json.load(open('mutants/mutmut-cicd-stats.json'));
-          score, minimum = s['killed'] / (s['killed'] + s['survived']), float(os.environ['MINIMUM']);
+          done, minimum = s['killed'] + s['survived'], float(os.environ['MINIMUM']);
+          done or sys.exit('No mutant was scored, so the minimum cannot be checked. See the job summary.');
+          score = s['killed'] / done;
           sys.exit(f'Score {score:.1%} is under the minimum {minimum:.0%}.' if score < minimum else 0)"
