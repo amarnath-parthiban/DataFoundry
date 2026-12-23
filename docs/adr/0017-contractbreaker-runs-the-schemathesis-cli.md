@@ -31,6 +31,9 @@ Ticket 301 left open whether the `json` report carries each failure's request. O
 Three more findings, each handled in the adapter:
 
 - `--generation-deterministic` cannot be combined with `--generation-database`, and makes Schemathesis ignore `--seed`. The seed is still recorded with each ContractRun; ticket 308's three seeds give three identical runs until generation is made seeded rather than deterministic.
+
+  **Correction, 2026-12-23:** the seed does have an effect, and the three seeds give three different runs. In Schemathesis 4.35.0 a seed the user gives takes precedence over `--generation-deterministic`, and the adapter always gives one; only a seed Schemathesis generates itself is ignored. In the published development report (`reports/contract/v0.1.0/development/contract_evaluation.json`) the runs on the clean service sent 967, 1,207 and 1,182 requests for seeds 0, 1 and 2, the same numbers for ContractBreaker and for plain Schemathesis, and detection differs between seeds for 5 of the 21 defects. The decision above does not change.
+
 - With POST, PUT, PATCH and DELETE operations excluded, the coverage phase still sends those methods to the remaining paths to look for a 405. Against a user's service the adapter sets `phases.coverage.unexpected-methods = []`.
 - Schemathesis already masks `Authorization` in its reports. ContractBreaker filters credentials itself as well, since that masking is not part of the decision.
 

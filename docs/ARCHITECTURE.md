@@ -1,6 +1,6 @@
 # Architecture
 
-DataFoundry is one modular monolith. It has three modules, Schema Archaeologist, Data Mirage and Pipeline Autopsy (its first slice), one shared package, and two apps, the `datafoundry` CLI and the local HTTP API it serves, plus a web page over that API. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
+DataFoundry is one modular monolith. It has five modules, Schema Archaeologist, Data Mirage, Pipeline Autopsy, ContractBreaker and Intent Compiler, three shared packages, and two apps, the `datafoundry` CLI and the local HTTP API it serves, plus a web page over that API. This page says how the code is laid out, how a run flows through it, and where state lives. The decisions behind it are in [`.wayfinder/`](../.wayfinder/000-map.md) and [`docs/adr/`](adr/).
 
 ## Layout
 
@@ -33,20 +33,39 @@ modules/pipeline_autopsy/
     application/                   the ingest and investigate use cases, the report model, ports and events
     infrastructure/                PostgreSQL and in-memory repositories, the investigation page
     evaluation/                    the simulated Chinook pipeline, its Failure scenarios, the harness and pass bar (ticket 206)
+modules/contract_breaker/
+  src/contract_breaker/
+    api.py                         run, replay, report, verdict, evaluate; imports no other module
+    domain/                        the loopback rule for targets, Violations and the credential filter
+    application/                   the run, replay, report and verdict use cases, ports and events
+    infrastructure/                the Schemathesis adapter, the own checks, spec reader, repositories, report
+    evaluation/                    the sample service, its defect catalogue, the benchmark and pass bar (ticket 308)
+modules/intent_compiler/
+  src/intent_compiler/
+    api.py                         compile, approve, run, report, evaluate; imports Schema Archaeologist only through its api
+    ir/                            the typed IR: an Intent of Steps, and the refusals every stage reports (ticket 404)
+    parser/                        the written form: YAML, and expressions parsed into trees (ticket 405)
+    validation/                    the passes over an Intent, against a Catalog (ticket 406)
+    compiler/                      the optimizer pass and the sqlglot compiler that builds a Plan (ticket 407)
+    runtime/                       runs a Plan on in-memory DuckDB, the source attached read-only (ticket 407)
+    application/                   the use cases, the front end for a Request, the report model, ports and events
+    infrastructure/                PostgreSQL and in-memory stores, sources, the Ollama model, reports
+    evaluation/                    the case files, the reference ceiling, the front end's scores (ticket 409)
+    examples/                      an Intent in its written form
 packages/ai/                       ask a local Ollama model pinned by digest, and check its answer's numbers (ADR 0014)
 packages/report_kit/               the look and navigation every report page shares (ADR 0012)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
-migrations/                        Alembic revisions for the app database (0001-0009)
+migrations/                        Alembic revisions for the app database (0001-0011)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
-Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: both modules attach sources through it. `report_kit` is the second: every module's report pages draw their tokens, top bar and footer from it. `ai` is the third: Pipeline Autopsy and Schema Archaeologist both narrate through its Ollama adapter and its checks.
+Code moves into `packages/` only when a second module needs the code itself. `source_access` is the first: Schema Archaeologist, Data Mirage and Intent Compiler attach sources through it. `report_kit` is the second: every module's report pages draw their tokens, top bar and footer from it. `ai` is the third: Pipeline Autopsy and Schema Archaeologist both narrate through its Ollama adapter and its checks, and Intent Compiler's front end asks its model through the same adapter.
 
 ## Layers
 
 `pyproject.toml` holds import-linter contracts, and CI fails when one breaks:
 
-1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `infrastructure`, `application`, `root_cause`, `anomaly_detection`, `reconstruction`, `ingestion`; the last five import no framework and no other module. ContractBreaker has the same four layers as Schema Archaeologist. Intent Compiler's are `infrastructure`, `application`, `runtime`, `compiler`, `validation`, `parser`, `ir`; `evaluation` comes with its evaluation.
+1. **Layers, top to bottom:** `evaluation`, `infrastructure`, `application`, `domain`. A layer imports only layers below it. Data Mirage has the same layers. Pipeline Autopsy's are `evaluation`, `infrastructure`, `application`, `root_cause`, `anomaly_detection`, `reconstruction`, `ingestion`; the last five import no framework and no other module. ContractBreaker has the same four layers as Schema Archaeologist. Intent Compiler's are `evaluation`, `infrastructure`, `application`, `runtime`, `compiler`, `validation`, `parser`, `ir`.
 2. **Framework-free core:** `domain` and `application` import none of SQLAlchemy, DuckDB, Typer, FastAPI, scikit-learn or Jinja2. Data Mirage's core also imports neither Schema Archaeologist nor `source_access`; numpy and scipy are allowed. ContractBreaker's core imports neither Schemathesis, Hypothesis, requests nor uvicorn ([ADR 0017](adr/0017-contractbreaker-runs-the-schemathesis-cli.md)). Intent Compiler's `ir`, `parser`, `validation`, `compiler` and `application` import neither DuckDB, SQLAlchemy, Jinja2, Schema Archaeologist nor `source_access`; only `runtime` touches DuckDB.
 3. **The apps use the APIs:** `datafoundry_cli` and `datafoundry_api` import only the modules' `api`: `schema_archaeologist.api`, `data_mirage.api`, `pipeline_autopsy.api` `contract_breaker.api` and `intent_compiler.api`.
 4. **Modules meet at `api`:** Data Mirage and Pipeline Autopsy import only `schema_archaeologist.api`. Neither earlier module imports a later one, and Pipeline Autopsy never imports Data Mirage or an OpenLineage client ([ticket 207](../.wayfinder/207-pa-reuse-modules.md)). ContractBreaker imports no other module, and none imports it ([ticket 306](../.wayfinder/306-cb-reuse-modules.md)). Intent Compiler imports only `schema_archaeologist.api`, for the registry, snapshots, accepted Keys and Findings, and none imports it ([ticket 408](../.wayfinder/408-ic-reuse-modules.md)).
@@ -56,7 +75,7 @@ ContractBreaker's engine port, `ContractEngine`, takes the OpenAPI text, a base 
 
 Intent Compiler reads an Intent from its written form (`parser`, YAML or the same document as JSON) into the IR (`ir`, 13 operations, expressions as whitelisted trees). `validation` runs five passes over a `Catalog` port, each refusal named by a rule code. `compiler` drops redundant Steps and builds each Step's SQL from sqlglot objects into a hashed Plan. `runtime` runs a Plan on in-memory DuckDB with the source attached read-only through `source_access`, and publishes exports and reports only once every Step succeeded. The use cases (`application`) store every compile attempt, tie an Approval to the Plan's hash and refuse to run without a matching one, and store the PlanRun and its events once it ends, through `IntentStore` (migration 0010, append-only). `infrastructure.sources` fills the `Catalog` and the source connection through `schema_archaeologist.api`; `application.request` is the front end: it asks a `RequestModel` port (`infrastructure.model`, Ollama through `packages/ai`) for the written form or a refusal, checks the answer and hands an Intent to the same compile use case. `infrastructure.report` writes `plan.html`, `plan_run.html` and a `report` Step's page with the shared report kit ([tickets 404 to 410](../.wayfinder/400-intent-compiler-map.md), ADR 0018).
 
-`datafoundry serve` passes the app state it builds from `DATAFOUNDRY_DATABASE_URL` to `datafoundry_api.server.create_app`, which reads no configuration, and serves it on 127.0.0.1 ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)). The API's endpoints call the same use-case functions as the CLI's commands: lists (Investigations too, issue #210), the run, dataset and investigation reports, run diffs (issue #211), exports as text (issue #212), and Verdicts.
+`datafoundry serve` passes the app state it builds from `DATAFOUNDRY_DATABASE_URL` to `datafoundry_api.server.create_app`, which reads no configuration, and serves it on 127.0.0.1 ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)). The API's endpoints call the same use-case functions as the CLI's commands: lists (Investigations too, issue #210), the run, dataset, investigation, Plan and PlanRun reports (the last two issue #189), run diffs (issue #211), exports as text (issue #212), and Verdicts.
 
 The application layer talks to the outside through ports (`application/ports.py`): `SchemaReader`, `DataProbe` and `ProbeSession`, plus the repositories. Infrastructure implements them. `api.connect()` wires the PostgreSQL adapters, and `api.in_memory()` wires in-memory ones for evaluation and tests. Both load the shipped scoring model.
 
@@ -125,9 +144,9 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir> 
 
 ## State
 
-- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. It has thirteen tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`; Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2); and Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `narration` and `model_invocation` (migration 0004). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
-- **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of snapshots, runs, profiles, claims, Verdicts, SyntheticDatasets and all five of Pipeline Autopsy's tables. Repositories offer no update or delete.
-- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; and SyntheticDatasets' SQLite files, Parquet folders and JSON records under `datasets/`.
+- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. At migration `0011` it has 25 tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`; Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2); Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `narration` and `model_invocation` (migration 0004) and `suspect_verdict` (0011); ContractBreaker's `contract`, `contract_run`, `contract_violation` and `contract_verdict` (0007) and `contract_run_report` (0009); and Intent Compiler's `intent`, `intent_plan`, `intent_approval`, `intent_model_invocation`, `plan_run` and `plan_run_event` (0010). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
+- **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of every table except `workspace` and `data_source`. Repositories offer no update or delete.
+- **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; SyntheticDatasets' SQLite files, Parquet folders and JSON records under `datasets/`; and Intent Compiler's run folders under `intent-runs/`.
 - **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite. The one database DataFoundry writes data into is a SyntheticDataset's new PostgreSQL output, which it creates itself.
 
 ## Events and IDs
@@ -155,4 +174,4 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 
 ## Not here yet
 
-There is no worker. The HTTP API browses and records Verdicts only: analysis, generation and investigation stay CLI commands. A model is asked only by `autopsy narrate`, a separate command over a stored Investigation, and by `analyze --narrate`, which completes without it when Ollama is down; nothing else needs Ollama (rule 11).
+There is no worker. The HTTP API browses and records Verdicts only: analysis, generation, investigation, ContractRuns, and compiling, approving and running an Intent stay CLI commands. A model is asked only by `autopsy narrate`, a separate command over a stored Investigation; by `analyze --narrate`, which completes without it when Ollama is down; by `intent compile --request`, whose `--file` form asks none; and by the evaluations of these three (`autopsy narrate-eval`, `narrate-eval` and `intent eval`). Nothing else needs Ollama (rule 11).
