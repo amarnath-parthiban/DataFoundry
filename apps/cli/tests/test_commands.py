@@ -180,6 +180,7 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
     captured = capsys.readouterr()
     run_id, status = captured.out.split()
     assert "Findings" in captured.err
+    assert "Checks: 0 done, 0 left out by a search cap, 0 failed." in captured.err
 
     lines = [line for line in _log_lines(tmp_path, "analyze") if line["event"] != "probe.batch"]
     assert [(line["event"], line.get("phase")) for line in lines] == [

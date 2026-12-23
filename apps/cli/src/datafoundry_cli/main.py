@@ -293,6 +293,7 @@ def analyze(
         f"Inspect them with `datafoundry report {run.id}`.",
         err=True,
     )
+    typer.echo(run.metadata.checks_line(), err=True)
     narration = run.metadata.narration
     if narration is not None:
         valid = sum(n.valid for n in narration.claims)

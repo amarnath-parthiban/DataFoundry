@@ -143,8 +143,37 @@ def test_a_single_column_key_does_not_stop_the_composite_search() -> None:
     structure, profiles, rows = _stock()
     singles = candidates.single_column_keys(structure, profiles, rows)
     assert [k.columns for k in singles] == [("rowguid",)]
-    pairs = candidates.composite_key_candidates(structure, profiles, rows, singles, 2, 200)
+    pairs, _ = candidates.composite_key_candidates(structure, profiles, rows, singles, 2, 200)
     assert [k.columns for k in pairs] == [("shop_id", "item_id")]
+
+
+@pytest.mark.parametrize("cap", [1, 2, 5, 6, 200])
+def test_every_composite_candidate_is_kept_or_counted_as_capped(cap: int) -> None:
+    # Two integer and two text columns, no Key: six pairs, all worth a check. As a composite
+    # Key's columns, (a, b) can come from three integer columns and (a, s) from both families.
+    structure, profiles, rows = _build(
+        {
+            "s.wide": {
+                "a": ("INTEGER", [1, 1, 2, 2]),
+                "b": ("INTEGER", [1, 2, 1, 2]),
+                "s": ("TEXT", ["x", "y", "y", "x"]),
+                "t": ("TEXT", ["x", "x", "y", "y"]),
+            },
+            "s.other": {
+                "p": ("INTEGER", [1, 1]),
+                "q": ("INTEGER", [1, 1]),
+                "r": ("INTEGER", [1, 1]),
+                "u": ("TEXT", ["x", "x"]),
+            },
+        }
+    )
+    kept, capped = candidates.composite_key_candidates(structure, profiles, rows, [], 2, cap)
+    assert (len(kept), capped) == (min(cap, 6), max(0, 6 - cap))
+
+    for columns, pairings in ((("a", "b"), 3 * 2), (("a", "s"), 3 * 1), (("s", "t"), 0)):
+        key = KeyCandidate(asset="s.wide", columns=columns)
+        links, capped = candidates.relationship_candidates(structure, [key], cap)
+        assert (len(links), capped) == (min(cap, pairings), max(0, pairings - cap))
 
 
 def test_leading_key_candidates_are_leading_supersets_of_a_known_key() -> None:
@@ -168,7 +197,7 @@ def test_leading_key_candidates_are_leading_supersets_of_a_known_key() -> None:
 
 def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -> None:
     structure, _, _ = _shop()
-    found = candidates.relationship_candidates(
+    found, _ = candidates.relationship_candidates(
         structure, [KeyCandidate(asset="s.customer", columns=("id",))], 50
     )
     assert {(c.dependent_asset, c.dependent_columns) for c in found} == {
@@ -180,7 +209,7 @@ def test_relationship_candidates_are_type_compatible_and_skip_the_key_itself() -
 
 def test_prune_drops_disjoint_ranges_all_null_and_two_values_too_many() -> None:
     structure, profiles, rows = _shop()
-    raw = candidates.relationship_candidates(
+    raw, _ = candidates.relationship_candidates(
         structure,
         [
             KeyCandidate(asset="s.customer", columns=("id",)),

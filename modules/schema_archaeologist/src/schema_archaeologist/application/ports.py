@@ -54,15 +54,17 @@ class ProbeSession(Protocol):
     def attribute_agreement(
         self, candidate: InclusionCandidate, pairs: Sequence[tuple[str, str]]
     ) -> list[AttributeAgreement]:
-        """Counts of joined rows where each (child, parent) column pair is present and equal."""
+        """Counts of joined rows where each (child, parent) column pair is present and equal.
+        One result per pair, in order; one pair that cannot be compared fails them all."""
         ...
 
-    def history_check(self, asset: str, entity: str, start: str, end: str) -> HistoryCheck | None:
-        """Counts only; None when the columns cannot be compared."""
+    def history_check(self, asset: str, entity: str, start: str, end: str) -> HistoryCheck:
+        """Counts only; `error` is set when the columns cannot be compared."""
         ...
 
     def dependencies(self, pairs: Sequence[tuple[str, str, str]]) -> list[Dependency]:
-        """The approximate-dependency counts of each `(asset, determinant, dependent)`."""
+        """The approximate-dependency counts of each `(asset, determinant, dependent)`; a pair
+        that cannot be checked has `error` set."""
         ...
 
 
