@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict
 
+from report_kit.decisions import RateDecision, decide
 from schema_archaeologist.application import events
 from schema_archaeologist.application.analysis import (
     Phases,
@@ -88,6 +89,12 @@ _BASELINE_CONTAINMENT = 0.9
 _TOO_FEW = "Leave-one-database-out needs at least two benchmarks."
 
 
+# The pass bar's rates (ticket 008).
+RELATIONSHIP_RECALL_BAR = 0.85
+PRECISION_BAR = 0.80
+KEY_RECALL_BAR = 0.85
+
+
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -136,6 +143,12 @@ class Calibration(_Frozen):
     ece: float
     brier: float
     bins: tuple[ReliabilityBin, ...]
+    # Beside the bar's ECE, which most candidates' near-zero scores dominate; None in reports
+    # written before these existed.
+    zero_scorer_ece: float | None = None  # the ECE of a scorer that always answers 0
+    middle_count: int | None = None  # candidates scored from 0.1 to 0.9
+    middle_ece: float | None = None  # the ECE over those
+    brier_skill: float | None = None  # against always answering the base rate; 0 is no better
 
 
 class Check(_Frozen):
@@ -186,6 +199,8 @@ class EvaluationReport(_Frozen):
     pooled_baselines: dict[str, Score]
     calibration: Calibration
     pass_bar: tuple[Check, ...]
+    # Each rate's interval against its bar; empty in records written before it existed.
+    decisions: tuple[RateDecision, ...] = ()
     passed: bool
     fold_models: dict[str, ScoringModel]
     # Fit on every database: what a release ships (ticket 011). Never scored here.
@@ -408,7 +423,20 @@ def _calibration(pairs: Sequence[tuple[float, bool]], bins: int = 10) -> Calibra
             )
         )
     brier = sum((p - y) ** 2 for p, y in pairs) / len(pairs) if pairs else 0.0
-    return Calibration(count=len(pairs), ece=ece, brier=brier, bins=tuple(rows))
+    base = sum(y for _, y in pairs) / len(pairs) if pairs else 0.0
+    middle = [row for row in rows if 0.1 <= row.lower < 0.9]
+    count = sum(row.count for row in middle)
+    gaps = sum(row.count * abs(row.mean_confidence - row.positive_rate) for row in middle)
+    return Calibration(
+        count=len(pairs),
+        ece=ece,
+        brier=brier,
+        bins=tuple(rows),
+        zero_scorer_ece=base,
+        middle_count=count,
+        middle_ece=gaps / count if count else None,
+        brier_skill=1 - brier / (base * (1 - base)) if 0 < base < 1 else None,
+    )
 
 
 def _pass_bar(
@@ -424,9 +452,9 @@ def _pass_bar(
 
     worst = min((d.relationships.f1 for d in databases), default=0.0)
     return (
-        check("Relationship recall", 0.85, links.recall),
-        check("Relationship precision", 0.80, links.precision),
-        check("Key recall", 0.85, keys.recall),
+        check("Relationship recall", RELATIONSHIP_RECALL_BAR, links.recall),
+        check("Relationship precision", PRECISION_BAR, links.precision),
+        check("Key recall", KEY_RECALL_BAR, keys.recall),
         check("ECE", 0.10, calibration.ece, at_most=True),
         *(
             Check(
@@ -438,6 +466,19 @@ def _pass_bar(
             for name, score in baselines.items()
         ),
         check("Lowest per-database Relationship F1", 0.60, worst),
+    )
+
+
+def _decisions(keys: Score, links: Score) -> tuple[RateDecision, ...]:
+    """The bar's rates. Claims of one database are not independent, so these are the narrowest
+    intervals the counts allow; the per-database scores show the spread."""
+    true_links = links.true_positives + links.false_negatives
+    selected_links = links.true_positives + links.false_positives
+    true_keys = keys.true_positives + keys.false_negatives
+    return (
+        decide("Relationship recall", links.recall, true_links, RELATIONSHIP_RECALL_BAR),
+        decide("Relationship precision", links.precision, selected_links, PRECISION_BAR),
+        decide("Key recall", keys.recall, true_keys, KEY_RECALL_BAR),
     )
 
 
@@ -861,6 +902,7 @@ def evaluate_prepared(
         pooled_baselines=pooled_baselines,
         calibration=calibration,
         pass_bar=checks,
+        decisions=_decisions(pooled_keys, pooled_links),
         passed=all(c.passed for c in checks),
         fold_models=folds,
         model=training.fit(collected, algorithm_version()),

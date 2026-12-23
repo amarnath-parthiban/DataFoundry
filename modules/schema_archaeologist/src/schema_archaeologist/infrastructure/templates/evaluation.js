@@ -147,6 +147,9 @@
     const item = el("li", { class: "check" });
     const value = el("span", { class: "check-value" });
     value.append(el("strong", {}, fixed(c.actual, 3)), el("span", {}, barText(c)));
+    const sure = (data.decisions || []).find((d) => d.name === c.name);
+    if (sure) value.append(el("span", {},
+      `95% interval ${fixed(sure.low, 2)} to ${fixed(sure.high, 2)} over ${sure.units}: ${sure.decision}`));
     const gauge = el("div", { class: "gauge-cell" });
     item.append(statusChip(c.passed), el("span", { class: "check-name" }, c.name), gauge, value);
     list.append(item);
@@ -255,6 +258,11 @@
     `ECE ${fixed(cal.ece, 3)} and Brier score ${fixed(cal.brier, 3)}, over ${count(cal.count)} scored ` +
     "Relationship candidates in the held-out folds. A dot on the diagonal is perfectly calibrated; " +
     "its area follows how many candidates the bin holds.";
+  if (cal.middle_ece != null) {
+    $("cal-lede").textContent += ` Most candidates score near 0, and a scorer that always answers 0 ` +
+      `would have an ECE of ${fixed(cal.zero_scorer_ece, 3)}. Among the ${count(cal.middle_count)} ` +
+      `scored from 0.1 to 0.9 the ECE is ${fixed(cal.middle_ece, 3)}.`;
+  }
   const bins = cal.bins.filter((b) => b.count > 0);
   function drawCalibration() {
     const box = $("cal-chart");

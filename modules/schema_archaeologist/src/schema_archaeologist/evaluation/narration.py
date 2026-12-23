@@ -20,6 +20,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from ai import ModelUnavailableError
+from report_kit.decisions import RateDecision, decide
 from schema_archaeologist.application.analysis import algorithm_version, analyze
 from schema_archaeologist.application.catalog import Adapters, take_snapshot
 from schema_archaeologist.application.ports import NarrationModel
@@ -85,6 +86,8 @@ class NarrationEvaluation(_Frozen):
     median_latency_ms: float
     failures: dict[str, int]
     passed: bool
+    # Each rate's interval against its bar; empty in records written before it existed.
+    decisions: tuple[RateDecision, ...] = ()
 
 
 def evaluate_narration(
@@ -177,6 +180,7 @@ def evaluate_narration(
         median_latency_ms=statistics.median(c.latency_ms for c in cases) if cases else 0.0,
         failures=dict(Counter(case.failure for case in cases if case.failure is not None)),
         passed=bool(cases) and validity >= bar.min_validity,
+        decisions=(decide("Validity", validity, len(cases), bar.min_validity),),
     )
 
 

@@ -32,6 +32,7 @@ from pipeline_autopsy.evaluation.simulator import (
 from pipeline_autopsy.reconstruction.workflow import NodeId, WorkflowRun, reconstruct
 from pipeline_autopsy.root_cause.ranking import ALGORITHM_VERSION, Suspect, above, rank
 from report_kit import environment
+from report_kit.decisions import RateDecision, decide
 
 SEEDS = (0, 1, 2)
 HOLDOUT_SEEDS = (101, 102, 103, 104, 105)
@@ -118,6 +119,8 @@ class AutopsyEvaluation(_Frozen):
     passed: bool
     cases: tuple[CaseResult, ...]
     controls: tuple[ControlResult, ...]
+    # Each rate's interval against its bar; empty in records written before it existed.
+    decisions: tuple[RateDecision, ...] = ()
 
     @classmethod
     def from_results(
@@ -167,6 +170,7 @@ class AutopsyEvaluation(_Frozen):
             passed=not missed,
             cases=tuple(cases),
             controls=tuple(controls),
+            decisions=_decisions(metrics, cases, controls, bar),
         )
 
 
@@ -359,6 +363,25 @@ def _metrics(cases: Sequence[CaseResult], controls: Sequence[ControlResult]) -> 
         false_positive_rate=_share(c.flagged > 0 for c in controls),
         evidence_coverage=_share(c.evidence_covered for c in cases),
         median_latency_s=statistics.median(c.latency_ms for c in cases) / 1000 if cases else 0.0,
+    )
+
+
+def _decisions(
+    metrics: Metrics, cases: Sequence[CaseResult], controls: Sequence[ControlResult], bar: PassBar
+) -> tuple[RateDecision, ...]:
+    """The bar's rates. A scenario's seeds and magnitudes repeat one failure, so the scenarios
+    are the independent units."""
+    scenarios = len({case.scenario for case in cases})
+    return (
+        decide("AC@1", metrics.ac1, len(cases), bar.min_ac1, units=scenarios),
+        decide("AC@3", metrics.ac3, len(cases), bar.min_ac3, units=scenarios),
+        decide(
+            "False-positive rate",
+            metrics.false_positive_rate,
+            len(controls),
+            bar.max_false_positive_rate,
+            at_most=True,
+        ),
     )
 
 

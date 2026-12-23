@@ -35,6 +35,11 @@
       {%- endfor %}
       </tbody>
     </table></div>
+    {%- if e.decisions %}
+    <h3>How sure</h3>
+    <p>The 95% Wilson interval of each rate that has a bar, and whether the cases can tell it from the bar. The result above does not depend on this.</p>
+    <ul>{% for d in e.decisions %}<li>{{ d }}</li>{% endfor %}</ul>
+    {%- endif %}
   </section>
 
   <section aria-labelledby="detection-title">

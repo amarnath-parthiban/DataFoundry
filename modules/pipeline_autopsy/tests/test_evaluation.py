@@ -65,6 +65,12 @@ def test_metrics_and_the_pass_bar_from_results() -> None:
     assert report.misses == {"symptom": 2}
     assert report.missed == ("AC@1 0.50 < 0.7", "AC@3 0.75 < 0.9")
     assert not report.passed
+    # Four cases of one scenario are one independent case, which decides nothing.
+    assert [(d.name, d.cases, d.units, d.decision) for d in report.decisions] == [
+        ("AC@1", 4, 1, "undecided"),
+        ("AC@3", 4, 1, "undecided"),
+        ("False-positive rate", 10, 10, "undecided"),
+    ]
 
 
 def test_each_miss_class(chinook: api.Chinook, healthy: list[api.WorkflowRun]) -> None:
@@ -109,6 +115,7 @@ def test_an_evaluation_is_written_as_json_and_an_offline_page(
     assert "default-src 'none'" in html
     assert "<script" not in html
     assert "late-input-invoices" in html
+    assert "AC@1 1.00, 95% interval" in html
     with pytest.raises(FileExistsError):
         api.write_autopsy_evaluation(report, tmp_path / "out")
 

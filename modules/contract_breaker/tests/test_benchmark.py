@@ -72,6 +72,9 @@ def test_a_run_that_finds_everything_passes() -> None:
     assert evaluation.detection["baseline"]["own_check"] == 0.0
     misses = {s.miss for s in evaluation.cases if s.case.defect in DEFECTS and not s.detected}
     assert misses == {"not_detected"}  # the known misses, and the baseline's own checks
+    (detection,) = evaluation.decisions
+    assert detection.cases == 3 * detection.units  # a defect's three seeds are one unit
+    assert detection.decision == "undecided"  # 18 of 18 is too few to settle a bar of 0.90
 
 
 def test_each_criterion_fails_on_its_own_fault() -> None:
@@ -165,8 +168,16 @@ def test_the_evaluation_is_written_once_and_offline(tmp_path: Path) -> None:
     assert "default-src 'none'" in html
     assert "<script" not in html
     assert "passes</span> pass bar v1" in html
+    assert "Detection 1.00, 95% interval" in html
     with pytest.raises(FileExistsError):
         write_evaluation(evaluation, tmp_path / "e")
+
+
+def test_a_published_evaluation_still_loads_without_decisions() -> None:
+    path = Path(__file__).parents[3] / "reports/contract/v0.1.0/development"
+    published = (path / "contract_evaluation.json").read_text("utf-8")
+
+    assert Evaluation.model_validate_json(published).decisions == ()
 
 
 def test_cases_run_one_after_another_with_one_worker() -> None:

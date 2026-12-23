@@ -34,6 +34,10 @@ def test_each_database_is_scored_by_a_model_not_trained_on_it(
     assert sum(b.count for b in report.calibration.bins) == report.calibration.count > 0
     assert len(report.pass_bar) == 7
     assert report.passed == all(c.passed for c in report.pass_bar)
+    checks = {c.name: c for c in report.pass_bar}
+    assert len(report.decisions) == 3
+    for sure in report.decisions:
+        assert (sure.rate, sure.bar) == (checks[sure.name].actual, checks[sure.name].threshold)
     pooled = report.databases[0].relationships + report.databases[1].relationships
     assert report.pooled_relationships == pooled
     assert all(d.latency_ms > 0 for d in report.databases)
@@ -129,6 +133,17 @@ def test_perfectly_calibrated_scores_have_zero_ece() -> None:
     assert calibration.ece == pytest.approx(0.0)
     assert calibration.brier == pytest.approx(0.1875)
     assert [b.count for b in calibration.bins if b.count] == [4, 4]
+    assert calibration.brier_skill == pytest.approx(0.25)
+
+
+def test_a_scorer_that_always_answers_zero_gets_no_credit() -> None:
+    calibration = harness._calibration([(0.0, i < 4) for i in range(100)])
+
+    assert calibration.ece == pytest.approx(0.04)  # inside the bar of 0.10
+    assert calibration.zero_scorer_ece == pytest.approx(0.04)
+    assert (calibration.middle_count, calibration.middle_ece) == (0, None)
+    assert calibration.brier_skill is not None
+    assert calibration.brier_skill < 0
 
 
 @given(st.lists(st.tuples(st.floats(0, 1), st.booleans()), min_size=1))

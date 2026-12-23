@@ -56,6 +56,14 @@
     </table></div>
   </section>
 
+  {%- if report.decisions %}
+  <section aria-labelledby="sure-title">
+    <h2 id="sure-title">How sure</h2>
+    <p>The 95% Wilson interval of each rate that has a bar, and whether the cases can tell it from the bar. The result above does not depend on this. A scenario counts once, however many seeds and magnitudes ran it.</p>
+    <ul>{% for d in report.decisions %}<li>{{ d }}</li>{% endfor %}</ul>
+  </section>
+  {%- endif %}
+
   <section aria-labelledby="baselines-title">
     <h2 id="baselines-title">Baselines</h2>
     <div class="table-wrap"><table>

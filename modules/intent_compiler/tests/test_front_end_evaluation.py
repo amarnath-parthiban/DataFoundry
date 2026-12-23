@@ -316,6 +316,7 @@ def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -
             schema=schema,
         )
         assert evaluation.passed, evaluation.bars
+        assert [d.rate for d in evaluation.decisions] == [1.0, 1.0]
         assert (evaluation.outcome_accuracy, evaluation.execution_match) == (1.0, 1.0)
         assert (evaluation.ir_match, evaluation.reliability, evaluation.determinism) == (
             1.0,

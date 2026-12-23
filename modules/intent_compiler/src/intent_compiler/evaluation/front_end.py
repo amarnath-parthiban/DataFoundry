@@ -50,6 +50,7 @@ from intent_compiler.ir.model import Aggregate, Intent, Join
 from intent_compiler.runtime.outcome import Limits
 from intent_compiler.runtime.runner import run_plan as runner
 from intent_compiler.validation.catalog import SourceInfo
+from report_kit.decisions import RateDecision, decide
 
 # Pass bar version 1 (ticket 409): (outcome accuracy, execution match) at least.
 BARS: dict[CaseSet, tuple[float, float]] = {"development": (0.80, 0.70), "holdout": (0.70, 0.60)}
@@ -140,6 +141,8 @@ class FrontEndEvaluation(BaseModel):
     ceiling: tuple[ReferenceResult, ...]
     results: tuple[CaseResult, ...]
     bars: tuple[Bar, ...]
+    # Each rate's interval against its bar; empty in records written before it existed.
+    decisions: tuple[RateDecision, ...] = ()
     outcome_accuracy: float
     outcome_by_class: dict[str, float]
     execution_match: float
@@ -405,6 +408,10 @@ def _summary(
             passed=execution >= execution_bar,
         ),
     )
+    decisions = (
+        decide("Outcome accuracy", outcome, len(results), outcome_bar),
+        decide("Execution match on compile cases", execution, len(compile_cases), execution_bar),
+    )
     latencies = [r.latency_ms for r in results if r.latency_ms is not None]
     return FrontEndEvaluation(
         case_set=where.cases.case_set,
@@ -418,6 +425,7 @@ def _summary(
         ceiling=ceiling,
         results=results,
         bars=bars,
+        decisions=decisions,
         outcome_accuracy=outcome,
         outcome_by_class={
             name: _share(sum(r.right_outcome for r in group), len(group))
