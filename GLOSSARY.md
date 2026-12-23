@@ -59,7 +59,7 @@ A column that is null in every row, or holds one value in every row of at least 
 _Avoid_: Empty column, constant column
 
 **Candidate**:
-A key or relationship an analysis run considers before scoring and selection. A candidate that loses is not kept as a claim; it is recorded as a rival in the winner's evidence.
+A key or relationship an analysis run considers before scoring and selection. A candidate that loses is recorded as a rival in the winner's evidence. One that nearly won, where nothing else did, is kept as an undecided claim. The others are not kept.
 _Avoid_: Hypothesis, guess
 
 **Containment ratio**:
@@ -67,19 +67,23 @@ The share of a candidate relationship's distinct, non-null dependent values that
 _Avoid_: Inclusion score, overlap
 
 **Claim**:
-An inferred key, inferred relationship, role or finding produced by an analysis run: the thing evidence supports and a verdict judges. Declared keys and relationships are not claims; they belong to the schema snapshot.
+An inferred key, inferred relationship, role or finding produced by an analysis run: the thing evidence supports and a verdict judges. Declared keys and relationships are not claims; they belong to the schema snapshot. Said without a tier, it means a claim the run selected.
 _Avoid_: Result, prediction, inference
 
+**Undecided claim**:
+A key or relationship an analysis run nearly selected: it scored at least 0.2 but below the selection threshold, and the run selected nothing else for those columns. It is kept with its evidence and a plain reason so that a person can judge it. It is never counted as selected or exported, and another module may use it only once its verdict is an accept.
+_Avoid_: Near miss, weak claim, suggestion
+
 **Evidence**:
-An observable fact that supports or weakens an inferred claim (an inferred relationship, an inferred key, a role, or a finding) or a suspect. For a claim, it includes the rival candidates the claim beat, with why they lost.
+An observable fact that supports or weakens an inferred claim (an inferred relationship, an inferred key, a role, or a finding) or a suspect. For a claim, it includes the rival candidates for the same columns, with why the ones it beat lost.
 _Avoid_: Reason, justification
 
 **Verdict**:
-A human's accept or reject decision on a claim, or in ContractBreaker on a Violation: there accept says the service is wrong, so the Violation is a defect, and reject says the Contract or the check is. It is a separate record and never changes the stored claim or Violation it judges, or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it); it still shows among the winner's rivals. The scoring model never learns from verdicts. In Pipeline Autopsy a verdict judges one suspect of one investigation (accept: that node was a cause of that failure); it never changes the ranking or the evaluation, and it does not carry forward: a later investigation of the same node and failure class shows it only as history.
+A human's accept or reject decision on a claim, or in ContractBreaker on a Violation: there accept says the service is wrong, so the Violation is a defect, and reject says the Contract or the check is. It is a separate record and never changes the stored claim or Violation it judges, or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it) and is not kept as undecided; it still shows among the winner's rivals. An accept never makes a run select a claim: an accepted undecided claim stays undecided, and other modules may then use it. The scoring model never learns from verdicts. In Pipeline Autopsy a verdict judges one suspect of one investigation (accept: that node was a cause of that failure); it never changes the ranking or the evaluation, and it does not carry forward: a later investigation of the same node and failure class shows it only as history.
 _Avoid_: Review status, approval, label
 
 **SchemaGraph**:
-One analysis run's assets, keys and relationships as other modules read them: declared and inferred ones together, each with its origin, confidence and the verdict that counts now. It is a versioned contract, computed at each read and never stored.
+One analysis run's assets, keys and relationships as other modules read them: declared, selected and undecided ones together, each with its origin, tier, confidence and the verdict that counts now. It is a versioned contract, computed at each read and never stored.
 _Avoid_: Join graph, ER model, claims (when read from another module)
 
 **Shadow database**:

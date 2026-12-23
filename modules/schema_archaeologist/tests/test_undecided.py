@@ -114,7 +114,8 @@ def test_undecided_is_every_near_miss_whose_columns_have_no_winner(
     } == near_links
     assert below == sum(v < 0.2 for v in (*keys.values(), *links.values()))
     assert all(c.tier == "undecided" and c.reason and c.evidence.features for c in claims)
-    assert all(c.tier == "selected" for c in (*selection.keys, *selection.relationships))
+    assert {k.tier for k in selection.keys} <= {"selected"}
+    assert {r.tier for r in selection.relationships} <= {"selected"}
 
 
 def test_a_rejected_candidate_is_not_undecided_and_takes_its_relationships_with_it() -> None:

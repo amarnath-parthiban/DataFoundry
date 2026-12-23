@@ -174,6 +174,23 @@ The interval is over independent units: scenarios for Pipeline Autopsy and defec
 
 The calibration bar stays the ECE over all candidates. Most of them score near 0, so the report also gives the ECE of a scorer that always answers 0, the ECE among candidates scored from 0.1 to 0.9, and the Brier skill against always answering the base rate.
 
+### Recall among shown claims
+
+A run also stores the Keys and Relationships it nearly selected, as undecided claims ([ADR 0021](adr/0021-undecided-claims-are-stored-beside-the-selected-ones.md)). The evaluation reports the recall among the selected and undecided claims together (`shown_recall`) next to the recall among the selected ones, both with 95% Wilson intervals. It says how much of the ground truth a person gets to see. No bar uses it, and an undecided claim is never counted as selected, right or wrong.
+
+Measured on 2026-12-23 with the fold models on PostgreSQL. The selected Keys and Relationships are the same as before undecided claims were stored.
+
+| Database | Relationships selected | Relationships shown | Keys selected | Keys shown | Undecided claims |
+|---|---|---|---|---|---|
+| AdventureWorks | 70 of 90 | 78 of 90 | 54 of 69 | 59 of 69 | 23 |
+| Chinook | 9 of 11 | 9 of 11 | 11 of 11 | 11 of 11 | 0 |
+| Northwind | 10 of 13 | 10 of 13 | 12 of 14 | 12 of 14 | 1 |
+| Pagila | 15 of 18 | 17 of 18 | 14 of 17 | 14 of 17 | 6 |
+| TPC-H 0.01 | 10 of 10 | 10 of 10 | 7 of 8 | 7 of 8 | 0 |
+| Pooled | 0.803 (0.730 to 0.860) | 0.873 (0.809 to 0.918) | 0.824 (0.745 to 0.882) | 0.866 (0.793 to 0.916) | 30, or 6.0 per database |
+
+The roadmap's target for item S1.1 is a shown recall of at least 0.85 with at most 10 extra rows per database on average. The measured rates reach it, but both intervals also hold lower values. Most of the extra rows are in AdventureWorks, the largest of the five.
+
 ## Current numbers
 
 All five databases on PostgreSQL 18, release `0.2.0`, 2026-11-30 ([evaluation.html](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/evaluation.html)). Each fold model is trained on the other four databases. [ADR 0005](adr/0005-inference-beyond-minimal-keys-and-literal-names.md) records what changed since 0.1.0 and why.

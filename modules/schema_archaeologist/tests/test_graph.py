@@ -103,7 +103,8 @@ def test_a_claimed_item_links_to_its_evidence() -> None:
 
 
 def _of_tier(graph: api.SchemaGraph, tier: str) -> list[GraphKey | GraphRelationship]:
-    return [i for i in (*graph.keys, *graph.relationships) if i.tier == tier]
+    items: list[GraphKey | GraphRelationship] = [*graph.keys, *graph.relationships]
+    return [i for i in items if i.tier == tier]
 
 
 def test_the_graph_holds_the_claims_the_run_selected_and_marks_the_undecided_ones(
