@@ -5,10 +5,14 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select
 from sqlalchemy.dialects.postgresql import insert
 
-from contract_breaker.application.ports import ContractRun, ContractVerdict
+from contract_breaker.application.ports import (
+    ContractRun,
+    ContractRunSummary,
+    ContractVerdict,
+)
 from contract_breaker.domain.violation import Violation, violation_id
 from contract_breaker.infrastructure.tables import (
     contract,
@@ -74,6 +78,25 @@ class PostgresContractRunRepository:
                 }
             )
 
+    def list(self) -> tuple[ContractRunSummary, ...]:
+        violations = (
+            select(func.count())
+            .select_from(contract_violation)
+            .where(contract_violation.c.contract_run_id == contract_run.c.id)
+            .scalar_subquery()
+        )
+        query = select(contract_run, violations.label("violations")).order_by(
+            contract_run.c.started_at.desc(), contract_run.c.id
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(
+            ContractRunSummary.model_validate(
+                {**row, "code_commit": row["settings"].get("code_commit")}
+            )
+            for row in rows
+        )
+
     def run_of(self, violation_id_: UUID) -> ContractRun | None:
         with self._engine.connect() as connection:
             run_id = connection.scalar(
@@ -121,6 +144,16 @@ class InMemoryContractRunRepository:
     def get(self, run_id: UUID) -> ContractRun | None:
         stored = self._runs.get(run_id)
         return None if stored is None else ContractRun.model_validate_json(stored)
+
+    def list(self) -> tuple[ContractRunSummary, ...]:
+        found = [ContractRun.model_validate_json(self._runs[id_]) for id_ in sorted(self._runs)]
+        found.sort(key=lambda run: run.started_at, reverse=True)  # stable: ties by id
+        return tuple(
+            ContractRunSummary.model_validate(
+                {**run.model_dump(), "violations": len(run.violations)}
+            )
+            for run in found
+        )
 
     def run_of(self, violation_id_: UUID) -> ContractRun | None:
         for run_id in self._runs:

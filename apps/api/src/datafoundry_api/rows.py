@@ -3,6 +3,7 @@
 import uuid
 from collections import Counter
 
+from contract_breaker import api as contract
 from data_mirage import api as mirage
 from intent_compiler import api as intent
 from pipeline_autopsy import api as autopsy
@@ -153,3 +154,51 @@ def investigations(store: autopsy.Store) -> list[Row]:
             }
         )
     return found
+
+
+def _contract_run(run: contract.ContractRun | contract.ContractRunSummary) -> Row:
+    return {
+        "id": str(run.id),
+        # A query string may hold a secret. The sample's own address means nothing later.
+        "target": "sample" if run.target == "sample" else run.base_url.split("?")[0],
+        "spec": run.spec.split("?")[0],
+        "started": run.started_at.isoformat(timespec="seconds"),
+        "engine_version": run.engine_version,
+        "requests": run.requests,
+        "cut_short": run.cut_short,
+        "code_commit": run.code_commit or NOT_RECORDED,
+    }
+
+
+def contract_runs(store: contract.ContractRunRepository) -> list[Row]:
+    """Each ContractRun with its Violation count."""
+    return [
+        {**_contract_run(run), "violations": run.violations} for run in contract.list_runs(store)
+    ]
+
+
+def contract_run(store: contract.ContractRunRepository, run_id: uuid.UUID) -> Row:
+    """One ContractRun and its Violations. It names each field it returns: a stored Violation
+    also holds the requests' bodies and headers, and its message can quote the response's body."""
+    report = contract.build_report(store, run_id)
+    local = " --allow-local" if report.run.target == "local" else ""
+    violations: list[Row] = [
+        {
+            "id": str(id_),
+            "check": violation.check,
+            "method": violation.method,
+            "path": violation.path,
+            "status_code": violation.response.status_code,
+            # As `contract run` prints them. Without a replay file there is nothing to replay.
+            "reproduced": None
+            if violation.replays_failed is None
+            else f"{violation.replays_failed}/{contract.REPLAYS}",
+            "replay": None
+            if violation.engine_replay is None
+            else f"datafoundry contract replay {id_}{local}",
+            "verdict": verdict.decision if verdict else None,
+            "decided_by": verdict.decided_by if verdict else None,
+        }
+        for id_, violation, verdict in report.violations()
+    ]
+    return {**_contract_run(report.run), "violations": violations}

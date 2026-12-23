@@ -102,6 +102,23 @@ class ContractRun(BaseModel):
     reports: dict[ReportFormat, str] = {}  # as in EngineReport
 
 
+class ContractRunSummary(BaseModel):
+    """A ContractRun as a list shows it: its Violations only counted, its reports not read."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    started_at: datetime
+    spec: str
+    target: Literal["sample", "local"]
+    base_url: str
+    engine_version: str
+    code_commit: str | None = None
+    cut_short: bool
+    requests: int
+    violations: int
+
+
 Decision = Literal["accept", "reject"]
 
 
@@ -128,6 +145,10 @@ class ContractRunRepository(Protocol):
         ...
 
     def get(self, run_id: UUID) -> ContractRun | None: ...
+
+    def list(self) -> tuple[ContractRunSummary, ...]:
+        """Every run, newest first."""
+        ...
 
     def run_of(self, violation_id: UUID) -> ContractRun | None:
         """The run that holds the Violation with this ID."""
