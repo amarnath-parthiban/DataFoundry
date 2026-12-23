@@ -116,6 +116,8 @@ def test_an_evaluation_is_written_as_json_and_an_offline_page(
     assert "default-src 'none'" in html
     assert "<script" not in html
     assert "late-input-invoices" in html
+    assert "on simulated runs</h1>" in html
+    assert html.index("What it cannot diagnose</h2>") < html.index(">Metrics</h2>")
     assert "AC@1 1.00, 95% interval" in html
     with pytest.raises(FileExistsError):
         api.write_autopsy_evaluation(report, tmp_path / "out")

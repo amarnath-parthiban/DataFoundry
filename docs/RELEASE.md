@@ -147,6 +147,44 @@ Under `reports/contract/v<version>/`:
 
 8. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach both evaluation pages and the demo report, and say whether the pass bar was met.
 
+## Pipeline Autopsy
+
+Pipeline Autopsy releases on its own version and tags, `pa-v<version>`. It fits nothing and needs no app database or LLM: a release is [ticket 206](../.wayfinder/206-pa-evaluation.md)'s benchmark on the simulated pipeline, its sealed holdout run once, and ticket 209's worked example.
+
+**Every result is labelled "simulated"** on its page, in the README and in the release notes, which list what the module cannot diagnose before any score. Results on recorded runs, once they exist, are published separately and never pooled with these.
+
+### What a release commits
+
+Under `reports/autopsy/v<version>/`:
+
+- `development/`: `autopsy_evaluation.json` and `.html`, 21 Failure scenarios at two magnitudes and three seeds, and 15 healthy controls, against pass bar version 1.
+- `holdout/`: the same for the unseen seeds and magnitudes. Run it only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change nothing for this release because of it.
+- `demo/`: the worked example's `investigation.json` and `investigation.html`.
+
+### Steps
+
+1. Branch from `main`.
+2. Set the version in `modules/pipeline_autopsy/pyproject.toml`, then run `uv lock`.
+3. **With the maintainer's OK,** since this opens the holdout, write the reports into a new directory:
+
+   ```sh
+   uv run python scripts/autopsy_reports.py reports/autopsy/v<version>
+   ```
+
+4. Update the README's Pipeline Autopsy numbers and links, and `reports/index.html`, whose entry says whether the pass bar was met.
+5. Run `uv run python scripts/verify.py`. Every check must pass.
+6. Open a pull request, let CI pass, and squash-merge it.
+7. **With the maintainer's OK only:** tag the merge commit and push the tag:
+
+   ```sh
+   git tag -a pa-v<version> -m "Pipeline Autopsy <version>"
+   git push origin pa-v<version>
+   ```
+
+   Before the first `pa-v*` tag, the maintainer adds `pa-v*` to the `github-pages` environment's deployment tags, or the deploy step fails.
+
+8. **With the maintainer's OK only:** publish a GitHub release from the tag. Attach both evaluation pages and the demo report. Its first line says that the results are simulated, and what follows says whether the pass bar was met.
+
 ## Intent Compiler
 
 Intent Compiler releases on its own version and tags, `ic-v<version>`. It fits nothing. A release is [ticket 409](../.wayfinder/409-ic-evaluation.md)'s evaluation of the front end on Northwind through the pinned local model, its sealed holdout run once, and ticket 410's worked example. It needs Ollama with `qwen3:8b` at its pinned digest, and Northwind on a PostgreSQL server or as a SQLite copy; it needs no app database.
