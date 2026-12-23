@@ -70,7 +70,8 @@ Register a source, snapshot its structure, and analyze it. The analysis infers K
 uv run datafoundry source add chinook sqlite:///path/to/chinook.db
 uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5432/pagila --password-env PAGILA_PASSWORD
 # also mysql:// (or mariadb://), duckdb:///path/to/shop.duckdb, and files:///path/to/folder,
-# where each .parquet or .csv file in the folder is one table
+# where each .parquet or .csv file in the folder is one table; a MySQL or MariaDB server on another
+# machine needs --allow-remote, since its certificate is not verified
 PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook          # prints the AnalysisRun ID and its status

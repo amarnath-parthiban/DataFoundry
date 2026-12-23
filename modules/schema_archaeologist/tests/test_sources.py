@@ -7,9 +7,19 @@ from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.sources import DataSource, SourceKind, new_data_source
 
 
-def _new(name: str = "pagila", url: str = "sqlite:///x.db", env: str | None = None) -> DataSource:
+def _new(
+    name: str = "pagila",
+    url: str = "sqlite:///x.db",
+    env: str | None = None,
+    allow_remote: bool = False,
+) -> DataSource:
     return new_data_source(
-        id=uuid4(), name=name, url=url, password_env=env, added_at=datetime.now(UTC)
+        id=uuid4(),
+        name=name,
+        url=url,
+        password_env=env,
+        added_at=datetime.now(UTC),
+        allow_remote=allow_remote,
     )
 
 
@@ -20,7 +30,9 @@ def _new(name: str = "pagila", url: str = "sqlite:///x.db", env: str | None = No
         ("postgresql+psycopg://reader@127.0.0.1/pagila", SourceKind.POSTGRESQL),
         ("sqlite:///C:/data/chinook.db", SourceKind.SQLITE),
         ("mysql://reader@127.0.0.1:3306/shop", SourceKind.MYSQL),
-        ("mysql+pymysql://reader@db.example/shop", SourceKind.MYSQL),
+        ("mysql+pymysql://reader@localhost/shop", SourceKind.MYSQL),
+        ("mysql://reader@[::1]/shop", SourceKind.MYSQL),
+        ("mysql:///shop", SourceKind.MYSQL),  # no host: 127.0.0.1
         ("mariadb://reader@127.0.0.1/shop", SourceKind.MYSQL),
         ("duckdb:///C:/data/shop.duckdb", SourceKind.DUCKDB),
         ("files:///C:/data/shop", SourceKind.FILES),
@@ -28,6 +40,24 @@ def _new(name: str = "pagila", url: str = "sqlite:///x.db", env: str | None = No
 )
 def test_supported_urls_are_accepted(url: str, kind: SourceKind) -> None:
     assert _new(url=url).kind is kind
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "mysql://reader@db.example/shop",
+        "mysql+pymysql://reader@192.0.2.1:3306/shop",
+        "mariadb://reader@[2001:db8::1]/shop",
+        "mariadb://127.0.0.1@db.example/shop",  # the user name is not the host
+        "mysql://reader@localhost.db.example/shop",
+    ],
+)
+def test_a_remote_mysql_server_needs_the_flag(url: str) -> None:
+    with pytest.raises(CatalogError, match="--allow-remote") as error:
+        _new(url=url)
+    assert "db.example" not in str(error.value)
+
+    assert _new(url=url, allow_remote=True).url == url
 
 
 @pytest.mark.parametrize(

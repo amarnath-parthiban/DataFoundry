@@ -3,6 +3,7 @@
 import re
 from datetime import datetime
 from enum import StrEnum
+from ipaddress import ip_address
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
@@ -42,9 +43,16 @@ class DataSource(BaseModel):
 
 
 def new_data_source(
-    *, id: UUID, name: str, url: str, password_env: str | None, added_at: datetime
+    *,
+    id: UUID,
+    name: str,
+    url: str,
+    password_env: str | None,
+    added_at: datetime,
+    allow_remote: bool = False,
 ) -> DataSource:
-    """Validate a registration. Error messages never echo the URL."""
+    """Validate a registration. Error messages never echo the URL. A MySQL or MariaDB server
+    on another machine needs `allow_remote`, since its certificate is not verified."""
     if not _NAME.fullmatch(name):
         raise CatalogError(
             "A source name is 1-63 letters, digits, '_', '.' or '-',"
@@ -75,8 +83,15 @@ def new_data_source(
             )
         if password_env is not None:
             raise CatalogError(f"A {kind} source takes no password.")
-    if kind is SourceKind.MYSQL and parts.path.strip("/") == "":
-        raise CatalogError("A MySQL URL names its database, such as mysql://reader@host/shop.")
+    if kind is SourceKind.MYSQL:
+        if parts.path.strip("/") == "":
+            raise CatalogError("A MySQL URL names its database, such as mysql://reader@host/shop.")
+        if not allow_remote and not _is_this_machine(parts.hostname):
+            raise CatalogError(
+                "A MySQL or MariaDB server on another machine needs --allow-remote: its "
+                "certificate is not verified, and the password and values cross the network "
+                "unencrypted if it offers no TLS."
+            )
 
     return DataSource(
         id=id,
@@ -87,3 +102,14 @@ def new_data_source(
         password_env=password_env,
         added_at=added_at,
     )
+
+
+def _is_this_machine(host: str | None) -> bool:
+    """No host, `localhost` or a loopback address. Any other name is not looked up: what it
+    resolves to can change after the registration."""
+    if host is None or host == "localhost":
+        return True
+    try:
+        return ip_address(host).is_loopback
+    except ValueError:
+        return False

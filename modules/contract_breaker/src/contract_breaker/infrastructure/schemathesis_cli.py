@@ -49,6 +49,22 @@ HOOKS_ENV = "SCHEMATHESIS_HOOKS"
 # Imported by Schemathesis in its own process, never here: it imports Schemathesis.
 OWN_CHECKS = "contract_breaker.infrastructure.own_checks"
 INVARIANT_ENV = "CONTRACTBREAKER_INVARIANT"
+# All that Schemathesis gets of the shell's environment besides the run's credential. Windows
+# opens no socket without SYSTEMROOT; requests reads a private certificate authority's file
+# from REQUESTS_CA_BUNDLE.
+PASSED_ENV = (
+    "SYSTEMROOT",
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "REQUESTS_CA_BUNDLE",
+)
 # The names 4.35.0 gives its junit report and pytest file in the report folder.
 REPORT_FILES: dict[ReportFormat, str] = {"junit": "junit-*.xml", "pytest": "test_*.py"}
 
@@ -276,13 +292,15 @@ def _prepare(work: Path, document: str, settings: RunSettings) -> tuple[Path, Pa
 def _call(
     command: list[str], work: Path, timeout: float | None, settings: RunSettings
 ) -> subprocess.CompletedProcess[str]:
+    credential = settings.auth_header_env
+    passed = PASSED_ENV if credential is None else (*PASSED_ENV, credential)
     try:
         return subprocess.run(  # noqa: S603 - a fixed command; spec and URL are checked
             command,
             cwd=work,  # its cache and Hypothesis's folder stay in the temporary folder
-            # A proxy from the environment would carry the requests off this machine.
             env={
-                **os.environ,
+                **{name: os.environ[name] for name in passed if name in os.environ},
+                # A proxy from the system's settings would carry the requests off this machine.
                 "NO_PROXY": "*",
                 "no_proxy": "*",
                 # ContractBreaker's own checks, for st run and st replay alike (ticket 305).

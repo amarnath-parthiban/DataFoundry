@@ -196,9 +196,19 @@ def source_add(
         str | None,
         typer.Option(help="Name of the environment variable that holds the password."),
     ] = None,
+    allow_remote: Annotated[
+        bool,
+        typer.Option(
+            "--allow-remote",
+            help="Allow a MySQL or MariaDB server on another machine. Its certificate is not "
+            "verified, so use a trusted network.",
+        ),
+    ] = False,
 ) -> None:
     """Register a DataSource. Prints its ID."""
-    source = api.add_source(adapters(), name=name, url=url, password_env=password_env)
+    source = api.add_source(
+        adapters(), name=name, url=url, password_env=password_env, allow_remote=allow_remote
+    )
     typer.echo(source.id)
 
 

@@ -46,10 +46,20 @@ class SnapshotResult:
 
 
 def add_source(
-    adapters: Adapters, *, name: str, url: str, password_env: str | None = None
+    adapters: Adapters,
+    *,
+    name: str,
+    url: str,
+    password_env: str | None = None,
+    allow_remote: bool = False,
 ) -> DataSource:
     source = new_data_source(
-        id=uuid4(), name=name, url=url, password_env=password_env, added_at=datetime.now(UTC)
+        id=uuid4(),
+        name=name,
+        url=url,
+        password_env=password_env,
+        added_at=datetime.now(UTC),
+        allow_remote=allow_remote,
     )
     if adapters.sources.get_by_name(name) is not None:
         raise CatalogError(f"A source named {name!r} already exists.")
