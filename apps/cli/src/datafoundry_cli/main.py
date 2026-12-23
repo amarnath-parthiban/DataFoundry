@@ -458,6 +458,8 @@ def evaluate(
         typer.echo(
             f"{mark}  {check.name}: {check.actual:.3f} (bar {check.threshold:.3f})", err=True
         )
+    for sure in report.decisions:
+        typer.echo(f"  {sure}", err=True)
     typer.echo(f"Pass bar {'met' if report.passed else 'missed'}.", err=True)
     if report.pooled_dirty_relationships and report.pooled_orphan_findings:
         found = sum(d.violated_declaration_found for d in report.dirty)
@@ -993,6 +995,8 @@ def autopsy_eval(
     )
     for line in report.missed:
         typer.echo(f"missed: {line}", err=True)
+    for sure in report.decisions:
+        typer.echo(f"  {sure}", err=True)
     json_path, _ = autopsy.write_autopsy_evaluation(report, directory)
     typer.echo(json_path)
 
@@ -1232,6 +1236,8 @@ def contract_eval(
             f"{'pass' if criterion.passed else 'MISS'}  {criterion.name}: {criterion.detail}",
             err=True,
         )
+    for sure in evaluation.decisions:
+        typer.echo(f"  {sure}", err=True)
     json_path, _ = contract.write_evaluation(evaluation, directory)
     typer.echo(json_path)
 
@@ -1490,6 +1496,8 @@ def intent_eval(
         for bar in evaluation.bars:
             mark = "PASS" if bar.passed else "MISS"
             typer.echo(f"{mark}  {bar.name}: {bar.value} (target {bar.target})", err=True)
+        for sure in evaluation.decisions:
+            typer.echo(f"  {sure}", err=True)
     json_path, _ = intent.write_evaluation(evaluation, directory)
     typer.echo(json_path)
     if not evaluation.passed:

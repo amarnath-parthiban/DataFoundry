@@ -33,6 +33,7 @@ from pipeline_autopsy.root_cause.narration import (
     check,
 )
 from pipeline_autopsy.root_cause.ranking import above, rank
+from report_kit.decisions import RateDecision, decide
 
 # Ticket 213: used neither by the benchmark nor by the ranker's holdout (seeds 101-105).
 HOLDOUT_SEEDS = (301, 302, 303)
@@ -80,6 +81,8 @@ class NarrationEvaluation(_Frozen):
     median_latency_ms: float
     failures: dict[str, int]
     passed: bool
+    # Each rate's interval against its bar; empty in records written before it existed.
+    decisions: tuple[RateDecision, ...] = ()
 
 
 def evaluate_narration(
@@ -164,6 +167,10 @@ def evaluate_narration(
         median_latency_ms=statistics.median(c.latency_ms for c in cases) if cases else 0.0,
         failures=dict(Counter(case.failure for case in cases if case.failure is not None)),
         passed=bool(cases) and validity >= bar.min_validity and agreement >= bar.min_agreement,
+        decisions=(
+            decide("Validity", validity, len(cases), bar.min_validity),
+            decide("Agreement", agreement, len(cases), bar.min_agreement),
+        ),
     )
 
 

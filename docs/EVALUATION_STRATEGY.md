@@ -162,6 +162,18 @@ Assigned by deterministic rules, in this order:
 
 When the bar is missed, the report still publishes the real numbers, but the module is not called done.
 
+### How sure a result is
+
+A bar is met or missed on the measured rate alone, as above. Beside it, every evaluation records `decisions` (`report_kit.decisions`): each rate's 95% Wilson interval and one of three words. They change no bar and no result.
+
+- **met:** the rate reaches the bar, and the interval's lower end is at most 0.05 below it.
+- **missed:** the interval's upper end is below the bar.
+- **undecided:** anything else, with the number of cases that would decide it at the same rate. Undecided is never reported as met.
+
+The interval is over independent units: scenarios for Pipeline Autopsy and defects for ContractBreaker, whose seeds repeat them, and requests for Intent Compiler. Schema Archaeologist's is over Keys and Relationships, although those of one database are related, so it is the narrowest the counts allow; read it with the per-database scores. Measures that are not a share of cases (F1, ECE, latency, comparisons with a baseline) have no interval. Data Mirage keeps the intervals of its privacy audit. Reports published before 2026-12-23 hold no decisions and keep their wording.
+
+The calibration bar stays the ECE over all candidates. Most of them score near 0, so the report also gives the ECE of a scorer that always answers 0, the ECE among candidates scored from 0.1 to 0.9, and the Brier skill against always answering the base rate.
+
 ## Current numbers
 
 All five databases on PostgreSQL 18, release `0.2.0`, 2026-11-30 ([evaluation.html](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/evaluation.html)). Each fold model is trained on the other four databases. [ADR 0005](adr/0005-inference-beyond-minimal-keys-and-literal-names.md) records what changed since 0.1.0 and why.

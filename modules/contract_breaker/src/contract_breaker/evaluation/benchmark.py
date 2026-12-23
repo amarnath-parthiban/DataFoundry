@@ -26,6 +26,7 @@ from contract_breaker.infrastructure.repositories import InMemoryContractRunRepo
 from contract_breaker.infrastructure.schemathesis_cli import EngineError, SchemathesisCli
 from contract_breaker.infrastructure.spec import read_spec
 from report_kit import environment
+from report_kit.decisions import RateDecision, decide
 
 PASS_BAR_VERSION = 1
 SEEDS = (0, 1, 2)
@@ -107,6 +108,8 @@ class Evaluation(_Frozen):
     cases: tuple[CaseScore, ...]
     detection: dict[str, dict[str, float]]  # tool, then class or "overall", to the rate
     criteria: tuple[Criterion, ...]
+    # Each rate's interval against its bar; empty in records written before it existed.
+    decisions: tuple[RateDecision, ...] = ()
 
     @property
     def passed(self) -> bool:
@@ -221,6 +224,7 @@ def score(
         for tool in ("contractbreaker", "baseline")
     }
     ours = [s for s in scores if s.case.tool == "contractbreaker"]
+    judged_ours = [s for s in judged if s.case.tool == "contractbreaker"]
     criteria = _criteria(split, ours, scores, by_id, detection, wall_s)
     defects = tuple(d for d in manifest.defects if d.id in {s.case.defect for s in scores})
     return Evaluation(
@@ -236,6 +240,15 @@ def score(
         cases=scores,
         detection=detection,
         criteria=criteria,
+        decisions=(
+            decide(
+                "Detection",
+                detection["contractbreaker"]["overall"],
+                len(judged_ours),
+                DETECTION_BAR[split],
+                units=len({s.case.defect for s in judged_ours}),  # a defect's seeds repeat it
+            ),
+        ),
     )
 
 
