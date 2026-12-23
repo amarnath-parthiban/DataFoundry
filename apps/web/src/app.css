@@ -49,7 +49,7 @@ main > section { margin-top: 0; }
 
 .claims-head h2 { margin-bottom: 6px; overflow-wrap: anywhere; }
 .run-id { font-size: 13px; font-weight: 400; color: var(--ink-2); }
-.claims-head .lede { margin-bottom: 14px; }
+.claims-head .lede { margin-bottom: 14px; overflow-wrap: anywhere; }
 
 /* The filter: radio buttons drawn as one segmented control. */
 .filters { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 14px; padding: 0; border: 0; }
@@ -94,6 +94,14 @@ main > section { margin-top: 0; }
 }
 .decided { margin-left: 10px; color: var(--ink-2); font-size: 13px; }
 tr[aria-busy="true"] td { opacity: 0.6; }
+
+/* A ContractRun's Violations, each with the command that replays it. */
+.violations { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); }
+.violations li { padding: 12px; overflow-wrap: anywhere; }
+.violations li + li { border-top: 1px solid var(--hair); }
+.violations h3 { margin: 0 0 2px; font-size: 15px; }
+.violations p { margin: 0 0 8px; color: var(--ink-2); font-size: 14px; }
+.command { width: 100%; padding: 6px 8px; border: 1px solid var(--hair); border-radius: 4px; background: var(--raised); }
 
 /* States */
 .empty, .problem {

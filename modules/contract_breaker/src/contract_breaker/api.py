@@ -8,6 +8,7 @@ from sqlalchemy import create_engine
 from contract_breaker.application.ports import (
     ContractRun,
     ContractRunRepository,
+    ContractRunSummary,
     ContractVerdict,
     Decision,
     RunSettings,
@@ -52,6 +53,7 @@ __all__ = [
     "ContractRun",
     "ContractRunReport",
     "ContractRunRepository",
+    "ContractRunSummary",
     "ContractVerdict",
     "Decision",
     "EngineError",
@@ -69,6 +71,7 @@ __all__ = [
     "evaluate",
     "get_run",
     "in_memory",
+    "list_runs",
     "metadata",
     "record_verdict",
     "replay",
@@ -88,6 +91,11 @@ def connect(database_url: str) -> ContractRunRepository:
 def in_memory() -> ContractRunRepository:
     """ContractBreaker's state in memory, for evaluation and tests."""
     return InMemoryContractRunRepository()
+
+
+def list_runs(runs: ContractRunRepository) -> tuple[ContractRunSummary, ...]:
+    """Every stored ContractRun, newest first."""
+    return runs.list()
 
 
 def get_run(runs: ContractRunRepository, run_id: UUID) -> ContractRun:

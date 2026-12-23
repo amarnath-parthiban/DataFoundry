@@ -25,6 +25,27 @@ type Claim = {
 };
 type Verdict = { decision: Decision; decided_by: string };
 type Report = { source_name: string; claims: Claim[]; verdicts: Record<string, Verdict> };
+type Violation = {
+  id: string;
+  check: string;
+  method: string;
+  path: string;
+  status_code: number;
+  reproduced: string | null;
+  replay: string | null;
+  verdict: Decision | null;
+  decided_by: string | null;
+};
+type ContractRun = {
+  target: string;
+  spec: string;
+  started: string;
+  engine_version: string;
+  requests: number;
+  cut_short: boolean;
+  code_commit: string;
+  violations: Violation[];
+};
 type Loaded<T> = { data?: T; error?: string };
 
 // `datafoundry serve` writes its per-process CSRF token into the page it serves (issue #213).
@@ -37,6 +58,7 @@ const TABS = [
   { id: "runs", label: "Runs" },
   { id: "datasets", label: "Datasets" },
   { id: "investigations", label: "Investigations" },
+  { id: "contracts", label: "Contracts" },
   { id: "plans", label: "Plans" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -81,7 +103,7 @@ function useLoad<T>(path: string | undefined): [Loaded<T>, () => void] {
   return [state, useCallback(() => setTick((t) => t + 1), [])];
 }
 
-/** The tab and run in the address (`#review/<run-id>`), so Back and a reload keep the place. */
+/** The tab and run in the address (`#review/<run-id>`, `#contracts/<run-id>`), so Back and a reload keep the place. */
 function useRoute(): [Tab, string | undefined] {
   const read = () => {
     const [tab, run] = window.location.hash.slice(1).split("/");
@@ -394,6 +416,108 @@ function Review({ runId }: { runId?: string }) {
   );
 }
 
+function verdictOn({ verdict, decided_by }: Violation): string {
+  if (!verdict) return "No Verdict yet";
+  return `${verdict === "accept" ? "Accepted as a defect" : "Rejected: the Contract or the check is wrong"}, by ${decided_by}`;
+}
+
+function Violations({ runId }: { runId: string }) {
+  const [{ data: run, error }, retry] = useLoad<ContractRun>(`/api/contract-runs/${runId}`);
+  if (error) return <Problem text={error} retry={retry} />;
+  if (!run) return <Skeleton rows={8} />;
+  return (
+    <section className="claims" aria-labelledby="violations-title">
+      <header className="claims-head">
+        <h2 id="violations-title">
+          {run.target} <span className="mono run-id">{runId}</span>
+        </h2>
+        <p className="lede">
+          {when("started", run.started)}, {counted(run.requests, "request")}
+          {run.cut_short && ", cut short by its budget"}. Schemathesis {run.engine_version}, code commit{" "}
+          <span className="mono">{run.code_commit}</span>. Contract read from <span className="mono">{run.spec}</span>.
+        </p>
+        {run.violations.length > 0 && (
+          <p className="lede">
+            A Violation is a defect only once a Verdict accepts it. <code>datafoundry contract report {runId}</code>{" "}
+            writes each one's message and requests.
+          </p>
+        )}
+      </header>
+      {run.violations.length === 0 ? (
+        <Empty>This run found no Violation.</Empty>
+      ) : (
+        <ul className="violations">
+          {run.violations.map((v) => (
+            <li key={v.id}>
+              <h3>
+                <span className="mono">
+                  {v.method} {v.path}
+                </span>
+                : {v.check}
+              </h3>
+              <p>
+                Answered {v.status_code}. {v.reproduced ? `Reproduced ${v.reproduced}` : "Not replayable"}.{" "}
+                {verdictOn(v)}.
+              </p>
+              {/* A read-only input: Tab or a click selects the whole command, ready to copy. */}
+              {v.replay && (
+                <input
+                  className="command mono"
+                  readOnly
+                  value={v.replay}
+                  aria-label={`Command that replays ${v.check} on ${v.method} ${v.path}`}
+                  onClick={(e) => e.currentTarget.select()}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Contracts({ runId }: { runId?: string }) {
+  const [runs, retry] = useLoad<Row[]>("/api/contract-runs");
+  if (runs.error) return <Problem text={runs.error} retry={retry} />;
+  if (!runs.data) return <Skeleton rows={6} />;
+  if (runs.data.length === 0)
+    return (
+      <Empty>
+        No ContractRuns yet. Test the shipped sample service with <code>datafoundry contract run</code>.
+      </Empty>
+    );
+  const current = runId ?? String(runs.data[0].id);
+  return (
+    <div className="desk">
+      <nav className="run-list" aria-label="ContractRuns, newest first">
+        <h2 className="pane-title">ContractRuns</h2>
+        <ul>
+          {runs.data.map((run) => {
+            const id = String(run.id);
+            return (
+              <li key={id}>
+                <a href={`#contracts/${id}`} aria-current={id === current ? "true" : undefined}>
+                  <span className="run-source">{shown(run.target)}</span>
+                  <span className="run-meta">
+                    <span className="mono">{id.slice(0, 8)}</span>
+                    <span>{when("started", run.started)}</span>
+                  </span>
+                  <span className="run-counts">
+                    {counted(run.violations, "Violation")} · {counted(run.requests, "request")}
+                    {run.cut_short && " · cut short"}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <Violations key={current} runId={current} />
+    </div>
+  );
+}
+
 function App() {
   const [tab, runId] = useRoute();
   useEffect(() => {
@@ -480,6 +604,7 @@ function App() {
             }
           />
         )}
+        {tab === "contracts" && <Contracts runId={runId} />}
         {tab === "plans" && (
           <>
             <Records
