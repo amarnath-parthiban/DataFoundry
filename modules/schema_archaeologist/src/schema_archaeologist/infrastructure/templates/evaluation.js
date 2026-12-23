@@ -252,6 +252,22 @@
     [1, 2, 3, 4, 5, 6, 7, 8, 9],
   );
 
+  // ---- Recall among shown claims (records from before undecided claims have none) ------
+  (function shownTable() {
+    const pooled = data.shown_recall || [];
+    if (!pooled.length) { $("shown-section").hidden = true; return; }
+    const kind = (name) => pooled.find((r) => r.kind === name);
+    const cell = (value, [low, high]) => `${fixed(value)} (${fixed(low, 2)} to ${fixed(high, 2)})`;
+    const keys = kind("Key"), links = kind("Relationship");
+    table("shown-table", ["Database", "Relationships selected", "Relationships shown", "Keys selected", "Keys shown", "Undecided claims"], [
+      ...data.databases.map((d) => ({ cells: [label(d.database), fixed(d.relationships.recall),
+        fixed(d.shown_relationships.recall), fixed(d.keys.recall), fixed(d.shown_keys.recall), String(d.undecided)] })),
+      { pooled: true, cells: ["Pooled", cell(links.selected, links.selected_interval), cell(links.shown, links.shown_interval),
+        cell(keys.selected, keys.selected_interval), cell(keys.shown, keys.shown_interval),
+        String(data.databases.reduce((n, d) => n + d.undecided, 0))] },
+    ], [1, 2, 3, 4, 5]);
+  })();
+
   // ---- Calibration ------------------------------------------------------------------
   const cal = data.calibration;
   $("cal-lede").textContent =

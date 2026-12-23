@@ -7,7 +7,7 @@ from typing import Protocol
 from uuid import UUID
 
 from ai import ModelReply
-from schema_archaeologist.domain.claims import Claim
+from schema_archaeologist.domain.claims import Claim, Tier
 from schema_archaeologist.domain.narration import NarrationPrompt
 from schema_archaeologist.domain.profiles import (
     AssetProfile,
@@ -131,7 +131,9 @@ class RunRepository(Protocol):
         """Insert the run and all its results in one transaction."""
         ...
 
-    def claims(self, run_id: UUID) -> list[Claim]: ...
+    def claims(self, run_id: UUID, tier: Tier = "selected") -> list[Claim]:
+        """The run's claims of one tier. Findings and roles are always "selected"."""
+        ...
 
     def claim(self, claim_id: UUID) -> StoredClaim | None: ...
 

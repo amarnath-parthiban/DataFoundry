@@ -23,7 +23,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict
 
-from report_kit.decisions import RateDecision, decide
+from report_kit.decisions import RateDecision, decide, wilson
 from schema_archaeologist.application import events
 from schema_archaeologist.application.analysis import (
     Phases,
@@ -33,7 +33,13 @@ from schema_archaeologist.application.analysis import (
     score_inference,
 )
 from schema_archaeologist.domain import candidates
-from schema_archaeologist.domain.claims import ROLES, AssetRole, Finding
+from schema_archaeologist.domain.claims import (
+    ROLES,
+    AssetRole,
+    Finding,
+    InferredKey,
+    InferredRelationship,
+)
 from schema_archaeologist.domain.features import KEY_FEATURES, RELATIONSHIP_FEATURES
 from schema_archaeologist.domain.findings import dead_columns, derive_findings
 from schema_archaeologist.domain.names import tokens
@@ -43,6 +49,7 @@ from schema_archaeologist.domain.runs import RunConfig
 from schema_archaeologist.domain.scoring import ScoredRelationship, ScoringModel
 from schema_archaeologist.domain.selection import Selection, select
 from schema_archaeologist.domain.structure import DeclaredRelationship, SnapshotStructure
+from schema_archaeologist.domain.undecided import undecided_claims
 from schema_archaeologist.evaluation import training
 from schema_archaeologist.evaluation.benchmarks import (
     Benchmark,
@@ -106,6 +113,28 @@ class Miss(_Frozen):
     failure_class: FailureClass
 
 
+class ShownRecall(_Frozen):
+    """Recall among the claims a person is shown, selected and undecided, beside recall among
+    the selected ones, over all databases with 95% Wilson intervals. No bar depends on it."""
+
+    kind: Literal["Key", "Relationship"]
+    actual: int  # the true Keys or Relationships
+    selected: float
+    selected_interval: tuple[float, float]
+    shown: float
+    shown_interval: tuple[float, float]
+
+    def __str__(self) -> str:
+        def rate(value: float, interval: tuple[float, float]) -> str:
+            return f"{value:.3f} ({interval[0]:.3f} to {interval[1]:.3f})"
+
+        return (
+            f"{self.kind} recall over {self.actual}: selected "
+            f"{rate(self.selected, self.selected_interval)}, with undecided claims "
+            f"{rate(self.shown, self.shown_interval)}"
+        )
+
+
 class RoleMiss(_Frozen):
     """A table the role rules got wrong; `predicted` is None for a table they did not see."""
 
@@ -128,6 +157,11 @@ class DatabaseResult(_Frozen):
     # Per method in ROLE_METHODS, per role (ticket 016).
     roles: dict[str, dict[str, Score]] = {}
     role_misses: tuple[RoleMiss, ...] = ()
+    # The scores with undecided claims added to the selected ones, and how many were added.
+    # None in records written before undecided claims were kept.
+    shown_keys: Score | None = None
+    shown_relationships: Score | None = None
+    undecided: int | None = None
 
 
 class ReliabilityBin(_Frozen):
@@ -214,6 +248,8 @@ class EvaluationReport(_Frozen):
     pooled_finding_kinds: dict[str, Score] = {}
     ablation: tuple[AblationRow, ...] = ()
     pooled_roles: dict[str, dict[str, Score]] = {}
+    # Empty in records written before undecided claims were kept.
+    shown_recall: tuple[ShownRecall, ...] = ()
 
 
 class HoldoutReport(_Frozen):
@@ -487,6 +523,21 @@ def _decisions(keys: Score, links: Score) -> tuple[RateDecision, ...]:
     )
 
 
+def _shown_recall(
+    kind: Literal["Key", "Relationship"], selected: Score, shown: Sequence[Score]
+) -> ShownRecall:
+    actual = selected.true_positives + selected.false_negatives
+    recall = sum(s.true_positives for s in shown) / actual if actual else 0.0
+    return ShownRecall(
+        kind=kind,
+        actual=actual,
+        selected=selected.recall,
+        selected_interval=wilson(selected.recall, actual),
+        shown=recall,
+        shown_interval=wilson(recall, actual),
+    )
+
+
 def _model_sha256(model: ScoringModel) -> str:
     return hashlib.sha256(model.model_dump_json().encode()).hexdigest()
 
@@ -510,12 +561,13 @@ def _declared_link(r: DeclaredRelationship) -> RelationshipId:
 
 
 def _selected_links(selection: Selection) -> list[RelationshipId]:
-    return [
-        relationship_id(
-            r.dependent_asset, r.dependent_columns, r.referenced_asset, r.referenced_columns
-        )
-        for r in selection.relationships
-    ]
+    return [_claimed_link(r) for r in selection.relationships]
+
+
+def _claimed_link(r: InferredRelationship) -> RelationshipId:
+    return relationship_id(
+        r.dependent_asset, r.dependent_columns, r.referenced_asset, r.referenced_columns
+    )
 
 
 def _pairs(scored: Scored, benchmark: Benchmark) -> list[tuple[float, bool]]:
@@ -802,6 +854,7 @@ def evaluate_prepared(
     }
 
     results, dirty_results, pairs, folds = [], [], [], {}
+    shown_keys, shown_links = [], []
     for index, (benchmark, held_out) in enumerate(zip(benchmarks, collected, strict=True)):
         version = f"{algorithm_version()}-without-{benchmark.name}"
         model = training.fit([c for c in collected if c is not held_out], version)
@@ -816,6 +869,25 @@ def evaluate_prepared(
         )
         link_score, link_fp, link_fn = score_relationships(
             _selected_links(selection), truth, neutral
+        )
+        undecided, _ = undecided_claims(
+            scored.keys,
+            scored.relationships,
+            selection,
+            held_out.structure,
+            config.model_copy(update={"model": model}),
+        )
+        extra_keys = [c for c in undecided if isinstance(c, InferredKey)]
+        extra_links = [c for c in undecided if isinstance(c, InferredRelationship)]
+        shown_keys.append(
+            score_keys(
+                [key_id(k.asset, k.columns) for k in (*selection.keys, *extra_keys)], truth.keys
+            )[0]
+        )
+        shown_links.append(
+            score_relationships(
+                [*_selected_links(selection), *map(_claimed_link, extra_links)], truth, neutral
+            )[0]
         )
         pairs += _pairs(scored, benchmark)
         misses = _key_misses(key_fp, key_fn)
@@ -840,6 +912,9 @@ def evaluate_prepared(
             fold_model_version=version,
             roles=roles,
             role_misses=tuple(role_misses),
+            shown_keys=shown_keys[-1],
+            shown_relationships=shown_links[-1],
+            undecided=len(undecided),
         )
         results.append(result)
         extra: dict[str, object] = {}
@@ -928,6 +1003,10 @@ def evaluate_prepared(
             else ()
         ),
         pooled_roles=pooled_roles,
+        shown_recall=(
+            _shown_recall("Relationship", pooled_links, shown_links),
+            _shown_recall("Key", pooled_keys, shown_keys),
+        ),
     )
     log.info(
         "Evaluation %s: pass bar %s",

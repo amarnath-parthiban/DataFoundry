@@ -49,6 +49,7 @@ def write_html_report(report: RunReport, directory: Path) -> Path:
         title=f"{report.source_name}: run {report.run.id}",
         nonce=secrets.token_urlsafe(16),
         checks=report.run.metadata.checks_line(),
+        undecided=report.run.metadata.undecided_line(),
         data=script_safe(_json(report)),
         style=_asset("run.css"),
         script=_asset("run.js"),

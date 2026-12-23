@@ -18,12 +18,14 @@
   ("findings-title", "Findings"),
   ("claims-title", "Claims"),
   ("keys-title", "Keys"),
+  ("undecided-title", "Undecided"),
   ("run-title", "How this run was made"),
 ], "run.json") }}
 <div class="masthead">
   <h1 id="source-name"></h1>
   <p id="summary" class="summary"></p>
   <p id="checks" class="meta">{{ checks }}</p>
+  <p id="undecided-count" class="meta">{{ undecided }}</p>
   <p id="status-failed" class="failed" hidden></p>
 </div>
 
@@ -68,6 +70,15 @@
     <p>Each table's role, labelled by rules from the Keys and Relationships above, row counts and column types. A confidence of 0.50 means no rule matched and the table is an entity by default.</p>
     <div class="table-wrap"><table id="roles" class="claims-table">
       <thead><tr><th scope="col">Data asset</th><th scope="col">Role</th><th scope="col" class="num">Confidence</th><th scope="col">Declared</th><th scope="col">Verdict</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section id="undecided-section" aria-labelledby="undecided-title">
+    <h2 id="undecided-title">Undecided</h2>
+    <p class="lede">Candidates the run nearly selected, when nothing better was found for their columns. They are not claims the run stands behind: none is counted above, drawn in the graph or exported, and other modules use one only after you accept it.</p>
+    <div class="table-wrap"><table id="undecided" class="claims-table undecided">
+      <thead><tr><th scope="col">Candidate</th><th scope="col">Why it was not selected</th><th scope="col" class="num">Confidence</th><th scope="col">Declared</th><th scope="col">Verdict</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>

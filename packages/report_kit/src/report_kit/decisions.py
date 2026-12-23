@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from math import sqrt
 from typing import Literal
 
-__all__ = ["RateDecision", "decide"]
+__all__ = ["RateDecision", "decide", "wilson"]
 
 Decision = Literal["met", "missed", "undecided"]
 MARGIN = 0.05  # how far below the bar a met rate's interval may reach
@@ -53,7 +53,7 @@ def decide(
 ) -> RateDecision:
     """Judge `rate` against `bar`, a minimum or, with `at_most`, a maximum."""
     units = cases if units is None else units
-    low, high = _wilson(rate, units)
+    low, high = wilson(rate, units)
     # A maximum is a minimum on the opposite share.
     share, minimum = (1 - rate, 1 - bar) if at_most else (rate, bar)
     decision = _decision(share, units, minimum)
@@ -66,7 +66,7 @@ def decide(
 
 
 def _decision(share: float, units: int, minimum: float) -> Decision:
-    low, high = _wilson(share, units)
+    low, high = wilson(share, units)
     if high < minimum:
         return "missed"
     if share >= minimum and low >= minimum - MARGIN:
@@ -74,7 +74,8 @@ def _decision(share: float, units: int, minimum: float) -> Decision:
     return "undecided"
 
 
-def _wilson(share: float, units: int, z: float = 1.96) -> tuple[float, float]:
+def wilson(share: float, units: int, z: float = 1.96) -> tuple[float, float]:
+    """The interval around a share of `units` cases, for a rate that is held against no bar."""
     if units == 0:
         return 0.0, 1.0
     scale = 1 + z * z / units

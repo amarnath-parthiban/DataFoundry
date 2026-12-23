@@ -339,33 +339,37 @@ def test_inferred_relationships_drive_generation_unless_rejected(tmp_path: Path)
     assert rejected.describe() not in {r.describe() for r in again.dataset.relationships}
 
 
-def test_an_undecided_item_is_refused_until_a_person_accepts_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+def test_an_undecided_claim_is_refused_until_a_person_accepts_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     adapters, run_id = _analyzed(_shop(tmp_path / "bare.db", declared=False))
-    graph = sa.schema_graph(adapters, run_id)
-    assert graph.keys
-    assert graph.relationships
 
-    def load(**changes: str) -> Blueprint:
-        # The runs of today store no undecided claim, so the graph is changed by hand.
-        changed = graph.model_copy(
-            update={
-                "keys": tuple(k.model_copy(update=changes) for k in graph.keys),
-                "relationships": tuple(r.model_copy(update=changes) for r in graph.relationships),
-            }
-        )
-        monkeypatch.setattr(sa, "schema_graph", lambda *_: changed)
+    def load(run_id: UUID) -> Blueprint:
         return SchemaArchaeologistCatalog(adapters).load(run_id)[1]
 
-    selected = load()
-    refused = load(tier="undecided")
+    selected = load(run_id)
+    # A run with a bar no claim reaches: what the first run selected is undecided in this one.
+    strict = sa.RunConfig(
+        model=adapters.model,
+        model_sha256=adapters.model_sha256,
+        min_key_confidence=0.99,
+        min_relationship_confidence=0.99,
+    )
+    source = sa.get_source(adapters, "shop")
+    run = sa.analyze(adapters, source, None, trace_id="u" * 32, config=strict)
+    refused = load(run.id)
     assert (refused.keys, refused.relationships) == ((), ())
     assert refused.tables == selected.tables
+
+    undecided = sa.build_report(adapters, run.id).undecided
+    assert {c.kind for c in undecided} == {"key", "relationship"}
+    for claim in undecided:
+        sa.record_verdict(adapters, claim.id, "accept", decided_by="test")
     caplog.set_level(logging.INFO)
-    assert load(tier="undecided", decision="accepted") == selected
+    accepted = load(run.id)
+    assert (accepted.keys, accepted.relationships) == (selected.keys, selected.relationships)
     (read,) = [r for r in caplog.records if getattr(r, "event", None) == "generation.graph_read"]
-    assert vars(read)["relationships_by_use"] == {"accepted": len(graph.relationships)}
+    assert vars(read)["relationships_by_use"] == {"accepted": len(selected.relationships)}
 
 
 def _versions(

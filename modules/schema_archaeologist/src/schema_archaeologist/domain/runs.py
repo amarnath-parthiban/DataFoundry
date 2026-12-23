@@ -44,6 +44,14 @@ class PhaseTiming(_Frozen):
     count_out: int
 
 
+class UndecidedCounts(_Frozen):
+    """What became of the candidates that selection left with nothing for their columns."""
+
+    min_confidence: float  # the least an undecided claim scores
+    kept: int
+    below: int  # every candidate that scored less; counted, not stored
+
+
 class RunMetadata(_Frozen):
     """What the run saw and how long it took. The persist phase is not in `phases`: it is
     timed after this document is written, and only emitted as an event."""
@@ -59,6 +67,18 @@ class RunMetadata(_Frozen):
     narration: RunNarration | None = None
     # By kind of check. None on a failed run, and on a run stored before this was counted.
     checks: dict[str, CheckCounts] | None = None
+    # None on a failed run, and on a run stored before undecided claims were kept.
+    undecided: UndecidedCounts | None = None
+
+    def undecided_line(self) -> str:
+        """How many claims wait for a person, for the CLI and the report."""
+        if self.undecided is None:
+            return "Undecided claims: not recorded for this run."
+        return (
+            f"Undecided claims: {self.undecided.kept:,}, which the run nearly selected. "
+            f"{self.undecided.below:,} candidates scored under "
+            f"{self.undecided.min_confidence:.2f} and are not among them."
+        )
 
     def checks_line(self) -> str:
         """The counts over every kind, for the CLI and the report."""
