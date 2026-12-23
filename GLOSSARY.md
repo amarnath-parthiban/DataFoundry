@@ -74,6 +74,10 @@ _Avoid_: Reason, justification
 A human's accept or reject decision on a claim, or in ContractBreaker on a Violation: there accept says the service is wrong, so the Violation is a defect, and reject says the Contract or the check is. It is a separate record and never changes the stored claim or Violation it judges, or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it); it still shows among the winner's rivals. The scoring model never learns from verdicts. In Pipeline Autopsy a verdict judges one suspect of one investigation (accept: that node was a cause of that failure); it never changes the ranking or the evaluation, and it does not carry forward: a later investigation of the same node and failure class shows it only as history.
 _Avoid_: Review status, approval, label
 
+**SchemaGraph**:
+One analysis run's assets, keys and relationships as other modules read them: declared and inferred ones together, each with its origin, confidence and the verdict that counts now. It is a versioned contract, computed at each read and never stored.
+_Avoid_: Join graph, ER model, claims (when read from another module)
+
 **Shadow database**:
 An empty scratch database the user names, where exported Keys and Relationships are tried as DDL on the snapshot's tables, with no data, and then rolled back. Never a data source or the app database.
 _Avoid_: Staging database, test database
