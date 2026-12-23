@@ -171,7 +171,7 @@ def build_graph(
         snapshot_id=snapshot.id,
         run_id=run.id,
         code_version=run.algorithm_version,
-        code_commit=None,  # no run stores its commit yet
+        code_commit=run.metadata.code_commit,
         assets=tuple(
             GraphAsset(
                 name=a.qualified_name,

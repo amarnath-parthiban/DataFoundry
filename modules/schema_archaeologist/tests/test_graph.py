@@ -262,6 +262,15 @@ def test_a_failed_run_has_no_graph_and_an_older_run_no_coverage(
     assert api.schema_graph(adapters, older.id).coverage is None
 
 
+def test_the_graph_names_the_commit_its_run_stored(
+    school: tuple[benchmarks.Benchmark, Path],
+) -> None:
+    adapters, source, without = _analyzed(school[1])
+    run = api.analyze(adapters, source, None, trace_id="b" * 32, code_commit="c" * 40)
+    assert api.schema_graph(adapters, run.id).code_commit == "c" * 40
+    assert api.schema_graph(adapters, without.id).code_commit is None
+
+
 @pytest.mark.benchmark
 @pytest.mark.parametrize("name", benchmarks.benchmark_names())
 def test_a_benchmarks_graph_holds_exactly_its_selected_claims(name: str) -> None:
