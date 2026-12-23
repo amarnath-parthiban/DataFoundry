@@ -106,6 +106,19 @@ def test_password_url_is_refused_and_never_logged(
     assert _log_lines(tmp_path, "source-add")[-1]["event"] == "command.failed"
 
 
+def test_a_remote_mysql_source_needs_the_flag(
+    app_state: api.Adapters, capsys: pytest.CaptureFixture[str]
+) -> None:
+    remote = ["source", "add", "shop", "mysql://reader@db.example/shop"]
+
+    assert main.run(remote) == 1
+    assert "--allow-remote" in capsys.readouterr().err
+    assert api.list_sources(app_state) == []
+
+    assert main.run([*remote, "--allow-remote"]) == 0
+    assert [source.name for source in api.list_sources(app_state)] == ["shop"]
+
+
 def test_missing_password_variable_is_reported(
     app_state: api.Adapters, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

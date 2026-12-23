@@ -4,16 +4,19 @@ the pinned Schemathesis (ADR 0017: the module is accepted once this passes)."""
 import base64
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from contract_breaker.application.ports import RunSettings
 from contract_breaker.application.run import local_settings, sample_settings
 from contract_breaker.domain.violation import distinct
 from contract_breaker.infrastructure.schemathesis_cli import (
     EngineError,
     SchemathesisCli,
+    _call,
     _command,
     _config,
     kept_reports,
@@ -153,6 +156,26 @@ def test_a_missing_credential_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> 
 
     with pytest.raises(EngineError, match="not set"):
         SchemathesisCli().run("spec.json", "http://127.0.0.1:1", settings)
+
+
+def test_the_subprocess_gets_the_credential_and_nothing_else_of_the_shell(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CB_TEST_TOKEN", TOKEN)
+    monkeypatch.setenv("CB_TEST_UNRELATED", "marked")
+    monkeypatch.setenv("HTTP_PROXY", "http://192.0.2.1:3128")
+    print_environment = "import json, os; print(json.dumps(dict(os.environ)))"
+
+    def child(settings: RunSettings) -> dict[str, str]:
+        done = _call([sys.executable, "-c", print_environment], tmp_path, 60, settings)
+        environment: dict[str, str] = json.loads(done.stdout)
+        return environment
+
+    chosen = child(local_settings(seed=0, auth_header_env="CB_TEST_TOKEN"))
+    assert chosen["CB_TEST_TOKEN"] == TOKEN
+    assert chosen["NO_PROXY"] == "*"
+    assert not {"CB_TEST_UNRELATED", "HTTP_PROXY"} & set(chosen)
+    assert "CB_TEST_TOKEN" not in child(local_settings(seed=0))  # set, but not chosen
 
 
 def test_a_failure_whose_request_got_no_response_is_dropped() -> None:
