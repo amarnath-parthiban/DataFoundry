@@ -19,6 +19,7 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError
 
 from data_mirage import api
+from data_mirage.domain.model import Blueprint
 from data_mirage.infrastructure.catalog import SchemaArchaeologistCatalog
 from data_mirage.infrastructure.repositories import InMemoryDatasetRepository
 from schema_archaeologist import api as sa
@@ -327,6 +328,35 @@ def test_inferred_relationships_drive_generation_unless_rejected(tmp_path: Path)
         out=tmp_path / "two.db",
     )
     assert rejected.describe() not in {r.describe() for r in again.dataset.relationships}
+
+
+def test_an_undecided_item_is_refused_until_a_person_accepts_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "bare.db", declared=False))
+    graph = sa.schema_graph(adapters, run_id)
+    assert graph.keys
+    assert graph.relationships
+
+    def load(**changes: str) -> Blueprint:
+        # The runs of today store no undecided claim, so the graph is changed by hand.
+        changed = graph.model_copy(
+            update={
+                "keys": tuple(k.model_copy(update=changes) for k in graph.keys),
+                "relationships": tuple(r.model_copy(update=changes) for r in graph.relationships),
+            }
+        )
+        monkeypatch.setattr(sa, "schema_graph", lambda *_: changed)
+        return SchemaArchaeologistCatalog(adapters).load(run_id)[1]
+
+    selected = load()
+    refused = load(tier="undecided")
+    assert (refused.keys, refused.relationships) == ((), ())
+    assert refused.tables == selected.tables
+    caplog.set_level(logging.INFO)
+    assert load(tier="undecided", decision="accepted") == selected
+    (read,) = [r for r in caplog.records if getattr(r, "event", None) == "generation.graph_read"]
+    assert vars(read)["relationships_by_use"] == {"accepted": len(graph.relationships)}
 
 
 def _versions(

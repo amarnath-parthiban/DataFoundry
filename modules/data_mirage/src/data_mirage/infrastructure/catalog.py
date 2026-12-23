@@ -1,18 +1,23 @@
-"""The run's source and blueprint, read through `schema_archaeologist.api` only (ticket 102)."""
+"""The run's source and blueprint, read through `schema_archaeologist.api` only (ticket 102).
+Keys, Relationships and roles come from the run's SchemaGraph (ADR 0020)."""
 
+import logging
+from collections import Counter
 from uuid import UUID
 
+from data_mirage.application import events
 from data_mirage.domain.generation import GenerationError
 from data_mirage.domain.model import (
     Blueprint,
     Column,
     Key,
     Relationship,
-    Role,
     SourceRef,
     Table,
 )
 from schema_archaeologist import api as sa
+
+logger = logging.getLogger(__name__)
 
 
 class SchemaArchaeologistCatalog:
@@ -20,53 +25,49 @@ class SchemaArchaeologistCatalog:
         self._adapters = adapters
 
     def load(self, run_id: UUID) -> tuple[SourceRef, Blueprint]:
-        report = sa.build_report(self._adapters, run_id)
-        if report.run.status != "completed":
+        if sa.get_run(self._adapters, run_id).status != "completed":
             raise GenerationError(
                 f"AnalysisRun {run_id} did not complete; analyze the source again."
             )
-        structure = sa.get_snapshot(self._adapters, report.run.snapshot_id).structure
-        source = sa.get_source(self._adapters, report.source_name)
-        rejected = {
-            claim_id
-            for claim_id, verdict in report.verdicts.items()
-            if verdict.decision == "reject"
+        graph = sa.schema_graph(self._adapters, run_id)
+        structure = sa.get_snapshot(self._adapters, graph.snapshot_id).structure
+        source = next(s for s in sa.list_sources(self._adapters) if s.id == graph.source_id)
+        keys = [k for k in graph.keys if k.use]
+        relationships = [r for r in graph.relationships if r.use]
+        used = {
+            "keys_by_use": dict(Counter(k.use for k in keys)),
+            "relationships_by_use": dict(Counter(r.use for r in relationships)),
         }
-        tables = blueprint_tables(structure)
-        keys = [
-            Key(table=k.asset, columns=k.columns, primary=k.kind == "primary")
-            for k in structure.keys
-        ]
-        relationships = [
-            Relationship(
-                child=r.from_asset,
-                child_columns=r.from_columns,
-                parent=r.to_asset,
-                parent_columns=r.to_columns,
-            )
-            for r in structure.relationships
-        ]
-        roles: dict[str, Role] = {}
-        for claim in report.claims:
-            if claim.id in rejected:
-                continue
-            if isinstance(claim, sa.InferredKey):
-                keys.append(Key(table=claim.asset, columns=claim.columns))
-            elif isinstance(claim, sa.InferredRelationship):
-                relationships.append(
-                    Relationship(
-                        child=claim.dependent_asset,
-                        child_columns=claim.dependent_columns,
-                        parent=claim.referenced_asset,
-                        parent_columns=claim.referenced_columns,
-                    )
-                )
-            elif isinstance(claim, sa.InferredRole):
-                roles[claim.asset] = claim.role
+        logger.info(
+            "Using Keys %s and Relationships %s of run %s",
+            *used.values(),
+            run_id,
+            extra={"event": events.GRAPH_READ, "run_id": str(run_id), **used},
+        )
+        # The graph does not say which declared Key is the primary one; the snapshot does.
+        primary = {(k.asset, frozenset(k.columns)) for k in structure.keys if k.kind == "primary"}
         return (
             source_ref(source),
             Blueprint(
-                tables=tables, keys=tuple(keys), relationships=tuple(relationships), roles=roles
+                tables=blueprint_tables(structure),
+                keys=tuple(
+                    Key(
+                        table=k.asset,
+                        columns=k.columns,
+                        primary=(k.asset, frozenset(k.columns)) in primary,
+                    )
+                    for k in keys
+                ),
+                relationships=tuple(
+                    Relationship(
+                        child=r.child_asset,
+                        child_columns=r.child_columns,
+                        parent=r.parent_asset,
+                        parent_columns=r.parent_columns,
+                    )
+                    for r in relationships
+                ),
+                roles={a.name: a.role for a in graph.assets if a.role},
             ),
         )
 

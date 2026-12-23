@@ -23,6 +23,7 @@ from schema_archaeologist.application.catalog import (
     take_snapshot,
 )
 from schema_archaeologist.application.export import export_run
+from schema_archaeologist.application.graph import schema_graph
 from schema_archaeologist.application.ports import DataProbe, NarrationModel, SchemaReader
 from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
 from schema_archaeologist.application.verdicts import record_verdict
@@ -36,6 +37,7 @@ from schema_archaeologist.domain.claims import (
 )
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.export import Export, ExportFormat, render
+from schema_archaeologist.domain.graph import SchemaGraph
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun, RunConfig
 from schema_archaeologist.domain.sources import DataSource, SourceKind
@@ -161,6 +163,7 @@ __all__ = [
     "RunConfig",
     "RunDiff",
     "RunReport",
+    "SchemaGraph",
     "SchemaSnapshot",
     "SnapshotResult",
     "SnapshotStructure",
@@ -198,6 +201,7 @@ __all__ = [
     "prepare_postgres",
     "record_verdict",
     "render",
+    "schema_graph",
     "take_snapshot",
     "type_family",
     "validate_on_shadow",

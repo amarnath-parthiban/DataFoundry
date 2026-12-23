@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "source_id": "00000000-0000-4000-8000-000000000001",
+  "snapshot_id": "00000000-0000-4000-8000-000000000002",
+  "run_id": "00000000-0000-4000-8000-000000000003",
+  "code_version": "0.2.0",
+  "code_commit": null,
+  "assets": [
+    {
+      "name": "main.enrolment",
+      "role": "junction",
+      "row_count": 360,
+      "claim_id": "00000000-0000-4000-8000-000000000010"
+    },
+    { "name": "main.grade_summary", "role": null, "row_count": null, "claim_id": null }
+  ],
+  "keys": [
+    {
+      "origin": "both",
+      "tier": "selected",
+      "confidence": 0.93,
+      "claim_id": "00000000-0000-4000-8000-000000000020",
+      "decision": "accepted",
+      "asset": "main.enrolment",
+      "columns": ["student_id", "course_id"]
+    },
+    {
+      "origin": "declared",
+      "tier": null,
+      "confidence": null,
+      "claim_id": null,
+      "decision": "none",
+      "asset": "main.course",
+      "columns": ["course_id"]
+    }
+  ],
+  "relationships": [
+    {
+      "origin": "inferred",
+      "tier": "selected",
+      "confidence": 0.88,
+      "claim_id": "00000000-0000-4000-8000-000000000030",
+      "decision": "none",
+      "child_asset": "main.attendance",
+      "child_columns": ["student_id", "course_id"],
+      "parent_asset": "main.enrolment",
+      "parent_columns": ["student_id", "course_id"]
+    },
+    {
+      "origin": "inferred",
+      "tier": "selected",
+      "confidence": 0.61,
+      "claim_id": "00000000-0000-4000-8000-000000000031",
+      "decision": "rejected",
+      "child_asset": "main.course",
+      "child_columns": ["credits"],
+      "parent_asset": "main.teacher",
+      "parent_columns": ["teacher_id"]
+    },
+    {
+      "origin": "inferred",
+      "tier": "undecided",
+      "confidence": 0.34,
+      "claim_id": "00000000-0000-4000-8000-000000000032",
+      "decision": "none",
+      "child_asset": "main.student",
+      "child_columns": ["mentor"],
+      "parent_asset": "main.teacher",
+      "parent_columns": ["teacher_id"]
+    }
+  ],
+  "coverage": { "checked": 143, "capped": 25, "failed": 1 }
+}

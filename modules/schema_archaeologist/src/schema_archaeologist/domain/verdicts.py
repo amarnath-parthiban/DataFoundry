@@ -24,6 +24,7 @@ from schema_archaeologist.domain.claims import (
     relationship_subject_key,
 )
 from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship
+from schema_archaeologist.domain.structure import DeclaredKey, DeclaredRelationship
 
 VERDICT_SCHEMA_VERSION: Literal[1] = 1
 
@@ -65,10 +66,12 @@ def candidate_subject(candidate: ScoredKey | ScoredRelationship) -> str:
     )
 
 
-def identity(item: Claim | ScoredKey | ScoredRelationship) -> tuple[object, ...]:
-    """What a claim or candidate is about, as tuples of names: two have the same subject only
-    if these are equal. A `subject_key` joins names with ", " unescaped, so a column named
-    "a, b" shares one with the Key (a, b); it serves only as a quick filter."""
+def identity(
+    item: Claim | ScoredKey | ScoredRelationship | DeclaredKey | DeclaredRelationship,
+) -> tuple[object, ...]:
+    """What a claim, candidate or declaration is about, as tuples of names: two have the same
+    subject only if these are equal. A `subject_key` joins names with ", " unescaped, so a
+    column named "a, b" shares one with the Key (a, b); it serves only as a quick filter."""
     if isinstance(item, Finding):
         return (
             "finding",
@@ -80,9 +83,12 @@ def identity(item: Claim | ScoredKey | ScoredRelationship) -> tuple[object, ...]
         )
     if isinstance(item, InferredRole):
         return ("role", item.role, item.asset)
-    if isinstance(item, (ScoredKey, InferredKey)):
+    if isinstance(item, (ScoredKey, InferredKey, DeclaredKey)):
         key = item.key if isinstance(item, ScoredKey) else item
         return ("key", key.asset, tuple(sorted(key.columns)))
+    if isinstance(item, DeclaredRelationship):
+        pairs = tuple(sorted(zip(item.from_columns, item.to_columns, strict=True)))
+        return ("relationship", item.from_asset, item.to_asset, pairs)
     link = item.containment.candidate if isinstance(item, ScoredRelationship) else item
     pairs = tuple(sorted(zip(link.dependent_columns, link.referenced_columns, strict=True)))
     return ("relationship", link.dependent_asset, link.referenced_asset, pairs)
