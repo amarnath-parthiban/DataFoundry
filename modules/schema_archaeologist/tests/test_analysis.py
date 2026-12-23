@@ -4,9 +4,12 @@ import math
 import sqlite3
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from schema_archaeologist import api
+from schema_archaeologist.domain.profiles import CheckCounts
+from schema_archaeologist.infrastructure.repositories import _run
 
 
 @pytest.fixture
@@ -133,3 +136,77 @@ def test_inference_finds_keys_and_contained_candidates_without_declarations(
     assert sum(one.contributions.values()) + config.model.relationships.intercept == (
         pytest.approx(math.log(one.confidence / (1 - one.confidence)))
     )
+
+
+def test_a_run_counts_what_its_caps_left_out(tmp_path: Path) -> None:
+    path = tmp_path / "wide.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE wide (a INTEGER, b INTEGER, c INTEGER)")
+        connection.execute("CREATE TABLE child (x INTEGER, y INTEGER, z INTEGER)")
+        # Only (a, b) is unique, and it is the first pair in column order.
+        rows = [(i // 5, i % 5, (i % 5) // 2) for i in range(25)]
+        connection.executemany("INSERT INTO wide VALUES (?, ?, ?)", rows)
+        connection.executemany("INSERT INTO child VALUES (?, ?, ?)", [(1, 1, 1), (2, 2, 2)] * 5)
+    connection.close()
+    adapters = api.in_memory()
+    source = api.add_source(adapters, name="wide", url=f"sqlite:///{path.as_posix()}")
+    api.take_snapshot(adapters, source, None)
+
+    def checks(cap: int) -> dict[str, CheckCounts]:
+        config = api.RunConfig(
+            model=adapters.model,
+            model_sha256=adapters.model_sha256,
+            max_key_width=2,
+            max_composite_key_checks=cap,
+            max_composite_pairings=cap,
+        )
+        run = api.analyze(adapters, source, None, trace_id="c" * 32, config=config)
+        stored = adapters.runs.get(run.id)
+        assert stored is not None
+        assert stored.metadata.checks is not None
+        return stored.metadata.checks
+
+    # Of `wide`'s three pairs one is checked, and of the six ways `child` could reference
+    # (a, b) one is.
+    capped = checks(1)
+    assert capped["composite_key"] == CheckCounts(checked=1, capped=2)
+    assert capped["relationship"] == CheckCounts(checked=1, capped=5)
+    # `(b, c)` has fewer combinations than rows, so with room for it no cap is reached.
+    full = checks(200)
+    assert full["composite_key"].capped == full["relationship"].capped == 0
+    assert full["relationship"].checked == 6
+
+
+def test_a_run_counts_checks_that_failed_by_error_class(tmp_path: Path) -> None:
+    path = tmp_path / "stay.duckdb"
+    with duckdb.connect(str(path)) as connection:
+        # A time of day and a date are both temporal, but DuckDB cannot compare them.
+        connection.execute(
+            "CREATE TABLE stay AS SELECT i AS stay_id, i % 5 AS site_id,"
+            " TIME '08:00:00' + INTERVAL (i) MINUTE AS valid_from,"
+            " DATE '2020-01-01' + i::INTEGER AS valid_to FROM range(30) r(i)"
+        )
+    adapters = api.in_memory()
+    source = api.add_source(adapters, name="stay", url=f"duckdb:///{path.as_posix()}")
+    api.take_snapshot(adapters, source, None)
+    run = api.analyze(adapters, source, None, trace_id="d" * 32)
+
+    assert run.metadata.checks is not None
+    assert run.metadata.checks["history"] == CheckCounts(failed={"BinderException": 1})
+    assert run.metadata.checks_line().endswith(" 1 failed (BinderException 1).")
+
+
+def test_a_run_stored_before_checks_were_counted_still_loads(
+    setup: tuple[api.Adapters, api.DataSource, Path],
+) -> None:
+    adapters, source, _ = setup
+    run = api.analyze(adapters, source, None, trace_id="e" * 32)
+    # The row as PostgreSQL returns it, without the field.
+    row = run.model_dump(exclude={"config", "metadata"})
+    row["config"] = run.config.model_dump(mode="json")
+    row["run_metadata"] = run.metadata.model_dump(mode="json")
+    assert row["run_metadata"].pop("checks") is not None
+
+    old = _run(row)
+    assert old.metadata == run.metadata.model_copy(update={"checks": None})
+    assert "not recorded" in old.metadata.checks_line()

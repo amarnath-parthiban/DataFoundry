@@ -67,7 +67,8 @@ def agreement_pairs(
     selection: Selection, structure: SnapshotStructure, asset_profiles: Sequence[AssetProfile]
 ) -> list[tuple[InferredRelationship, list[tuple[str, str]]]]:
     """Per selected Relationship, the (child column, parent column) pairs of one type family
-    worth comparing: outside every Key and Relationship column, and holding two values."""
+    worth comparing: outside every Key and Relationship column, and holding two values. The
+    caller checks the first `MAX_AGREEMENT_PAIRS`."""
     families = _families(structure)
     keys = _key_columns(selection, structure)
     linked: dict[str, set[str]] = {}
@@ -102,7 +103,7 @@ def agreement_pairs(
             and usable(parent_asset, parent)
         ]
         if pairs:
-            found.append((r, pairs[:MAX_AGREEMENT_PAIRS]))
+            found.append((r, pairs))
     return found
 
 
@@ -152,7 +153,8 @@ def dependency_candidates(
     selection: Selection, structure: SnapshotStructure, asset_profiles: Sequence[AssetProfile]
 ) -> list[tuple[str, str, str]]:
     """`(asset, determinant, dependent)`: non-key column pairs where the dependent has fewer
-    distinct values than a determinant that repeats, in a stable order."""
+    distinct values than a determinant that repeats, in a stable order. The caller checks the
+    first `MAX_DEPENDENCY_CHECKS`."""
     keys = _key_columns(selection, structure)
     found = []
     for profile in sorted(asset_profiles, key=lambda p: p.asset):
@@ -171,7 +173,7 @@ def dependency_candidates(
                 for b in columns
                 if b.distinct_count < d.distinct_count
             ]
-    return found[:MAX_DEPENDENCY_CHECKS]
+    return found
 
 
 def suspicious_links(
@@ -295,6 +297,8 @@ def denormalized_columns(checks: DataChecks, new_id: Callable[[], UUID] = uuid4)
     """One Finding per determinant column: it and the columns it fixes, within the error."""
     groups: dict[tuple[str, str], list[tuple[str, int, int, int]]] = {}
     for d in checks.dependencies:
+        if d.row_count == 0:  # the check failed, or no row it read has a determinant
+            continue
         # A determinant that barely repeats in the rows checked (a sample of a large table can
         # make a repeating column nearly unique) fixes anything, so it says nothing.
         if d.determinant_distinct > d.row_count // 2:
