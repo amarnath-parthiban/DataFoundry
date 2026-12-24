@@ -68,6 +68,8 @@ class PostgresDumpSource(_Frozen):
     files: tuple[PinnedFile, ...]
     # AdventureWorks: Microsoft's CSVs need converting before PostgreSQL can COPY them.
     convert_csv: bool = False
+    # employees: MySQL's INSERTs quote names in backticks, and are too large to send at once.
+    mysql_inserts: bool = False
     license: str
 
 

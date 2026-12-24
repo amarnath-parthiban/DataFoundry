@@ -150,6 +150,7 @@ def test_packaged_benchmarks_load() -> None:
     assert counts == {
         "adventureworks": (69, 90, 4),
         "chinook": (11, 11, 0),
+        "employees": (7, 6, 1),
         "northwind": (14, 13, 0),
         "pagila": (17, 18, 4),
         "tpch": (8, 10, 0),
@@ -216,7 +217,7 @@ def test_chinook_download_matches_its_ground_truth() -> None:
 
 
 @pytest.mark.benchmark
-@pytest.mark.parametrize("name", ["northwind", "pagila", "adventureworks"])
+@pytest.mark.parametrize("name", ["northwind", "pagila", "adventureworks", "employees"])
 def test_postgres_download_matches_its_ground_truth(name: str) -> None:
     server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
     if not server_url:

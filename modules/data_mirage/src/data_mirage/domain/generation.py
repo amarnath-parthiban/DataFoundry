@@ -1313,11 +1313,13 @@ def _at(ordered: np.ndarray, u: np.ndarray) -> list[float]:
 def _temporal_codec(
     kinds: set[type], present: Sequence[object]
 ) -> tuple[Callable[[object], float], Callable[[float], object]] | None:
+    # A start plus a gap can pass the last date there is, where an open end is written as
+    # 9999-01-01 (issue 214): it then reads as that last date.
     if kinds <= {date}:
         days: dict[int, date] = {}  # one object per day, so a large column stays small (issue 65)
 
         def day(x: float) -> object:
-            ordinal = round(x)
+            ordinal = min(round(x), date.max.toordinal())
             if ordinal not in days:
                 days[ordinal] = date.fromordinal(ordinal)
             return days[ordinal]
@@ -1332,7 +1334,8 @@ def _temporal_codec(
             return (naive - _EPOCH).total_seconds()
 
         def decode(x: float) -> object:
-            moment = _EPOCH + timedelta(microseconds=round(x * 1_000_000))
+            since = timedelta(microseconds=round(x * 1_000_000))
+            moment = _EPOCH + min(since, datetime.max - _EPOCH)
             return moment.replace(tzinfo=UTC) if aware else moment
 
         return encode, decode

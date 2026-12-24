@@ -1,0 +1,5187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-RZJjdVTCv14hE8Xy9iM5bQ'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Schema Archaeologist">
+<title>Evaluation 60410079-00be-4004-b5ed-95b7092754ff</title>
+<style>
+/* DataFoundry report kit (ADR 0012): the tokens, chrome and tables every offline report page
+   shares. A page's own stylesheet comes after it and adds only what that page draws.
+   Colors are roles; the dark values are their own steps. Text tokens hold 4.5:1 on --page,
+   --surface and --raised. */
+:root {
+  color-scheme: light;
+  --page: #f1f3f5;
+  --surface: #fcfcfb;
+  --raised: #e8ebee;
+  --ink: #1d2733;
+  --ink-2: #4f5b67;
+  --muted: #5f6a75;
+  --hair: #dde1e5;
+  --baseline: #c3c8cd;
+  --accent: #2a78d6;
+  --link: #1f62b3;
+  --good: #006300;
+  --critical: #b8322f;
+  --serious: #ec835a;
+  --focus: #c2410c;
+  --wash: rgba(42, 120, 214, 0.08);
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --width: 1320px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --bar-h: 100px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101214;
+    --surface: #1a1a19;
+    --raised: #222321;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #9a988f;
+    --hair: #2c2c2a;
+    --baseline: #383835;
+    --accent: #3987e5;
+    --link: #7fb0f0;
+    --good: #0ca30c;
+    --critical: #e66767;
+    --serious: #ec835a;
+    --focus: #ec835a;
+    --wash: rgba(57, 135, 229, 0.14);
+  }
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--page); color: var(--ink);
+  /* Anchors and focused controls land below the sticky top bar, not under it. */
+  scroll-padding-top: calc(var(--bar-h) + 12px);
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--code); font-size: 0.92em; }
+h2 { font: 600 23px/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 4px; }
+h3 { font: 600 17px/1.3 var(--display); margin: 28px 0 8px; }
+.lede { margin: 0 0 16px; color: var(--ink-2); max-width: 72ch; }
+a { color: var(--link); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: 16px; top: -120px; z-index: 40;
+  padding: 10px 14px; border: 1px solid var(--hair); border-radius: 6px;
+  background: var(--surface); color: var(--ink);
+}
+.skip:focus { top: 12px; }
+
+/* The top bar: where this page sits, the way to its data, and its sections. */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--hair); }
+.topbar-row {
+  max-width: var(--width); margin: 0 auto; padding: 6px var(--gutter);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px;
+  min-height: 52px;
+}
+.crumbs { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; color: var(--ink-2); }
+.brand { font: 650 15px/1.2 var(--display); letter-spacing: -0.01em; color: var(--ink); }
+.sep { color: var(--muted); }
+.here { color: var(--ink); font-weight: 600; }
+.data-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--baseline); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+}
+.data-link .mono { color: var(--ink-2); }
+.data-link:hover { background: var(--wash); }
+.page-nav { border-top: 1px solid var(--hair); }
+.page-nav ul {
+  list-style: none; margin: 0 auto; max-width: var(--width);
+  padding: 0 calc(var(--gutter) - 10px);
+  display: flex; overflow-x: auto; scrollbar-width: thin;
+}
+.page-nav a {
+  display: block; padding: 12px 10px 10px; white-space: nowrap; font-size: 14px;
+  color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.page-nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.page-nav a:focus-visible { outline-offset: -2px; }
+
+.masthead { max-width: var(--width); margin: 0 auto; padding: 32px var(--gutter) 8px; }
+.masthead h1 {
+  font: 650 clamp(30px, 4.2vw, 48px)/1.08 var(--display);
+  letter-spacing: -0.025em; margin: 0 0 12px; overflow-wrap: anywhere;
+}
+.summary { margin: 0; font-size: 17px; max-width: 72ch; color: var(--ink-2); }
+.summary strong { color: var(--ink); font-weight: 600; }
+.meta { margin: 8px 0 0; max-width: 100ch; color: var(--ink-2); font-size: 14px; }
+
+main { max-width: var(--width); margin: 0 auto; padding: 0 var(--gutter) 48px; }
+main > section { margin-top: 48px; }
+
+/* Tables: long ones scroll inside their frame with the header row kept in view. */
+.table-wrap {
+  overflow: auto; max-height: min(72vh, 760px);
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+}
+.table-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table-wrap th, .table-wrap td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--hair); vertical-align: top; }
+.table-wrap thead th {
+  position: sticky; top: 0; z-index: 1; border-top: 0; vertical-align: bottom;
+  background: var(--surface); box-shadow: inset 0 -1px 0 var(--hair);
+  color: var(--ink-2); font-weight: 600; font-size: 13px;
+}
+.table-wrap tbody th { font-weight: 600; }
+.table-wrap tbody tr:hover { background: var(--wash); }
+.table-wrap .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-foot {
+  max-width: var(--width); margin: 0 auto; padding: 20px var(--gutter) 40px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  color: var(--ink-2); font-size: 13px;
+}
+.page-foot p { margin: 0; }
+
+/* On a phone the bar wraps and would cover too much of the screen: it scrolls away instead. */
+@media (max-width: 640px) {
+  .crumbs > :nth-child(2), .crumbs > :nth-child(3) { display: none; }
+  .topbar { position: static; }
+  html { scroll-padding-top: 12px; }
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff; --surface: #fff; --raised: #f1f3f5; --ink: #000; --ink-2: #333; --muted: #444; --hair: #ccc;
+  }
+  html { scroll-padding-top: 0; }
+  .skip, .page-nav, .data-link, .page-foot a { display: none; }
+  .topbar { position: static; border: 0; }
+  .table-wrap { max-height: none; overflow: visible; }
+  .table-wrap thead th { position: static; }
+  tr, figure { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  main > section { margin-top: 28px; }
+}
+
+/* Schema Archaeologist evaluation page: the chart roles it draws on the report kit.
+   Series 1-3 are the validated categorical slots; the dark values are their own steps. */
+:root {
+  --grid: #e1e0d9;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --pole-cool: #2a78d6;
+  --pole-warm: #e34948;
+  --good-text: #006300;
+  --heat: 42, 120, 214;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --grid: #2c2c2a;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --pole-cool: #3987e5;
+    --pole-warm: #e66767;
+    --good-text: #0ca30c;
+    --heat: 57, 135, 229;
+  }
+}
+
+/* The pass bar: one row per check, a gauge on a shared 0-1 scale. */
+.checks { list-style: none; margin: 0; padding: 20px 24px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; }
+.check {
+  display: grid;
+  grid-template-columns: 7.5em minmax(10em, 16em) 1fr 9.5em;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 10px 0;
+}
+.check + .check { border-top: 1px solid var(--hair); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.status svg { flex: none; }
+.status.pass { color: var(--good-text); }
+.status.miss { color: var(--critical); }
+.check-name { font-weight: 600; }
+.check-value { text-align: right; font-variant-numeric: tabular-nums; }
+.check-value strong { font-size: 17px; font-weight: 650; }
+.check-value span { display: block; color: var(--muted); font-size: 13px; }
+.gauge { width: 100%; height: 26px; display: block; }
+
+.chart { width: 100%; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; padding: 12px 16px 8px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart.square { max-width: 420px; }
+.pair { display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: 24px; align-items: start; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend i.dot { border-radius: 50%; }
+
+svg text { fill: var(--ink-2); font: 13px var(--ui); }
+svg .axis text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg .grid line { stroke: var(--grid); stroke-width: 1; }
+svg .baseline { stroke: var(--baseline); stroke-width: 1; }
+svg .label-strong { fill: var(--ink); font-weight: 600; }
+svg .value { fill: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; }
+svg [tabindex] { outline: none; }
+svg [tabindex]:focus-visible .mark, svg [tabindex]:hover .mark { filter: brightness(1.12); }
+svg [tabindex]:focus-visible .hit { stroke: var(--focus); stroke-width: 2; }
+
+.table-wrap { margin-top: 14px; }
+caption { text-align: left; color: var(--muted); padding: 0 0 6px; font-size: 13px; }
+tr.pooled td { font-weight: 600; border-top: 1px solid var(--baseline); }
+.heat td.num { min-width: 4.5em; }
+.subject { overflow-wrap: anywhere; }
+.yes { color: var(--good-text); font-weight: 600; }
+.no { color: var(--critical); font-weight: 600; }
+
+.record { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; padding: 18px 24px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; }
+.record dt { color: var(--ink-2); }
+.record dd { margin: 0; overflow-wrap: anywhere; }
+
+.tooltip {
+  position: fixed; z-index: 20; pointer-events: none;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--hair); border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  padding: 8px 12px; font-size: 13px; max-width: 320px;
+}
+.tooltip strong { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+.tooltip .row { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.tooltip .key { width: 14px; height: 2px; border-radius: 1px; flex: none; }
+
+@media (max-width: 760px) {
+  .check { grid-template-columns: auto 1fr auto; }
+  .check .gauge-cell { grid-column: 1 / -1; grid-row: 2; }
+  .pair { grid-template-columns: 1fr; }
+  .record { grid-template-columns: 1fr; }
+}
+@media (forced-colors: active) {
+  .status svg, .legend i { forced-color-adjust: none; }
+}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>Schema Archaeologist</span><span class="sep" aria-hidden="true">/</span><span class="here">Evaluation</span></p>
+    <a class="data-link" href="evaluation.json" type="application/json">Open the data <span class="mono">evaluation.json</span></a>
+  </div>
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#bar-title">Pass bar</a></li>
+      <li><a href="#db-title">By database</a></li>
+      <li><a href="#cal-title">Calibration</a></li>
+      <li><a href="#fail-title">Where it goes wrong</a></li>
+      <li><a href="#dirty-title">Under dirt</a></li>
+      <li><a href="#abl-title">Ablation</a></li>
+      <li><a href="#fold-title">Models</a></li>
+      <li><a href="#record-title">Run record</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="masthead">
+  <h1 id="verdict"></h1>
+  <p id="summary" class="summary"></p>
+</div>
+
+<main id="main">
+  <section aria-labelledby="bar-title">
+    <h2 id="bar-title">Pass bar</h2>
+    <p class="lede">Every check is pooled across the held-out folds, on one scale from 0 to 1. The tick is the bar; the module is called done only when every check passes.</p>
+    <ol id="pass-bar" class="checks"></ol>
+  </section>
+
+  <section id="databases" aria-labelledby="db-title">
+    <h2 id="db-title">Relationship F1 by database</h2>
+    <p class="lede">Each database is scored by a model trained on the others. Both baselines run in the same harness.</p>
+    <div class="legend" id="db-legend"></div>
+    <div class="chart" id="db-chart"></div>
+    <div class="table-wrap"><table id="db-table"></table></div>
+  </section>
+
+  <section id="shown-section" aria-labelledby="shown-title">
+    <h2 id="shown-title">Recall among shown claims</h2>
+    <p class="lede">The report also shows the candidates <code>analyze</code> nearly selected, as undecided claims for a person to accept or reject. Recall here counts what a person gets to see, with 95% Wilson intervals. No check of the pass bar uses it, and no undecided claim counts as selected.</p>
+    <div class="table-wrap"><table id="shown-table"></table></div>
+  </section>
+
+  <section aria-labelledby="cal-title">
+    <h2 id="cal-title">Calibration</h2>
+    <p class="lede" id="cal-lede"></p>
+    <div class="pair">
+      <div class="chart square" id="cal-chart"></div>
+      <div class="table-wrap"><table id="cal-table"></table></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="fail-title">
+    <h2 id="fail-title">Where it goes wrong</h2>
+    <p class="lede">Every false positive and false negative on the clean databases, by failure class. Darker cells hold more.</p>
+    <div class="table-wrap"><table id="fail-table" class="heat"></table></div>
+  </section>
+
+  <section id="roles-section" aria-labelledby="roles-title">
+    <h2 id="roles-title">Roles</h2>
+    <p class="lede">Each table's role against the labelled roles, pooled over the held-out databases: the rules <code>analyze</code> uses, a logistic regression fit leave-one-database-out on the same features, and a baseline that reads table names alone. The rules were written with these benchmarks in view, so their score is in-sample; the logistic regression's is not.</p>
+    <div class="table-wrap"><table id="role-table"></table></div>
+    <h3>Tables the rules got wrong</h3>
+    <div class="table-wrap"><table id="role-miss-table"></table></div>
+  </section>
+
+  <section id="dirty-section" aria-labelledby="dirty-title">
+    <h2 id="dirty-title">Under dirt</h2>
+    <p class="lede" id="dirty-lede"></p>
+    <div class="legend" id="dirty-legend"></div>
+    <div class="chart" id="dirty-chart"></div>
+    <div class="table-wrap"><table id="dirty-table"></table></div>
+    <h3 id="dirty-kinds-title">Finding kinds</h3>
+    <p class="lede" id="dirty-kinds-lede"></p>
+    <div class="table-wrap"><table id="dirty-kinds-table"></table></div>
+  </section>
+
+  <section id="ablation-section" aria-labelledby="abl-title">
+    <h2 id="abl-title">Ablation</h2>
+    <p class="lede" id="abl-lede"></p>
+    <div class="legend" id="abl-legend"></div>
+    <div class="chart" id="abl-chart"></div>
+    <div class="table-wrap"><table id="abl-table"></table></div>
+  </section>
+
+  <section aria-labelledby="fold-title">
+    <h2 id="fold-title">Models</h2>
+    <p class="lede">No database is scored by a model trained on it. The model fit on every database is the one a release ships; it is never scored here.</p>
+    <div class="table-wrap"><table id="fold-table"></table></div>
+  </section>
+
+  <section aria-labelledby="record-title">
+    <h2 id="record-title">Run record</h2>
+    <dl id="record" class="record"></dl>
+  </section>
+</main>
+<footer class="page-foot">
+  <p>Written by DataFoundry Schema Archaeologist. The page is one self-contained file and loads nothing from the network.</p>
+  <a href="#top">Back to top</a>
+</footer>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script id="evaluation-data" type="application/json">{
+  "schema_version": 2,
+  "id": "60410079-00be-4004-b5ed-95b7092754ff",
+  "trace_id": "499d9873ac77486fb110adce37b33087",
+  "started_at": "2026-12-24T15:58:25.477452Z",
+  "algorithm_version": "0.3.0.dev0",
+  "code_commit": "fdd816a16833dd600c0a715db7279678e4e6e61a",
+  "config": {
+    "schema_version": 1,
+    "max_key_width": 3,
+    "max_composite_key_checks": 200,
+    "max_composite_pairings": 50,
+    "min_containment": 0.9,
+    "min_key_confidence": 0.5,
+    "min_relationship_confidence": 0.5,
+    "model": {
+      "schema_version": 1,
+      "version": "0.2.0",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "adventureworks",
+          "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+        },
+        {
+          "database": "chinook",
+          "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+        },
+        {
+          "database": "northwind",
+          "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+        },
+        {
+          "database": "pagila",
+          "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+        },
+        {
+          "database": "tpch",
+          "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.424301715775571,
+        "weights": {
+          "width": -0.9352839516407927,
+          "key_name": 1.5121343821369186,
+          "first_position": 1.7927112802209506,
+          "leading": 2.7315161753468487,
+          "redundant": -3.296864124212546,
+          "integer_type": 0.6766894914765099,
+          "short_values": 1.3118655642311299,
+          "references": 0.6456033813845757,
+          "association": 1.543207938850502,
+          "inside_association": -3.4617995597670137
+        }
+      },
+      "relationships": {
+        "intercept": -8.247082956954621,
+        "weights": {
+          "containment": 0.4064797129536979,
+          "name_similarity": 3.3955150107211534,
+          "names_referenced_table": 3.184124298214294,
+          "key_coverage": -0.11697898245530955,
+          "range_fit": 0.8491390213129905,
+          "length_difference": -1.4343982427186017,
+          "table_size_ratio": -0.5104776038863047,
+          "dependent_uniqueness": -0.7516722412444244,
+          "exact_type_match": 0.5952735389074378,
+          "dependent_is_key": -1.1853247033703895,
+          "self_reference": -0.013762396278326018,
+          "most_specific": 2.431006800537067
+        }
+      }
+    },
+    "model_sha256": "2c214cbb53a80c77ad02cb6455eb012d6a3ead986d93226c140e1712ccf4e690",
+    "verdict_ids": []
+  },
+  "databases": [
+    {
+      "database": "adventureworks",
+      "engine": "postgresql",
+      "stripped_sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601",
+      "ground_truth_sha256": "f3054e2473235543e5d8b3d3ee99e7cdb4ae95d85fe55b8512023e7e8268681e",
+      "latency_ms": 33782,
+      "keys": {
+        "true_positives": 59,
+        "false_positives": 3,
+        "false_negatives": 10,
+        "neutral": 0,
+        "precision": 0.9516129032258065,
+        "recall": 0.855072463768116,
+        "f1": 0.900763358778626
+      },
+      "relationships": {
+        "true_positives": 71,
+        "false_positives": 3,
+        "false_negatives": 19,
+        "neutral": 4,
+        "precision": 0.9594594594594594,
+        "recall": 0.7888888888888889,
+        "f1": 0.8658536585365852
+      },
+      "baselines": {
+        "naming convention": {
+          "true_positives": 73,
+          "false_positives": 1568,
+          "false_negatives": 17,
+          "neutral": 4,
+          "precision": 0.044485070079219986,
+          "recall": 0.8111111111111111,
+          "f1": 0.08434430964760253
+        },
+        "containment only": {
+          "true_positives": 90,
+          "false_positives": 2792,
+          "false_negatives": 0,
+          "neutral": 4,
+          "precision": 0.031228313671061762,
+          "recall": 1.0,
+          "f1": 0.060565275908479134
+        }
+      },
+      "misses": [
+        {
+          "claim": "key",
+          "error": "false positive",
+          "subject": "person.emailaddress (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false positive",
+          "subject": "person.personphone (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false positive",
+          "subject": "sales.salesterritoryhistory (businessentityid, territoryid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "humanresources.employeedepartmenthistory (businessentityid, departmentid, shiftid, startdate)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "person.emailaddress (businessentityid, emailaddressid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "person.personphone (businessentityid, phonenumber, phonenumbertypeid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "production.document (documentnode)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "production.document (rowguid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "production.productdocument (documentnode, productid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "production.workorderrouting (operationsequence, productid, workorderid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "purchasing.purchaseorderdetail (purchaseorderdetailid, purchaseorderid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "sales.salesorderdetail (salesorderdetailid, salesorderid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "sales.salesterritoryhistory (businessentityid, startdate, territoryid)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "relationship",
+          "error": "false positive",
+          "subject": "person.emailaddress (businessentityid) -\u003e person.businessentity (businessentityid)",
+          "failure_class": "transitive"
+        },
+        {
+          "claim": "relationship",
+          "error": "false positive",
+          "subject": "person.password (businessentityid) -\u003e person.businessentity (businessentityid)",
+          "failure_class": "PK-to-PK"
+        },
+        {
+          "claim": "relationship",
+          "error": "false positive",
+          "subject": "person.personphone (businessentityid) -\u003e person.businessentity (businessentityid)",
+          "failure_class": "transitive"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.employee (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.employeedepartmenthistory (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.employeepayhistory (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.jobcandidate (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.businessentitycontact (personid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.emailaddress (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.password (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.personphone (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.billofmaterials (componentid) -\u003e production.product (productid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.billofmaterials (productassemblyid) -\u003e production.product (productid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.document (owner) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.productdocument (documentnode) -\u003e production.document (documentnode)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "purchasing.productvendor (businessentityid) -\u003e purchasing.vendor (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.personcreditcard (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesorderheader (billtoaddressid) -\u003e person.address (addressid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesorderheader (shiptoaddressid) -\u003e person.address (addressid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesperson (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salespersonquotahistory (businessentityid) -\u003e sales.salesperson (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesterritoryhistory (businessentityid) -\u003e sales.salesperson (businessentityid)",
+          "failure_class": "unclassified"
+        }
+      ],
+      "fold_model_version": "0.3.0.dev0-without-adventureworks",
+      "roles": {
+        "rules": {
+          "lookup": {
+            "true_positives": 14,
+            "false_positives": 3,
+            "false_negatives": 4,
+            "neutral": 0,
+            "precision": 0.8235294117647058,
+            "recall": 0.7777777777777778,
+            "f1": 0.7999999999999999
+          },
+          "junction": {
+            "true_positives": 7,
+            "false_positives": 0,
+            "false_negatives": 6,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5384615384615384,
+            "f1": 0.7000000000000001
+          },
+          "fact": {
+            "true_positives": 10,
+            "false_positives": 8,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.5555555555555556,
+            "recall": 1.0,
+            "f1": 0.7142857142857143
+          },
+          "history": {
+            "true_positives": 4,
+            "false_positives": 0,
+            "false_negatives": 3,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5714285714285714,
+            "f1": 0.7272727272727273
+          },
+          "entity": {
+            "true_positives": 16,
+            "false_positives": 6,
+            "false_negatives": 4,
+            "neutral": 0,
+            "precision": 0.7272727272727273,
+            "recall": 0.8,
+            "f1": 0.761904761904762
+          }
+        },
+        "classifier": {
+          "lookup": {
+            "true_positives": 11,
+            "false_positives": 9,
+            "false_negatives": 7,
+            "neutral": 0,
+            "precision": 0.55,
+            "recall": 0.6111111111111112,
+            "f1": 0.5789473684210527
+          },
+          "junction": {
+            "true_positives": 10,
+            "false_positives": 8,
+            "false_negatives": 3,
+            "neutral": 0,
+            "precision": 0.5555555555555556,
+            "recall": 0.7692307692307693,
+            "f1": 0.6451612903225806
+          },
+          "fact": {
+            "true_positives": 8,
+            "false_positives": 2,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8000000000000002
+          },
+          "history": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 6,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.14285714285714285,
+            "f1": 0.25
+          },
+          "entity": {
+            "true_positives": 11,
+            "false_positives": 8,
+            "false_negatives": 9,
+            "neutral": 0,
+            "precision": 0.5789473684210527,
+            "recall": 0.55,
+            "f1": 0.5641025641025641
+          }
+        },
+        "name only": {
+          "lookup": {
+            "true_positives": 9,
+            "false_positives": 1,
+            "false_negatives": 9,
+            "neutral": 0,
+            "precision": 0.9,
+            "recall": 0.5,
+            "f1": 0.6428571428571429
+          },
+          "junction": {
+            "true_positives": 10,
+            "false_positives": 0,
+            "false_negatives": 3,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.7692307692307693,
+            "f1": 0.8695652173913044
+          },
+          "fact": {
+            "true_positives": 7,
+            "false_positives": 0,
+            "false_negatives": 3,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.7,
+            "f1": 0.8235294117647058
+          },
+          "history": {
+            "true_positives": 6,
+            "false_positives": 2,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.75,
+            "recall": 0.8571428571428571,
+            "f1": 0.7999999999999999
+          },
+          "entity": {
+            "true_positives": 20,
+            "false_positives": 13,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.6060606060606061,
+            "recall": 1.0,
+            "f1": 0.7547169811320755
+          }
+        }
+      },
+      "role_misses": [
+        {
+          "asset": "humanresources.employeedepartmenthistory",
+          "expected": "history",
+          "predicted": "fact"
+        },
+        {
+          "asset": "humanresources.jobcandidate",
+          "expected": "entity",
+          "predicted": "lookup"
+        },
+        {
+          "asset": "person.businessentitycontact",
+          "expected": "junction",
+          "predicted": "entity"
+        },
+        {
+          "asset": "person.stateprovince",
+          "expected": "lookup",
+          "predicted": "entity"
+        },
+        {
+          "asset": "production.billofmaterials",
+          "expected": "junction",
+          "predicted": "fact"
+        },
+        {
+          "asset": "production.illustration",
+          "expected": "entity",
+          "predicted": "lookup"
+        },
+        {
+          "asset": "production.product",
+          "expected": "entity",
+          "predicted": "fact"
+        },
+        {
+          "asset": "production.productdescription",
+          "expected": "entity",
+          "predicted": "lookup"
+        },
+        {
+          "asset": "production.productdocument",
+          "expected": "junction",
+          "predicted": "fact"
+        },
+        {
+          "asset": "production.productinventory",
+          "expected": "junction",
+          "predicted": "fact"
+        },
+        {
+          "asset": "purchasing.productvendor",
+          "expected": "junction",
+          "predicted": "fact"
+        },
+        {
+          "asset": "purchasing.shipmethod",
+          "expected": "lookup",
+          "predicted": "entity"
+        },
+        {
+          "asset": "sales.currencyrate",
+          "expected": "history",
+          "predicted": "fact"
+        },
+        {
+          "asset": "sales.personcreditcard",
+          "expected": "junction",
+          "predicted": "entity"
+        },
+        {
+          "asset": "sales.salestaxrate",
+          "expected": "lookup",
+          "predicted": "entity"
+        },
+        {
+          "asset": "sales.salesterritory",
+          "expected": "lookup",
+          "predicted": "entity"
+        },
+        {
+          "asset": "sales.salesterritoryhistory",
+          "expected": "history",
+          "predicted": "fact"
+        }
+      ],
+      "shown_keys": {
+        "true_positives": 59,
+        "false_positives": 11,
+        "false_negatives": 10,
+        "neutral": 0,
+        "precision": 0.8428571428571429,
+        "recall": 0.855072463768116,
+        "f1": 0.8489208633093526
+      },
+      "shown_relationships": {
+        "true_positives": 81,
+        "false_positives": 18,
+        "false_negatives": 9,
+        "neutral": 4,
+        "precision": 0.8181818181818182,
+        "recall": 0.9,
+        "f1": 0.8571428571428572
+      },
+      "undecided": 33
+    },
+    {
+      "database": "chinook",
+      "engine": "postgresql",
+      "stripped_sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d",
+      "ground_truth_sha256": "ef659cf51d9361d2ae17945bf724f16ec11905ac2d6001a32f5e9f2f05565fb0",
+      "latency_ms": 1812,
+      "keys": {
+        "true_positives": 11,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "relationships": {
+        "true_positives": 9,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.8181818181818182,
+        "f1": 0.9
+      },
+      "baselines": {
+        "naming convention": {
+          "true_positives": 9,
+          "false_positives": 22,
+          "false_negatives": 2,
+          "neutral": 0,
+          "precision": 0.2903225806451613,
+          "recall": 0.8181818181818182,
+          "f1": 0.4285714285714286
+        },
+        "containment only": {
+          "true_positives": 11,
+          "false_positives": 113,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 0.08870967741935484,
+          "recall": 1.0,
+          "f1": 0.16296296296296298
+        }
+      },
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "main.Customer (SupportRepId) -\u003e main.Employee (EmployeeId)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "main.Employee (ReportsTo) -\u003e main.Employee (EmployeeId)",
+          "failure_class": "naming mismatch"
+        }
+      ],
+      "fold_model_version": "0.3.0.dev0-without-chinook",
+      "roles": {
+        "rules": {
+          "lookup": {
+            "true_positives": 2,
+            "false_positives": 1,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 5,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.8333333333333334,
+            "f1": 0.9090909090909091
+          }
+        },
+        "classifier": {
+          "lookup": {
+            "true_positives": 2,
+            "false_positives": 3,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.5714285714285715
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 3,
+            "false_positives": 2,
+            "false_negatives": 3,
+            "neutral": 0,
+            "precision": 0.6,
+            "recall": 0.5,
+            "f1": 0.5454545454545454
+          }
+        },
+        "name only": {
+          "lookup": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 6,
+            "false_positives": 1,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.8571428571428571,
+            "recall": 1.0,
+            "f1": 0.923076923076923
+          }
+        }
+      },
+      "role_misses": [
+        {
+          "asset": "main.Playlist",
+          "expected": "entity",
+          "predicted": "lookup"
+        }
+      ],
+      "shown_keys": {
+        "true_positives": 11,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "shown_relationships": {
+        "true_positives": 9,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.8181818181818182,
+        "f1": 0.9
+      },
+      "undecided": 0
+    },
+    {
+      "database": "employees",
+      "engine": "postgresql",
+      "stripped_sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0",
+      "ground_truth_sha256": "0052798dda11f5a59e5c1feee3e99023eb1b54bfa7f1bae039866ef45b240547",
+      "latency_ms": 3723,
+      "keys": {
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.5714285714285714,
+        "f1": 0.7272727272727273
+      },
+      "relationships": {
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 1,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      "baselines": {
+        "naming convention": {
+          "true_positives": 6,
+          "false_positives": 4,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 0.6,
+          "recall": 1.0,
+          "f1": 0.7499999999999999
+        },
+        "containment only": {
+          "true_positives": 6,
+          "false_positives": 3,
+          "false_negatives": 0,
+          "neutral": 1,
+          "precision": 0.6666666666666666,
+          "recall": 1.0,
+          "f1": 0.8
+        }
+      },
+      "misses": [
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.departments (dept_name)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.salaries (emp_no, from_date)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.titles (emp_no, from_date, title)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.dept_emp (dept_no) -\u003e public.departments (dept_no)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.dept_manager (dept_no) -\u003e public.departments (dept_no)",
+          "failure_class": "unclassified"
+        }
+      ],
+      "fold_model_version": "0.3.0.dev0-without-employees",
+      "roles": {
+        "rules": {
+          "lookup": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "fact": {
+            "true_positives": 0,
+            "false_positives": 3,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "classifier": {
+          "lookup": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "fact": {
+            "true_positives": 0,
+            "false_positives": 2,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 1,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "name only": {
+          "lookup": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "junction": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "fact": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 1,
+            "false_positives": 5,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.16666666666666666,
+            "recall": 1.0,
+            "f1": 0.2857142857142857
+          }
+        }
+      },
+      "role_misses": [
+        {
+          "asset": "public.dept_emp",
+          "expected": "junction",
+          "predicted": "fact"
+        },
+        {
+          "asset": "public.salaries",
+          "expected": "history",
+          "predicted": "fact"
+        },
+        {
+          "asset": "public.titles",
+          "expected": "history",
+          "predicted": "fact"
+        }
+      ],
+      "shown_keys": {
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.5714285714285714,
+        "f1": 0.7272727272727273
+      },
+      "shown_relationships": {
+        "true_positives": 6,
+        "false_positives": 3,
+        "false_negatives": 0,
+        "neutral": 1,
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1": 0.8
+      },
+      "undecided": 5
+    },
+    {
+      "database": "northwind",
+      "engine": "postgresql",
+      "stripped_sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc",
+      "ground_truth_sha256": "2af94672a82e97b91477ec16ab1cb7c4b713329c38e3dfc6c3026bfc69286fee",
+      "latency_ms": 2080,
+      "keys": {
+        "true_positives": 12,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923
+      },
+      "relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.7692307692307693,
+        "f1": 0.8695652173913044
+      },
+      "baselines": {
+        "naming convention": {
+          "true_positives": 10,
+          "false_positives": 27,
+          "false_negatives": 3,
+          "neutral": 0,
+          "precision": 0.2702702702702703,
+          "recall": 0.7692307692307693,
+          "f1": 0.4
+        },
+        "containment only": {
+          "true_positives": 11,
+          "false_positives": 54,
+          "false_negatives": 2,
+          "neutral": 0,
+          "precision": 0.16923076923076924,
+          "recall": 0.8461538461538461,
+          "f1": 0.28205128205128205
+        }
+      },
+      "misses": [
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.customer_customer_demo (customer_id, customer_type_id)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.customer_demographics (customer_type_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.customer_customer_demo (customer_id) -\u003e public.customers (customer_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.customer_customer_demo (customer_type_id) -\u003e public.customer_demographics (customer_type_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.employees (reports_to) -\u003e public.employees (employee_id)",
+          "failure_class": "naming mismatch"
+        }
+      ],
+      "fold_model_version": "0.3.0.dev0-without-northwind",
+      "roles": {
+        "rules": {
+          "lookup": {
+            "true_positives": 4,
+            "false_positives": 1,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.8,
+            "recall": 0.6666666666666666,
+            "f1": 0.7272727272727272
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 4,
+            "false_positives": 2,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "f1": 0.8
+          }
+        },
+        "classifier": {
+          "lookup": {
+            "true_positives": 3,
+            "false_positives": 1,
+            "false_negatives": 3,
+            "neutral": 0,
+            "precision": 0.75,
+            "recall": 0.5,
+            "f1": 0.6
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "fact": {
+            "true_positives": 1,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 3,
+            "false_positives": 3,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.5,
+            "recall": 0.75,
+            "f1": 0.6
+          }
+        },
+        "name only": {
+          "lookup": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 5,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 4,
+            "false_positives": 6,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.4,
+            "recall": 1.0,
+            "f1": 0.5714285714285715
+          }
+        }
+      },
+      "role_misses": [
+        {
+          "asset": "public.customer_customer_demo",
+          "expected": "junction",
+          "predicted": "lookup"
+        },
+        {
+          "asset": "public.territories",
+          "expected": "lookup",
+          "predicted": "entity"
+        },
+        {
+          "asset": "public.us_states",
+          "expected": "lookup",
+          "predicted": "entity"
+        }
+      ],
+      "shown_keys": {
+        "true_positives": 12,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923
+      },
+      "shown_relationships": {
+        "true_positives": 10,
+        "false_positives": 1,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 0.9090909090909091,
+        "recall": 0.7692307692307693,
+        "f1": 0.8333333333333333
+      },
+      "undecided": 1
+    },
+    {
+      "database": "pagila",
+      "engine": "postgresql",
+      "stripped_sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406",
+      "ground_truth_sha256": "61339bd6ed555ba44e2d7c88023d49fbb68b3fd524643dbffbd02424d178bfa0",
+      "latency_ms": 4237,
+      "keys": {
+        "true_positives": 14,
+        "false_positives": 1,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 0.9333333333333333,
+        "recall": 0.8235294117647058,
+        "f1": 0.8749999999999999
+      },
+      "relationships": {
+        "true_positives": 15,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 3,
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1": 0.9090909090909091
+      },
+      "baselines": {
+        "naming convention": {
+          "true_positives": 17,
+          "false_positives": 25,
+          "false_negatives": 1,
+          "neutral": 3,
+          "precision": 0.40476190476190477,
+          "recall": 0.9444444444444444,
+          "f1": 0.5666666666666667
+        },
+        "containment only": {
+          "true_positives": 17,
+          "false_positives": 304,
+          "false_negatives": 1,
+          "neutral": 4,
+          "precision": 0.0529595015576324,
+          "recall": 0.9444444444444444,
+          "f1": 0.10029498525073745
+        }
+      },
+      "misses": [
+        {
+          "claim": "key",
+          "error": "false positive",
+          "subject": "public.payment (payment_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.payment (payment_date, payment_id)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.rental (customer_id, inventory_id, rental_date)",
+          "failure_class": "composite missed"
+        },
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "public.store (manager_staff_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.film (original_language_id) -\u003e public.language (language_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.staff (address_id) -\u003e public.address (address_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.store (address_id) -\u003e public.address (address_id)",
+          "failure_class": "unclassified"
+        }
+      ],
+      "fold_model_version": "0.3.0.dev0-without-pagila",
+      "roles": {
+        "rules": {
+          "lookup": {
+            "true_positives": 3,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75
+          },
+          "junction": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 6,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571
+          }
+        },
+        "classifier": {
+          "lookup": {
+            "true_positives": 3,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75
+          },
+          "junction": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 6,
+            "false_positives": 1,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.8571428571428571,
+            "recall": 0.8571428571428571,
+            "f1": 0.8571428571428571
+          }
+        },
+        "name only": {
+          "lookup": {
+            "true_positives": 3,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571428571428571
+          },
+          "junction": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 7,
+            "false_positives": 2,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.7777777777777778,
+            "recall": 1.0,
+            "f1": 0.8750000000000001
+          }
+        }
+      },
+      "role_misses": [
+        {
+          "asset": "public.city",
+          "expected": "lookup",
+          "predicted": "entity"
+        },
+        {
+          "asset": "public.store",
+          "expected": "entity",
+          "predicted": "lookup"
+        }
+      ],
+      "shown_keys": {
+        "true_positives": 14,
+        "false_positives": 1,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 0.9333333333333333,
+        "recall": 0.8235294117647058,
+        "f1": 0.8749999999999999
+      },
+      "shown_relationships": {
+        "true_positives": 17,
+        "false_positives": 2,
+        "false_negatives": 1,
+        "neutral": 4,
+        "precision": 0.8947368421052632,
+        "recall": 0.9444444444444444,
+        "f1": 0.918918918918919
+      },
+      "undecided": 5
+    },
+    {
+      "database": "tpch",
+      "engine": "postgresql",
+      "stripped_sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992",
+      "ground_truth_sha256": "2ea606d5bbfdb02d9ec26c3ff827146bb838f07ade76f8f0c4f303b8a03eb448",
+      "latency_ms": 3433,
+      "keys": {
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      "relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "baselines": {
+        "naming convention": {
+          "true_positives": 0,
+          "false_positives": 0,
+          "false_negatives": 10,
+          "neutral": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "containment only": {
+          "true_positives": 10,
+          "false_positives": 29,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 0.2564102564102564,
+          "recall": 1.0,
+          "f1": 0.4081632653061224
+        }
+      },
+      "misses": [
+        {
+          "claim": "key",
+          "error": "false negative",
+          "subject": "main.lineitem (l_linenumber, l_orderkey)",
+          "failure_class": "composite missed"
+        }
+      ],
+      "fold_model_version": "0.3.0.dev0-without-tpch",
+      "roles": {
+        "rules": {
+          "lookup": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 3,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        },
+        "classifier": {
+          "lookup": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "junction": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "fact": {
+            "true_positives": 1,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 3,
+            "false_positives": 1,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1": 0.8571428571428571
+          }
+        },
+        "name only": {
+          "lookup": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 2,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "junction": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 1,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "fact": {
+            "true_positives": 2,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "history": {
+            "true_positives": 0,
+            "false_positives": 0,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "entity": {
+            "true_positives": 3,
+            "false_positives": 3,
+            "false_negatives": 0,
+            "neutral": 0,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666
+          }
+        }
+      },
+      "role_misses": [],
+      "shown_keys": {
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      "shown_relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "undecided": 0
+    }
+  ],
+  "pooled_keys": {
+    "true_positives": 107,
+    "false_positives": 4,
+    "false_negatives": 19,
+    "neutral": 0,
+    "precision": 0.963963963963964,
+    "recall": 0.8492063492063492,
+    "f1": 0.9029535864978903
+  },
+  "pooled_relationships": {
+    "true_positives": 119,
+    "false_positives": 3,
+    "false_negatives": 29,
+    "neutral": 8,
+    "precision": 0.9754098360655737,
+    "recall": 0.8040540540540541,
+    "f1": 0.8814814814814814
+  },
+  "pooled_baselines": {
+    "naming convention": {
+      "true_positives": 115,
+      "false_positives": 1646,
+      "false_negatives": 33,
+      "neutral": 7,
+      "precision": 0.0653038046564452,
+      "recall": 0.777027027027027,
+      "f1": 0.12048192771084337
+    },
+    "containment only": {
+      "true_positives": 145,
+      "false_positives": 3295,
+      "false_negatives": 3,
+      "neutral": 9,
+      "precision": 0.04215116279069767,
+      "recall": 0.9797297297297297,
+      "f1": 0.08082497212931995
+    }
+  },
+  "calibration": {
+    "count": 3740,
+    "ece": 0.00938936762360738,
+    "brier": 0.011112202764319231,
+    "bins": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 3502,
+        "mean_confidence": 0.006348998250131438,
+        "positive_rate": 0.0031410622501427754
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 39,
+        "mean_confidence": 0.15514982645680173,
+        "positive_rate": 0.0
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 29,
+        "mean_confidence": 0.24020436585016933,
+        "positive_rate": 0.1724137931034483
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 10,
+        "mean_confidence": 0.34379585018040604,
+        "positive_rate": 0.6
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 18,
+        "mean_confidence": 0.4602845806569019,
+        "positive_rate": 0.16666666666666666
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 24,
+        "mean_confidence": 0.56598380073123,
+        "positive_rate": 0.6666666666666666
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 10,
+        "mean_confidence": 0.6509570922414465,
+        "positive_rate": 0.9
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 17,
+        "mean_confidence": 0.750765063074136,
+        "positive_rate": 0.7647058823529411
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 63,
+        "mean_confidence": 0.8464937578101547,
+        "positive_rate": 0.8888888888888888
+      },
+      {
+        "lower": 0.9,
+        "upper": 1.0,
+        "count": 28,
+        "mean_confidence": 0.9358358643966068,
+        "positive_rate": 0.9285714285714286
+      }
+    ],
+    "zero_scorer_ece": 0.03877005347593583,
+    "middle_count": 210,
+    "middle_ece": 0.11275542303441098,
+    "brier_skill": 0.7018214044675235
+  },
+  "pass_bar": [
+    {
+      "name": "Relationship recall",
+      "threshold": 0.85,
+      "actual": 0.8040540540540541,
+      "passed": false,
+      "at_most": false
+    },
+    {
+      "name": "Relationship precision",
+      "threshold": 0.8,
+      "actual": 0.9754098360655737,
+      "passed": true,
+      "at_most": false
+    },
+    {
+      "name": "Key recall",
+      "threshold": 0.85,
+      "actual": 0.8492063492063492,
+      "passed": false,
+      "at_most": false
+    },
+    {
+      "name": "ECE",
+      "threshold": 0.1,
+      "actual": 0.00938936762360738,
+      "passed": true,
+      "at_most": true
+    },
+    {
+      "name": "Relationship F1 beats naming convention baseline",
+      "threshold": 0.12048192771084337,
+      "actual": 0.8814814814814814,
+      "passed": true,
+      "at_most": false
+    },
+    {
+      "name": "Relationship F1 beats containment only baseline",
+      "threshold": 0.08082497212931995,
+      "actual": 0.8814814814814814,
+      "passed": true,
+      "at_most": false
+    },
+    {
+      "name": "Lowest per-database Relationship F1",
+      "threshold": 0.6,
+      "actual": 0.8,
+      "passed": true,
+      "at_most": false
+    }
+  ],
+  "decisions": [
+    {
+      "name": "Relationship recall",
+      "rate": 0.8040540540540541,
+      "cases": 148,
+      "units": 148,
+      "bar": 0.85,
+      "at_most": false,
+      "low": 0.7327593702425502,
+      "high": 0.8599635726136895,
+      "decision": "undecided",
+      "units_to_decide": 233
+    },
+    {
+      "name": "Relationship precision",
+      "rate": 0.9754098360655737,
+      "cases": 122,
+      "units": 122,
+      "bar": 0.8,
+      "at_most": false,
+      "low": 0.9301912152975784,
+      "high": 0.9916025317622172,
+      "decision": "met",
+      "units_to_decide": null
+    },
+    {
+      "name": "Key recall",
+      "rate": 0.8492063492063492,
+      "cases": 126,
+      "units": 126,
+      "bar": 0.85,
+      "at_most": false,
+      "low": 0.7764606132955009,
+      "high": 0.9012882745801877,
+      "decision": "undecided",
+      "units_to_decide": null
+    }
+  ],
+  "passed": false,
+  "fold_models": {
+    "adventureworks": {
+      "schema_version": 1,
+      "version": "0.3.0.dev0-without-adventureworks",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "chinook",
+          "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+        },
+        {
+          "database": "employees",
+          "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+        },
+        {
+          "database": "northwind",
+          "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+        },
+        {
+          "database": "pagila",
+          "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+        },
+        {
+          "database": "tpch",
+          "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.661754319965151,
+        "weights": {
+          "width": -1.2371255120273699,
+          "key_name": -0.9839923876220665,
+          "first_position": 3.308617533615816,
+          "leading": 2.058696710512482,
+          "redundant": -3.373637882979471,
+          "integer_type": 0.22785418563639978,
+          "short_values": 2.288647278738797,
+          "references": 3.4162301808727658,
+          "association": 2.981707744153401,
+          "inside_association": -4.673784173895278
+        }
+      },
+      "relationships": {
+        "intercept": -5.928686394904375,
+        "weights": {
+          "containment": 0.27187066628518425,
+          "name_similarity": 3.187620239134291,
+          "names_referenced_table": 2.623052496451744,
+          "key_coverage": 0.08606930661817565,
+          "range_fit": 0.1698578652250024,
+          "length_difference": -0.8041134421341176,
+          "table_size_ratio": -0.6213690864628224,
+          "dependent_uniqueness": -0.7437617577174769,
+          "exact_type_match": 0.5431648576917986,
+          "dependent_is_key": -1.00815401271195,
+          "self_reference": 0.2389272224187802,
+          "most_specific": 1.1139777046245831
+        }
+      }
+    },
+    "chinook": {
+      "schema_version": 1,
+      "version": "0.3.0.dev0-without-chinook",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "adventureworks",
+          "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+        },
+        {
+          "database": "employees",
+          "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+        },
+        {
+          "database": "northwind",
+          "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+        },
+        {
+          "database": "pagila",
+          "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+        },
+        {
+          "database": "tpch",
+          "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.556654403262654,
+        "weights": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -3.1078306844702626,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.9167704680428878,
+          "association": 1.5218384046398734,
+          "inside_association": -3.5787737534371495
+        }
+      },
+      "relationships": {
+        "intercept": -8.45778281604415,
+        "weights": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -1.1823467171390274,
+          "table_size_ratio": -0.39073127910827304,
+          "dependent_uniqueness": -0.6719422325139388,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -1.0906991820757588,
+          "self_reference": -0.4241573413719634,
+          "most_specific": 2.2390807927089176
+        }
+      }
+    },
+    "employees": {
+      "schema_version": 1,
+      "version": "0.3.0.dev0-without-employees",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "adventureworks",
+          "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+        },
+        {
+          "database": "chinook",
+          "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+        },
+        {
+          "database": "northwind",
+          "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+        },
+        {
+          "database": "pagila",
+          "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+        },
+        {
+          "database": "tpch",
+          "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.900320752448777,
+        "weights": {
+          "width": -0.7443040301050913,
+          "key_name": 1.4646043554995114,
+          "first_position": 1.7178368198656895,
+          "leading": 2.822929872989759,
+          "redundant": -3.3720813531559264,
+          "integer_type": 0.7681805511401751,
+          "short_values": 1.4188355203805516,
+          "references": 0.7684837548527372,
+          "association": 1.421293718111423,
+          "inside_association": -3.460113510045278
+        }
+      },
+      "relationships": {
+        "intercept": -8.27101156873601,
+        "weights": {
+          "containment": 0.43656888477157973,
+          "name_similarity": 3.42358540692229,
+          "names_referenced_table": 3.191191280452038,
+          "key_coverage": -0.1317275471070625,
+          "range_fit": 0.805332111613788,
+          "length_difference": -1.4030381948534378,
+          "table_size_ratio": -0.49103774396386307,
+          "dependent_uniqueness": -0.7434246330154165,
+          "exact_type_match": 0.6190778478036768,
+          "dependent_is_key": -1.173512823915282,
+          "self_reference": -0.011387887839749693,
+          "most_specific": 2.4154215521453164
+        }
+      }
+    },
+    "northwind": {
+      "schema_version": 1,
+      "version": "0.3.0.dev0-without-northwind",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "adventureworks",
+          "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+        },
+        {
+          "database": "chinook",
+          "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+        },
+        {
+          "database": "employees",
+          "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+        },
+        {
+          "database": "pagila",
+          "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+        },
+        {
+          "database": "tpch",
+          "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.512155340560903,
+        "weights": {
+          "width": -0.748020445452768,
+          "key_name": 0.8569771286034966,
+          "first_position": 1.6324967676089723,
+          "leading": 2.727134479102368,
+          "redundant": -2.997677634767579,
+          "integer_type": 0.3173952198621701,
+          "short_values": 1.7709089461988137,
+          "references": 1.093922473508285,
+          "association": 1.5482845900612083,
+          "inside_association": -3.5804542921065035
+        }
+      },
+      "relationships": {
+        "intercept": -10.975594339961699,
+        "weights": {
+          "containment": 0.8230983463434142,
+          "name_similarity": 4.067189581469501,
+          "names_referenced_table": 3.187524881240392,
+          "key_coverage": -0.07516674413117228,
+          "range_fit": 1.5142316018206348,
+          "length_difference": -1.3670586188564604,
+          "table_size_ratio": -0.8602086418808811,
+          "dependent_uniqueness": -1.224323186445602,
+          "exact_type_match": 0.8534709994042637,
+          "dependent_is_key": -1.1238450825506183,
+          "self_reference": -0.35093768238923834,
+          "most_specific": 3.590550036286446
+        }
+      }
+    },
+    "pagila": {
+      "schema_version": 1,
+      "version": "0.3.0.dev0-without-pagila",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "adventureworks",
+          "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+        },
+        {
+          "database": "chinook",
+          "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+        },
+        {
+          "database": "employees",
+          "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+        },
+        {
+          "database": "northwind",
+          "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+        },
+        {
+          "database": "tpch",
+          "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.618971824713121,
+        "weights": {
+          "width": -0.8318415663233406,
+          "key_name": 1.4774744891925264,
+          "first_position": 1.761046350871252,
+          "leading": 2.9496737731147844,
+          "redundant": -3.3737213219463267,
+          "integer_type": 0.5162760307624283,
+          "short_values": 1.7166472382607434,
+          "references": 0.2576651088841863,
+          "association": 1.1892401920982492,
+          "inside_association": -3.2746133180117476
+        }
+      },
+      "relationships": {
+        "intercept": -13.099553754243654,
+        "weights": {
+          "containment": 1.8687246989031998,
+          "name_similarity": 3.060532170737984,
+          "names_referenced_table": 3.633564768746672,
+          "key_coverage": 0.5288026199216255,
+          "range_fit": 3.138323701282062,
+          "length_difference": -3.02387947062558,
+          "table_size_ratio": -1.3157589791247655,
+          "dependent_uniqueness": -2.5445240773679263,
+          "exact_type_match": 1.6067062724290437,
+          "dependent_is_key": -0.9814672616424769,
+          "self_reference": 1.4779240983796085,
+          "most_specific": 3.6549199756621773
+        }
+      }
+    },
+    "tpch": {
+      "schema_version": 1,
+      "version": "0.3.0.dev0-without-tpch",
+      "kind": "trained",
+      "trained_on": [
+        {
+          "database": "adventureworks",
+          "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+        },
+        {
+          "database": "chinook",
+          "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+        },
+        {
+          "database": "employees",
+          "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+        },
+        {
+          "database": "northwind",
+          "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+        },
+        {
+          "database": "pagila",
+          "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+        }
+      ],
+      "notes": "",
+      "keys": {
+        "intercept": -4.733289875607342,
+        "weights": {
+          "width": -0.6116192475636241,
+          "key_name": 1.1625020542904978,
+          "first_position": 1.5684929683152498,
+          "leading": 2.841017020695402,
+          "redundant": -3.183416460219057,
+          "integer_type": 0.11509690113726496,
+          "short_values": 1.7301134358801418,
+          "references": 1.1320379282627033,
+          "association": 1.4921483803489801,
+          "inside_association": -3.5475773936836434
+        }
+      },
+      "relationships": {
+        "intercept": -8.36660771780509,
+        "weights": {
+          "containment": 0.5395073254508914,
+          "name_similarity": 3.4446117380591956,
+          "names_referenced_table": 3.0824697447125833,
+          "key_coverage": -0.07423789386219236,
+          "range_fit": 0.7907347030667679,
+          "length_difference": -1.304414877486442,
+          "table_size_ratio": -0.4038584190704573,
+          "dependent_uniqueness": -0.7752109671070996,
+          "exact_type_match": 0.6238809220558956,
+          "dependent_is_key": -1.0860759723251188,
+          "self_reference": 0.006281952631396452,
+          "most_specific": 2.3969591316674177
+        }
+      }
+    }
+  },
+  "model": {
+    "schema_version": 1,
+    "version": "0.3.0.dev0",
+    "kind": "trained",
+    "trained_on": [
+      {
+        "database": "adventureworks",
+        "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+      },
+      {
+        "database": "chinook",
+        "sha256": "2cdca2d0ab0602e4d1a78389766140684dcc24fa2065e2c54a6059f03b54e86d"
+      },
+      {
+        "database": "employees",
+        "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+      },
+      {
+        "database": "northwind",
+        "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+      },
+      {
+        "database": "pagila",
+        "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+      },
+      {
+        "database": "tpch",
+        "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+      }
+    ],
+    "notes": "",
+    "keys": {
+      "intercept": -4.678070678434868,
+      "weights": {
+        "width": -0.7514040496896596,
+        "key_name": 1.073162541110031,
+        "first_position": 1.7395362919617352,
+        "leading": 2.763586048058013,
+        "redundant": -3.228422281567558,
+        "integer_type": 0.3976108532203975,
+        "short_values": 1.7306975997809289,
+        "references": 1.0079925987300005,
+        "association": 1.5289858030377954,
+        "inside_association": -3.6310048695676578
+      }
+    },
+    "relationships": {
+      "intercept": -8.426536778664865,
+      "weights": {
+        "containment": 0.4395009267207852,
+        "name_similarity": 3.401736516039811,
+        "names_referenced_table": 3.1315642210310113,
+        "key_coverage": 0.01181361288735277,
+        "range_fit": 0.9316649918462181,
+        "length_difference": -1.403038789646784,
+        "table_size_ratio": -0.538121741322361,
+        "dependent_uniqueness": -0.8377926430354677,
+        "exact_type_match": 0.6082403577345432,
+        "dependent_is_key": -1.1607555247804373,
+        "self_reference": -0.023388520253929578,
+        "most_specific": 2.489964437521601
+      }
+    }
+  },
+  "dirty": [
+    {
+      "database": "adventureworks",
+      "dirty_sha256": "e20895f8f80eca752c81820abc4929d113250d34640f91dc3cf688760d4aa467",
+      "manifest": {
+        "version": "3",
+        "seed": 8,
+        "orphaned": [
+          {
+            "relationship": {
+              "from_asset": "sales.currencyrate",
+              "from_columns": [
+                "tocurrencycode"
+              ],
+              "to_asset": "sales.currency",
+              "to_columns": [
+                "currencycode"
+              ]
+            },
+            "rate": 0.02,
+            "non_null": 13532,
+            "rows": 271,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "person.stateprovince",
+              "from_columns": [
+                "territoryid"
+              ],
+              "to_asset": "sales.salesterritory",
+              "to_columns": [
+                "territoryid"
+              ]
+            },
+            "rate": 0.01,
+            "non_null": 181,
+            "rows": 2,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "sales.salesorderheader",
+              "from_columns": [
+                "creditcardid"
+              ],
+              "to_asset": "sales.creditcard",
+              "to_columns": [
+                "creditcardid"
+              ]
+            },
+            "rate": 0.01,
+            "non_null": 30334,
+            "rows": 303,
+            "orphans": 184
+          },
+          {
+            "relationship": {
+              "from_asset": "sales.salesorderheader",
+              "from_columns": [
+                "territoryid"
+              ],
+              "to_asset": "sales.salesterritory",
+              "to_columns": [
+                "territoryid"
+              ]
+            },
+            "rate": 0.05,
+            "non_null": 31465,
+            "rows": 1573,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "sales.customer",
+              "from_columns": [
+                "personid"
+              ],
+              "to_asset": "person.person",
+              "to_columns": [
+                "businessentityid"
+              ]
+            },
+            "rate": 0.02,
+            "non_null": 19119,
+            "rows": 382,
+            "orphans": 382
+          },
+          {
+            "relationship": {
+              "from_asset": "production.product",
+              "from_columns": [
+                "weightunitmeasurecode"
+              ],
+              "to_asset": "production.unitmeasure",
+              "to_columns": [
+                "unitmeasurecode"
+              ]
+            },
+            "rate": 0.05,
+            "non_null": 205,
+            "rows": 10,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "sales.salesorderheader",
+              "from_columns": [
+                "shiptoaddressid"
+              ],
+              "to_asset": "person.address",
+              "to_columns": [
+                "addressid"
+              ]
+            },
+            "rate": 0.05,
+            "non_null": 31465,
+            "rows": 1573,
+            "orphans": 956
+          },
+          {
+            "relationship": {
+              "from_asset": "production.product",
+              "from_columns": [
+                "productmodelid"
+              ],
+              "to_asset": "production.productmodel",
+              "to_columns": [
+                "productmodelid"
+              ]
+            },
+            "rate": 0.04,
+            "non_null": 295,
+            "rows": 12,
+            "orphans": 5
+          },
+          {
+            "relationship": {
+              "from_asset": "production.billofmaterials",
+              "from_columns": [
+                "productassemblyid"
+              ],
+              "to_asset": "production.product",
+              "to_columns": [
+                "productid"
+              ]
+            },
+            "rate": 0.01,
+            "non_null": 2576,
+            "rows": 26,
+            "orphans": 2
+          },
+          {
+            "relationship": {
+              "from_asset": "sales.salestaxrate",
+              "from_columns": [
+                "stateprovinceid"
+              ],
+              "to_asset": "person.stateprovince",
+              "to_columns": [
+                "stateprovinceid"
+              ]
+            },
+            "rate": 0.03,
+            "non_null": 29,
+            "rows": 1,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "purchasing.purchaseorderheader",
+              "from_columns": [
+                "shipmethodid"
+              ],
+              "to_asset": "purchasing.shipmethod",
+              "to_columns": [
+                "shipmethodid"
+              ]
+            },
+            "rate": 0.03,
+            "non_null": 4012,
+            "rows": 120,
+            "orphans": 1
+          }
+        ],
+        "violated": {
+          "relationship": {
+            "from_asset": "sales.salesorderheader",
+            "from_columns": [
+              "billtoaddressid"
+            ],
+            "to_asset": "person.address",
+            "to_columns": [
+              "addressid"
+            ]
+          },
+          "rate": 0.04,
+          "non_null": 31465,
+          "rows": 1259,
+          "orphans": 765
+        },
+        "dead": {
+          "asset": "purchasing.productvendor",
+          "column": "standardprice",
+          "rows": 460
+        },
+        "suspicious": {
+          "relationship": {
+            "from_asset": "production.workorder",
+            "from_columns": [
+              "orderqty"
+            ],
+            "to_asset": "person.stateprovince",
+            "to_columns": [
+              "stateprovinceid"
+            ]
+          },
+          "dependent_distinct": 903,
+          "missing_distinct": 733
+        },
+        "duplicated": {
+          "relationship": {
+            "from_asset": "production.productdocument",
+            "from_columns": [
+              "productid"
+            ],
+            "to_asset": "production.product",
+            "to_columns": [
+              "productid"
+            ]
+          },
+          "parent_column": "safetystocklevel",
+          "child_column": "datafoundry_duplicate",
+          "rows": 32
+        },
+        "history": {
+          "asset": "humanresources.datafoundry_history",
+          "entity": "entity",
+          "start": "valid_from",
+          "end": "valid_to",
+          "rows": 90,
+          "overlaps": 1,
+          "gaps": 1
+        },
+        "denormalized": {
+          "asset": "production.workorder",
+          "determinant": "orderqty",
+          "dependent": "datafoundry_dependent",
+          "rows": 72591
+        }
+      },
+      "relationships": {
+        "true_positives": 70,
+        "false_positives": 3,
+        "false_negatives": 20,
+        "neutral": 4,
+        "precision": 0.958904109589041,
+        "recall": 0.7777777777777778,
+        "f1": 0.8588957055214723
+      },
+      "orphan_findings": {
+        "true_positives": 8,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.7272727272727273,
+        "f1": 0.8421052631578948
+      },
+      "dead_column_findings": {
+        "true_positives": 1,
+        "false_positives": 1,
+        "false_negatives": 0,
+        "neutral": 119,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666
+      },
+      "finding_kinds": {
+        "suspicious_declared_link": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "duplicated_attribute": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 7,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "history_gap_or_overlap": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "denormalized_columns": {
+          "true_positives": 0,
+          "false_positives": 1,
+          "false_negatives": 1,
+          "neutral": 49,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "violated_declaration_found": true,
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false positive",
+          "subject": "person.emailaddress (businessentityid) -\u003e person.businessentity (businessentityid)",
+          "failure_class": "transitive"
+        },
+        {
+          "claim": "relationship",
+          "error": "false positive",
+          "subject": "person.password (businessentityid) -\u003e person.businessentity (businessentityid)",
+          "failure_class": "PK-to-PK"
+        },
+        {
+          "claim": "relationship",
+          "error": "false positive",
+          "subject": "person.personphone (businessentityid) -\u003e person.businessentity (businessentityid)",
+          "failure_class": "transitive"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.employee (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.employeedepartmenthistory (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.employeepayhistory (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "humanresources.jobcandidate (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.businessentitycontact (personid) -\u003e person.person (businessentityid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.emailaddress (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.password (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "person.personphone (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.billofmaterials (componentid) -\u003e production.product (productid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.billofmaterials (productassemblyid) -\u003e production.product (productid)",
+          "failure_class": "dirty data"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.document (owner) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "production.productdocument (documentnode) -\u003e production.document (documentnode)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "purchasing.productvendor (businessentityid) -\u003e purchasing.vendor (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.customer (personid) -\u003e person.person (businessentityid)",
+          "failure_class": "dirty data"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.personcreditcard (businessentityid) -\u003e person.person (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesorderheader (billtoaddressid) -\u003e person.address (addressid)",
+          "failure_class": "dirty data"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesorderheader (shiptoaddressid) -\u003e person.address (addressid)",
+          "failure_class": "dirty data"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesperson (businessentityid) -\u003e humanresources.employee (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salespersonquotahistory (businessentityid) -\u003e sales.salesperson (businessentityid)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "sales.salesterritoryhistory (businessentityid) -\u003e sales.salesperson (businessentityid)",
+          "failure_class": "unclassified"
+        }
+      ]
+    },
+    {
+      "database": "chinook",
+      "dirty_sha256": "cca4d7360fa3f62359ce8d23c7c23bf07b983c839bc9e032c68c80a1f72bb191",
+      "manifest": {
+        "version": "3",
+        "seed": 8,
+        "orphaned": [
+          {
+            "relationship": {
+              "from_asset": "main.Track",
+              "from_columns": [
+                "AlbumId"
+              ],
+              "to_asset": "main.Album",
+              "to_columns": [
+                "AlbumId"
+              ]
+            },
+            "rate": 0.03,
+            "non_null": 3503,
+            "rows": 105,
+            "orphans": 10
+          },
+          {
+            "relationship": {
+              "from_asset": "main.Invoice",
+              "from_columns": [
+                "CustomerId"
+              ],
+              "to_asset": "main.Customer",
+              "to_columns": [
+                "CustomerId"
+              ]
+            },
+            "rate": 0.01,
+            "non_null": 412,
+            "rows": 4,
+            "orphans": 1
+          }
+        ],
+        "violated": {
+          "relationship": {
+            "from_asset": "main.Album",
+            "from_columns": [
+              "ArtistId"
+            ],
+            "to_asset": "main.Artist",
+            "to_columns": [
+              "ArtistId"
+            ]
+          },
+          "rate": 0.02,
+          "non_null": 347,
+          "rows": 7,
+          "orphans": 4
+        },
+        "dead": {
+          "asset": "main.Invoice",
+          "column": "BillingState",
+          "rows": 412
+        },
+        "suspicious": {
+          "relationship": {
+            "from_asset": "main.Track",
+            "from_columns": [
+              "Bytes"
+            ],
+            "to_asset": "main.MediaType",
+            "to_columns": [
+              "MediaTypeId"
+            ]
+          },
+          "dependent_distinct": 3501,
+          "missing_distinct": 3501
+        },
+        "duplicated": {
+          "relationship": {
+            "from_asset": "main.PlaylistTrack",
+            "from_columns": [
+              "TrackId"
+            ],
+            "to_asset": "main.Track",
+            "to_columns": [
+              "TrackId"
+            ]
+          },
+          "parent_column": "Composer",
+          "child_column": "datafoundry_duplicate",
+          "rows": 6453
+        },
+        "history": {
+          "asset": "main.datafoundry_history",
+          "entity": "entity",
+          "start": "valid_from",
+          "end": "valid_to",
+          "rows": 90,
+          "overlaps": 1,
+          "gaps": 1
+        },
+        "denormalized": {
+          "asset": "main.Invoice",
+          "determinant": "BillingCountry",
+          "dependent": "datafoundry_dependent",
+          "rows": 412
+        }
+      },
+      "relationships": {
+        "true_positives": 9,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.8181818181818182,
+        "f1": 0.9
+      },
+      "orphan_findings": {
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "dead_column_findings": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 3,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "finding_kinds": {
+        "suspicious_declared_link": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "duplicated_attribute": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "history_gap_or_overlap": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "denormalized_columns": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 8,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "violated_declaration_found": true,
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "main.Customer (SupportRepId) -\u003e main.Employee (EmployeeId)",
+          "failure_class": "naming mismatch"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "main.Employee (ReportsTo) -\u003e main.Employee (EmployeeId)",
+          "failure_class": "naming mismatch"
+        }
+      ]
+    },
+    {
+      "database": "employees",
+      "dirty_sha256": "1a5e8dcd537a82c11c52efcacd030f44d3fb232b3583e7522ee1852d50bcf0f3",
+      "manifest": {
+        "version": "3",
+        "seed": 8,
+        "orphaned": [],
+        "violated": null,
+        "dead": {
+          "asset": "public.titles",
+          "column": "to_date",
+          "rows": 443308
+        },
+        "suspicious": null,
+        "duplicated": {
+          "relationship": {
+            "from_asset": "public.titles",
+            "from_columns": [
+              "emp_no"
+            ],
+            "to_asset": "public.employees",
+            "to_columns": [
+              "emp_no"
+            ]
+          },
+          "parent_column": "last_name",
+          "child_column": "datafoundry_duplicate",
+          "rows": 443308
+        },
+        "history": {
+          "asset": "public.datafoundry_history",
+          "entity": "entity",
+          "start": "valid_from",
+          "end": "valid_to",
+          "rows": 90,
+          "overlaps": 1,
+          "gaps": 1
+        },
+        "denormalized": {
+          "asset": "public.employees",
+          "determinant": "first_name",
+          "dependent": "datafoundry_dependent",
+          "rows": 300024
+        }
+      },
+      "relationships": {
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 2,
+        "neutral": 1,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      "orphan_findings": {
+        "true_positives": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      },
+      "dead_column_findings": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "finding_kinds": {
+        "suspicious_declared_link": {
+          "true_positives": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "duplicated_attribute": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "history_gap_or_overlap": {
+          "true_positives": 1,
+          "false_positives": 1,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        },
+        "denormalized_columns": {
+          "true_positives": 1,
+          "false_positives": 1,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        }
+      },
+      "violated_declaration_found": false,
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.dept_emp (dept_no) -\u003e public.departments (dept_no)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.dept_manager (dept_no) -\u003e public.departments (dept_no)",
+          "failure_class": "unclassified"
+        }
+      ]
+    },
+    {
+      "database": "northwind",
+      "dirty_sha256": "17c32163952ad4a66fd2ace669e5339ec6696a568b2981ec963a0ef6fde4cdc4",
+      "manifest": {
+        "version": "3",
+        "seed": 8,
+        "orphaned": [
+          {
+            "relationship": {
+              "from_asset": "public.orders",
+              "from_columns": [
+                "ship_via"
+              ],
+              "to_asset": "public.shippers",
+              "to_columns": [
+                "shipper_id"
+              ]
+            },
+            "rate": 0.02,
+            "non_null": 830,
+            "rows": 17,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "public.territories",
+              "from_columns": [
+                "region_id"
+              ],
+              "to_asset": "public.region",
+              "to_columns": [
+                "region_id"
+              ]
+            },
+            "rate": 0.04,
+            "non_null": 53,
+            "rows": 2,
+            "orphans": 1
+          }
+        ],
+        "violated": {
+          "relationship": {
+            "from_asset": "public.orders",
+            "from_columns": [
+              "employee_id"
+            ],
+            "to_asset": "public.employees",
+            "to_columns": [
+              "employee_id"
+            ]
+          },
+          "rate": 0.01,
+          "non_null": 830,
+          "rows": 8,
+          "orphans": 1
+        },
+        "dead": {
+          "asset": "public.orders",
+          "column": "order_date",
+          "rows": 830
+        },
+        "suspicious": {
+          "relationship": {
+            "from_asset": "public.products",
+            "from_columns": [
+              "discontinued"
+            ],
+            "to_asset": "public.orders",
+            "to_columns": [
+              "order_id"
+            ]
+          },
+          "dependent_distinct": 2,
+          "missing_distinct": 2
+        },
+        "duplicated": {
+          "relationship": {
+            "from_asset": "public.order_details",
+            "from_columns": [
+              "product_id"
+            ],
+            "to_asset": "public.products",
+            "to_columns": [
+              "product_id"
+            ]
+          },
+          "parent_column": "units_on_order",
+          "child_column": "datafoundry_duplicate",
+          "rows": 2155
+        },
+        "history": {
+          "asset": "public.datafoundry_history",
+          "entity": "entity",
+          "start": "valid_from",
+          "end": "valid_to",
+          "rows": 90,
+          "overlaps": 1,
+          "gaps": 1
+        },
+        "denormalized": {
+          "asset": "public.products",
+          "determinant": "reorder_level",
+          "dependent": "datafoundry_dependent",
+          "rows": 77
+        }
+      },
+      "relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.7692307692307693,
+        "f1": 0.8695652173913044
+      },
+      "orphan_findings": {
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "dead_column_findings": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 2,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "finding_kinds": {
+        "suspicious_declared_link": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "duplicated_attribute": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "history_gap_or_overlap": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "denormalized_columns": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "violated_declaration_found": true,
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.customer_customer_demo (customer_id) -\u003e public.customers (customer_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.customer_customer_demo (customer_type_id) -\u003e public.customer_demographics (customer_type_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.employees (reports_to) -\u003e public.employees (employee_id)",
+          "failure_class": "naming mismatch"
+        }
+      ]
+    },
+    {
+      "database": "pagila",
+      "dirty_sha256": "c363c74d57f0f8bb48bbbbac95ee748f15cc60a5786b662f028febaa0d1a1043",
+      "manifest": {
+        "version": "3",
+        "seed": 8,
+        "orphaned": [
+          {
+            "relationship": {
+              "from_asset": "public.inventory",
+              "from_columns": [
+                "film_id"
+              ],
+              "to_asset": "public.film",
+              "to_columns": [
+                "film_id"
+              ]
+            },
+            "rate": 0.04,
+            "non_null": 4581,
+            "rows": 183,
+            "orphans": 38
+          },
+          {
+            "relationship": {
+              "from_asset": "public.customer",
+              "from_columns": [
+                "address_id"
+              ],
+              "to_asset": "public.address",
+              "to_columns": [
+                "address_id"
+              ]
+            },
+            "rate": 0.01,
+            "non_null": 599,
+            "rows": 6,
+            "orphans": 6
+          }
+        ],
+        "violated": {
+          "relationship": {
+            "from_asset": "public.customer",
+            "from_columns": [
+              "store_id"
+            ],
+            "to_asset": "public.store",
+            "to_columns": [
+              "store_id"
+            ]
+          },
+          "rate": 0.01,
+          "non_null": 599,
+          "rows": 6,
+          "orphans": 1
+        },
+        "dead": {
+          "asset": "public.inventory",
+          "column": "last_update",
+          "rows": 4581
+        },
+        "suspicious": {
+          "relationship": {
+            "from_asset": "public.payment",
+            "from_columns": [
+              "rental_id"
+            ],
+            "to_asset": "public.staff",
+            "to_columns": [
+              "staff_id"
+            ]
+          },
+          "dependent_distinct": 16044,
+          "missing_distinct": 16042
+        },
+        "duplicated": {
+          "relationship": {
+            "from_asset": "public.film_category",
+            "from_columns": [
+              "film_id"
+            ],
+            "to_asset": "public.film",
+            "to_columns": [
+              "film_id"
+            ]
+          },
+          "parent_column": "rental_duration",
+          "child_column": "datafoundry_duplicate",
+          "rows": 1000
+        },
+        "history": {
+          "asset": "public.datafoundry_history",
+          "entity": "entity",
+          "start": "valid_from",
+          "end": "valid_to",
+          "rows": 90,
+          "overlaps": 1,
+          "gaps": 1
+        },
+        "denormalized": {
+          "asset": "public.film",
+          "determinant": "length",
+          "dependent": "datafoundry_dependent",
+          "rows": 1000
+        }
+      },
+      "relationships": {
+        "true_positives": 15,
+        "false_positives": 0,
+        "false_negatives": 3,
+        "neutral": 3,
+        "precision": 1.0,
+        "recall": 0.8333333333333334,
+        "f1": 0.9090909090909091
+      },
+      "orphan_findings": {
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "dead_column_findings": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 20,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "finding_kinds": {
+        "suspicious_declared_link": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "duplicated_attribute": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "history_gap_or_overlap": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "denormalized_columns": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 2,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "violated_declaration_found": true,
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.film (original_language_id) -\u003e public.language (language_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.staff (address_id) -\u003e public.address (address_id)",
+          "failure_class": "unclassified"
+        },
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "public.store (address_id) -\u003e public.address (address_id)",
+          "failure_class": "unclassified"
+        }
+      ]
+    },
+    {
+      "database": "tpch",
+      "dirty_sha256": "7a632c28a5ba53b188303fc1cd0e29e4bf3816db449ecfacf9e93724478dbf96",
+      "manifest": {
+        "version": "3",
+        "seed": 8,
+        "orphaned": [
+          {
+            "relationship": {
+              "from_asset": "main.supplier",
+              "from_columns": [
+                "s_nationkey"
+              ],
+              "to_asset": "main.nation",
+              "to_columns": [
+                "n_nationkey"
+              ]
+            },
+            "rate": 0.04,
+            "non_null": 100,
+            "rows": 4,
+            "orphans": 1
+          },
+          {
+            "relationship": {
+              "from_asset": "main.customer",
+              "from_columns": [
+                "c_nationkey"
+              ],
+              "to_asset": "main.nation",
+              "to_columns": [
+                "n_nationkey"
+              ]
+            },
+            "rate": 0.03,
+            "non_null": 1500,
+            "rows": 45,
+            "orphans": 1
+          }
+        ],
+        "violated": {
+          "relationship": {
+            "from_asset": "main.lineitem",
+            "from_columns": [
+              "l_partkey"
+            ],
+            "to_asset": "main.part",
+            "to_columns": [
+              "p_partkey"
+            ]
+          },
+          "rate": 0.04,
+          "non_null": 60175,
+          "rows": 2407,
+          "orphans": 80
+        },
+        "dead": {
+          "asset": "main.customer",
+          "column": "c_address",
+          "rows": 1500
+        },
+        "suspicious": {
+          "relationship": {
+            "from_asset": "main.partsupp",
+            "from_columns": [
+              "ps_availqty"
+            ],
+            "to_asset": "main.customer",
+            "to_columns": [
+              "c_custkey"
+            ]
+          },
+          "dependent_distinct": 5497,
+          "missing_distinct": 4675
+        },
+        "duplicated": {
+          "relationship": {
+            "from_asset": "main.lineitem",
+            "from_columns": [
+              "l_orderkey"
+            ],
+            "to_asset": "main.orders",
+            "to_columns": [
+              "o_orderkey"
+            ]
+          },
+          "parent_column": "o_clerk",
+          "child_column": "datafoundry_duplicate",
+          "rows": 60175
+        },
+        "history": {
+          "asset": "main.datafoundry_history",
+          "entity": "entity",
+          "start": "valid_from",
+          "end": "valid_to",
+          "rows": 90,
+          "overlaps": 1,
+          "gaps": 1
+        },
+        "denormalized": {
+          "asset": "main.part",
+          "determinant": "p_size",
+          "dependent": "datafoundry_dependent",
+          "rows": 2000
+        }
+      },
+      "relationships": {
+        "true_positives": 9,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9473684210526316
+      },
+      "orphan_findings": {
+        "true_positives": 2,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "dead_column_findings": {
+        "true_positives": 1,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 1,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "finding_kinds": {
+        "suspicious_declared_link": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "duplicated_attribute": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "history_gap_or_overlap": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "denormalized_columns": {
+          "true_positives": 1,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "neutral": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      },
+      "violated_declaration_found": true,
+      "misses": [
+        {
+          "claim": "relationship",
+          "error": "false negative",
+          "subject": "main.lineitem (l_partkey, l_suppkey) -\u003e main.partsupp (ps_partkey, ps_suppkey)",
+          "failure_class": "composite missed"
+        }
+      ]
+    }
+  ],
+  "pooled_dirty_relationships": {
+    "true_positives": 117,
+    "false_positives": 3,
+    "false_negatives": 31,
+    "neutral": 8,
+    "precision": 0.975,
+    "recall": 0.7905405405405406,
+    "f1": 0.8731343283582089
+  },
+  "pooled_orphan_findings": {
+    "true_positives": 16,
+    "false_positives": 0,
+    "false_negatives": 3,
+    "neutral": 0,
+    "precision": 1.0,
+    "recall": 0.8421052631578947,
+    "f1": 0.9142857142857143
+  },
+  "pooled_dead_column_findings": {
+    "true_positives": 6,
+    "false_positives": 1,
+    "false_negatives": 0,
+    "neutral": 145,
+    "precision": 0.8571428571428571,
+    "recall": 1.0,
+    "f1": 0.923076923076923
+  },
+  "pooled_finding_kinds": {
+    "suspicious_declared_link": {
+      "true_positives": 5,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "neutral": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "duplicated_attribute": {
+      "true_positives": 6,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "neutral": 12,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "history_gap_or_overlap": {
+      "true_positives": 6,
+      "false_positives": 1,
+      "false_negatives": 0,
+      "neutral": 0,
+      "precision": 0.8571428571428571,
+      "recall": 1.0,
+      "f1": 0.923076923076923
+    },
+    "denormalized_columns": {
+      "true_positives": 5,
+      "false_positives": 2,
+      "false_negatives": 1,
+      "neutral": 69,
+      "precision": 0.7142857142857143,
+      "recall": 0.8333333333333334,
+      "f1": 0.7692307692307692
+    }
+  },
+  "ablation": [
+    {
+      "feature": "containment",
+      "model": "relationship",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.008808102307401037,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": -0.0005812653162063433
+    },
+    {
+      "feature": "name_similarity",
+      "model": "relationship",
+      "relationship_f1": 0.8359375,
+      "ece": 0.012547571455225635,
+      "delta_relationship_f1": -0.04554398148148142,
+      "delta_ece": 0.003158203831618255
+    },
+    {
+      "feature": "names_referenced_table",
+      "model": "relationship",
+      "relationship_f1": 0.8110236220472441,
+      "ece": 0.010423725324439897,
+      "delta_relationship_f1": -0.07045785943423732,
+      "delta_ece": 0.0010343577008325167
+    },
+    {
+      "feature": "key_coverage",
+      "model": "relationship",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.009436310502252118,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.000046942878644738034
+    },
+    {
+      "feature": "range_fit",
+      "model": "relationship",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00822111075200763,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": -0.0011682568715997502
+    },
+    {
+      "feature": "length_difference",
+      "model": "relationship",
+      "relationship_f1": 0.8823529411764706,
+      "ece": 0.008962923124959889,
+      "delta_relationship_f1": 0.0008714596949891407,
+      "delta_ece": -0.00042644449864749114
+    },
+    {
+      "feature": "table_size_ratio",
+      "model": "relationship",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.009008721546645273,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": -0.00038064607696210694
+    },
+    {
+      "feature": "dependent_uniqueness",
+      "model": "relationship",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.009079796534029655,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": -0.00030957108957772525
+    },
+    {
+      "feature": "exact_type_match",
+      "model": "relationship",
+      "relationship_f1": 0.8782287822878229,
+      "ece": 0.009445240912843022,
+      "delta_relationship_f1": -0.003252699193658559,
+      "delta_ece": 0.00005587328923564207
+    },
+    {
+      "feature": "dependent_is_key",
+      "model": "relationship",
+      "relationship_f1": 0.8689138576779025,
+      "ece": 0.008977139510361212,
+      "delta_relationship_f1": -0.012567623803578898,
+      "delta_ece": -0.00041222811324616825
+    },
+    {
+      "feature": "self_reference",
+      "model": "relationship",
+      "relationship_f1": 0.8782287822878229,
+      "ece": 0.0094485917578399,
+      "delta_relationship_f1": -0.003252699193658559,
+      "delta_ece": 0.00005922413423251928
+    },
+    {
+      "feature": "most_specific",
+      "model": "relationship",
+      "relationship_f1": 0.8689138576779025,
+      "ece": 0.009670712175592178,
+      "delta_relationship_f1": -0.012567623803578898,
+      "delta_ece": 0.0002813445519847975
+    },
+    {
+      "feature": "width",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "key_name",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "first_position",
+      "model": "key",
+      "relationship_f1": 0.8749999999999999,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": -0.0064814814814815325,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "leading",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "redundant",
+      "model": "key",
+      "relationship_f1": 0.8749999999999999,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": -0.0064814814814815325,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "integer_type",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "short_values",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "references",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "association",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    },
+    {
+      "feature": "inside_association",
+      "model": "key",
+      "relationship_f1": 0.8814814814814814,
+      "ece": 0.00938936762360738,
+      "delta_relationship_f1": 0.0,
+      "delta_ece": 0.0
+    }
+  ],
+  "pooled_roles": {
+    "rules": {
+      "lookup": {
+        "true_positives": 26,
+        "false_positives": 6,
+        "false_negatives": 7,
+        "neutral": 0,
+        "precision": 0.8125,
+        "recall": 0.7878787878787878,
+        "f1": 0.8
+      },
+      "junction": {
+        "true_positives": 13,
+        "false_positives": 0,
+        "false_negatives": 8,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.6190476190476191,
+        "f1": 0.7647058823529412
+      },
+      "fact": {
+        "true_positives": 18,
+        "false_positives": 11,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 0.6206896551724138,
+        "recall": 1.0,
+        "f1": 0.7659574468085107
+      },
+      "history": {
+        "true_positives": 4,
+        "false_positives": 0,
+        "false_negatives": 5,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.4444444444444444,
+        "f1": 0.6153846153846153
+      },
+      "entity": {
+        "true_positives": 35,
+        "false_positives": 9,
+        "false_negatives": 6,
+        "neutral": 0,
+        "precision": 0.7954545454545454,
+        "recall": 0.8536585365853658,
+        "f1": 0.8235294117647058
+      }
+    },
+    "classifier": {
+      "lookup": {
+        "true_positives": 22,
+        "false_positives": 14,
+        "false_negatives": 11,
+        "neutral": 0,
+        "precision": 0.6111111111111112,
+        "recall": 0.6666666666666666,
+        "f1": 0.6376811594202899
+      },
+      "junction": {
+        "true_positives": 16,
+        "false_positives": 9,
+        "false_negatives": 5,
+        "neutral": 0,
+        "precision": 0.64,
+        "recall": 0.7619047619047619,
+        "f1": 0.6956521739130435
+      },
+      "fact": {
+        "true_positives": 12,
+        "false_positives": 5,
+        "false_negatives": 6,
+        "neutral": 0,
+        "precision": 0.7058823529411765,
+        "recall": 0.6666666666666666,
+        "f1": 0.6857142857142857
+      },
+      "history": {
+        "true_positives": 1,
+        "false_positives": 1,
+        "false_negatives": 8,
+        "neutral": 0,
+        "precision": 0.5,
+        "recall": 0.1111111111111111,
+        "f1": 0.1818181818181818
+      },
+      "entity": {
+        "true_positives": 27,
+        "false_positives": 15,
+        "false_negatives": 14,
+        "neutral": 0,
+        "precision": 0.6428571428571429,
+        "recall": 0.6585365853658537,
+        "f1": 0.6506024096385543
+      }
+    },
+    "name only": {
+      "lookup": {
+        "true_positives": 14,
+        "false_positives": 1,
+        "false_negatives": 19,
+        "neutral": 0,
+        "precision": 0.9333333333333333,
+        "recall": 0.42424242424242425,
+        "f1": 0.5833333333333333
+      },
+      "junction": {
+        "true_positives": 14,
+        "false_positives": 0,
+        "false_negatives": 7,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "f1": 0.8
+      },
+      "fact": {
+        "true_positives": 14,
+        "false_positives": 0,
+        "false_negatives": 4,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.7777777777777778,
+        "f1": 0.8750000000000001
+      },
+      "history": {
+        "true_positives": 6,
+        "false_positives": 2,
+        "false_negatives": 3,
+        "neutral": 0,
+        "precision": 0.75,
+        "recall": 0.6666666666666666,
+        "f1": 0.7058823529411765
+      },
+      "entity": {
+        "true_positives": 41,
+        "false_positives": 30,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 0.5774647887323944,
+        "recall": 1.0,
+        "f1": 0.7321428571428571
+      }
+    }
+  },
+  "shown_recall": [
+    {
+      "kind": "Relationship",
+      "actual": 148,
+      "selected": 0.8040540540540541,
+      "selected_interval": [
+        0.7327593702425502,
+        0.8599635726136895
+      ],
+      "shown": 0.8986486486486487,
+      "shown_interval": [
+        0.8395114813296267,
+        0.9376141548596655
+      ]
+    },
+    {
+      "kind": "Key",
+      "actual": 126,
+      "selected": 0.8492063492063492,
+      "selected_interval": [
+        0.7764606132955009,
+        0.9012882745801877
+      ],
+      "shown": 0.8492063492063492,
+      "shown_interval": [
+        0.7764606132955009,
+        0.9012882745801877
+      ]
+    }
+  ]
+}</script>
+<script nonce="RZJjdVTCv14hE8Xy9iM5bQ">
+"use strict";
+// Schema Archaeologist evaluation page. Everything is built from the embedded JSON with
+// textContent: benchmark, asset and column names are data, never markup.
+(function () {
+  const data = JSON.parse(document.getElementById("evaluation-data").textContent);
+  const SVG = "http://www.w3.org/2000/svg";
+  const NAMES = {
+    adventureworks: "AdventureWorks", chinook: "Chinook", northwind: "Northwind",
+    pagila: "Pagila", tpch: "TPC-H",
+  };
+  const SERIES = [
+    { key: "model", name: "Schema Archaeologist", color: "var(--series-1)" },
+    { key: "naming convention", name: "Naming-convention baseline", color: "var(--series-2)" },
+    { key: "containment only", name: "Containment-only baseline", color: "var(--series-3)" },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const label = (name) => NAMES[name] || name;
+  const fixed = (x, digits = 2) => (x === null || x === undefined ? "none" : x.toFixed(digits));
+  const signed = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(3);
+  const count = (n) => n.toLocaleString("en-US");
+  const predicted = (s) => s.true_positives + s.false_positives;
+  const precision = (s) => (predicted(s) ? fixed(s.precision) : "none selected");
+
+  function el(tag, attrs, text) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function svg(tag, attrs, text) {
+    const node = document.createElementNS(SVG, tag);
+    for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  // A bar from x0 to x1: 4px rounded at the data end, square at the baseline.
+  function bar(x0, x1, y, h, color) {
+    const w = Math.abs(x1 - x0);
+    const r = Math.min(4, w / 2, h / 2);
+    const left = x1 < x0;
+    const a = Math.min(x0, x1);
+    const b = Math.max(x0, x1);
+    const d = left
+      ? `M${b},${y} H${a + r} Q${a},${y} ${a},${y + r} V${y + h - r} Q${a},${y + h} ${a + r},${y + h} H${b} Z`
+      : `M${a},${y} H${b - r} Q${b},${y} ${b},${y + r} V${y + h - r} Q${b},${y + h} ${b - r},${y + h} H${a} Z`;
+    return svg("path", { d, fill: color, class: "mark" });
+  }
+
+  // One tooltip for the page; values lead, labels follow. It never holds the only copy of a
+  // value: every chart has a table beside it.
+  const tip = $("tooltip");
+  function show(content, x, y) {
+    tip.replaceChildren();
+    tip.append(el("strong", {}, content.value));
+    for (const row of content.rows) {
+      const line = el("div", { class: "row" });
+      if (row.color) {
+        const key = el("span", { class: "key" });
+        key.style.background = row.color;
+        line.append(key);
+      }
+      line.append(document.createTextNode(row.text));
+      tip.append(line);
+    }
+    tip.hidden = false;
+    const { width, height } = tip.getBoundingClientRect();
+    const left = Math.min(x + 14, window.innerWidth - width - 8);
+    const top = y + height + 18 > window.innerHeight ? y - height - 10 : y + 14;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, top)}px`;
+  }
+  function hide() { tip.hidden = true; }
+  function hover(node, content, name) {
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", name);
+    node.addEventListener("pointermove", (e) => show(content(), e.clientX, e.clientY));
+    node.addEventListener("pointerleave", hide);
+    node.addEventListener("focus", () => {
+      const r = node.getBoundingClientRect();
+      show(content(), r.right, r.top);
+    });
+    node.addEventListener("blur", hide);
+  }
+
+  function table(id, head, rows, numeric) {
+    const t = $(id);
+    t.replaceChildren();
+    const tr = el("tr");
+    head.forEach((h, i) => tr.append(el("th", { scope: "col", class: numeric.includes(i) ? "num" : "" }, h)));
+    const thead = el("thead");
+    thead.append(tr);
+    t.append(thead);
+    const body = el("tbody");
+    for (const row of rows) {
+      const line = el("tr", row.pooled ? { class: "pooled" } : {});
+      row.cells.forEach((c, i) => {
+        const cell = el(i === 0 ? "th" : "td", i === 0 ? { scope: "row" } : {});
+        if (numeric.includes(i)) cell.className = "num";
+        if (c instanceof Node) cell.append(c); else cell.textContent = c;
+        line.append(cell);
+      });
+      body.append(line);
+    }
+    t.append(body);
+  }
+
+  // ---- Header -------------------------------------------------------------------------
+  const checks = data.pass_bar;
+  const missed = checks.filter((c) => !c.passed).length;
+  $("verdict").textContent = data.passed
+    ? "The pass bar is met."
+    : `The pass bar is missed on ${missed} of ${checks.length} checks.`;
+  const engines = [...new Set(data.databases.map((d) => d.engine))].join(" and ");
+  const started = new Date(data.started_at);
+  $("summary").textContent =
+    `${data.databases.length} databases on ${engines}, algorithm ${data.algorithm_version}, ` +
+    `run on ${started.toISOString().slice(0, 10)}. Pooled Relationship precision ` +
+    `${fixed(data.pooled_relationships.precision)} and recall ${fixed(data.pooled_relationships.recall)}; ` +
+    `Key recall ${fixed(data.pooled_keys.recall)}.`;
+  document.title = `${data.passed ? "Pass bar met" : "Pass bar missed"}: evaluation ${data.id.slice(0, 8)}`;
+
+  // ---- Pass bar ---------------------------------------------------------------------
+  const ICON = {
+    pass: "M3.5 8.5l3 3 6-7",
+    miss: "M4 4l8 8M12 4l-8 8",
+  };
+  function statusChip(passed) {
+    const chip = el("span", { class: `status ${passed ? "pass" : "miss"}` });
+    const icon = svg("svg", { width: 16, height: 16, viewBox: "0 0 16 16", "aria-hidden": "true" });
+    icon.append(svg("path", {
+      d: passed ? ICON.pass : ICON.miss, fill: "none", stroke: "currentColor",
+      "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round",
+    }));
+    chip.append(icon, document.createTextNode(passed ? "Pass" : "Missed"));
+    return chip;
+  }
+  function barText(c) {
+    if (c.at_most) return `bar: at most ${fixed(c.threshold, 3)}`;
+    if (c.name.startsWith("Relationship F1 beats")) return `bar: above ${fixed(c.threshold, 3)}`;
+    return `bar: at least ${fixed(c.threshold, 3)}`;
+  }
+  const list = $("pass-bar");
+  const gauges = [];
+  for (const c of checks) {
+    const item = el("li", { class: "check" });
+    const value = el("span", { class: "check-value" });
+    value.append(el("strong", {}, fixed(c.actual, 3)), el("span", {}, barText(c)));
+    const sure = (data.decisions || []).find((d) => d.name === c.name);
+    if (sure) value.append(el("span", {},
+      `95% interval ${fixed(sure.low, 2)} to ${fixed(sure.high, 2)} over ${sure.units}: ${sure.decision}`));
+    const gauge = el("div", { class: "gauge-cell" });
+    item.append(statusChip(c.passed), el("span", { class: "check-name" }, c.name), gauge, value);
+    list.append(item);
+    gauges.push([gauge, c]);
+  }
+  function drawGauges() {
+    for (const [cell, c] of gauges) {
+      const w = Math.max(80, cell.clientWidth);
+      const x = (v) => Math.max(0, Math.min(1, v)) * w;
+      const g = svg("svg", { class: "gauge", width: w, height: 26, "aria-hidden": "true" });
+      g.append(svg("rect", { x: 0, y: 10, width: w, height: 6, rx: 3, fill: "var(--grid)" }));
+      if (c.actual > 0) g.append(bar(0, Math.max(x(c.actual), 2), 10, 6, c.passed ? "var(--good)" : "var(--critical)"));
+      g.append(svg("line", { x1: x(c.threshold), x2: x(c.threshold), y1: 3, y2: 23, stroke: "var(--ink)", "stroke-width": 2 }));
+      cell.replaceChildren(g);
+    }
+  }
+
+  // ---- Per database -----------------------------------------------------------------
+  const rows = data.databases.map((d) => ({
+    name: label(d.database), model: d.relationships, ...d.baselines,
+  }));
+  rows.push({ name: "Pooled", model: data.pooled_relationships, ...data.pooled_baselines, pooled: true });
+
+  const legend = (id, items, dot) => {
+    const box = $(id);
+    box.replaceChildren();
+    for (const s of items) {
+      const swatch = el("i", dot ? { class: "dot" } : {});
+      swatch.style.background = s.color;
+      const item = el("span");
+      item.append(swatch, document.createTextNode(s.name));
+      box.append(item);
+    }
+  };
+  legend("db-legend", SERIES);
+
+  function axisX(g, x, top, bottom, ticks, format) {
+    const grid = svg("g", { class: "grid" });
+    const axis = svg("g", { class: "axis" });
+    for (const t of ticks) {
+      grid.append(svg("line", { x1: x(t), x2: x(t), y1: top, y2: bottom }));
+      axis.append(svg("text", { x: x(t), y: top - 6, "text-anchor": "middle" }, format(t)));
+    }
+    g.append(grid, axis);
+  }
+  const QUARTERS = [0, 0.25, 0.5, 0.75, 1];
+  const tick = (t) => (t === 0 || t === 1 ? String(t) : t.toFixed(2));
+
+  function drawDatabases() {
+    const box = $("db-chart");
+    const width = box.clientWidth - 32;
+    const labelW = width < 520 ? 96 : 140;
+    const right = 44;
+    const barH = 10, gap = 2, band = 3 * barH + 2 * gap + 18;
+    const top = 22;
+    const height = top + rows.length * band;
+    const x = (v) => labelW + v * (width - labelW - right);
+    const g = svg("svg", { width, height, role: "group", "aria-label": "Relationship F1 by database, model against both baselines. The table below has every value." });
+    axisX(g, x, top, height, QUARTERS, tick);
+    rows.forEach((row, i) => {
+      const y0 = top + i * band + 9;
+      g.append(svg("text", { x: 0, y: y0 + band / 2 - 5, class: row.pooled ? "label-strong" : "" }, row.name));
+      SERIES.forEach((s, j) => {
+        const score = row[s.key];
+        const y = y0 + j * (barH + gap);
+        const mark = svg("g");
+        mark.append(svg("rect", { x: labelW, y: y - 1, width: width - labelW, height: barH + 2, fill: "transparent", class: "hit" }));
+        if (score.f1 > 0) mark.append(bar(x(0), x(score.f1), y, barH, s.color));
+        g.append(mark);
+        hover(mark, () => ({
+          value: fixed(score.f1),
+          rows: [
+            { color: s.color, text: `${s.name}, ${row.name}` },
+            { text: `precision ${precision(score)}, recall ${fixed(score.recall)}` },
+          ],
+        }), `${s.name}, ${row.name}: F1 ${fixed(score.f1)}`);
+        if (j === 0) g.append(svg("text", { x: x(score.f1) + 6, y: y + barH - 1, class: "value" }, fixed(score.f1)));
+      });
+    });
+    g.append(svg("line", { x1: x(0), x2: x(0), y1: top, y2: height, class: "baseline" }));
+    box.replaceChildren(g);
+  }
+  table(
+    "db-table",
+    ["Database", "Key precision", "Key recall", "Relationship precision", "Relationship recall", "Relationship F1", "Naming F1", "Containment F1", "Neutral", "Latency"],
+    [
+      ...data.databases.map((d) => ({
+        cells: [label(d.database), precision(d.keys), fixed(d.keys.recall), precision(d.relationships),
+          fixed(d.relationships.recall), fixed(d.relationships.f1), fixed(d.baselines["naming convention"].f1),
+          fixed(d.baselines["containment only"].f1), String(d.relationships.neutral), `${(d.latency_ms / 1000).toFixed(1)} s`],
+      })),
+      {
+        pooled: true,
+        cells: ["Pooled", precision(data.pooled_keys), fixed(data.pooled_keys.recall), precision(data.pooled_relationships),
+          fixed(data.pooled_relationships.recall), fixed(data.pooled_relationships.f1),
+          fixed(data.pooled_baselines["naming convention"].f1), fixed(data.pooled_baselines["containment only"].f1),
+          String(data.pooled_relationships.neutral), ""],
+      },
+    ],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  );
+
+  // ---- Recall among shown claims (records from before undecided claims have none) ------
+  (function shownTable() {
+    const pooled = data.shown_recall || [];
+    if (!pooled.length) { $("shown-section").hidden = true; return; }
+    const kind = (name) => pooled.find((r) => r.kind === name);
+    const cell = (value, [low, high]) => `${fixed(value)} (${fixed(low, 2)} to ${fixed(high, 2)})`;
+    const keys = kind("Key"), links = kind("Relationship");
+    table("shown-table", ["Database", "Relationships selected", "Relationships shown", "Keys selected", "Keys shown", "Undecided claims"], [
+      ...data.databases.map((d) => ({ cells: [label(d.database), fixed(d.relationships.recall),
+        fixed(d.shown_relationships.recall), fixed(d.keys.recall), fixed(d.shown_keys.recall), String(d.undecided)] })),
+      { pooled: true, cells: ["Pooled", cell(links.selected, links.selected_interval), cell(links.shown, links.shown_interval),
+        cell(keys.selected, keys.selected_interval), cell(keys.shown, keys.shown_interval),
+        String(data.databases.reduce((n, d) => n + d.undecided, 0))] },
+    ], [1, 2, 3, 4, 5]);
+  })();
+
+  // ---- Calibration ------------------------------------------------------------------
+  const cal = data.calibration;
+  $("cal-lede").textContent =
+    `ECE ${fixed(cal.ece, 3)} and Brier score ${fixed(cal.brier, 3)}, over ${count(cal.count)} scored ` +
+    "Relationship candidates in the held-out folds. A dot on the diagonal is perfectly calibrated; " +
+    "its area follows how many candidates the bin holds.";
+  if (cal.middle_ece != null) {
+    $("cal-lede").textContent += ` Most candidates score near 0, and a scorer that always answers 0 ` +
+      `would have an ECE of ${fixed(cal.zero_scorer_ece, 3)}. Among the ${count(cal.middle_count)} ` +
+      `scored from 0.1 to 0.9 the ECE is ${fixed(cal.middle_ece, 3)}.`;
+  }
+  const bins = cal.bins.filter((b) => b.count > 0);
+  function drawCalibration() {
+    const box = $("cal-chart");
+    const size = Math.min(box.clientWidth - 32, 388);
+    const m = { left: 60, right: 12, top: 22, bottom: 40 };
+    const inner = size - m.left - m.right;
+    const x = (v) => m.left + v * inner;
+    const y = (v) => m.top + (1 - v) * inner;
+    const g = svg("svg", { width: size, height: m.top + inner + m.bottom, role: "group", "aria-label": "Reliability plot: share of candidates that are true against mean confidence, per bin. The table beside it has every value." });
+    const grid = svg("g", { class: "grid" });
+    const axis = svg("g", { class: "axis" });
+    for (const t of QUARTERS) {
+      grid.append(svg("line", { x1: x(t), x2: x(t), y1: y(0), y2: y(1) }));
+      grid.append(svg("line", { x1: x(0), x2: x(1), y1: y(t), y2: y(t) }));
+      axis.append(svg("text", { x: x(t), y: y(0) + 16, "text-anchor": "middle" }, tick(t)));
+      axis.append(svg("text", { x: x(0) - 8, y: y(t) + 4, "text-anchor": "end" }, tick(t)));
+    }
+    g.append(grid, axis);
+    g.append(svg("line", { x1: x(0), y1: y(0), x2: x(1), y2: y(1), stroke: "var(--muted)", "stroke-width": 1 }));
+    g.append(svg("text", { x: x(0.5), y: y(0) + 34, "text-anchor": "middle" }, "Mean confidence"));
+    g.append(svg("text", { x: 10, y: y(0.5), "text-anchor": "middle", transform: `rotate(-90 10 ${y(0.5)})` }, "Share that is true"));
+    if (bins.length > 1) {
+      g.append(svg("polyline", {
+        points: bins.map((b) => `${x(b.mean_confidence)},${y(b.positive_rate)}`).join(" "),
+        fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
+      }));
+    }
+    const most = Math.max(...bins.map((b) => b.count));
+    for (const b of bins) {
+      const r = 4 + 8 * Math.sqrt(b.count / most);
+      const dot = svg("g");
+      dot.append(svg("circle", { cx: x(b.mean_confidence), cy: y(b.positive_rate), r: Math.max(12, r + 4), fill: "transparent", class: "hit" }));
+      dot.append(svg("circle", { cx: x(b.mean_confidence), cy: y(b.positive_rate), r, fill: "var(--series-1)", stroke: "var(--surface)", "stroke-width": 2, class: "mark" }));
+      g.append(dot);
+      hover(dot, () => ({
+        value: `${fixed(b.positive_rate)} true`,
+        rows: [
+          { color: "var(--series-1)", text: `confidence ${fixed(b.lower, 1)} to ${fixed(b.upper, 1)}, mean ${fixed(b.mean_confidence)}` },
+          { text: `${count(b.count)} candidates` },
+        ],
+      }), `Bin ${fixed(b.lower, 1)} to ${fixed(b.upper, 1)}: mean confidence ${fixed(b.mean_confidence)}, share true ${fixed(b.positive_rate)}, ${b.count} candidates`);
+    }
+    box.replaceChildren(g);
+  }
+  table(
+    "cal-table",
+    ["Confidence", "Candidates", "Mean confidence", "Share true"],
+    cal.bins.map((b) => ({ cells: [`${fixed(b.lower, 1)} to ${fixed(b.upper, 1)}`, count(b.count), b.count ? fixed(b.mean_confidence) : "", b.count ? fixed(b.positive_rate) : ""] })),
+    [1, 2, 3],
+  );
+
+  // ---- Failure classes --------------------------------------------------------------
+  const groups = new Map();
+  for (const d of data.databases) {
+    for (const miss of d.misses) {
+      const key = `${miss.claim}|${miss.error}|${miss.failure_class}`;
+      if (!groups.has(key)) groups.set(key, { miss, counts: {} });
+      const g = groups.get(key);
+      g.counts[d.database] = (g.counts[d.database] || 0) + 1;
+    }
+  }
+  const failures = [...groups.values()]
+    .map((g) => ({ ...g, total: Object.values(g.counts).reduce((a, b) => a + b, 0) }))
+    .sort((a, b) => b.total - a.total);
+  const heaviest = Math.max(1, ...failures.flatMap((f) => Object.values(f.counts)));
+  const heatCell = (n) => {
+    const span = el("span", {}, n ? String(n) : "");
+    return { node: span, n };
+  };
+  (function failureTable() {
+    const t = $("fail-table");
+    t.replaceChildren();
+    const head = el("tr");
+    for (const h of ["Claim", "Error", "Failure class", ...data.databases.map((d) => label(d.database)), "Total"]) {
+      head.append(el("th", { scope: "col", class: ["Claim", "Error", "Failure class"].includes(h) ? "" : "num" }, h));
+    }
+    const thead = el("thead");
+    thead.append(head);
+    t.append(thead);
+    const body = el("tbody");
+    for (const f of failures) {
+      const tr = el("tr");
+      tr.append(el("th", { scope: "row" }, f.miss.claim === "key" ? "Key" : "Relationship"));
+      tr.append(el("td", {}, f.miss.error), el("td", {}, f.miss.failure_class));
+      for (const d of data.databases) {
+        const { node, n } = heatCell(f.counts[d.database] || 0);
+        const td = el("td", { class: "num" });
+        if (n) td.style.background = `rgba(var(--heat), ${(0.08 + 0.5 * (n / heaviest)).toFixed(3)})`;
+        td.append(node);
+        tr.append(td);
+      }
+      tr.append(el("td", { class: "num" }, String(f.total)));
+      body.append(tr);
+    }
+    t.append(body);
+  })();
+
+  // ---- Roles ------------------------------------------------------------------------
+  (function roleTables() {
+    const pooled = data.pooled_roles || {};
+    const methods = Object.keys(pooled);
+    if (!methods.length) { $("roles-section").hidden = true; return; }
+    const roles = Object.keys(pooled[methods[0]]);
+    const labelled = (s) => s.true_positives + s.false_negatives;
+    const rows = roles.map((role) => ({ cells: [
+      role, count(labelled(pooled[methods[0]][role])),
+      ...methods.flatMap((m) => [precision(pooled[m][role]), fixed(pooled[m][role].recall)]),
+    ] }));
+    const right = (m) => roles.reduce((n, r) => n + pooled[m][r].true_positives, 0);
+    const total = roles.reduce((n, r) => n + labelled(pooled[methods[0]][r]), 0);
+    rows.push({ pooled: true, cells: [
+      "All tables, labelled right", count(total),
+      ...methods.flatMap((m) => [`${count(right(m))} of ${count(total)}`, ""]),
+    ] });
+    const head = ["Role", "Tables", ...methods.flatMap((m) => [`${m}: precision`, `${m}: recall`])];
+    table("role-table", head, rows, head.map((_, i) => i).filter((i) => i > 0));
+    const misses = data.databases.flatMap((d) => (d.role_misses || []).map((m) => ({ cells: [
+      m.asset, label(d.database), m.expected, m.predicted || "none",
+    ] })));
+    table("role-miss-table", ["Table", "Database", "Labelled", "Rules said"], misses, []);
+  })();
+
+  // ---- Dirty variants ---------------------------------------------------------------
+  const describe = (r) => `${r.from_asset} (${r.from_columns.join(", ")}) -> ${r.to_asset} (${r.to_columns.join(", ")})`;
+  const clean = Object.fromEntries(data.databases.map((d) => [d.database, d.relationships]));
+  const DIRTY = [
+    { name: "Clean", color: "var(--series-1)" },
+    { name: "Dirty", color: "var(--series-2)" },
+  ];
+  if (!data.dirty.length) {
+    $("dirty-lede").textContent = "This run has no dirty variants: they are built on PostgreSQL only.";
+    for (const id of ["dirty-legend", "dirty-chart", "dirty-table", "dirty-kinds-title", "dirty-kinds-lede", "dirty-kinds-table"]) $(id).hidden = true;
+  } else {
+    const o = data.pooled_orphan_findings;
+    const dc = data.pooled_dead_column_findings;
+    const reported = data.dirty.filter((d) => d.violated_declaration_found).length;
+    $("dirty-lede").textContent =
+      "Each database's dirty variant has orphaned values in 1–5% of the rows under a recorded " +
+      "subset of its true Relationships, one declaration that the data violates, and one column " +
+      "outside every true Key and Relationship overwritten with a single value. The fold model " +
+      "that scored the clean copy scores it. Orphaned-values Findings, pooled: precision " +
+      `${precision(o)}, recall ${fixed(o.recall)} (${o.true_positives} of ${o.true_positives + o.false_negatives}). ` +
+      `Dead-column Findings, pooled: precision ${precision(dc)}, recall ${fixed(dc.recall)} ` +
+      `(${dc.true_positives} of ${dc.true_positives + dc.false_negatives}; ${dc.neutral} already dead on the clean copy, neutral). ` +
+      `Violated declarations reported: ${reported} of ${data.dirty.length}.`;
+    legend("dirty-legend", DIRTY, true);
+    table(
+      "dirty-table",
+      ["Database", "Orphaned", "Violated declaration", "Dirty precision", "Dirty recall", "Orphaned-values Findings", "Dead-column Findings", "Violation reported"],
+      [
+        ...data.dirty.map((d) => {
+          const v = d.manifest.violated;
+          const found = el("span", { class: d.violated_declaration_found ? "yes" : "no" }, d.violated_declaration_found ? "Yes" : "No");
+          return {
+            cells: [label(d.database), String(d.manifest.orphaned.length),
+              el("span", { class: "subject" }, v ? `${describe(v.relationship)}, ${v.rows} of ${count(v.non_null)} rows` : "none"),
+              precision(d.relationships), fixed(d.relationships.recall),
+              `${precision(d.orphan_findings)} / ${fixed(d.orphan_findings.recall)}`,
+              `${precision(d.dead_column_findings)} / ${fixed(d.dead_column_findings.recall)}`, found],
+          };
+        }),
+        {
+          pooled: true,
+          cells: ["Pooled", String(data.dirty.reduce((a, d) => a + d.manifest.orphaned.length, 0)), "",
+            precision(data.pooled_dirty_relationships), fixed(data.pooled_dirty_relationships.recall),
+            `${precision(o)} / ${fixed(o.recall)}`, `${precision(dc)} / ${fixed(dc.recall)}`,
+            `${reported} of ${data.dirty.length}`],
+        },
+      ],
+      [1, 3, 4, 5, 6],
+    );
+    const KINDS = [
+      ["suspicious_declared_link", "Suspicious declared link"],
+      ["duplicated_attribute", "Duplicated attribute"],
+      ["history_gap_or_overlap", "History gap or overlap"],
+      ["denormalized_columns", "Denormalized columns"],
+    ];
+    const cellFor = (s) => (s ? `${precision(s)} / ${fixed(s.recall)}` : "n/a");
+    $("dirty-kinds-lede").textContent =
+      "One fault of each kind is injected where the benchmark allows it: a declared link that fewer " +
+      "than half its values match, a parent column copied into a child, a new table of intervals with " +
+      "one overlap and one gap, and a column fixed by another. Each cell is precision / recall. A " +
+      "Finding that the clean copy has too is neutral and counted in neither.";
+    table(
+      "dirty-kinds-table",
+      ["Database", ...KINDS.map((k) => k[1])],
+      [
+        ...data.dirty.map((d) => ({ cells: [label(d.database), ...KINDS.map(([k]) => cellFor(d.finding_kinds[k]))] })),
+        { pooled: true, cells: ["Pooled", ...KINDS.map(([k]) => cellFor(data.pooled_finding_kinds[k]))] },
+      ],
+      [1, 2, 3, 4],
+    );
+  }
+  function drawDirty() {
+    if (!data.dirty.length) return;
+    const items = data.dirty.map((d) => ({ name: label(d.database), clean: clean[d.database].recall, dirty: d.relationships.recall }));
+    items.push({ name: "Pooled", clean: data.pooled_relationships.recall, dirty: data.pooled_dirty_relationships.recall, pooled: true });
+    const box = $("dirty-chart");
+    const width = box.clientWidth - 32;
+    const labelW = width < 520 ? 96 : 140;
+    const band = 30, top = 22;
+    const height = top + items.length * band + 4;
+    const x = (v) => labelW + v * (width - labelW - 44);
+    const g = svg("svg", { width, height, role: "group", "aria-label": "Relationship recall on each clean database and its dirty variant. The table below has every value." });
+    axisX(g, x, top, height, QUARTERS, tick);
+    items.forEach((item, i) => {
+      const y = top + i * band + band / 2;
+      g.append(svg("text", { x: 0, y: y + 4, class: item.pooled ? "label-strong" : "" }, item.name));
+      g.append(svg("line", { x1: x(item.clean), x2: x(item.dirty), y1: y, y2: y, stroke: "var(--baseline)", "stroke-width": 2 }));
+      [["Clean", item.clean, DIRTY[0].color], ["Dirty", item.dirty, DIRTY[1].color]].forEach(([which, v, color]) => {
+        const dot = svg("g");
+        dot.append(svg("circle", { cx: x(v), cy: y, r: 12, fill: "transparent", class: "hit" }));
+        dot.append(svg("circle", { cx: x(v), cy: y, r: 5, fill: color, stroke: "var(--surface)", "stroke-width": 2, class: "mark" }));
+        g.append(dot);
+        hover(dot, () => ({ value: fixed(v), rows: [{ color, text: `${which} Relationship recall, ${item.name}` }] }), `${item.name}, ${which.toLowerCase()} recall ${fixed(v)}`);
+      });
+      // The dirty value sits beside the dirty dot, on the side away from the clean one.
+      const left = item.dirty < item.clean && x(item.dirty) - labelW > 80;
+      g.append(svg("text", {
+        x: left ? x(item.dirty) - 12 : x(Math.max(item.clean, item.dirty)) + 12,
+        y: y + 4, "text-anchor": left ? "end" : "start", class: "value",
+      }, `${fixed(item.dirty)} dirty`));
+    });
+    box.replaceChildren(g);
+  }
+
+  // ---- Ablation ---------------------------------------------------------------------
+  const ABLATION = [
+    { name: "F1 falls without it", color: "var(--pole-cool)" },
+    { name: "F1 rises without it", color: "var(--pole-warm)" },
+  ];
+  const ablation = [...data.ablation].sort((a, b) => a.delta_relationship_f1 - b.delta_relationship_f1);
+  if (!ablation.length) {
+    $("abl-lede").textContent = "This run skipped the ablation.";
+    for (const id of ["abl-legend", "abl-chart", "abl-table"]) $(id).hidden = true;
+  } else {
+    $("abl-lede").textContent =
+      "Every fold refit with one feature left out. With every feature, pooled Relationship F1 is " +
+      `${fixed(data.pooled_relationships.f1, 3)} and ECE ${fixed(cal.ece, 3)}. A bar to the left means ` +
+      "F1 falls without the feature, so the feature helps.";
+    legend("abl-legend", ABLATION);
+    table(
+      "abl-table",
+      ["Feature", "Model", "Relationship F1", "Change", "ECE", "Change"],
+      ablation.map((a) => ({
+        cells: [el("code", {}, a.feature), a.model === "key" ? "Key" : "Relationship", fixed(a.relationship_f1, 3),
+          signed(a.delta_relationship_f1), fixed(a.ece, 3), signed(a.delta_ece)],
+      })),
+      [2, 3, 4, 5],
+    );
+  }
+  function drawAblation() {
+    if (!ablation.length) return;
+    const box = $("abl-chart");
+    const width = box.clientWidth - 32;
+    const labelW = width < 520 ? 150 : 210;
+    const barH = 12, band = 24, top = 22;
+    const height = top + ablation.length * band + 4;
+    const extent = Math.max(0.02, ...ablation.map((a) => Math.abs(a.delta_relationship_f1)));
+    const span = Math.ceil(extent * 20) / 20;
+    const x = (v) => labelW + 44 + ((v + span) / (2 * span)) * (width - labelW - 88);
+    const g = svg("svg", { width, height, role: "group", "aria-label": "Change in pooled Relationship F1 with each feature left out. The table below has every value." });
+    const ticks = [-span, -span / 2, 0, span / 2, span];
+    axisX(g, x, top, height, ticks, (t) => (t === 0 ? "0" : signed(t).replace(/0+$/, "").replace(/\.$/, "")));
+    ablation.forEach((a, i) => {
+      const y = top + i * band + (band - barH) / 2;
+      const name = svg("text", { x: 0, y: y + barH - 2 });
+      name.append(svg("tspan", { class: "label-strong" }, a.feature), svg("tspan", { dx: 6, class: "" }, a.model === "key" ? "Key" : ""));
+      g.append(name);
+      const d = a.delta_relationship_f1;
+      const color = d < 0 ? ABLATION[0].color : ABLATION[1].color;
+      const mark = svg("g");
+      mark.append(svg("rect", { x: labelW, y: y - 5, width: width - labelW, height: barH + 10, fill: "transparent", class: "hit" }));
+      if (Math.abs(x(d) - x(0)) >= 1) mark.append(bar(x(0), x(d), y, barH, color));
+      g.append(mark);
+      hover(mark, () => ({
+        value: signed(d),
+        rows: [
+          { color, text: `F1 change without ${a.feature}` },
+          { text: `F1 ${fixed(a.relationship_f1, 3)}, ECE ${fixed(a.ece, 3)} (${signed(a.delta_ece)})` },
+        ],
+      }), `${a.feature}: F1 change ${signed(d)}, ECE change ${signed(a.delta_ece)}`);
+      if (Math.abs(d) >= 0.005) {
+        g.append(svg("text", { x: d < 0 ? x(d) - 6 : x(d) + 6, y: y + barH - 2, "text-anchor": d < 0 ? "end" : "start", class: "value" }, signed(d)));
+      }
+    });
+    g.append(svg("line", { x1: x(0), x2: x(0), y1: top, y2: height, class: "baseline" }));
+    box.replaceChildren(g);
+  }
+
+  // ---- Models and run record --------------------------------------------------------
+  const weights = (m) => Object.entries(m.relationships.weights)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3)
+    .map(([k, v]) => `${k} ${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`).join(", ");
+  const models = Object.entries(data.fold_models).map(([db, m]) => ({
+    cells: [`Scores ${label(db)}`, m.version, m.trained_on.map((t) => label(t.database)).join(", "), weights(m)],
+  }));
+  if (data.model) {
+    models.push({ pooled: true, cells: ["Every database (ships)", data.model.version, data.model.trained_on.map((t) => label(t.database)).join(", "), weights(data.model)] });
+  }
+  table("fold-table", ["Model", "Version", "Trained on", "Largest Relationship weights"], models, []);
+
+  const record = $("record");
+  const config = data.config;
+  for (const [k, v] of [
+    ["Report", data.id], ["Trace ID", data.trace_id], ["Started", started.toISOString().replace("T", " ").slice(0, 19) + " UTC"],
+    ["Algorithm version", data.algorithm_version],
+    ["Code commit", data.code_commit ?? "not recorded"], ["Engines", engines],
+    ["Thresholds", `containment at least ${config.min_containment}, Key confidence ${config.min_key_confidence}, Relationship confidence ${config.min_relationship_confidence}, Keys up to ${config.max_key_width} columns`],
+    ["Report schema", `version ${data.schema_version}`],
+  ]) {
+    record.append(el("dt", {}, k), el("dd", {}, String(v)));
+  }
+
+  // ---- Draw, and redraw when the layout changes --------------------------------------
+  function draw() {
+    drawGauges();
+    drawDatabases();
+    drawCalibration();
+    drawDirty();
+    drawAblation();
+  }
+  let pending = false;
+  new ResizeObserver(() => {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; draw(); });
+  }).observe(document.querySelector("main"));
+  draw();
+})();
+
+</script>
+</body>
+</html>

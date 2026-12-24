@@ -6,7 +6,7 @@ A release is a tag on `main` plus the artifacts that let anyone check its number
 
 Under `reports/v<version>/`, which GitHub Pages serves (ticket 014):
 
-- `evaluation.json` and `evaluation.html`: the leave-one-database-out evaluation of all five benchmarks on PostgreSQL, with dirty variants and the ablation.
+- `evaluation.json` and `evaluation.html`: the leave-one-database-out evaluation of all six benchmarks on PostgreSQL, with dirty variants and the ablation.
 - `holdout.json`: the one evaluation of the sealed holdout, with the shipped model. Up to 0.2.0 that was CTU Financial; from the next release that changes the model it is MusicBrainz ([ticket 015](../.wayfinder/015-holdout-rotation.md)).
 - `ctu_financial.json`: CTU Financial, retired, scored the same way as an unsealed reference.
 - `latency.json`: TPC-H SF1 analyzed on SQLite and on PostgreSQL, with each phase's time and the row counts. The TPC-H fold model scores it.
@@ -15,8 +15,8 @@ Under `reports/v<version>/`, which GitHub Pages serves (ticket 014):
 
 Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
 
-- `sa-model-<version>.json`, trained on all five benchmarks.
-- `sa-model-<version>-without-<database>.json`: the five fold models, from the same `eval` run.
+- `sa-model-<version>.json`, trained on all six benchmarks.
+- `sa-model-<version>-without-<database>.json`: the six fold models, from the same `eval` run.
 
 ## Steps
 
@@ -29,7 +29,7 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
    uv run datafoundry eval --engine postgresql --out reports/v<version>
    ```
 
-5. Move `sa-model-<version>.json` and the five `-without-` files from that directory into `scoring_models/`, `git rm` the previous release's model files (the prior stays), and point `DEFAULT_MODEL` in `infrastructure/models.py` at the new file.
+5. Move `sa-model-<version>.json` and the six `-without-` files from that directory into `scoring_models/`, `git rm` the previous release's model files (the prior stays), and point `DEFAULT_MODEL` in `infrastructure/models.py` at the new file.
 6. Write the sample reports with the Pagila fold model:
 
    ```sh
@@ -80,7 +80,7 @@ Data Mirage releases on its own version and tags, `dm-v<version>`. It fits nothi
 
 Under `reports/mirage/v<version>/`:
 
-- `mirage_evaluation.json`: all five benchmarks through generation on PostgreSQL, seeds 0, 1 and 2, against the ticket 106 pass bar, with each run's time. The first release under pass bar version "3" also records version "2"'s verdict on the same runs (`compared_bar`, issue #51); after that release, `scripts/mirage_reports.py` drops it.
+- `mirage_evaluation.json`: all six benchmarks through generation on PostgreSQL, seeds 0, 1 and 2, against the ticket 106 pass bar, with each run's time. The first release under pass bar version "3" also records version "2"'s verdict on the same runs (`compared_bar`, issue #51); after that release, `scripts/mirage_reports.py` drops it.
 - `pagila/round_trip.txt`: ticket 107's comparison of the Relationships inferred from stripped Pagila and from its stripped synthetic copy.
 - `pagila/dataset/`, `pagila/source/` and `pagila/synthetic/`: the synthetic copy's `dataset.json` and `dataset.html`, and `run.json` and `run.html` for both analyses, scored by the Pagila fold model.
 

@@ -55,3 +55,10 @@ Decided by the maintainer on 2026-12-05. Inputs: [Shared domain model](005-domai
 - **Not done:** a history signal from a start and end date pair (the `(entity, start, end)` shape #39's history Finding reads). On AdventureWorks it would also fire on `workorderrouting`, a fact, and telling them apart would fit two tables.
 
 - **Answered by the maintainer on 2026-12-11 (issue #38):** the maintainer spot-checks only the judgement calls above, not all 116 labels; with that, #38 closes. A better out-of-sample history score is not part of #38: a new issue adds history tables outside AdventureWorks, from the MySQL `employees` sample (`salaries` and `titles` keyed by `(emp_no, from_date)`), downloaded only with the maintainer's OK. A sixth benchmark changes every leave-one-database-out fold, so the model is retrained and released.
+
+## History tables outside AdventureWorks (issue #214, 2026-12-24)
+
+- **Added:** MySQL's `employees` sample as the sixth benchmark, downloaded with the maintainer's OK. Its labels were written from its declared structure before anything was scored: `departments` lookup, `employees` entity, `dept_emp` and `dept_manager` junctions (their Key is the pair, and their dates describe it), `salaries` and `titles` history. The maintainer has not reviewed them.
+- **Result:** history goes from 0 of 7 to 4 of 7 on AdventureWorks, held out, and 4 of 9 pooled. No other role's F1 falls on the tables both runs share. Pooled over all six databases, fact falls from 0.783 to 0.766, from `employees`' own misses. The numbers are in `docs/EVALUATION_STRATEGY.md`.
+- **Corrects above:** `titles` is declared with the Key `(emp_no, title, from_date)`, not `(emp_no, from_date)`.
+- **Not done:** the release that ships the retrained model, and with it the MusicBrainz holdout (ticket 015).

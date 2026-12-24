@@ -5,7 +5,7 @@
 Needs DATAFOUNDRY_BENCHMARK_DATABASE_URL (a PostgreSQL maintenance database URL). Uses
 in-memory app state. Writes into <out>, which must not exist:
 
-    mirage_evaluation.json   five benchmarks, seeds 0, 1 and 2, against the pass bar and,
+    mirage_evaluation.json   every benchmark, seeds 0, 1 and 2, against the pass bar and,
                              once, its version "2" (issue #51)
     pagila/round_trip.txt    the round-trip demo's comparison (ticket 107)
     pagila/dataset/          dataset.json and dataset.html for the synthetic copy

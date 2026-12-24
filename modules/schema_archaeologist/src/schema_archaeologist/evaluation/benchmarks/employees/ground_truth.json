@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "database": "employees",
+  "keys": [
+    {
+      "asset": "public.departments",
+      "columns": [
+        "dept_name"
+      ]
+    },
+    {
+      "asset": "public.departments",
+      "columns": [
+        "dept_no"
+      ]
+    },
+    {
+      "asset": "public.dept_emp",
+      "columns": [
+        "emp_no",
+        "dept_no"
+      ]
+    },
+    {
+      "asset": "public.dept_manager",
+      "columns": [
+        "emp_no",
+        "dept_no"
+      ]
+    },
+    {
+      "asset": "public.employees",
+      "columns": [
+        "emp_no"
+      ]
+    },
+    {
+      "asset": "public.salaries",
+      "columns": [
+        "emp_no",
+        "from_date"
+      ]
+    },
+    {
+      "asset": "public.titles",
+      "columns": [
+        "emp_no",
+        "title",
+        "from_date"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from_asset": "public.dept_emp",
+      "from_columns": [
+        "dept_no"
+      ],
+      "to_asset": "public.departments",
+      "to_columns": [
+        "dept_no"
+      ]
+    },
+    {
+      "from_asset": "public.dept_emp",
+      "from_columns": [
+        "emp_no"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "emp_no"
+      ]
+    },
+    {
+      "from_asset": "public.dept_manager",
+      "from_columns": [
+        "dept_no"
+      ],
+      "to_asset": "public.departments",
+      "to_columns": [
+        "dept_no"
+      ]
+    },
+    {
+      "from_asset": "public.dept_manager",
+      "from_columns": [
+        "emp_no"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "emp_no"
+      ]
+    },
+    {
+      "from_asset": "public.salaries",
+      "from_columns": [
+        "emp_no"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "emp_no"
+      ]
+    },
+    {
+      "from_asset": "public.titles",
+      "from_columns": [
+        "emp_no"
+      ],
+      "to_asset": "public.employees",
+      "to_columns": [
+        "emp_no"
+      ]
+    }
+  ]
+}

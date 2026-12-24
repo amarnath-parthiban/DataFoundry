@@ -24,6 +24,7 @@ from data_mirage.domain.generation import (
     _Marginal,
     _repaired,
     _without_repeats,
+    as_numbers,
     generate,
     number_decoder,
 )
@@ -1245,6 +1246,22 @@ def test_a_moved_date_reads_the_gaps_of_its_starts_weekday() -> None:
     assert all(monday <= d <= date(2024, 1, 5) for d in out[:50])  # type: ignore[operator]
     assert all(date(2024, 1, 8) <= d <= date(2024, 1, 12) for d in out[50:100])  # type: ignore[operator]
     assert out[100:] == [date(2023, 12, 1), None]  # no start, or no value: left as drawn
+
+
+@pytest.mark.parametrize(
+    ("sentinel", "last"),
+    [
+        (date(9999, 1, 1), date.max),
+        (datetime(9999, 1, 1), datetime.max),
+        (datetime(9999, 1, 1, tzinfo=UTC), datetime.max.replace(tzinfo=UTC)),
+    ],
+)
+def test_a_date_past_the_calendars_end_reads_as_its_last(sentinel: object, last: object) -> None:
+    # employees writes an open end as 9999-01-01: a later start plus that gap has no date.
+    numbers, decode = as_numbers([sentinel]), number_decoder([sentinel])
+    assert numbers is not None
+    assert decode(numbers[0]) == sentinel
+    assert decode(numbers[0] * 1.01) == last
 
 
 def test_a_moved_date_swaps_draws_with_a_row_that_can_take_its_own() -> None:

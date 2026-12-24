@@ -61,7 +61,7 @@ STAGES = (
 # What a correct build produces today. These are regression guards, not the evaluation pass
 # bar (docs/EVALUATION_STRATEGY.md): change them on purpose, in the same pull request.
 EXPECTED: dict[str, Any] = {
-    # `analyze` on stripped TPC-H SF0.01 with the shipped model, trained on all five benchmarks.
+    # `analyze` on stripped TPC-H SF0.01 with the shipped model, trained on all six benchmarks.
     "e2e_keys": 7,
     "e2e_relationships": 10,
     # no Key on one table, the dead column orders.o_shippriority (always 0), and five denormalized
@@ -70,7 +70,7 @@ EXPECTED: dict[str, Any] = {
     "e2e_model_kind": "trained",
     # `eval`: one leave-one-database-out fold per database. Every benchmark on PostgreSQL;
     # Chinook and TPC-H on SQLite when no PostgreSQL URL is given.
-    "eval_databases": ["adventureworks", "chinook", "northwind", "pagila", "tpch"],
+    "eval_databases": ["adventureworks", "chinook", "employees", "northwind", "pagila", "tpch"],
     "eval_databases_sqlite": ["chinook", "tpch"],
     # Guards a little below today's numbers (docs/EVALUATION_STRATEGY.md), per engine.
     "eval_min_pooled_relationship_precision": {"postgresql": 0.9, "sqlite": 0.9},
