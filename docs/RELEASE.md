@@ -194,7 +194,7 @@ Intent Compiler releases on its own version and tags, `ic-v<version>`. It fits n
 Under `reports/intent/v<version>/`:
 
 - `development/`: `intent_evaluation.json` and `.html`, the 40 development cases through the model, beside the reference ceiling and the text-to-SQL baseline, against pass bar version 1.
-- `holdout/`: the same for the 15 holdout cases. Run them only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change no prompt for this release because of it.
+- `holdout/`: the same for the sealed holdout cases. Run them only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change no prompt for this release because of it.
 - `demo/`: the worked example's `plan/`, `report/` and, unless the model refused, `request-plan/`, the Plan the model wrote for ticket 403's Request, never run.
 
 ### Steps

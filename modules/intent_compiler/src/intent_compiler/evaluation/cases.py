@@ -1,7 +1,7 @@
-"""Ticket 409's case files over Northwind: development (`cases.json`) and the sealed holdout
-(`holdout.json`). Development is version 1; the holdout is version 2 since Intent Compiler
-0.2.0, written afresh because version 1 was opened for 0.1.0 (ticket 409). Version 1 is in tag
-`ic-v0.1.0`.
+"""Ticket 409's case files: development (`cases.json`) and the sealed holdout, one file over
+Northwind (`holdout.json`) and one over Chinook (`holdout_chinook.json`). Development is version
+1. Both holdout files are version 3, written afresh because versions 1 and 2 were opened for
+Intent Compiler 0.1.0 and 0.2.0 (ticket 409); those are in tags `ic-v0.1.0` and `ic-v0.2.0`.
 
 A `compile` case holds a reference Intent written by hand, in the written form as JSON, whose
 result is the expected result: it is computed by running the reference at evaluation time and
@@ -18,10 +18,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from intent_compiler.ir.model import Intent, Read
 from intent_compiler.parser.written_form import load_document
 
-CasesVersion = Literal[1, 2]  # development is version 1; the holdout version 2 since 0.2.0
+CasesVersion = Literal[1, 2, 3]  # development is version 1; both holdouts are version 3
 ReasonClass = Literal["out_of_scope", "unknown_data", "ambiguous"]
-CaseSet = Literal["development", "holdout"]
-_FILES: dict[CaseSet, str] = {"development": "cases.json", "holdout": "holdout.json"}
+CaseSet = Literal["development", "holdout", "holdout_chinook"]
+_FILES: dict[CaseSet, str] = {
+    "development": "cases.json",
+    "holdout": "holdout.json",
+    "holdout_chinook": "holdout_chinook.json",
+}
 
 
 class Case(BaseModel):
