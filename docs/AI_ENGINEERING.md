@@ -404,6 +404,30 @@ The warning does not depend on the prompt. The 28 reference Intents hold 5 joins
 
 One run of each kind is in `reports/intent/known-joins-2026-12-24/`. Both files say prompt version 2, because the trial changed the prompt outside the shipped code. The holdout was not run.
 
+### SQL as the answer, lifted into an Intent (experiment, 2026-12-24)
+
+Roadmap item S3.2, allowed by the maintainer as an experiment inside the evaluation (decision MD-04). The model answers a Request in SQL. `evaluation/lifting.py` parses that text with sqlglot, translates the tree into the 13 operations and drops the text; whatever does not fit is refused. The Intent then goes through the same checks, Plan, Approval and compiler as any other, so the model's SQL never runs. `intent compile --request` does not use it: the product still asks for the written form, prompt version 2.
+
+`scripts/lifting_experiment.py` ran `qwen3:8b` on the 40 development cases, on the SQLite copy of Northwind, three rounds with the three forms taken in turn. "SQL" uses the baseline's prompt as it stands. "SQL with refusal rules" adds the front end's own rules for when to refuse; it was written before any of these runs. Every round gave the same scores.
+
+| Answer form | Outcome accuracy | Execution match | False compiles, of 12 | False refusals, of 28 | SQL answers lifted |
+|---|---|---|---|---|---|
+| Intent, as shipped | 0.88 (35 of 40) | 0.79 (22 of 28) | 1 | 0 | |
+| SQL | 0.90 (36 of 40) | 0.96 (27 of 28) | 1 | 0 | 28 of 31 |
+| SQL with refusal rules | 0.95 (38 of 40) | 0.93 (26 of 28) | 0 | 2 | 26 of 26 |
+
+The three tests were set before the experiment:
+
+- **Better by more than the spread between rounds:** yes for both SQL forms. The spread was zero. For plain SQL the gain in outcome accuracy is a single case; the gain in execution match is five.
+- **False compiles do not rise:** met. Plain SQL has one, on another case (d40 instead of d32); with the refusal rules there is none.
+- **At least 0.8 of the SQL lifts:** met, 0.90 and 1.00. The three refused answers name a table that does not exist (d20), use a window function (d32) and name a column that does not exist (d39).
+
+No Plan from SQL gave wrong rows; the written form gave wrong rows twice and four answers its own checks refused. The refusal rules cost two Requests that should compile (d09, d23).
+
+**Limits.** These are 40 cases on one database with one model. The translator was written after reading the SQL this model had given for these same cases, so the share that lifts is likely to be lower on new Requests. The scores repeat because the temperature is 0, so three rounds show stability and not three independent samples. Two SQL forms were tried, which favours the better one a little. The holdout was not run. A test compares the rows of 31 statements, run directly in DuckDB, with the rows of their lifted Intents.
+
+Adopting SQL as an answer form would amend [ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md) and is a separate decision for the maintainer. The first round of each form, and why each answer was not lifted in every round, are in `reports/intent/sql-lifting-2026-12-24/`. The two SQL files say prompt version 2 and `invalid_json` for an answer that did not lift, because the experiment stands in for the model outside the shipped code.
+
 ### Failure handling
 
 | What happens | Result |
