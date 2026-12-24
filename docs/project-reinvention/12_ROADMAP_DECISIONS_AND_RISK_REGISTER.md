@@ -333,7 +333,6 @@ A recommendation is not an approval.
 | OpenTelemetry (#86), worker, services | The conditions in [10](10_PERFORMANCE_RELIABILITY_AND_OPERATIONS.md) hold |
 | Several users (#81), database writes (#184), production flag (#185) | A real person needs it; the flag comes first |
 | Clarifying questions (#188, ticket 412) | The front end meets its bar on a new holdout |
-| SF10 on PostgreSQL (#42) | The next Schema Archaeologist release; measure only |
 | Columnar memory in Data Mirage | After S3.4 |
 
 ## Speculative ideas

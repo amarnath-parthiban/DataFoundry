@@ -386,6 +386,28 @@ Before 0.2.0 shipped, the probe cached a distinct table for every column set it 
 
 Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationships, with no false positives: the same as SF0.01.
 
+### SF1 and SF10 on the current code
+
+**0.3.0.dev0 at 7fd271a, 2026-12-24** ([four reports](../reports/archaeologist/latency/2026-12-24/)): the same workstation and server, one run of each, one process per engine and one after another. SF10 is 86,586,082 rows, 59,986,052 of them in `lineitem`. Another evaluation was using about a tenth of the processor when the runs started, so read the times as close, not exact.
+
+| Phase | SF1 SQLite, s | SF1 PostgreSQL, s | SF10 SQLite, s | SF10 PostgreSQL, s |
+|---|---|---|---|---|
+| Read structure | 0.0 | 0.6 | 0.0 | 0.6 |
+| Profile | 6.5 | 9.6 | 66.6 | 88.6 |
+| Generate candidates (Key checks) | 18.7 | 18.6 | 616.7 | 611.4 |
+| Prune | 0.0 | 0.0 | 0.0 | 0.0 |
+| Probe containment | 9.9 | 10.8 | 296.8 | 282.2 |
+| Score, select, reconcile | 0.0 | 0.0 | 0.0 | 0.0 |
+| Derive Findings | 6.5 | 7.5 | 88.0 | 86.4 |
+| Analysis total | 42.1 | 47.7 | 1,071.1 | 1,072.2 |
+| Peak working set, MB | 1,733 | 1,706 | 5,216 | 5,155 |
+
+- **Both engines are inside [ticket 020](../.wayfinder/020-sa-larger-databases.md)'s SF10 limits:** 17.9 minutes against 30, and 5.2 GB against 8 GB. The ticket sets the 30 minutes for SQLite only.
+- **The peak is the analysis process's own.** The PostgreSQL server's memory is not counted.
+- **Accuracy does not change:** 7 of 8 Keys and 10 of 10 Relationships with no false positives, at both scales and on both engines, as 0.2.0 had at SF1. Containment is still exact.
+- **Why faster than 0.2.0:** an exact bound from its column pairs rejects most composite candidates before they are probed, a Key check first looks for a duplicate in a 1-in-64 slice of the rows, and tables are copied in parallel (#221).
+- The older `tpch-sf10-sqlite.json` beside that folder is from before #221, and is kept as it was.
+
 ## Data Mirage
 
 `datafoundry dataset eval` measures synthetic data generation, not inference ([ticket 106](../.wayfinder/106-dm-evaluation.md)). Each benchmark's stripped copy is the source, and its declared Keys and Relationships are the blueprint, so a generation miss is never an inference miss. SQLite benchmarks generate from SQLite copies. PostgreSQL dumps generate from the server, because AdventureWorks has several schemas. Each seed generates into a temporary directory. `mirage_evaluation.json` holds each seed's measurements, the mean and spread across seeds, and the bars missed with their failure classes.
