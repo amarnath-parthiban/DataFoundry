@@ -71,10 +71,13 @@ class ContractEngine(Protocol):
         settings: RunSettings,
         engine_replay: str,
         history: Sequence[JournalEntry] = (),
+        *,
+        exact: bool = True,
     ) -> ReplayResult:
         """Send a Violation's reproduction to `base_url` once more and run its check again.
         `history` is sent first; inconclusive when an answer to it is not the recorded one,
-        since the service is then not in the state the run had made."""
+        since the service is then not in the state the run had made. Not `exact` lets the
+        answers differ, as they do when `history` is only a part of the run's."""
         ...
 
 

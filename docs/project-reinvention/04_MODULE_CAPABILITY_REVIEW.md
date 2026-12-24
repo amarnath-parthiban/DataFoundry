@@ -299,7 +299,7 @@ sequenceDiagram
   end
 ```
 
-**Journal.** The ndjson report already carries every request and response in order (Documented in ADR 0017). Store the ordered requests as append-only events of the ContractRun: position, method, path, headers without credentials, body, response status and a hash of the response body. Response bodies stay out, as today.
+**Journal.** The ndjson report carries the engine's own requests and responses in order, but not the ones ContractBreaker's own checks send, about 2,000 of 3,000 in a sample run (corrected on 2026-12-24; ticket 309). Store the ordered requests as append-only events of the ContractRun: position, method, path, headers without credentials, body, response status and a hash of the response body. Response bodies stay out, as today.
 
 **Clean start.** For the sample service, start a new process. For a person's service, only they can reset it, so prefix replay is offered only when they give a reset command, and never assumed. Without one, the result is "state-dependent, not confirmed".
 

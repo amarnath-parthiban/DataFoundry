@@ -37,6 +37,7 @@ def _run(violations: int) -> api.ContractRun:
             replays_failed=2,
             failed_at=1,
             replays_failed_with_history=3,
+            shortest_history=(1,),
         )
         for check in ("not_a_server_error", "status_code_conformance")[:violations]
     ]

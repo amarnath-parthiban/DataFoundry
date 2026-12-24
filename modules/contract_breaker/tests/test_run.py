@@ -3,12 +3,19 @@
 import hashlib
 from collections.abc import Sequence
 from contextlib import nullcontext
+from itertools import count
 from uuid import UUID, uuid4
 
 import pytest
 
 from contract_breaker.application.ports import ContractRun, EngineReport, ReplayResult, RunSettings
-from contract_breaker.application.replay import ReplayError, replay_results, replay_violation
+from contract_breaker.application.replay import (
+    SHORTEN_LIMIT_S,
+    ReplayError,
+    replay_results,
+    replay_violation,
+    shortest_history,
+)
 from contract_breaker.application.run import local_settings, run_contract, sample_settings
 from contract_breaker.domain.target import TargetError, pinned_loopback
 from contract_breaker.domain.violation import (
@@ -129,6 +136,8 @@ class FakeEngine:
         settings: RunSettings,
         engine_replay: str,
         history: Sequence[JournalEntry] = (),
+        *,
+        exact: bool = True,
     ) -> ReplayResult:
         self.replays.append((document, base_url))
         self.histories.append(tuple(history))
@@ -209,6 +218,70 @@ def test_history_is_what_came_before_the_reproduction() -> None:
     assert history(alone, journal[:3]) is None
     assert history(alone.model_copy(update={"failed_at": None}), journal) is None
     assert history(chain, [first, between, between, failing]) is None
+
+
+class StatefulEngine(FakeEngine):
+    """The failure shows only after every request in `needs`, at most `times` times."""
+
+    def __init__(self, needs: Sequence[str], times: int = 1_000) -> None:
+        super().__init__()
+        self.needs, self.times = needs, times
+
+    def replay(
+        self,
+        document: str,
+        base_url: str,
+        settings: RunSettings,
+        engine_replay: str,
+        history: Sequence[JournalEntry] = (),
+        *,
+        exact: bool = True,
+    ) -> ReplayResult:
+        assert not exact  # a part of the history gets other answers than the run did
+        self.histories.append(tuple(history))
+        sent = [entry.request.url.rsplit("/", 1)[1] for entry in history]
+        if self.times and all(name in sent for name in self.needs):
+            self.times -= 1
+            return "reproduced"
+        return "not_reproduced"
+
+
+def _shortest(engine: FakeEngine, seconds_a_look: float = 0.0) -> tuple[int, ...] | None:
+    """Of 40 requests: every fourth one a POST, the others reads."""
+    journal = [_entry("GET" if at % 4 else "POST", f"r{at}") for at in range(1, 41)]
+    failing = _entry("GET", "failing")
+    violation = _violation(1, replay="{}").model_copy(
+        update={"reproduction": (failing.request,), "failed_at": 41}
+    )
+    ticks = count(step=seconds_a_look)
+    return shortest_history(
+        engine,
+        DOCUMENT,
+        sample_settings(seed=0),
+        violation,
+        [*journal, failing],
+        lambda: nullcontext("http://127.0.0.1:1"),
+        clock=lambda: next(ticks),
+    )
+
+
+def test_the_shortest_history_keeps_only_what_the_failure_needs() -> None:
+    assert _shortest(StatefulEngine(["r8", "r36"])) == (8, 36)
+    assert _shortest(StatefulEngine(["r8", "r9"])) == (8, 9)  # a read can matter too
+    assert _shortest(StatefulEngine([])) == ()  # a service started anew is enough
+
+
+def test_a_search_out_of_time_keeps_what_it_has_proved() -> None:
+    engine = StatefulEngine(["r8"])
+    found = _shortest(engine, seconds_a_look=SHORTEN_LIMIT_S / 3)
+    assert found is not None
+    assert 8 in found
+    assert 1 < len(found) <= 10  # not down to one, and already without the reads
+    assert [len(sent) for sent in engine.histories[-3:]] == [len(found)] * 3
+
+
+def test_a_history_that_does_not_hold_up_is_not_reported() -> None:
+    assert _shortest(StatefulEngine(["r8"], times=3)) is None
 
 
 def test_only_the_sample_service_is_started_afresh() -> None:

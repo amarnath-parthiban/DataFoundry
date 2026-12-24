@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 from contract_breaker.application.ports import ContractRun, ContractRunRepository, ContractVerdict
 from contract_breaker.application.verdict import latest
-from contract_breaker.domain.violation import Violation, violation_id
+from contract_breaker.domain.violation import RecordedRequest, Violation, violation_id
 
 
 class ContractRunReport(BaseModel):
@@ -20,6 +20,8 @@ class ContractRunReport(BaseModel):
     # In the order of run.violations, as `contract replay` and `contract verdict` take them.
     violation_ids: tuple[UUID, ...]
     verdicts: dict[UUID, ContractVerdict]  # each judged Violation's latest Verdict, by its ID
+    # The requests of each shortest history found, in order, by its Violation's ID.
+    histories: dict[UUID, tuple[RecordedRequest, ...]] = {}
 
     def violations(self) -> tuple[tuple[UUID, Violation, ContractVerdict | None], ...]:
         return tuple(
@@ -32,8 +34,18 @@ def build_report(runs: ContractRunRepository, run_id: UUID) -> ContractRunReport
     run = runs.get(run_id)
     if run is None:
         raise LookupError(f"No ContractRun {run_id}.")
+    needed = {
+        violation_id(run.id, v): v.shortest_history
+        for v in run.violations
+        if v.shortest_history is not None
+    }
+    journal = runs.journal(run.id) if needed else ()
     return ContractRunReport(
         run=run,
         violation_ids=tuple(violation_id(run.id, v) for v in run.violations),
         verdicts=latest(runs.verdicts(run.id)),
+        histories={
+            id_: tuple(journal[at - 1].request for at in positions)
+            for id_, positions in needed.items()
+        },
     )

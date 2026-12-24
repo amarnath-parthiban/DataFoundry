@@ -302,6 +302,7 @@ def _contract_run(
             response=contract.ResponseSummary(status_code=500, content_type=f"text/{MARKER}"),
             engine_replay=replay,
             replays_failed=None if replay is None else 2,
+            shortest_history=None if replay is None else (1,),
         )
         for check, replay in (("not_a_server_error", MARKER), ("status_code_conformance", None))
     ]
@@ -333,6 +334,15 @@ def _contract_run(
     )
 
 
+def _journal(run: contract.ContractRun) -> list[contract.JournalEntry]:
+    request = run.violations[0].reproduction[0]
+    return [
+        contract.JournalEntry(
+            sent_by="engine", request=request, status_code=200, response_sha256="a" * 64
+        )
+    ]
+
+
 def test_contract_runs_are_listed_with_their_violations_and_replay_commands(
     state: State, client: TestClient
 ) -> None:
@@ -340,7 +350,7 @@ def test_contract_runs_are_listed_with_their_violations_and_replay_commands(
     older = _contract_run(1, "sample", 1, code_commit="c" * 40)
     newer = _contract_run(2, "local", 2)
     for run in (older, newer):
-        state.contracts.add(run, "{}")
+        state.contracts.add(run, "{}", _journal(run))
     first, second = (contract.violation_id(newer.id, v) for v in newer.violations)
     contract.record_verdict(state.contracts, first, "reject", decided_by="ana")
     contract.record_verdict(state.contracts, first, "accept", decided_by="ben", note=MARKER)
@@ -368,7 +378,8 @@ def test_contract_runs_are_listed_with_their_violations_and_replay_commands(
                 **one,
                 "id": str(first),
                 "check": "not_a_server_error",
-                "reproduced": "2/3",
+                "reproduced": "2/3, 1 earlier request needed",
+                "history": ["GET /books"],  # neither its query nor its headers
                 # A service by URL is replayed only behind the flag, so the command has it.
                 "replay": f"datafoundry contract replay {first} --allow-local",
                 "verdict": "accept",  # the latest one
@@ -379,6 +390,7 @@ def test_contract_runs_are_listed_with_their_violations_and_replay_commands(
                 "id": str(second),
                 "check": "status_code_conformance",
                 "reproduced": None,
+                "history": None,
                 "replay": None,  # the engine wrote no replay file, so the command would fail
                 "verdict": None,
                 "decided_by": None,
@@ -393,7 +405,7 @@ def test_contract_runs_never_return_a_credential_or_a_body(
     state: State, client: TestClient
 ) -> None:
     run = _contract_run(1, "local", 2)
-    state.contracts.add(run, MARKER)
+    state.contracts.add(run, MARKER, _journal(run))
     judged = contract.violation_id(run.id, run.violations[0])
     contract.record_verdict(state.contracts, judged, "accept", decided_by="ana", note=MARKER)
     encoded = base64.b64encode(MARKER.encode()).decode()
@@ -409,7 +421,7 @@ def test_contract_runs_never_return_a_credential_or_a_body(
 
 def test_contract_runs_are_refused_as_every_other_record_is(state: State) -> None:
     run = _contract_run(1, "sample", 1)
-    state.contracts.add(run, "{}")
+    state.contracts.add(run, "{}", _journal(run))
     client = _client(state)
     token = {"X-CSRF-Token": _token(client)}
     foreign = {"Origin": "http://attacker.example"}
