@@ -1,6 +1,6 @@
 # 21. Undecided claims are stored beside the selected ones
 
-Date: 2026-12-23. Status: proposed. It carries out the undecided tier of the [target design](../project-reinvention/04_MODULE_CAPABILITY_REVIEW.md) (roadmap item S1.1).
+Date: 2026-12-23. Status: accepted by the maintainer on 2026-12-23. It carries out the undecided tier of the [target design](../project-reinvention/04_MODULE_CAPABILITY_REVIEW.md) (roadmap item S1.1).
 
 ## Context
 
