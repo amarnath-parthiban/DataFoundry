@@ -155,6 +155,35 @@ def test_repository_links_name_files_that_exist(repo_root: Path) -> None:
     assert {path for path in wanted if not (repo_root / path).exists()} == set()
 
 
+@pytest.mark.parametrize("name", ["README.md", "docs/USAGE.md"])
+def test_links_in_the_guides_resolve(repo_root: Path, name: str) -> None:
+    source = repo_root / name
+    pages = "https://amarnath-parthiban.github.io/DataFoundry/"
+    broken = []
+    for link in re.findall(r"\]\(([^)\s]+)\)", source.read_text(encoding="utf-8")):
+        path, _, anchor = link.partition("#")
+        if link.startswith(pages):
+            target = repo_root / "reports" / (path.removeprefix(pages) or "index.html")
+        elif link.startswith("https://"):
+            continue
+        else:
+            target = source.parent / path if path else source
+        if not target.exists():
+            broken.append(link)
+        elif anchor:
+            text = target.read_text(encoding="utf-8")
+            anchors = (
+                [
+                    re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+                    for heading in re.findall(r"^#+ (.+)$", text, re.M)
+                ]
+                if target.suffix == ".md"
+                else _Links(text).ids
+            )
+            broken += [] if anchor in anchors else [link]
+    assert broken == []
+
+
 # ---- Bad input fails, and says where -------------------------------------------------------------
 
 
