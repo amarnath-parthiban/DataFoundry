@@ -10,20 +10,13 @@ import pytest
 from ai import ModelReply, ModelUnavailableError, Prompt
 from intent_compiler import api
 from intent_compiler.application.ports import Sources
-from intent_compiler.application.request import MAX_ANSWER_STEPS, RequestPrompt
+from intent_compiler.application.request import MAX_SQL, RequestPrompt
 
 LATE = {
-    "source": "northwind",
-    "steps": [
-        {"name": "orders", "op": "read", "table": "public.orders"},
-        {
-            "name": "late",
-            "op": "filter",
-            "input": "orders",
-            "where": "shipped_date > required_date",
-        },
-        {"name": "shown", "op": "select", "input": "late", "columns": ["order_id", "ship_country"]},
-    ],
+    "answer": "sql",
+    "sql": "SELECT order_id, ship_country FROM orders WHERE shipped_date > required_date",
+    "output": "rows",
+    "title": "",
 }
 
 
@@ -58,19 +51,13 @@ def test_the_prompt_shows_tables_columns_and_keys_but_no_values(sources: Sources
     assert "public.orders: order_id integer not null" in prompt.user
     assert prompt.user.endswith("Request: Which orders were late?")
     assert "Switzerland" not in prompt.user + prompt.system  # a value in the fixture's rows
-    schema = prompt.schema()
-    intent = schema["anyOf"][0]["properties"]["intent"]
-    read = intent["properties"]["steps"]["items"]["anyOf"][0]
-    assert read["properties"]["table"] == {
-        "enum": ["public.customers", "public.order_details", "public.orders"]
-    }
-    assert intent["properties"]["source"] == {"enum": ["northwind"]}
-    assert intent["properties"]["steps"]["maxItems"] == MAX_ANSWER_STEPS
-    assert len(intent["properties"]["steps"]["items"]["anyOf"]) == 13
+    sql = prompt.schema()["anyOf"][0]
+    assert sql["properties"]["sql"]["maxLength"] == MAX_SQL
+    assert sql["properties"]["output"] == {"enum": ["rows", "csv", "parquet", "page"]}
 
 
-def test_an_intent_answer_is_compiled_as_a_request_and_needs_approval(sources: Sources) -> None:
-    store, found = _ask(sources, json.dumps({"answer": "intent", "intent": LATE}))
+def test_a_sql_answer_is_compiled_as_a_request_and_needs_approval(sources: Sources) -> None:
+    store, found = _ask(sources, json.dumps(LATE))
     assert found.miss is None
     attempt = found.attempt
     assert attempt.plan is not None
@@ -84,7 +71,7 @@ def test_an_intent_answer_is_compiled_as_a_request_and_needs_approval(sources: S
         None,
     )
     assert (invocation.prompt_version, invocation.latency_ms, invocation.answer_tokens) == (
-        2,
+        3,
         1200,
         90,
     )
@@ -106,10 +93,11 @@ def test_a_refusal_is_recorded_with_its_class(sources: Sources) -> None:
     "text",
     [
         "not json",
-        json.dumps({"answer": "sql", "sql": "DELETE FROM orders"}),
+        json.dumps({"answer": "sql", "sql": "SELECT 1"}),  # no output
+        json.dumps({**LATE, "output": "email"}),
         json.dumps({"answer": "refuse", "reason_class": "ambiguous", "reason": "No stop"}),
         json.dumps({"answer": "refuse", "reason_class": "ambiguous", "reason": "Bad\x1b[2J."}),
-        json.dumps({"answer": "intent", "intent": LATE, "approved": True}),
+        json.dumps({**LATE, "approved": True}),
     ],
 )
 def test_an_answer_off_the_schema_is_invalid_json_and_kept_to_classify(
@@ -121,26 +109,53 @@ def test_an_answer_off_the_schema_is_invalid_json_and_kept_to_classify(
 
 
 def test_an_intent_that_fails_a_pass_is_invalid_ir_and_stored_refused(sources: Sources) -> None:
-    steps: list[dict[str, Any]] = [{"name": "orders", "op": "read", "table": "public.orders"}]
-    steps.append({"name": "kept", "op": "select", "input": "orders", "columns": ["salary"]})
-    text = json.dumps({"answer": "intent", "intent": {"source": "northwind", "steps": steps}})
+    text = json.dumps({**LATE, "output": "csv", "title": "../late"})
     store, found = _ask(sources, text)
     assert found.miss == "invalid_ir"
-    assert [i.code for i in found.issues] == ["unknown_column"]
+    assert [i.code for i in found.issues] == ["invalid_export_folder"]
     assert found.attempt.outcome == "refused"
     assert store.invocations[0].intent_id == found.attempt.intent_id
     assert store.invocations[0].raw_answer == text
 
 
-def test_sql_in_an_expression_never_parses(sources: Sources) -> None:
-    steps = [
-        {"name": "orders", "op": "read", "table": "public.orders"},
-        {"name": "f", "op": "filter", "input": "orders", "where": "1 = (SELECT 1)"},
-    ]
-    text = json.dumps({"answer": "intent", "intent": {"source": "northwind", "steps": steps}})
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT order_id FROM orders WHERE abs(freight) > 1",
+        "SELECT order_id FROM orders WHERE julianday() - julianday() > 1",
+    ],
+)
+def test_a_function_outside_the_language_never_parses(sources: Sources, sql: str) -> None:
+    text = json.dumps({**LATE, "sql": sql})
     _, found = _ask(sources, text)
     assert (found.miss, found.attempt) == ("invalid_ir", None)
     assert found.issues[0].code == "unsupported_expression"
+
+
+@pytest.mark.parametrize(
+    ("sql", "part"),
+    [
+        ("DELETE FROM orders", "a delete"),
+        ("SELECT order_id FROM orders; DROP TABLE orders", "more than one statement"),
+        ("SELECT salary FROM orders", "an unknown column"),
+        ("SELECT order_id FROM orders WHERE freight > (SELECT 1)", "a subquery"),
+    ],
+)
+def test_sql_that_does_not_fit_names_the_part_and_makes_nothing(
+    sources: Sources, sql: str, part: str
+) -> None:
+    text = json.dumps({**LATE, "sql": sql})
+    store, found = _ask(sources, text)
+    assert (found.miss, found.attempt) == ("not_lifted", None)
+    assert part in found.issues[0].message
+    assert store.invocations[0].failure_class == f"not_lifted: {part}"
+    assert store.invocations[0].raw_answer == text
+
+
+def test_a_file_asked_for_is_in_the_plan(sources: Sources) -> None:
+    _, found = _ask(sources, json.dumps({**LATE, "output": "csv", "title": "late_orders"}))
+    assert found.attempt.plan.intent.steps[-1].folder == "late_orders"
+    assert found.attempt.plan.approval_needed
 
 
 def test_a_timeout_is_recorded_and_makes_nothing(sources: Sources) -> None:

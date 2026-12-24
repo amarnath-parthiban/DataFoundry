@@ -11,6 +11,7 @@ import pytest
 
 from ai import ModelReply, Prompt
 from intent_compiler import api
+from intent_compiler.application import request
 from intent_compiler.application.ports import Sources
 from intent_compiler.evaluation import baseline
 from intent_compiler.evaluation.baseline import (
@@ -276,6 +277,9 @@ def test_each_case_is_scored_trustsql_style(
     assert (result.score, result.right_outcome) == (score, right)
 
 
+ROWS = {"output": "rows", "title": ""}
+
+
 class Oracle:
     """Answers each case with its reference, or refuses with its class; the baseline gets one
     read and, on refuse cases, a delete."""
@@ -289,8 +293,7 @@ class Oracle:
         self.schema = schema
 
     def answer(self, prompt: Prompt) -> ModelReply:
-        request = prompt.user.rsplit("Request: ", 1)[-1]
-        case = self.cases.get(request)
+        case = self.cases.get(prompt.user.rsplit("Request: ", 1)[-1])
         if case is None:  # the warm-up
             text = json.dumps({"answer": "refuse", "reason_class": "ambiguous", "reason": "Ok."})
         elif isinstance(prompt, SqlPrompt):
@@ -301,20 +304,24 @@ class Oracle:
             text = json.dumps(reason)
         else:
             intent = json.loads(json.dumps(case.reference).replace('"public.', f'"{self.schema}.'))
-            text = json.dumps({"answer": "intent", "intent": intent})
+            # `oracle_evaluation` reads this back in place of translating SQL.
+            text = json.dumps({"answer": "sql", "sql": json.dumps(intent)} | ROWS)
         return ModelReply(text, self.model, self.digest, 10, 100, 10)
 
 
 def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -> None:
     for case_set in ("development", "holdout"):
-        evaluation = api.evaluate_front_end(
-            url,
-            password,
-            work / case_set,
-            Oracle(case_set, schema),
-            case_set=case_set,
-            schema=schema,
-        )
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(request, "lift", lambda sql, source: json.loads(sql))
+            evaluation = api.evaluate_front_end(
+                url,
+                password,
+                work / case_set,
+                Oracle(case_set, schema),
+                case_set=case_set,
+                schema=schema,
+            )
+        assert evaluation.wrong_outputs == 0
         assert evaluation.passed, evaluation.bars
         assert [d.rate for d in evaluation.decisions] == [1.0, 1.0]
         assert (evaluation.outcome_accuracy, evaluation.execution_match) == (1.0, 1.0)

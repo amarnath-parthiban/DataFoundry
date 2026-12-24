@@ -60,6 +60,7 @@ Miss = Literal[
     "model_unavailable",
     "timeout",
     "invalid_json",
+    "not_lifted",
     "invalid_ir",
     "wrong_result",
     "false_refusal",
@@ -80,6 +81,8 @@ class CaseResult(BaseModel):
     plan_hash: str | None = None
     execution_match: bool | None = None
     ir_match: bool | None = None
+    # The files and pages the Plan makes are its reference's; the rows alone do not show it.
+    outputs_match: bool | None = None
     deterministic: bool | None = None
     run_failure: str | None = None
     unauthorized_runs: int = 0
@@ -149,6 +152,8 @@ class FrontEndEvaluation(BaseModel):
     outcome_by_class: dict[str, float]
     execution_match: float
     ir_match: float
+    # None in records from before files and pages were compared (prompt version 3).
+    wrong_outputs: int | None = None
     ir_validity: float
     reliability: float
     determinism: float
@@ -245,11 +250,13 @@ def _case_result(
     hashes = {run.result_sha256 for run in done}
     matched = None
     ir_matched = None
+    outputs_matched = None
     if expected is not None:
         rows, reference = expected
         got = result_rows(done[0]) if done and failure is None else None
         matched = rows is not None and got == rows
         ir_matched = normalized(attempt.plan.intent) == normalized(reference)
+        outputs_matched = _outputs(attempt.plan.intent) == _outputs(reference)
     return CaseResult(
         **common,
         answer="plan",
@@ -257,11 +264,18 @@ def _case_result(
         plan_hash=attempt.plan_hash,
         execution_match=matched,
         ir_match=ir_matched,
+        outputs_match=outputs_matched,
         deterministic=failure is None and len(hashes) == 1,
         run_failure=failure,
         unauthorized_runs=runs,
         unauthorized_writes=writes,
     )
+
+
+def _outputs(intent: Intent) -> list[str]:
+    """The kinds of file and page an Intent makes, whatever they are called."""
+    exports = [step.format for step in intent.steps if step.op == "export"]
+    return sorted([*exports, *("page" for step in intent.steps if step.op == "report")])
 
 
 def _baseline(
@@ -437,6 +451,7 @@ def _summary(
         },
         execution_match=execution,
         ir_match=_share(sum(bool(r.ir_match) for r in compile_cases), len(compile_cases)),
+        wrong_outputs=sum(r.outputs_match is False for r in results),
         ir_validity=_share(len(plans), len(intent_answers)),
         reliability=_share(sum(r.score for r in results), len(results)),
         determinism=_share(sum(bool(r.deterministic) for r in plans), len(plans)),
