@@ -1,0 +1,21 @@
+[project]
+name = "datafoundry-site"
+version = "0.1.0"
+description = "Builds DataFoundry's website and scorecard from the release catalogue and the report files."
+requires-python = ">=3.13,<3.14"
+license = "MIT"
+dependencies = [
+    "datafoundry-report-kit",
+    "jinja2>=3.1",
+    "pydantic>=2.11",
+]
+
+[project.scripts]
+datafoundry-site = "datafoundry_site.build:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "datafoundry_site"

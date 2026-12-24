@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "modules": [
+    {
+      "id": "schema_archaeologist",
+      "name": "Schema Archaeologist",
+      "slug": "schema-archaeologist",
+      "tag_prefix": "sa-v",
+      "capability": "Understand",
+      "purpose": "Infers the Keys and Relationships of a database that documents neither.",
+      "since_release": "Undecided claims shown for review, table roles, MySQL, MariaDB, DuckDB and file sources, a sixth benchmark, and TPC-H SF10 in 18 minutes."
+    },
+    {
+      "id": "data_mirage",
+      "name": "Data Mirage",
+      "slug": "data-mirage",
+      "tag_prefix": "dm-v",
+      "capability": "Create",
+      "purpose": "Writes a synthetic relational copy, then measures how faithful and how private it is.",
+      "since_release": "Scaled copies, Parquet and PostgreSQL output, dataset versions, unique columns kept unique, and dates kept in order within and across tables."
+    },
+    {
+      "id": "intent_compiler",
+      "name": "Intent Compiler",
+      "slug": "intent-compiler",
+      "tag_prefix": "ic-v",
+      "capability": "Translate",
+      "purpose": "Compiles a typed description of a question into a Plan that a person approves by its hash.",
+      "since_release": "Joins are checked against the SchemaGraph. The model answers in SQL that is translated into an Intent and never run (prompt version 3)."
+    },
+    {
+      "id": "contract_breaker",
+      "name": "ContractBreaker",
+      "slug": "contract-breaker",
+      "tag_prefix": "cb-v",
+      "capability": "Validate",
+      "purpose": "Finds where an API breaks its OpenAPI document, and replays every failure before reporting it.",
+      "since_release": "Every request is journalled, so a failure that needs earlier requests is replayed with the fewest that are enough."
+    },
+    {
+      "id": "pipeline_autopsy",
+      "name": "Pipeline Autopsy",
+      "slug": "pipeline-autopsy",
+      "tag_prefix": "pa-v",
+      "capability": "Diagnose",
+      "purpose": "Ranks what broke a pipeline run, from its OpenLineage events and the healthy runs before it.",
+      "since_release": null
+    }
+  ],
+  "releases": [
+    {
+      "module": "schema_archaeologist",
+      "version": "0.1.0",
+      "tagged": "2026-11-30T00:40:19-05:00",
+      "summary": "The first release. TPC-H's Relationships were missed entirely, which the next release fixed.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
+          "method": "Declared keys are removed, then each database is scored by a model trained on the other four.",
+          "report": {
+            "format": "archaeologist",
+            "data": "v0.1.0/evaluation.json",
+            "page": "v0.1.0/evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "CTU Financial, 8 tables",
+          "method": "Scored once by the shipped model, on SQLite. No pass bar was set for it.",
+          "report": { "format": "archaeologist_holdout", "data": "v0.1.0/holdout.json", "page": null }
+        }
+      ],
+      "limitations": [
+        "No Relationship of TPC-H was found: every column of a table shares a prefix, so no two names matched.",
+        "The holdout is one small database."
+      ],
+      "artifacts": [
+        { "label": "Run report on Pagila", "path": "v0.1.0/pagila-clean/run.html" },
+        { "label": "Run report on Pagila with faults injected", "path": "v0.1.0/pagila-dirty/run.html" }
+      ]
+    },
+    {
+      "module": "schema_archaeologist",
+      "version": "0.2.0",
+      "tagged": "2026-11-30T10:06:16-05:00",
+      "summary": "Names are compared without the prefix a table’s columns share. TPC-H went from no Relationship found to all ten.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
+          "method": "Declared keys are removed, then each database is scored by a model trained on the other four.",
+          "report": {
+            "format": "archaeologist",
+            "data": "v0.2.0/evaluation.json",
+            "page": "v0.2.0/evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "CTU Financial, 8 tables",
+          "method": "Scored once by the shipped model, on SQLite. No pass bar was set for it.",
+          "caveat": "This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.",
+          "report": { "format": "archaeologist_holdout", "data": "v0.2.0/holdout.json", "page": null }
+        }
+      ],
+      "limitations": [
+        "29 of 142 Relationships are missed. In 12 of them AdventureWorks hands one businessentityid Key down a chain of tables, and in 8 the two column names differ.",
+        "Every benchmark is a teaching or demonstration database. None is a production schema.",
+        "The holdout score is not independent of the model work."
+      ],
+      "artifacts": [
+        { "label": "Run report on Pagila", "path": "v0.2.0/pagila-clean/run.html" },
+        { "label": "Run report on Pagila with faults injected", "path": "v0.2.0/pagila-dirty/run.html" },
+        { "label": "TPC-H SF1 latency", "path": "v0.2.0/latency.json" }
+      ]
+    },
+    {
+      "module": "data_mirage",
+      "version": "0.1.0",
+      "tagged": "2026-12-02T00:42:18-05:00",
+      "summary": "A Gaussian copula per table, with keys and links rebuilt so that no copy has an orphan.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Five public databases, three seeds each",
+          "method": "Fitted on 80% of the rows. Fidelity is compared with independent columns, privacy with the 20% held out. A database passes only when every seed passes.",
+          "report": { "format": "mirage", "data": "mirage/v0.1.0/mirage_evaluation.json", "page": null }
+        }
+      ],
+      "no_holdout": "Data Mirage learns from each source it copies and ships no trained model, so its check is the 20% of rows held out of every fit, not a sealed database.",
+      "limitations": [
+        "Rare combinations are copied more often than chance allows on AdventureWorks in every seed, and on Northwind in one of three.",
+        "Statistical similarity does not prove privacy. The measurements are risks, not guarantees.",
+        "Columns are modelled within a table. Dependence between a parent's and a child's columns is measured, not reproduced."
+      ],
+      "artifacts": [
+        { "label": "Synthetic Pagila: fidelity and privacy", "path": "mirage/v0.1.0/pagila/dataset/dataset.html" },
+        { "label": "Round trip: Relationships found again in the copy", "path": "mirage/v0.1.0/pagila/round_trip.txt" },
+        { "label": "Comparison with SDV", "path": "mirage/sdv-comparison/comparison.md" }
+      ]
+    },
+    {
+      "module": "contract_breaker",
+      "version": "0.1.0",
+      "tagged": "2026-12-10T20:59:55-05:00",
+      "summary": "Schemathesis behind an adapter, with checks of its own and a replay of every failure.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "simulated",
+          "benchmark": "18 defects switched on one at a time in a sample service, three seeds",
+          "method": "A defect counts as found only if a result names its operation and check and reproduces on all three replays. Plain Schemathesis is the baseline.",
+          "report": {
+            "format": "contract",
+            "data": "contract/v0.1.0/development/contract_evaluation.json",
+            "page": "contract/v0.1.0/development/contract_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "simulated",
+          "benchmark": "6 sealed defects in the same sample service, three seeds",
+          "method": "Run once for the release, with the bar for unseen defects.",
+          "report": {
+            "format": "contract",
+            "data": "contract/v0.1.0/holdout/contract_evaluation.json",
+            "page": "contract/v0.1.0/holdout/contract_evaluation.html"
+          }
+        }
+      ],
+      "limitations": [
+        "A failure that depends on earlier requests did not reproduce alone, so it was dropped. Most misses are this.",
+        "On the holdout it finds exactly what plain Schemathesis finds.",
+        "The service and its defects were written by this project. No third-party API has been scored."
+      ],
+      "artifacts": [
+        { "label": "Worked example: a 500 on POST /books", "path": "contract/v0.1.0/demo/contract_run.html" },
+        { "label": "The regression test it writes", "path": "contract/v0.1.0/demo/test_contract_run.py" }
+      ]
+    },
+    {
+      "module": "intent_compiler",
+      "version": "0.1.0",
+      "tagged": "2026-12-11T17:20:25-05:00",
+      "summary": "The compiler passes on every reference Intent. The local model in front of it misses the bar.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
+          "method": "qwen3:8b with prompt version 1 writes an Intent. Its Plan's result is compared with a reference's.",
+          "report": {
+            "format": "intent",
+            "data": "intent/v0.1.0/development/intent_evaluation.json",
+            "page": "intent/v0.1.0/development/intent_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "15 sealed Requests over Northwind, 4 of which should be refused",
+          "method": "Run once for the release, with the bar for unseen Requests.",
+          "report": {
+            "format": "intent",
+            "data": "intent/v0.1.0/holdout/intent_evaluation.json",
+            "page": "intent/v0.1.0/holdout/intent_evaluation.html"
+          }
+        }
+      ],
+      "limitations": [
+        "The model misses the bar on both sets.",
+        "One database, Northwind, and one model."
+      ],
+      "artifacts": [
+        { "label": "Worked example: late orders by country", "path": "intent/v0.1.0/demo/plan/plan.html" },
+        { "label": "The run of that Plan", "path": "intent/v0.1.0/demo/report/plan_run.html" }
+      ]
+    },
+    {
+      "module": "intent_compiler",
+      "version": "0.2.0",
+      "tagged": "2026-12-18T10:01:22-05:00",
+      "summary": "Prompt version 2 meets the development bar. A new sealed set shows the gain does not carry over.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
+          "method": "qwen3:8b with prompt version 2 writes an Intent. Its Plan's result is compared with a reference's.",
+          "caveat": "Prompt version 2 was written from the misses on these same Requests.",
+          "report": {
+            "format": "intent",
+            "data": "intent/v0.2.0/development/intent_evaluation.json",
+            "page": "intent/v0.2.0/development/intent_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "15 new sealed Requests over Northwind, 4 of which should be refused",
+          "method": "Run once for the release, with the bar for unseen Requests.",
+          "report": {
+            "format": "intent",
+            "data": "intent/v0.2.0/holdout/intent_evaluation.json",
+            "page": "intent/v0.2.0/holdout/intent_evaluation.html"
+          }
+        }
+      ],
+      "limitations": [
+        "The development gain does not carry over to unseen Requests.",
+        "On the holdout, the same model writing plain SQL matched 10 of 11 results. Through the typed Intent it matched 5.",
+        "Fifteen Requests are too few to tell 0.67 from the 0.70 bar."
+      ],
+      "artifacts": [
+        { "label": "Worked example: late orders by country", "path": "intent/v0.2.0/demo/plan/plan.html" },
+        { "label": "The run of that Plan", "path": "intent/v0.2.0/demo/report/plan_run.html" }
+      ]
+    },
+    {
+      "module": "pipeline_autopsy",
+      "version": "0.1.0",
+      "tagged": "2026-12-23T17:32:47-05:00",
+      "summary": "Meets every check, on failures this project injected itself. No real incident has been scored.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "simulated",
+          "benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds",
+          "method": "The injected node must rank first. Healthy runs are the controls.",
+          "report": {
+            "format": "autopsy",
+            "data": "autopsy/v0.1.0/development/autopsy_evaluation.json",
+            "page": "autopsy/v0.1.0/development/autopsy_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "simulated",
+          "benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds",
+          "method": "Run once for the release. The scenarios are not new, only their size and noise.",
+          "report": {
+            "format": "autopsy",
+            "data": "autopsy/v0.1.0/holdout/autopsy_evaluation.json",
+            "page": "autopsy/v0.1.0/holdout/autopsy_evaluation.html"
+          }
+        }
+      ],
+      "limitations": [
+        "Every score is on simulated failures. The simulator and the ranker were written by the same project.",
+        "It cannot see wrong values with normal counts, or a cause outside the lineage, such as an expired credential.",
+        "It needs five healthy runs first, and most classes need statistics facets that a producer must be set up to send."
+      ],
+      "artifacts": [
+        { "label": "Worked example: a late input behind a broken join", "path": "autopsy/v0.1.0/demo/investigation.html" }
+      ]
+    }
+  ],
+  "development_runs": [
+    {
+      "module": "schema_archaeologist",
+      "date": "2026-12-24",
+      "summary": "A sixth database, employees, and a model trained on all six.",
+      "evaluation": {
+        "split": "development",
+        "evidence": "benchmark",
+        "benchmark": "Six public databases: the five of 0.2.0 and employees",
+        "method": "Declared keys are removed, then each database is scored by a model trained on the other five.",
+        "report": {
+          "format": "archaeologist",
+          "data": "archaeologist/employees-benchmark-2026-12-24/evaluation.json",
+          "page": "archaeologist/employees-benchmark-2026-12-24/evaluation.html"
+        }
+      }
+    },
+    {
+      "module": "contract_breaker",
+      "date": "2026-12-24",
+      "summary": "A failure is replayed with the earlier requests it needs.",
+      "evaluation": {
+        "split": "development",
+        "evidence": "simulated",
+        "benchmark": "The 18 development defects of 0.1.0, three seeds",
+        "method": "A failure that reproduces only with its history now counts. The rate without those cases is given beside it.",
+        "report": {
+          "format": "contract",
+          "data": "contract/development-2026-12-24/contract_evaluation.json",
+          "page": "contract/development-2026-12-24/contract_evaluation.html"
+        }
+      }
+    },
+    {
+      "module": "intent_compiler",
+      "date": "2026-12-24",
+      "summary": "Prompt version 3: the model answers in SQL, which is translated into an Intent.",
+      "evaluation": {
+        "split": "development",
+        "evidence": "benchmark",
+        "benchmark": "The 40 development Requests of 0.1.0 and 0.2.0",
+        "method": "qwen3:8b with prompt version 3. The SQL is parsed and translated, never run.",
+        "caveat": "Written from development misses, like version 2. A sealed set of 60 Requests over two databases waits for the release.",
+        "report": {
+          "format": "intent",
+          "data": "intent/prompt-version-3-unique-check-2026-12-24/intent_evaluation.json",
+          "page": "intent/prompt-version-3-unique-check-2026-12-24/intent_evaluation.html"
+        }
+      }
+    }
+  ]
+}
