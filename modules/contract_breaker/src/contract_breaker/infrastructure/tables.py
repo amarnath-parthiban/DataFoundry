@@ -1,6 +1,6 @@
 """SQLAlchemy table definitions for ContractBreaker's app state (ticket 309, ADR 0003).
 
-All five tables are immutable; the triggers live in migrations 0007 and 0009, since
+All six tables are immutable; the triggers live in migrations 0007, 0009 and 0012, since
 autogenerate cannot see triggers. No credential is stored, and no response body except in
 `contract_run_report`, whose regression test asserts on them (ticket 303).
 """
@@ -13,6 +13,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     MetaData,
     Table,
     Text,
@@ -46,6 +47,9 @@ contract_run = Table(
     Column("cut_short", Boolean, nullable=False),
     Column("requests", Integer, nullable=False),
     Column("elapsed_s", Float, nullable=False),
+    # Both null in runs from before the journal (migration 0012).
+    Column("dropped", Integer),  # failures reported without their request or response
+    Column("journal_truncated", Boolean),
     CheckConstraint("target IN ('sample', 'local')", name="ck_contract_run_target"),
 )
 
@@ -68,6 +72,25 @@ contract_violation = Table(
     Column("replays_failed", Integer),
     # Schemathesis's crash file, scrubbed like the reproduction (migration 0008).
     Column("engine_replay", Text),
+    # Its request's position in contract_run_request; null when the journal has none.
+    Column("failed_at", Integer),
+)
+
+# The journal: every request of a run in order, credentials filtered. A response body is kept
+# only as its SHA-256 (roadmap item S2.1).
+contract_run_request = Table(
+    "contract_run_request",
+    metadata,
+    Column("contract_run_id", SqlUuid, ForeignKey("contract_run.id"), primary_key=True),
+    Column("position", Integer, primary_key=True, autoincrement=False),  # from 1
+    Column("sent_by", Text, nullable=False),
+    Column("method", Text, nullable=False),
+    Column("url", Text, nullable=False),
+    Column("headers", JSONB, nullable=False),
+    Column("body", LargeBinary),
+    Column("status_code", Integer),
+    Column("response_sha256", Text),
+    CheckConstraint("sent_by IN ('engine', 'own_check')", name="ck_contract_run_request_sent_by"),
 )
 
 # Ticket 303's junit report and pytest file as Schemathesis wrote them, the credential blanked.

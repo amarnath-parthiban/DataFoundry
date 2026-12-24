@@ -27,6 +27,7 @@ from contract_breaker.application.verdict import record_verdict
 from contract_breaker.domain.target import TargetError
 from contract_breaker.domain.violation import (
     REPLAYS,
+    JournalEntry,
     RecordedRequest,
     ResponseSummary,
     Violation,
@@ -58,6 +59,7 @@ __all__ = [
     "Decision",
     "EngineError",
     "Evaluation",
+    "JournalEntry",
     "RecordedRequest",
     "ReplayError",
     "ReplayReport",

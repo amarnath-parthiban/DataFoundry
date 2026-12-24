@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from contract_breaker.domain.violation import Violation
+from contract_breaker.domain.violation import JournalEntry, Violation
 
 
 class RunSettings(BaseModel):
@@ -43,6 +43,11 @@ class EngineReport(BaseModel):
     requests: int
     elapsed_s: float
     violations: tuple[Violation, ...]
+    # Every request sent, in order, up to the journal's size limits; `journal_truncated`
+    # when a limit cut it, so what is kept can still be replayed from the start.
+    journal: tuple[JournalEntry, ...] = ()
+    journal_truncated: bool = False
+    dropped: int = 0  # failures reported without the request or response behind them
     # The credential blanked; response bodies kept, the one place they are (ticket 309).
     reports: dict[ReportFormat, str] = {}
 
@@ -99,6 +104,10 @@ class ContractRun(BaseModel):
     requests: int
     elapsed_s: float
     violations: tuple[Violation, ...]
+    # As in EngineReport; None in runs from before the journal. The journal itself is read
+    # with `ContractRunRepository.journal`.
+    dropped: int | None = None
+    journal_truncated: bool | None = None
     reports: dict[ReportFormat, str] = {}  # as in EngineReport
 
 
@@ -140,8 +149,13 @@ class ContractVerdict(BaseModel):
 class ContractRunRepository(Protocol):
     """Stored ContractRuns and the Contracts they tested; no update or delete (rule 10)."""
 
-    def add(self, run: ContractRun, document: str) -> None:
-        """Store `run`, its Violations, and `document` unless its Contract is stored."""
+    def add(self, run: ContractRun, document: str, journal: Sequence[JournalEntry] = ()) -> None:
+        """Store `run`, its Violations and journal, and `document` unless its Contract is
+        stored."""
+        ...
+
+    def journal(self, run_id: UUID) -> tuple[JournalEntry, ...]:
+        """The run's requests in order; empty for a run from before the journal."""
         ...
 
     def get(self, run_id: UUID) -> ContractRun | None: ...

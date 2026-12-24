@@ -35,6 +35,7 @@ def _run(violations: int) -> api.ContractRun:
             response=api.ResponseSummary(status_code=500, content_type=None),
             engine_replay='{"case_id": "a", "sequence": [{"b": 1, "a": 2}]}',  # key order kept
             replays_failed=2,
+            failed_at=1,
         )
         for check in ("not_a_server_error", "status_code_conformance")[:violations]
     ]
@@ -54,6 +55,8 @@ def _run(violations: int) -> api.ContractRun:
         requests=12,
         elapsed_s=0.5,
         violations=tuple(found),
+        dropped=1,
+        journal_truncated=False,
         # Kept as written: line endings and non-ASCII text come back unchanged.
         reports={"junit": "<testsuites />\r\n", "pytest": "assert body == 'é'\n"}
         if violations
@@ -64,11 +67,25 @@ def _run(violations: int) -> api.ContractRun:
 def _round_trips(runs: api.ContractRunRepository) -> None:
     first, second = _run(2), _run(0)
 
-    runs.add(first, DOCUMENT)
+    request = first.violations[0].reproduction[0]
+    journal = (
+        api.JournalEntry(
+            sent_by="engine", request=request, status_code=500, response_sha256="b" * 64
+        ),
+        api.JournalEntry(
+            sent_by="own_check",
+            request=request.model_copy(update={"body": None}),
+            status_code=None,
+            response_sha256=None,
+        ),
+    )
+    runs.add(first, DOCUMENT, journal)
     runs.add(second, DOCUMENT)  # the same Contract, stored once
 
     assert api.get_run(runs, first.id) == first
     assert api.get_run(runs, second.id) == second
+    assert runs.journal(first.id) == journal
+    assert runs.journal(second.id) == ()
     listed = api.list_runs(runs)
     assert [(r.id, r.violations, r.code_commit) for r in listed] == [
         (second.id, 0, "f" * 40),  # newest first
@@ -125,6 +142,8 @@ def test_postgres_stores_runs_it_cannot_change(postgres_url: str) -> None:
             "DELETE FROM contract_verdict",
             "UPDATE contract_run_report SET content = content",
             "DELETE FROM contract_run_report",
+            "UPDATE contract_run_request SET position = position",
+            "DELETE FROM contract_run_request",
         ] + [
             f"TRUNCATE {table} CASCADE"
             for table in (
@@ -133,6 +152,7 @@ def test_postgres_stores_runs_it_cannot_change(postgres_url: str) -> None:
                 "contract_violation",
                 "contract_verdict",
                 "contract_run_report",
+                "contract_run_request",
             )
         ]
         for statement in statements:

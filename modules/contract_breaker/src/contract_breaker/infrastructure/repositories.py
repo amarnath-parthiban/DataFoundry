@@ -1,6 +1,7 @@
 """PostgreSQL and in-memory ContractRun repositories. Neither offers update or delete (rule 10)."""
 
 import json
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -13,11 +14,17 @@ from contract_breaker.application.ports import (
     ContractRunSummary,
     ContractVerdict,
 )
-from contract_breaker.domain.violation import Violation, violation_id
+from contract_breaker.domain.violation import (
+    JournalEntry,
+    RecordedRequest,
+    Violation,
+    violation_id,
+)
 from contract_breaker.infrastructure.tables import (
     contract,
     contract_run,
     contract_run_report,
+    contract_run_request,
     contract_verdict,
     contract_violation,
 )
@@ -27,7 +34,7 @@ class PostgresContractRunRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def add(self, run: ContractRun, document: str) -> None:
+    def add(self, run: ContractRun, document: str, journal: Sequence[JournalEntry] = ()) -> None:
         rows = [
             _violation_row(run.id, position, violation)
             for position, violation in enumerate(run.violations)
@@ -41,6 +48,11 @@ class PostgresContractRunRepository:
             connection.execute(contract_run.insert().values(**_run_row(run)))
             if rows:
                 connection.execute(contract_violation.insert(), rows)
+            if journal:
+                connection.execute(
+                    contract_run_request.insert(),
+                    [_request_row(run.id, at, entry) for at, entry in enumerate(journal, 1)],
+                )
             if run.reports:
                 connection.execute(
                     contract_run_report.insert(),
@@ -49,6 +61,26 @@ class PostgresContractRunRepository:
                         for kind, content in run.reports.items()
                     ],
                 )
+
+    def journal(self, run_id: UUID) -> tuple[JournalEntry, ...]:
+        query = (
+            select(contract_run_request)
+            .where(contract_run_request.c.contract_run_id == run_id)
+            .order_by(contract_run_request.c.position)
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(
+            JournalEntry(
+                sent_by=row["sent_by"],
+                request=RecordedRequest(
+                    method=row["method"], url=row["url"], headers=row["headers"], body=row["body"]
+                ),
+                status_code=row["status_code"],
+                response_sha256=row["response_sha256"],
+            )
+            for row in rows
+        )
 
     def get(self, run_id: UUID) -> ContractRun | None:
         with self._engine.connect() as connection:
@@ -131,15 +163,20 @@ class PostgresContractRunRepository:
 class InMemoryContractRunRepository:
     def __init__(self) -> None:
         self._runs: dict[UUID, str] = {}
+        self._journals: dict[UUID, tuple[JournalEntry, ...]] = {}
         self._documents: dict[str, str] = {}
         self._verdicts: list[ContractVerdict] = []
 
-    def add(self, run: ContractRun, document: str) -> None:
+    def add(self, run: ContractRun, document: str, journal: Sequence[JournalEntry] = ()) -> None:
         if run.id in self._runs:
             raise ValueError(f"ContractRun {run.id} already exists.")
         self._documents.setdefault(run.contract_sha256, document)
         # As JSON, so what comes back is rebuilt like the PostgreSQL repository's.
         self._runs[run.id] = run.model_dump_json()
+        self._journals[run.id] = tuple(journal)
+
+    def journal(self, run_id: UUID) -> tuple[JournalEntry, ...]:
+        return self._journals.get(run_id, ())
 
     def get(self, run_id: UUID) -> ContractRun | None:
         stored = self._runs.get(run_id)
@@ -192,6 +229,15 @@ def _run_row(run: ContractRun) -> dict[str, Any]:
     }
 
 
+def _request_row(run_id: UUID, position: int, entry: JournalEntry) -> dict[str, Any]:
+    return {
+        "contract_run_id": run_id,
+        "position": position,
+        **entry.request.model_dump(),  # the body as bytes
+        **entry.model_dump(exclude={"request"}),
+    }
+
+
 def _violation_row(run_id: UUID, position: int, violation: Violation) -> dict[str, Any]:
     dumped = json.loads(violation.model_dump_json())  # each body as base64
     response = dumped.pop("response")
@@ -206,7 +252,16 @@ def _violation_row(run_id: UUID, position: int, violation: Violation) -> dict[st
 
 
 def _violation(row: dict[str, Any]) -> Violation:
-    names = ("check", "code", "method", "path", "message", "engine_replay", "replays_failed")
+    names = (
+        "check",
+        "code",
+        "method",
+        "path",
+        "message",
+        "engine_replay",
+        "replays_failed",
+        "failed_at",
+    )
     fields = {name: row[name] for name in names}
     response = {"status_code": row["status_code"], "content_type": row["content_type"]}
     # From JSON, so each body is read back from base64.
