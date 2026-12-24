@@ -99,6 +99,33 @@ def test_a_key_a_person_accepted_counts_and_findings_are_warnings(shop: Path) ->
     assert keys[0].columns in table.keys
 
 
+def test_the_joins_are_the_graphs_usable_relationships(shop: Path) -> None:
+    adapters = _registered(shop)
+
+    def joins() -> dict[tuple[str, str], bool] | None:
+        found = api.SchemaArchaeologistSources(adapters).source("shop")
+        assert found is not None
+        if found.joins is None:
+            return None
+        return {(j.child_table, j.parent_table): j.reviewed for j in found.joins}
+
+    assert joins() is None  # a snapshot alone says nothing about undeclared Relationships
+    run = sa.analyze(adapters, sa.get_source(adapters, "shop"), None, trace_id="t")
+    declared = ("main.orders", "main.customers")
+    inferred = ("main.payments", "main.orders")
+    assert joins() == {declared: True, inferred: False}
+
+    payments = next(
+        c
+        for c in sa.get_claims(adapters, run.id)
+        if isinstance(c, sa.InferredRelationship) and c.dependent_asset == "main.payments"
+    )
+    sa.record_verdict(adapters, payments.id, "accept", decided_by="ana")
+    assert joins() == {declared: True, inferred: True}
+    sa.record_verdict(adapters, payments.id, "reject", decided_by="ana")
+    assert joins() == {declared: True}
+
+
 def test_a_plan_compiles_and_runs_against_a_registered_source(shop: Path, tmp_path: Path) -> None:
     sources = api.SchemaArchaeologistSources(_registered(shop))
     store = api.in_memory()

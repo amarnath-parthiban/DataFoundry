@@ -7,7 +7,7 @@ import pytest
 from intent_compiler.ir.issues import IntentRefusedError
 from intent_compiler.ir.model import Intent, SortKey
 from intent_compiler.parser.written_form import load_document, load_yaml
-from intent_compiler.validation.catalog import Catalog, SourceInfo
+from intent_compiler.validation.catalog import Catalog, JoinInfo, SourceInfo
 from intent_compiler.validation.passes import CheckedIntent, OutputColumn, check
 
 LATE_ORDERS = files("intent_compiler").joinpath("examples/late_orders.yaml").read_text()
@@ -243,6 +243,91 @@ def test_a_join_puts_left_then_right_and_drops_a_same_named_key(catalog: Catalog
         origin=("public.customers", "company_name"),
     )
     assert "join_may_multiply" not in {w.code for w in checked.warnings}
+
+
+class _One:
+    """A Catalog of one source."""
+
+    def __init__(self, only: SourceInfo) -> None:
+        self._only = only
+
+    def source(self, name: str) -> SourceInfo:
+        return self._only
+
+
+def _known(child: str, parent: str, *columns: tuple[str, str]) -> JoinInfo:
+    return JoinInfo(
+        child_table=f"public.{child}",
+        child_columns=tuple(c for c, _ in columns),
+        parent_table=f"public.{parent}",
+        parent_columns=tuple(p for _, p in columns),
+        reviewed=True,
+    )
+
+
+def test_a_join_outside_the_known_relationships_is_a_warning(catalog: Catalog) -> None:
+    northwind = catalog.source("northwind")
+    assert northwind is not None
+
+    def warned(
+        joins: tuple[JoinInfo, ...] | None, left: str, right: str, *on: tuple[str, str]
+    ) -> bool:
+        assert northwind is not None
+        count = {"name": "n", "function": "count"}
+        checked = _checked(
+            _One(northwind.model_copy(update={"joins": joins})),
+            _read("orders"),
+            _read("customers", "public.customers"),
+            _read("details", "public.order_details"),
+            {"name": "lands", "op": "select", "input": "customers", "columns": ["country"]},
+            {
+                "name": "per_order",
+                "op": "aggregate",
+                "input": "orders",
+                "group_by": ["order_id"],
+                "measures": [count],
+            },
+            {
+                "name": "computed",
+                "op": "derive",
+                "input": "per_order",
+                "column": "following",
+                "expression": "order_id + 1",
+            },
+            {"name": "next", "op": "select", "input": "computed", "columns": ["following"]},
+            {
+                "name": "j",
+                "op": "join",
+                "left": left,
+                "right": right,
+                "on": [{"left": a, "right": b} for a, b in on],
+            },
+        )
+        return ("join_not_in_graph", "j") in {(w.code, w.step) for w in checked.warnings}
+
+    customer = ("customer_id", "customer_id")
+    country = ("ship_country", "country")
+    order = ("order_id", "order_id")
+    graph = (_known("orders", "customers", customer),)
+
+    assert not warned(graph, "orders", "customers", customer)
+    assert not warned(graph, "customers", "orders", customer)
+    assert not warned(graph, "orders", "customers", customer, country)  # one more condition
+    assert warned(graph, "orders", "lands", country)
+    assert warned((), "orders", "customers", customer)  # the analysis found none
+    assert not warned(None, "orders", "lands", country)  # no analysis to ask
+    # Half of a Relationship of two columns is not that Relationship.
+    assert warned(
+        (_known("orders", "customers", customer, country),), "orders", "customers", customer
+    )
+    assert not warned((), "orders", "per_order", order)  # a total, back to its own rows
+    assert warned(graph, "details", "next", ("order_id", "following"))  # a computed column
+    # Two children of one parent mean the same thing, whichever parent it is.
+    siblings = (
+        _known("orders", "batches", ("order_id", "id")),
+        _known("order_details", "batches", ("order_id", "id")),
+    )
+    assert not warned(siblings, "orders", "details", order)
 
 
 def test_a_join_refuses_collisions_and_incompatible_keys(catalog: Catalog) -> None:
