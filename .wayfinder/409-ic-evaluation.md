@@ -83,3 +83,21 @@ Amended 2026-12-18 by the maintainer's decision to release prompt version 2 as I
 - **Mix:** 15 cases, ids `k01` to `k15`: 11 `compile` (one ends in an `export`, one in a `report`), 2 `out_of_scope`, 1 `unknown_data` and 1 `ambiguous`, as in version 1.
 - **Checked before any model saw it:** all 11 references compile, run and repeat (`intent eval --reference --holdout`). None needed a fix, and no Request was changed.
 - **Sealed:** it was committed before the front end was run on it, with SHA-256 `fbe606eb2cdb6c2247d48277cecd55f9231fbd6963f43d40079ef70f13fed99f` (the file as committed, LF line endings). It is run once, for 0.2.0's release reports.
+
+Amended 2026-12-24 by the maintainer's decision under MD-06 of the [roadmap register](../docs/project-reinvention/12_ROADMAP_DECISIONS_AND_RISK_REGISTER.md) (roadmap item S3.3): **holdout version 3**, 60 cases over two schemas. The maintainer approved writing it. They have not approved opening it, scoring any model on it, a release or a change to a pass bar. Version 2 was opened for 0.2.0, so it is spent; it stays in tag `ic-v0.2.0`. Development stays version 1, and the pass bar stays version 1.
+
+- **Files:** `evaluation/holdout.json` over Northwind (case set `holdout`) and `evaluation/holdout_chinook.json` over Chinook (case set `holdout_chinook`, with the same bars as `holdout`). No command line option opens the Chinook file, and nothing pools the two scores yet.
+- **Who wrote it:** a separate Claude Code session, started fresh. Of the front end it knew what commit titles say, that in prompt version 3 the model answers in SQL which is translated into an Intent, and that it was written against the development cases. It used neither to choose a case. It worked from this ticket, the operations of ticket 404, the reader of the written form, the compiler's source, and the two databases on SQLite, opened read-only.
+- **Not read:** the front end's code (`parser/lifting.py`, `application/request.py`), the baseline, their tests, the development cases, holdout versions 1 and 2, the front end's sections and results in `docs/`, ticket 405, the reports in `reports/intent/`, and pull requests 258, 260 and 261.
+- **Mix:** per schema 22 `compile`, 4 `out_of_scope`, 2 `unknown_data` and 2 `ambiguous`, ids `n01` to `n30` and `c01` to `c30`. In all: 44 `compile` and 16 `refuse`.
+- **Checked, with no model:**
+  - All 44 references compile, run and repeat on their own database on SQLite.
+  - The author also wrote one SQL query per `compile` Request, from the Request and not from the reference, and ran it in SQLite itself. All 44 results match the references as multisets of rows. The one author wrote both, so a misreading they share would not show.
+  - A script found no reference whose result is arbitrary, or departs from what its Request states about the result.
+  - After lowercasing and stripping punctuation, no Request equals one in development or in holdout versions 1 and 2. One draft came above a `difflib` ratio of 0.8 against version 2, and was replaced with a different question. The highest ratio is now 0.65.
+  - Two `out_of_scope` drafts were replaced before sealing, because an unusual Intent might have answered them.
+- **Sealed:** SHA-256 of each file as committed, with LF line endings. `test_evaluation.py` pins both.
+  - `holdout.json`: `8918c08d1db368e66e98be6b42726c05c63b10a5947272cd36309e9a2e5aa859`
+  - `holdout_chinook.json`: `34437ed3d108c6620e1da852f256bb6343a8dce9e68af7cb6a8f4f90b78d62f4`
+- **Not opened:** no model has been scored on it. Whoever works on the front end does not read either file or the pull request's diff before the release that opens it. The files are in the repository, so the seal is a rule and a hash, not a lock.
+- **Order of events:** S3.3 asked for the hash to be committed before the change it judges. Prompt version 3 was merged first, in pull request 261, so for that version the set rests on its author not having seen the front end, not on the order of the commits.

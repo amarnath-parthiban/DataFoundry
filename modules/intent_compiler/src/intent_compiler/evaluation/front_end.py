@@ -53,7 +53,11 @@ from intent_compiler.validation.catalog import SourceInfo
 from report_kit.decisions import RateDecision, decide
 
 # Pass bar version 1 (ticket 409): (outcome accuracy, execution match) at least.
-BARS: dict[CaseSet, tuple[float, float]] = {"development": (0.80, 0.70), "holdout": (0.70, 0.60)}
+BARS: dict[CaseSet, tuple[float, float]] = {
+    "development": (0.80, 0.70),
+    "holdout": (0.70, 0.60),
+    "holdout_chinook": (0.70, 0.60),
+}
 WARM_UP_CALLS = 3
 
 Miss = Literal[

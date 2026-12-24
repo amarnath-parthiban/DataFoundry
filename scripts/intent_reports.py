@@ -8,7 +8,7 @@ SQLite copy of it (tables in `main`) with --sqlite. Needs the pinned model in a 
 
     development/   intent_evaluation.json and .html: the 40 development cases through the model,
                    beside the reference ceiling and the text-to-SQL baseline, pass bar version 1
-    holdout/       the same for the 15 sealed holdout cases, run once per release (ticket 409)
+    holdout/       the same for the sealed holdout cases, run once per release (ticket 409)
     demo/          ticket 410's worked example: plan/, report/ and, from the model, request-plan/
 """
 
