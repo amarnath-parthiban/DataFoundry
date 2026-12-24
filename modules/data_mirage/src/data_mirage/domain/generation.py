@@ -966,14 +966,19 @@ def _order_links(
         joins = {r: parent_rows(r, real[r.parent], real[name]) for r in links}
         for r, rows in joins.items():
             rows[~np.isin(rows, fitted[r.parent])] = -1  # held-out rows never count
-        start, end = (b[list(fitted[name])] for b in _bounds(orders, real, name, joins))
+        starts, ends = _order_dates(orders, real, name, joins)
+        fit = list(fitted[name])
+        start, end = reduce(np.fmax, starts.values())[fit], reduce(np.fmin, ends.values())[fit]
         both = ~np.isnan(start) & ~np.isnan(end)
         follow = _rank_correlation(start[both], end[both])
         joins = {r: parent_rows(r, values[r.parent], values[name]) for r in links}
-        start, end = _bounds(orders, values, name, joins)
-        if not (start > end).any():
+        starts, ends = _order_dates(orders, values, name, joins)
+        if not any((starts[r, first] > ends[then]).any() for r, first, then in orders):
             continue  # already in order: leave the rows where they were drawn
         index = next(i for i, t in enumerate(tables) if t.name == name)
+        # shortcut: one bound per side, so with several pairs a row may be held to an order its
+        # source does not have; match each pair by itself if the rows left over matter.
+        start, end = reduce(np.fmax, starts.values()), reduce(np.fmin, ends.values())
         row_at = _deal(start, end, follow, _streams(seed, index)(_DEAL))
         for column, method in methods[name].items():
             if method not in ("key", "foreign_key"):
@@ -981,27 +986,24 @@ def _order_links(
                 values[name][column] = [drawn[i] for i in row_at]
 
 
-def _bounds(
+def _order_dates(
     orders: Sequence[tuple[Relationship, str, str]],
     tables: Mapping[str, Mapping[str, Sequence[object]]],
     table: str,
     joins: Mapping[Relationship, np.ndarray],
-) -> tuple[np.ndarray, np.ndarray]:
-    """Per row of `table`, the latest date its parents set and the earliest of its own dates that
-    must not come before one, in seconds; NaN where there is none."""
+) -> tuple[dict[tuple[Relationship, str], np.ndarray], dict[str, np.ndarray]]:
+    """Per row of `table`, each parent date the orders name and each of its own, in seconds
+    whether dates or datetimes; NaN where there is none."""
 
     def seconds(values: Sequence[object]) -> np.ndarray:
         numbers = _numbers(values)
         return (numbers - _UNIX_DAY) * 86400 if date_kind(values) is date else numbers
 
-    # shortcut: one bound per side, so with several pairs a row may be held to an order its source
-    # does not have; match each pair by itself if rows left over turn out to matter.
-    starts = [
-        np.append(seconds(tables[r.parent][c]), np.nan)[joins[r]]
+    starts = {
+        (r, c): np.append(seconds(tables[r.parent][c]), np.nan)[joins[r]]
         for r, c in dict.fromkeys((r, first) for r, first, _ in orders)
-    ]
-    ends = [seconds(tables[table][c]) for c in dict.fromkeys(then for _, _, then in orders)]
-    return reduce(np.fmax, starts), reduce(np.fmin, ends)
+    }
+    return starts, {c: seconds(tables[table][c]) for c in dict.fromkeys(o[2] for o in orders)}
 
 
 def _rank_correlation(x: np.ndarray, y: np.ndarray) -> float:
