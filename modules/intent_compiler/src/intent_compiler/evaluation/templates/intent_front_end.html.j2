@@ -48,6 +48,9 @@
         <tr><td>&nbsp;&nbsp;on <span class="mono">{{ name }}</span> cases</td><td class="num">{{ "%.2f" | format(value) }}</td></tr>
       {%- endfor %}
         <tr><td>Execution match on compile cases</td><td class="num">{{ "%.2f" | format(e.execution_match) }}</td></tr>
+      {%- if e.wrong_outputs is not none %}
+        <tr><td>Plans that make other files or pages than their reference</td><td class="num">{{ e.wrong_outputs }}</td></tr>
+      {%- endif %}
         <tr><td>IR match on compile cases, after normalization</td><td class="num">{{ "%.2f" | format(e.ir_match) }}</td></tr>
         <tr><td>IR validity: answers that were not refusals or timeouts and made a Plan</td><td class="num">{{ "%.2f" | format(e.ir_validity) }}</td></tr>
         <tr><td>Reliability score (+1 right, 0 nothing run, &minus;1 a wrong Plan)</td><td class="num">{{ "%.2f" | format(e.reliability) }}</td></tr>

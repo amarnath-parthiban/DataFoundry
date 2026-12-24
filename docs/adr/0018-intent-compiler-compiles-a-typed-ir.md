@@ -55,7 +55,7 @@ Every Plan from both forms made the files and pages its Request asked for. SQL w
 
 **Rules for the build.**
 
-- **Refused by type.** The translator lists the parts of a query it knows. Any other part is refused by name: a window, a subquery in a condition, a UNION, a LIMIT without an ORDER BY, a second statement. It never searches the text and never guesses. The experiment's translator still guesses once: a column that is shown but not grouped is added to the grouping. The build does that only where the grouped columns hold a Key of that column's table, so no group is split, and refuses it otherwise.
+- **Refused by type.** The translator lists the parts of a query it knows. Any other part is refused by name: a window, a subquery in a condition, a UNION, a LIMIT without an ORDER BY, a second statement. It never searches the text and never guesses. The experiment's translator still guesses once: a column that is shown but not grouped is added to the grouping. The build does that only where the grouped columns hold a known Key of that column's table, so no group is split. Where the table has no known Key, as in an undocumented database, the translation adds a `check` Step: the run stops before any row is shown unless the grouped columns are unique in the whole table, before any filter. Anything else is refused. (The check was added on 2026-12-24 by the maintainer's decision, after the first build refused four correct queries of 28 for want of a Key.)
 - **The output is a field, not SQL.** It is one of four values and a title. The title passes the checks an export folder or a report title passes today, and a file is still written only under `--out`, after an Approval.
 - **One answer form.** Prompt version 3 replaces version 2; the written form is not kept as a fallback for the model, so there is one path to test and one to measure.
 - **A new miss class, `not_lifted`,** names the part that did not fit, in the terminal and in the stored `ModelInvocation`. The column is free text, so no migration is needed. As today, the raw answer is stored only when it failed.
@@ -70,7 +70,7 @@ Every Plan from both forms made the files and pages its Request asked for. SQL w
 
 If either fails, version 2 stays and this amendment is recorded as rejected.
 
-**Costs.** The `check` operation, which stops a run when a rule breaks, cannot be said in this form: from a Request it is lost, and it stays available in YAML. No development case asks for one. So are several files or pages in one Request. The translator is about 500 lines to maintain, tied to sqlglot's tree as the compiler already is.
+**Costs.** A person cannot ask for the `check` operation, which stops a run when a rule breaks, in this form: from a Request only the translation's own uniqueness check is made, and the others stay available in YAML. No development case asks for one. So are several files or pages in one Request. The translator is about 500 lines to maintain, tied to sqlglot's tree as the compiler already is.
 
 **Alternatives.**
 
