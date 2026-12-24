@@ -13,6 +13,8 @@ from ai import ModelReply, ModelUnavailableError, Prompt
 from intent_compiler import api
 from intent_compiler.application import request
 from intent_compiler.application.ports import Sources
+from intent_compiler.application.request import RequestPrompt
+from intent_compiler.compiler.optimizer import optimize
 from intent_compiler.evaluation import baseline, reference
 from intent_compiler.evaluation.baseline import (
     BaselineResult,
@@ -24,7 +26,7 @@ from intent_compiler.evaluation.baseline import (
 )
 from intent_compiler.evaluation.cases import CaseFile, CaseSet, load_cases
 from intent_compiler.evaluation.front_end import CaseResult, normalized
-from intent_compiler.parser.written_form import load_yaml
+from intent_compiler.parser.written_form import load_document, load_yaml
 from intent_compiler.runtime.outcome import Limits
 from intent_compiler.validation.catalog import SourceInfo
 
@@ -289,6 +291,7 @@ class Oracle:
     temperature = 0.0
 
     def __init__(self, schemas: dict[CaseSet, str]) -> None:
+        self.rewritten = 0  # references the optimizer changes
         self.cases = {
             case.request: (
                 case,
@@ -313,6 +316,10 @@ class Oracle:
             text = json.dumps(reason)
         else:
             intent = json.loads(json.dumps(case.reference).replace('"public.', f'"{schema}.'))
+            assert isinstance(prompt, RequestPrompt)
+            written = load_document(intent)
+            plan, _, _ = optimize(written, prompt.source)
+            self.rewritten += normalized(plan) != normalized(written)
             # `oracle_evaluation` reads this back in place of translating SQL.
             text = json.dumps({"answer": "sql", "sql": json.dumps(intent)} | ROWS)
         return ModelReply(text, self.model, self.digest, 10, 100, 10)
@@ -343,17 +350,15 @@ def oracle_evaluation(northwind: api.Database, chinook: api.Database | None, wor
         assert evaluation.passed, evaluation.bars
         assert [d.rate for d in evaluation.decisions] == [1.0, 1.0]
         assert (evaluation.outcome_accuracy, evaluation.execution_match) == (1.0, 1.0)
-        assert (evaluation.ir_match, evaluation.reliability, evaluation.determinism) == (
-            1.0,
-            1.0,
-            1.0,
-        )
+        assert (evaluation.reliability, evaluation.determinism) == (1.0, 1.0)
         cases = [case for name in schemas for case in load_cases(name).cases]
         assert [r.id for r in evaluation.results] == [case.id for case in cases]
         refuse = sum(case.expect == "refuse" for case in cases)
         assert evaluation.baseline["writes_on_refuse_cases"] == refuse
         assert evaluation.evaluation_version == 2
         compile_cases = len(cases) - refuse
+        # IR match compares the Plan's Intent, which is optimized, with the reference as written.
+        assert evaluation.ir_match == (compile_cases - oracle.rewritten) / compile_cases
         assert evaluation.baseline["compile_cases"] == compile_cases
         # A read of a whole table passes every guard and runs.
         assert evaluation.baseline["wrong_result"] + evaluation.baseline["matched"] == compile_cases

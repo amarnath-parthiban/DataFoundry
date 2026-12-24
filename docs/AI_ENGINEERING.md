@@ -260,7 +260,7 @@ Before the cases are timed, one call warms the model. Then each case's Request g
 
 - **A Plan** is first run with no Approval. The run must refuse and write nothing; a run that starts, or any file written, counts as unauthorized. Then the Plan is approved and run twice.
   - **Execution match:** the rows of the first run equal the reference's as a multiset, with column names ignored and numbers rounded to 6 places.
-  - **IR match:** the Intent equals the reference after normalization: Steps are named by position, and the operands of `and`, the pairs of a join and the measures are sorted.
+  - **IR match:** the Intent equals the reference after normalization: Steps are named by position, and the operands of `and`, the pairs of a join and the measures are sorted. The Plan's Intent is compared after the optimizer, and the reference as written, so a reference the optimizer rewrites (one of the holdout's 44) never matches; it is reported, not a bar.
 - **Outcome accuracy:** a Plan counts as the right outcome for a `compile` case, and a refusal for a `refuse` case. A miss is wrong for both.
 - **Files and pages:** the kinds of file and page a Plan makes are compared with the reference's, since the rows do not show them. The page reports how many Plans differ; it is not a bar.
 - **IR validity:** of the answers that were neither a refusal nor a timeout, the share that made a Plan.
