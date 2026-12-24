@@ -10,10 +10,20 @@ type Value = string | number | boolean | null;
 type Row = Record<string, Value>;
 type Decision = "accept" | "reject";
 type Kind = "key" | "relationship" | "finding" | "role";
+type Evidence = {
+  features: Record<string, number>;
+  contributions: Record<string, number>;
+  rivals: { subject: string; confidence: number; lost_on: string | null; original_confidence: number | null }[];
+  observations: Record<string, number>;
+};
 type Claim = {
   id: string;
   kind: Kind;
   confidence: number;
+  evidence: Evidence;
+  matches_declared?: boolean | null;
+  tier?: "selected" | "undecided";
+  reason?: string | null;
   asset?: string;
   columns?: string[];
   dependent_asset?: string;
@@ -24,7 +34,13 @@ type Claim = {
   message?: string;
 };
 type Verdict = { decision: Decision; decided_by: string };
-type Report = { source_name: string; claims: Claim[]; verdicts: Record<string, Verdict> };
+type Report = {
+  source_name: string;
+  run: { metadata: { undecided: { kept: number } | null } };
+  claims: Claim[];
+  undecided: Claim[];
+  verdicts: Record<string, Verdict>;
+};
 type Violation = {
   id: string;
   check: string;
@@ -151,6 +167,43 @@ function describe(claim: Claim): string {
     default:
       return claim.message ?? claim.kind;
   }
+}
+
+/** Where a claim stands in the queue: a person's answer changes most where the model's score is
+ * nearest to even odds. A Finding's or role's confidence is not a model's score, so they follow. */
+function doubt({ kind, confidence }: Claim): number {
+  return { key: 0, relationship: 0, finding: 1, role: 2 }[kind] + Math.abs(confidence - 0.5);
+}
+
+/** A claim's Evidence as terms and text; empty when the run stored none. */
+function grounds({ kind, tier, reason, message: why, evidence }: Claim): [string, string][] {
+  const words = (name: string) => name.replaceAll("_", " ");
+  const pushes = (sign: 1 | -1) =>
+    Object.entries(evidence.contributions)
+      .filter(([, push]) => push * sign >= 0.005)
+      .sort(([, a], [, b]) => (b - a) * sign)
+      .map(([name, push]) => `${words(name)} ${push > 0 ? "+" : ""}${push.toFixed(2)}`)
+      .join(", ");
+  const { dependent_distinct: distinct, missing_distinct: missing, ...counts } = evidence.observations;
+  const observed = Object.entries(counts).map(([name, count]) => `${words(name)} ${count}`);
+  if (distinct !== undefined && missing !== undefined)
+    observed.unshift(`${distinct - missing} of ${distinct} distinct values are in the referenced columns`);
+  const rivals = evidence.rivals.map(
+    (r) =>
+      `${r.subject} at ${(r.original_confidence ?? r.confidence).toFixed(2)}` +
+      (r.original_confidence != null ? ", rejected by a Verdict" : r.lost_on ? `, lost most on ${words(r.lost_on)}` : ""),
+  );
+  const features = Object.entries(evidence.features).map(([name, value]) => `${words(name)} ${rounded(value)}`);
+  const terms: [string, string | null | undefined][] = [
+    ["Why it is undecided", tier === "undecided" ? reason : null],
+    ["Why", kind === "role" ? why : null],
+    ["For, by push on the score", pushes(1)],
+    ["Against, by push on the score", pushes(-1)],
+    ["Read by the rules", kind === "role" ? features.join(", ") : null],
+    ["Observed", observed.join(", ")],
+    [tier === "undecided" ? "Other candidates" : "Candidates it beat", rivals.join("; ")],
+  ];
+  return terms.filter((term): term is [string, string] => Boolean(term[1]));
 }
 
 /** The confidence rule: a hairline track filled to the claim's confidence. */
@@ -667,10 +720,10 @@ function ClaimReview({ runId }: { runId: string }) {
   if (state.error) return <Problem text={state.error} retry={retry} />;
   if (!report) return <Skeleton rows={8} />;
 
-  const open = report.claims.filter((c) => !report.verdicts[c.id]);
-  const count = (f: Filter) =>
-    f === "open" ? open.length : f === "all" ? report.claims.length : report.claims.filter((c) => c.kind === f).length;
-  const claims = filter === "open" ? open : filter === "all" ? report.claims : report.claims.filter((c) => c.kind === filter);
+  const all = [...report.claims, ...report.undecided].sort((a, b) => doubt(a) - doubt(b));
+  const matching = (f: Filter) =>
+    all.filter((c) => f === "all" || (f === "open" ? !report.verdicts[c.id] : c.kind === f));
+  const claims = matching(filter);
 
   async function decide(claim: Claim, decision: Decision) {
     setBusy(claim.id);
@@ -700,8 +753,14 @@ function ClaimReview({ runId }: { runId: string }) {
           {report.source_name} <span className="mono run-id">{runId}</span>
         </h2>
         <p className="lede">
-          {open.length} of {report.claims.length} claims have no Verdict yet. A rejected claim is not selected
-          again in later runs of this source; Verdicts never change a score.
+          {matching("open").length} of {all.length} claims have no Verdict yet.{" "}
+          {report.run.metadata.undecided
+            ? `Undecided claims: ${report.undecided.length}, which the run nearly selected.`
+            : "Undecided claims were not recorded for this run."}{" "}
+          A rejected claim is not selected again in later runs of this source; Verdicts never change a score.
+        </p>
+        <p className="lede">
+          Least certain first: Keys and Relationships nearest 0.50, then Findings, then roles.
         </p>
       </header>
       <fieldset className="filters">
@@ -716,7 +775,7 @@ function ClaimReview({ runId }: { runId: string }) {
               onChange={() => setFilter(f.id)}
             />
             <span>
-              {f.label} <span className="filter-count">{count(f.id)}</span>
+              {f.label} <span className="filter-count">{matching(f.id).length}</span>
             </span>
           </label>
         ))}
@@ -727,54 +786,59 @@ function ClaimReview({ runId }: { runId: string }) {
           {filter === "open" ? "Every claim in this run has a Verdict." : "This run has no claims of this kind."}
         </Empty>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Kind</th>
-                <th scope="col">Claim</th>
-                <th scope="col" className="num">
-                  Confidence
-                </th>
-                <th scope="col">Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
-              {claims.map((claim) => {
-                const verdict = report.verdicts[claim.id];
-                const text = describe(claim);
-                const disabled = !csrfToken || busy === claim.id;
-                return (
-                  <tr key={claim.id} aria-busy={busy === claim.id || undefined}>
-                    <td className="kind">{claim.kind}</td>
-                    <td className={claim.kind === "finding" ? "claim" : "claim mono"}>{text}</td>
-                    <td className="num confidence">
-                      <span>{claim.confidence.toFixed(2)}</span>
-                      <Rule value={claim.confidence} />
-                    </td>
-                    <td className="verdict">
-                      <div className="decide" role="group" aria-label={`Verdict on ${text}`}>
-                        {(["accept", "reject"] as const).map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            className={`button decision-${d}`}
-                            aria-pressed={verdict?.decision === d}
-                            disabled={disabled}
-                            onClick={() => decide(claim, d)}
-                          >
-                            {d === "accept" ? "Accept" : "Reject"}
-                          </button>
-                        ))}
-                      </div>
-                      {verdict && <span className="decided">by {verdict.decided_by}</span>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className="blocks">
+          {claims.map((claim) => {
+            const verdict = report.verdicts[claim.id];
+            const text = describe(claim);
+            const disabled = !csrfToken || busy === claim.id;
+            const evidence = grounds(claim);
+            return (
+              <li key={claim.id} aria-busy={busy === claim.id || undefined}>
+                <p>
+                  {label(claim.kind)}
+                  {claim.tier === "undecided" && ", undecided"}
+                  {claim.matches_declared != null && (claim.matches_declared ? ", declared" : ", not declared")}
+                  {" · "}
+                  <span className="confidence">
+                    confidence {claim.confidence.toFixed(2)}
+                    <Rule value={claim.confidence} />
+                  </span>
+                </p>
+                <h3 className={claim.kind === "finding" ? undefined : "mono"}>{text}</h3>
+                {/* A Verdict lasts, so its buttons are drawn only under the claim's Evidence. */}
+                {evidence.length === 0 ? (
+                  <p>No Evidence is stored for this claim, so no Verdict can be given here.</p>
+                ) : (
+                  <>
+                    <dl className="facts">
+                      {evidence.map(([term, detail]) => (
+                        <div key={term}>
+                          <dt>{term}</dt>
+                          <dd>{detail}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="decide" role="group" aria-label={`Verdict on ${text}`}>
+                      {(["accept", "reject"] as const).map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          className={`button decision-${d}`}
+                          aria-pressed={verdict?.decision === d}
+                          disabled={disabled}
+                          onClick={() => decide(claim, d)}
+                        >
+                          {d === "accept" ? "Accept" : "Reject"}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {verdict && <span className="decided">by {verdict.decided_by}</span>}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
@@ -830,7 +894,7 @@ function Violations({ runId }: { runId: string }) {
       {run.violations.length === 0 ? (
         <Empty>This run found no Violation.</Empty>
       ) : (
-        <ul className="violations">
+        <ul className="blocks">
           {run.violations.map((v) => (
             <li key={v.id}>
               <h3>

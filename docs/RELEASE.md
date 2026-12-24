@@ -36,10 +36,10 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
    uv run python scripts/sample_reports.py reports/v<version>
    ```
 
-   Then record the demo GIF from them. The script drives the installed Microsoft Edge through Playwright and encodes with [gifski](https://github.com/ImageOptim/gifski); neither is a project dependency, so get the gifski binary from its GitHub release and check its sha256 against the release's.
+   Then record the demo GIF from them. The script drives the installed Microsoft Edge through Playwright and encodes with [gifski](https://github.com/ImageOptim/gifski); gifski is not a project dependency, so get its binary from its GitHub release and check its sha256 against the release's.
 
    ```sh
-   uv run --with playwright python scripts/demo_gif.py reports/v<version> <path to gifski>
+   uv run python scripts/demo_gif.py reports/v<version> <path to gifski>
    ```
 
 7. Time TPC-H SF1 on both engines with the TPC-H fold model. The first run generates SF1, which is never committed: about 1 GB in the benchmark cache, and a database on the server.

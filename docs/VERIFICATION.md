@@ -105,6 +105,7 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 ## What it does not cover
 
 - PostgreSQL, MySQL and MariaDB as *sources*. The e2e stage analyzes a SQLite source, while the PostgreSQL source path is covered by the `postgres` tests and the MySQL path by the `mysql` test, which runs in CI against MariaDB.
+- The web page. `pytest -m browser` checks it in Chromium: CI runs it on every pull request, and `CLAUDE.md` says what it needs.
 - How `run.html` looks. The checks prove it is offline and carries the right data; open it in a browser to judge the page.
 - Mutation testing (`mutmut`). See below.
 

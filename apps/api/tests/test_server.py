@@ -1,16 +1,22 @@
-"""The HTTP API through FastAPI's TestClient, with in-memory app state."""
+"""The HTTP API through FastAPI's TestClient, and the built page over it in a browser, both with
+in-memory app state."""
 
 import base64
 import re
 import sqlite3
+import threading
+import time
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import pytest
+import uvicorn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from playwright.sync_api import Browser, Locator, Page, Route, expect, sync_playwright
 
 from contract_breaker import api as contract
 from data_mirage import api as mirage
@@ -69,7 +75,8 @@ def client(state: State) -> TestClient:
 
 @pytest.fixture
 def run_id(state: State, tmp_path: Path) -> uuid.UUID:
-    """A run of a source with 9 owners and 30 pets."""
+    """A run of a source with 9 owners, 30 pets and 60 visits. `visit` has no Key, and its link to
+    a pet scores just too low to be selected."""
     path = tmp_path / "shop.db"
     with sqlite3.connect(path) as connection:
         connection.execute("CREATE TABLE owner (owner_id INTEGER PRIMARY KEY, name TEXT)")
@@ -78,11 +85,26 @@ def run_id(state: State, tmp_path: Path) -> uuid.UUID:
             " owner_id INTEGER REFERENCES owner (owner_id))"
         )
         connection.executemany("INSERT INTO owner VALUES (?, ?)", [(i, f"o{i}") for i in range(9)])
+        connection.execute("CREATE TABLE visit (pet_ref INTEGER, minutes INTEGER)")
         connection.executemany("INSERT INTO pet VALUES (?, ?)", [(i, i % 9) for i in range(30)])
+        visits = [(i % 11, 10 + i % 3) for i in range(60)]
+        connection.executemany("INSERT INTO visit VALUES (?, ?)", visits)
     connection.close()
     source = api.add_source(state.adapters, name="shop", url=f"sqlite:///{path.as_posix()}")
     api.take_snapshot(state.adapters, source, None)
     return api.analyze(state.adapters, source, None, trace_id=uuid.uuid4().hex).id
+
+
+def _dataset(state: State, run_id: uuid.UUID, out: Path) -> str:
+    generation = mirage.generate(
+        state.adapters,
+        run_id,
+        datasets=state.datasets,
+        password_of=lambda name: None,
+        trace_id=uuid.uuid4().hex,
+        out=out,
+    )
+    return str(generation.dataset.id)
 
 
 def test_lists_and_reports_are_the_cli_rows_and_report_json(
@@ -97,7 +119,7 @@ def test_lists_and_reports_are_the_cli_rows_and_report_json(
         ("shop", sources[1]["url"]),
     ]
     (snapshot,) = client.get("/api/snapshots", params={"source": "shop"}).json()
-    assert (snapshot["assets"], snapshot["unchanged"]) == (2, False)
+    assert (snapshot["assets"], snapshot["unchanged"]) == (3, False)
     (run,) = client.get("/api/runs").json()
     assert (run["id"], run["source"], run["status"]) == (str(run_id), "shop", "completed")
     assert client.get("/api/runs", params={"source": "pg"}).json() == []
@@ -107,15 +129,7 @@ def test_lists_and_reports_are_the_cli_rows_and_report_json(
     assert report == built.model_dump(mode="json")
     assert report["source_name"] == "shop"
 
-    generation = mirage.generate(
-        state.adapters,
-        run_id,
-        datasets=state.datasets,
-        password_of=lambda name: None,
-        trace_id=uuid.uuid4().hex,
-        out=tmp_path / "copy.sqlite",
-    )
-    dataset_id = str(generation.dataset.id)
+    dataset_id = _dataset(state, run_id, tmp_path / "copy.sqlite")
     assert [d["id"] for d in client.get("/api/datasets").json()] == [dataset_id]
     assert client.get("/api/datasets", params={"run": str(uuid.uuid4())}).json() == []
     assert client.get(f"/api/datasets/{dataset_id}").json()["id"] == dataset_id
@@ -182,21 +196,22 @@ def test_investigation_report_is_the_stored_report(
     assert client.get(f"/api/investigations/{found}").json() == {"investigation": {"id": "x"}}
 
 
+def _investigation(day: int) -> autopsy.Investigation:
+    return autopsy.Investigation(
+        id=uuid.uuid4(),
+        workflow_run_id=uuid.uuid4(),  # not stored: its Workflow is unknown
+        healthy_run_ids=(),
+        created_at=datetime(2026, 12, day, tzinfo=UTC),
+        trace_id="a" * 32,
+        algorithm_version="2",
+        config=autopsy.InvestigationConfig(),
+        suspects=(),
+    )
+
+
 def test_investigations_are_listed_newest_first(state: State, client: TestClient) -> None:
     assert client.get("/api/investigations").json() == []
-    older, newer = (
-        autopsy.Investigation(
-            id=uuid.uuid4(),
-            workflow_run_id=uuid.uuid4(),  # not stored: its Workflow is unknown
-            healthy_run_ids=(),
-            created_at=datetime(2026, 12, day, tzinfo=UTC),
-            trace_id="a" * 32,
-            algorithm_version="2",
-            config=autopsy.InvestigationConfig(),
-            suspects=(),
-        )
-        for day in (1, 2)
-    )
+    older, newer = _investigation(1), _investigation(2)
     state.store.investigations.add(older)
     state.store.investigations.add(newer)
     listed = client.get("/api/investigations").json()
@@ -214,19 +229,9 @@ def test_investigations_are_listed_newest_first(state: State, client: TestClient
     }
 
 
-def test_plans_and_plan_runs_are_listed_and_their_reports_served(
-    state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
-) -> None:
+def _plan_run(state: State, runs_root: Path) -> tuple[intent.PlanAttempt, intent.PlanRun]:
+    """A Plan that reads every pet, and its completed PlanRun."""
     sources = intent.SchemaArchaeologistSources(state.adapters)
-    refused = intent.compile_intent(
-        state.intents,
-        sources,
-        intent.load_document(
-            {"source": "shop", "steps": [{"name": "x", "op": "read", "table": "main.nope"}]}
-        ),
-        origin="file",
-        trace_id="t",
-    )
     steps = [{"name": "p", "op": "read", "table": "main.pet"}]
     planned = intent.compile_intent(
         state.intents,
@@ -244,9 +249,25 @@ def test_plans_and_plan_runs_are_listed_and_their_reports_served(
         password=None,
         trace_id="t",
         code_commit="f" * 40,
-        runs_root=tmp_path / "runs",
+        runs_root=runs_root,
     )
     assert outcome.succeeded
+    return planned, run
+
+
+def test_plans_and_plan_runs_are_listed_and_their_reports_served(
+    state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
+) -> None:
+    refused = intent.compile_intent(
+        state.intents,
+        intent.SchemaArchaeologistSources(state.adapters),
+        intent.load_document(
+            {"source": "shop", "steps": [{"name": "x", "op": "read", "table": "main.nope"}]}
+        ),
+        origin="file",
+        trace_id="t",
+    )
+    planned, run = _plan_run(state, tmp_path / "runs")
 
     plans = {p["id"]: p for p in client.get("/api/plans").json()}
     assert plans[str(refused.id)]["outcome"] == "refused"
@@ -598,3 +619,210 @@ def test_a_page_folder_without_assets_is_refused(state: State, tmp_path: Path) -
 def test_a_page_without_one_head_is_refused() -> None:
     with pytest.raises(ValueError, match="</head>"):
         server.with_token("<html><body></body></html>", "t")
+
+
+# The built page in Chromium (roadmap decision MD-11), left out of a plain `pytest`: these need
+# `npm run build` in apps/web and `playwright install chromium`.
+
+NEAR_MISS = "Verdict on main.visit (pet_ref) → main.pet (pet_id)"
+# Controls that end outside the window or outside a box that clips or scrolls sideways.
+CUT_OFF = """() => [...document.querySelectorAll("a:not(.skip), button, input")].filter((c) => {
+  let [left, right] = [0, document.documentElement.clientWidth];
+  for (let box = c.parentElement; box; box = box.parentElement)
+    if (getComputedStyle(box).overflowX !== "visible") {
+      left = Math.max(left, box.getBoundingClientRect().left);
+      right = Math.min(right, box.getBoundingClientRect().right);
+    }
+  const { left: start, right: end, width } = c.getBoundingClientRect();
+  return width === 0 || start < left - 1 || end > right + 1;
+}).map((c) => c.outerHTML)"""
+
+
+class Desk(NamedTuple):
+    page: Page
+    examples: dict[str, str]  # an address of the page, and what a stored record shows there
+
+
+@pytest.fixture(scope="module")
+def browser() -> Iterator[Browser]:
+    with sync_playwright() as driver:
+        chromium = driver.chromium.launch()
+        yield chromium
+        chromium.close()
+
+
+@pytest.fixture
+def desk(
+    state: State, run_id: uuid.UUID, tmp_path: Path, repo_root: Path, browser: Browser
+) -> Iterator[Desk]:
+    """The built page, over a stored record of every kind."""
+    web = repo_root / "apps" / "web"
+    built = web / "dist" / "index.html"
+    newest = max(p.stat().st_mtime for p in (web / "src").iterdir())
+    if not built.exists() or built.stat().st_mtime < newest:
+        pytest.fail("Build the page first: `npm ci` and `npm run build` in apps/web.")
+    dataset = _dataset(state, run_id, tmp_path / "copy.sqlite")
+    investigation = _investigation(1)
+    state.store.investigations.add(investigation)
+    contract_run = _contract_run(1, "sample", 2)
+    state.contracts.add(contract_run, "{}", _journal(contract_run))
+    plan, plan_run = _plan_run(state, tmp_path / "runs")
+
+    app = uvicorn.Server(uvicorn.Config(_app(state, web / "dist"), port=0, log_level="warning"))
+    thread = threading.Thread(target=app.run, daemon=True)
+    thread.start()
+    while not app.started:
+        assert thread.is_alive()
+        time.sleep(0.01)
+    port = app.servers[0].sockets[0].getsockname()[1]
+    page = browser.new_page(base_url=f"http://127.0.0.1:{port}", reduced_motion="reduce")
+    yield Desk(
+        page,
+        {
+            "review": str(run_id),
+            "sources": "shop",
+            "sources/shop": "shop",
+            "runs": str(run_id)[:8],
+            "datasets": dataset[:8],
+            f"datasets/{dataset}": dataset,
+            "investigations": str(investigation.id)[:8],
+            "contracts": str(contract_run.id),
+            "plans": str(plan_run.id)[:8],
+            f"plans/{plan.id}": str(plan.id),
+            f"plan-runs/{plan_run.id}": str(plan_run.id),
+        },
+    )
+    page.close()
+    app.should_exit = True
+    thread.join(10)
+
+
+def _open(desk: Desk, address: str) -> None:
+    """Every claim and its controls, on the Review tab; every row, elsewhere."""
+    desk.page.goto(f"/#{address}")
+    expect(desk.page.locator("main")).to_contain_text(desk.examples[address])
+    expect(desk.page.locator(".skeleton")).to_have_count(0)
+    if address == "review":
+        desk.page.get_by_role("radio", name="All").check()
+
+
+@pytest.mark.browser
+def test_every_tab_renders_its_stored_examples_without_a_console_error(desk: Desk) -> None:
+    errors: list[str] = []
+    desk.page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    desk.page.on("pageerror", lambda error: errors.append(str(error)))
+    desk.page.goto("/")
+    tabs = desk.page.get_by_role("navigation", name="Sections").get_by_role("link").all()
+    assert {t.get_attribute("href") for t in tabs} <= {f"#{address}" for address in desk.examples}
+    for address in desk.examples:
+        _open(desk, address)
+        expect(desk.page.get_by_role("alert")).to_have_count(0)
+    assert errors == []
+
+
+@pytest.mark.browser
+def test_a_verdict_is_asked_for_only_under_its_evidence_least_certain_first(
+    desk: Desk, state: State, run_id: uuid.UUID
+) -> None:
+    report = api.build_report(state.adapters, run_id)
+    assert report.undecided
+    desk.page.set_viewport_size({"width": 375, "height": 812})
+    _open(desk, "review")
+    blocks = desk.page.locator(".blocks > li")
+    ranks = {"key": 0, "relationship": 0, "finding": 1, "role": 2}
+    queue = sorted(
+        [*report.claims, *report.undecided],
+        key=lambda c: (ranks[c.kind], abs(c.confidence - 0.5)),
+    )
+    assert queue[0] in report.undecided
+    expect(blocks).to_have_count(len(queue))
+    for block, claim in zip(blocks.all(), queue, strict=True):
+        expect(block.locator("p").first).to_contain_text(re.compile(claim.kind, re.IGNORECASE))
+        expect(block.locator("p").first).to_contain_text(f"{claim.confidence:.2f}")
+        evidence, verdict = block.locator(".facts"), block.get_by_role("group")
+        expect(evidence.locator("dd").first).to_have_text(re.compile(r"\w"))
+        # Both fit on a phone's screen at once.
+        assert 0 < _bottom(verdict) - _bottom(evidence) < 60
+        assert _bottom(verdict) - _top(evidence) < 812
+    expect(blocks.first).to_contain_text(report.undecided[0].reason or "no reason")
+    expect(blocks.first).to_contain_text("11 of 11 distinct values are in the referenced columns")
+
+    def without_evidence(route: Route) -> None:
+        answer = route.fetch()
+        body = answer.json()
+        body["claims"][0]["evidence"] = {
+            "features": {},
+            "contributions": {},
+            "rivals": [],
+            "observations": {},
+        }
+        route.fulfill(response=answer, json=body)
+
+    desk.page.route(f"**/api/runs/{run_id}", without_evidence)
+    desk.page.reload()
+    _open(desk, "review")
+    bare = blocks.filter(has_text="No Evidence is stored")
+    expect(bare).to_have_count(1)
+    expect(bare.get_by_role("button")).to_have_count(0)
+
+
+def _top(element: Locator) -> float:
+    box = element.bounding_box()
+    assert box is not None
+    return box["y"]
+
+
+def _bottom(element: Locator) -> float:
+    box = element.bounding_box()
+    assert box is not None
+    return box["y"] + box["height"]
+
+
+@pytest.mark.browser
+def test_a_verdict_given_on_the_page_is_saved_shown_and_survives_a_reload(
+    desk: Desk, state: State, run_id: uuid.UUID
+) -> None:
+    desk.page.goto("/")
+    near_miss = desk.page.get_by_role("group", name=NEAR_MISS)
+    near_miss.get_by_role("button", name="Reject").click()
+    expect(near_miss).to_have_count(0)  # it left the claims with no Verdict yet
+    report = api.build_report(state.adapters, run_id)
+    (verdict,) = report.verdicts.values()
+    assert (verdict.claim_id, verdict.decision) == (report.undecided[0].id, "reject")
+    for _ in range(2):
+        _open(desk, "review")
+        rejected = near_miss.get_by_role("button", name="Reject")
+        expect(rejected).to_have_attribute("aria-pressed", "true")
+        expect(desk.page.get_by_text(f"by {verdict.decided_by}", exact=True)).to_be_visible()
+        desk.page.reload()
+
+
+@pytest.mark.browser
+def test_no_control_is_cut_off_at_any_width(desk: Desk) -> None:
+    for width in (375, 768, 1024, 1440):
+        desk.page.set_viewport_size({"width": width, "height": 900})
+        for address in desk.examples:
+            _open(desk, address)
+            assert desk.page.evaluate(CUT_OFF) == [], (width, address)
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_an_accessibility_scan_finds_nothing_serious(
+    desk: Desk, repo_root: Path, scheme: Literal["light", "dark"]
+) -> None:
+    axe = repo_root / "apps" / "web" / "node_modules" / "axe-core" / "axe.min.js"
+    desk.page.emulate_media(color_scheme=scheme)
+    desk.page.goto("/")
+    desk.page.evaluate(axe.read_text(encoding="utf-8"))
+    accept = desk.page.get_by_role("group", name=NEAR_MISS).get_by_role("button", name="Accept")
+    accept.click()  # so that a given Verdict is scanned too
+    expect(accept).to_have_count(0)
+    for address in desk.examples:
+        _open(desk, address)
+        serious = [
+            (v["id"], [n["html"] for n in v["nodes"]])
+            for v in desk.page.evaluate("axe.run()")["violations"]
+            if v["impact"] in ("serious", "critical")
+        ]
+        assert serious == [], address

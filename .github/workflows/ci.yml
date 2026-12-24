@@ -62,7 +62,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest
 
-  # Ticket 019: the web page type-checks and bundles. No dependency's install script runs.
+  # Ticket 019: the web page type-checks, bundles, and works in a browser over in-memory state.
+  # No npm package's install script runs.
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -77,6 +78,16 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.10"
+          enable-cache: true
+      - run: uv sync --locked
+        working-directory: .
+      - run: uv run playwright install --with-deps chromium
+        working-directory: .
+      - run: uv run pytest -m browser
+        working-directory: .
 
   # Ticket 008: the benchmark run on every push to main. AdventureWorks runs weekly in
   # benchmark-full.yml; the TPC-H SF1 latency run and the sealed holdout run locally. Missing the
