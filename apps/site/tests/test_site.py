@@ -155,7 +155,9 @@ def test_repository_links_name_files_that_exist(repo_root: Path) -> None:
     assert {path for path in wanted if not (repo_root / path).exists()} == set()
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/USAGE.md"])
+@pytest.mark.parametrize(
+    "name", ["README.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/STATUS.md"]
+)
 def test_links_in_the_guides_resolve(repo_root: Path, name: str) -> None:
     source = repo_root / name
     pages = "https://amarnath-parthiban.github.io/DataFoundry/"

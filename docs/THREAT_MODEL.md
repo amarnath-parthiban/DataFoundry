@@ -161,6 +161,12 @@ The optional SDV generator (`--generator sdv`, [ADR 0011](adr/0011-sdv-as-an-opt
 - Every report page shares the chrome from `packages/report_kit` (ADR 0012): a top bar, a skip link and a footer, with no script. Its links go only to anchors on the page and to the JSON file written beside it, so it adds no fetch and no way out of the page's folder. Tests hold the run and dataset pages to that.
 - `run.html` fetches nothing: Cytoscape.js 3.35.0 is vendored in the package and inlined, pinned by a test to the sha256 of the file in its npm tarball. A Content-Security-Policy (`default-src 'none'`, scripts only with the page's random nonce) stops a browser loading anything else.
 
+### The public website
+
+- `reports/` is public once a tag is pushed, so everything in it must be fit to publish. Reports on your own sources go under `~/.datafoundry/`, never there. A test refuses a published file that names a home folder.
+- The site's pages load files from their own origin only. The policy is `default-src 'none'` with `style-src`, `script-src` and `img-src` of `'self'`, so an inline script or style does not run. Names from reports are escaped by Jinja2, and the script writes them with `textContent`.
+- The site sets no cookie, has no form that sends anything and measures no visitor.
+
 ### Narration (the local LLM)
 
 - `datafoundry autopsy narrate` sends one prompt to Ollama at `127.0.0.1:11434`, or at `OLLAMA_HOST` when it is set; nothing leaves the machine unless `OLLAMA_HOST` points elsewhere. The adapter in `packages/ai` ignores `HTTP_PROXY` and the system proxy settings, so no proxy sees a prompt, and its error messages print the URL without any `user:password@`. The prompt holds the top 3 Suspects' Evidence: node ids, job states, metric names, Evidence details (column names from schema diffs, "FAIL event with errorMessage") and the statistics. It never holds a row value, an `errorMessage`, an ExecutionEvent id or a time.

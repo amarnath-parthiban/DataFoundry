@@ -4,7 +4,7 @@
 
 ## Running it
 
-PostgreSQL must be running (see the README quick start). Point the script at the server's maintenance database, the same URL the PostgreSQL tests use:
+PostgreSQL must be running (see the README's installation section). Point the script at the server's maintenance database, the same URL the PostgreSQL tests use:
 
 ```sh
 export DATAFOUNDRY_TEST_DATABASE_URL=postgresql+psycopg://datafoundry:<password>@127.0.0.1:5432/postgres

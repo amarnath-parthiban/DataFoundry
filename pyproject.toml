@@ -133,6 +133,7 @@ testpaths = [
     ".claude/hooks",
     "apps/api/tests",
     "apps/cli/tests",
+    "apps/site/tests",
     "modules/contract_breaker/tests",
     "modules/data_mirage/tests",
     "modules/intent_compiler/tests",
