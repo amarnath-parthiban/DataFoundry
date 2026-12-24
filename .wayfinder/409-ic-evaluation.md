@@ -96,8 +96,8 @@ Amended 2026-12-24 by the maintainer's decision under MD-06 of the [roadmap regi
   - A script found no reference whose result is arbitrary, or departs from what its Request states about the result.
   - After lowercasing and stripping punctuation, no Request equals one in development or in holdout versions 1 and 2. One draft came above a `difflib` ratio of 0.8 against version 2, and was replaced with a different question. The highest ratio is now 0.65.
   - Two `out_of_scope` drafts were replaced before sealing, because an unusual Intent might have answered them.
-- **Sealed:** SHA-256 of each file as committed, with LF line endings. `test_evaluation.py` pins both.
+- **Sealed until then:** SHA-256 of each file as committed, with LF line endings. `test_evaluation.py` pins both.
   - `holdout.json`: `8918c08d1db368e66e98be6b42726c05c63b10a5947272cd36309e9a2e5aa859`
   - `holdout_chinook.json`: `34437ed3d108c6620e1da852f256bb6343a8dce9e68af7cb6a8f4f90b78d62f4`
-- **Not opened:** no model has been scored on it. Whoever works on the front end does not read either file or the pull request's diff before the release that opens it. The files are in the repository, so the seal is a rule and a hash, not a lock.
+- **Opened once, on 2026-12-24,** on the maintainer's word, for prompt version 3 at commit `aacf07a` (`main` at `fb8ab0f` with only the version number changed): outcome accuracy 0.68 (41 of 60) and execution match 0.55 (24 of 44). Both miss, and the numbers stand as they are. It is spent for later prompts. The maintainer also decided that one bar covers both files. Before that, no model had been scored on it and the front end's author had read neither file nor the pull request's diff. The files were in the repository, so the seal was a rule and a hash, not a lock.
 - **Order of events:** S3.3 asked for the hash to be committed before the change it judges. Prompt version 3 was merged first, in pull request 261, so for that version the set rests on its author not having seen the front end, not on the order of the commits.
