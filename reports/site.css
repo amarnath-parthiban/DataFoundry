@@ -47,6 +47,7 @@ h2 + :is(.table-wrap, .flow, .io, .split, .states, .choices, .filter, .faq) { ma
 h2 + .flow { margin-top: 38px; }
 .outcomes + .note { margin-top: 12px; }
 [data-tabs] ~ h3 { margin-top: 48px; }
+.links + h3 { margin-top: 28px; }
 .page-body p, .page-body li, .page-body dd { max-width: 72ch; }
 .wrap { max-width: var(--width); margin: 0 auto; padding-inline: var(--gutter); }
 .page-body { padding-bottom: 96px; }
