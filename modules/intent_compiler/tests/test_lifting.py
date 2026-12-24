@@ -178,13 +178,90 @@ def test_a_column_fixed_by_a_grouped_key_joins_the_group(northwind: SourceInfo) 
     )
     grouped = [s for s in lift(sql, northwind)["steps"] if s["op"] == "aggregate"]
     assert grouped[0]["group_by"] == ["c__customer_id", "c__company_name"]
+    assert not [s for s in lift(sql, northwind)["steps"] if s["op"] == "check"]
     # A Key that may be null fixes nothing: its nulls are one group of many rows.
     table = next(t for t in northwind.tables if t.qualified_name == "public.customers")
     columns = tuple(c.model_copy(update={"nullable": True}) for c in table.columns)
     loose = table.model_copy(update={"columns": columns})
     others = tuple(t for t in northwind.tables if t is not table)
+    steps = lift(sql, northwind.model_copy(update={"tables": (*others, loose)}))["steps"]
+    assert [s["columns"] for s in steps if s["op"] == "check"] == [["c__customer_id"]]
+
+
+@pytest.mark.parametrize(
+    ("sql", "checked", "repeated", "rows"),
+    [
+        (
+            "SELECT c.company_name, c.country, COUNT(*) AS n FROM customers c JOIN orders o"
+            " ON o.customer_id = c.customer_id GROUP BY c.customer_id",
+            ["c__customer_id"],
+            0,
+            3,
+        ),
+        (
+            "SELECT order_id, product_id, SUM(quantity) FROM order_details"
+            " GROUP BY order_id, unit_price",
+            ["order_id", "unit_price"],
+            0,
+            5,
+        ),
+        # The filter leaves one row for each order, but the table is what is checked.
+        (
+            "SELECT order_id, product_id, SUM(quantity) FROM order_details"
+            " WHERE product_id = 11 GROUP BY order_id",
+            ["order_id"],
+            2,
+            0,
+        ),
+        ("SELECT country, company_name FROM customers GROUP BY country", ["country"], 0, 3),
+        (
+            "SELECT ship_country, freight, COUNT(*) FROM orders GROUP BY ship_country",
+            ["ship_country"],
+            5,
+            0,
+        ),
+    ],
+)
+def test_without_a_known_key_the_run_proves_the_group(
+    sql: str,
+    checked: list[str],
+    repeated: int,
+    rows: int,
+    catalog: Any,
+    northwind: SourceInfo,
+    northwind_file: Path,
+    tmp_path: Path,
+) -> None:
+    bare = tuple(t.model_copy(update={"keys": ()}) for t in northwind.tables)
+    source = northwind.model_copy(update={"tables": bare})
+    document = lift(sql, source)
+    checks = [s for s in document["steps"] if s["op"] == "check"]
+    assert [(s["rule"], s["columns"]) for s in checks] == [("unique", checked)]
+    outcome = run_plan(
+        compile_plan(check(load_document(document), type(catalog)(source), "file")),
+        Source(kind="duckdb", url=f"duckdb:///{northwind_file.as_posix()}", password=None),
+        tmp_path / "run",
+        out=tmp_path / "out",
+        limits=Limits(),
+        render_report=lambda title, columns, rows, total: title,
+    )
+    if repeated:
+        assert (outcome.failure_class, outcome.check_count) == ("check_failed", repeated)
+    else:
+        assert outcome.succeeded, outcome.message
+    assert len(outcome.preview) == rows
+
+
+def test_a_shown_column_with_nothing_of_its_table_grouped_is_refused(
+    northwind: SourceInfo,
+) -> None:
+    bare = tuple(t.model_copy(update={"keys": ()}) for t in northwind.tables)
     with pytest.raises(LiftError, match="neither grouped"):
-        lift(sql, northwind.model_copy(update={"tables": (*others, loose)}))
+        lift(
+            "SELECT o.customer_id, c.company_name, COUNT(*) FROM orders o JOIN customers c"
+            " ON o.customer_id = c.customer_id GROUP BY o.customer_id",
+            northwind.model_copy(update={"tables": bare}),
+        )
 
 
 def test_a_file_or_page_becomes_the_last_step(northwind: SourceInfo) -> None:

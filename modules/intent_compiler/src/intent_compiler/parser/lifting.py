@@ -75,6 +75,7 @@ class _Relation:
     dates: set[str] = field(default_factory=set)  # the Step's columns that hold dates
     # The table's Keys that hold no null, in the Step's columns; none for a query's output.
     keys: list[set[str]] = field(default_factory=list)
+    keyed: bool = False  # whether the table has such a Key, named by the query or not
 
 
 def lift(sql: str, source: _Source) -> dict[str, Any]:
@@ -222,11 +223,13 @@ class _Lifter:
         if len(known) != 1:
             raise LiftError("an unknown table")
         filled = {c.name for c in known[0].columns if not c.nullable}
+        keys = [set(key) for key in known[0].keys if set(key) <= filled]
         return _Relation(
             self.add("read", table=known[0].qualified_name),
             {c.name.lower(): c.name for c in known[0].columns},
             {c.name for c in known[0].columns if c.family == "temporal"},
-            [set(key) for key in known[0].keys if set(key) <= filled],
+            keys,
+            bool(keys),
         )
 
     def _output(self, node: exp.Select, scope: "_Scope") -> _Relation:
@@ -444,11 +447,18 @@ class _Scope:
         return self.derived[text]
 
     def _fixed(self, column: exp.Expr, groups: list[exp.Expr]) -> bool:
-        """Whether `groups` hold a Key of the column's table, so it has one value in a group."""
+        """Whether the column has one value in a group: `groups` hold a Key of its table. Where
+        the table has no known Key, a `check` Step proves the grouped columns are one, or stops
+        the run before any row is shown."""
         alias, _ = self.find(column)
+        relation = self.relations[alias]
         plain = [self.find(g) for g in (g.unnest() for g in groups) if isinstance(g, exp.Column)]
         grouped = {name for owner, name in plain if owner == alias}
-        return any(key <= grouped for key in self.relations[alias].keys)
+        if relation.keyed or not grouped:
+            return any(key <= grouped for key in relation.keys)
+        relation.keys, relation.keyed = [grouped], True
+        self.lifter.add("check", input=relation.step, rule="unique", columns=sorted(grouped))
+        return True
 
     def aggregate(self, groups: list[exp.Expr], shown: list[exp.Expr]) -> None:
         """Group, then measure what `shown` measures. A column that is shown and not grouped
