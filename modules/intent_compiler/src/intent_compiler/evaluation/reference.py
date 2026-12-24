@@ -76,7 +76,7 @@ class ReferenceEvaluation(BaseModel):
 
 @dataclass(frozen=True)
 class Setting:
-    """Where an evaluation runs: Northwind registered in memory, and a folder for its runs."""
+    """Where an evaluation runs: its database registered in memory, and a folder for its runs."""
 
     cases: CaseFile
     sources: Sources
@@ -124,7 +124,7 @@ def evaluate_reference(
     schema: str = "public",
     code_commit: str | None = None,
 ) -> ReferenceEvaluation:
-    """Register the Northwind at `url` in memory, then compile and run each reference Intent
+    """Register the database at `url` in memory, then compile and run each reference Intent
     twice. Results, exports and reports go under `work`, which must not exist yet."""
     where = setting(url, password, work, case_set, schema, code_commit)
     started_at = datetime.now(UTC)

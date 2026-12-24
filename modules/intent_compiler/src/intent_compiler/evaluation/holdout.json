@@ -1,526 +1,451 @@
 {
- "version": 2,
+ "version": 3,
  "case_set": "holdout",
  "source": "northwind",
  "schema_name": "public",
  "cases": [
   {
-   "id": "k01",
-   "request": "List the company name and city of every customer in Germany.",
+   "id": "n01",
+   "request": "Which of our customers are in Germany or Austria? I need the company name, the city and the phone number for each.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "cu",
-      "op": "read",
-      "table": "public.customers"
-     },
-     {
-      "name": "f",
-      "op": "filter",
-      "input": "cu",
-      "where": "country = 'Germany'"
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "f",
-      "columns": [
-       "company_name",
-       "city"
-      ]
-     }
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "nearby", "op": "filter", "input": "customers", "where": "country = 'Germany' OR country = 'Austria'"},
+     {"name": "contacts", "op": "select", "input": "nearby", "columns": ["company_name", "city", "phone"]}
     ]
    }
   },
   {
-   "id": "k02",
-   "request": "How many orders has each employee handled? Show the employee id and the number of orders.",
+   "id": "n02",
+   "request": "How many orders has each shipping company been given, whether or not they have gone out yet? Show the company's name and the number of orders, and leave out any company that has never had one.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "o",
-      "op": "read",
-      "table": "public.orders"
-     },
-     {
-      "name": "a",
-      "op": "aggregate",
-      "input": "o",
-      "group_by": [
-       "employee_id"
-      ],
-      "measures": [
-       {
-        "name": "orders",
-        "function": "count"
-       }
-      ]
-     }
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "shippers", "op": "read", "table": "public.shippers"},
+     {"name": "given", "op": "join", "left": "orders", "right": "shippers", "on": [{"left": "ship_via", "right": "shipper_id"}]},
+     {"name": "per_shipper", "op": "aggregate", "input": "given", "group_by": ["company_name"], "measures": [{"name": "orders", "function": "count"}]}
     ]
    }
   },
   {
-   "id": "k03",
-   "request": "For products that are not discontinued (discontinued = 0), give the number of products and their average unit price, as one row with the count first.",
+   "id": "n03",
+   "request": "Which orders took more than 30 days to go out, counting from the day they were placed to the day they were shipped? Show the order number, the customer's company name and the number of days, slowest first.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "p",
-      "op": "read",
-      "table": "public.products"
-     },
-     {
-      "name": "f",
-      "op": "filter",
-      "input": "p",
-      "where": "discontinued = 0"
-     },
-     {
-      "name": "a",
-      "op": "aggregate",
-      "input": "f",
-      "group_by": [],
-      "measures": [
-       {
-        "name": "products",
-        "function": "count"
-       },
-       {
-        "name": "average_price",
-        "function": "avg",
-        "column": "unit_price"
-       }
-      ]
-     }
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "timed", "op": "derive", "input": "orders", "column": "days", "expression": "days_between(order_date, shipped_date)"},
+     {"name": "slow", "op": "filter", "input": "timed", "where": "days > 30"},
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "named", "op": "join", "left": "slow", "right": "customers", "on": [{"left": "customer_id", "right": "customer_id"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["order_id", "company_name", "days"]},
+     {"name": "slowest_first", "op": "sort", "input": "listed", "by": [{"column": "days", "descending": true}]}
     ]
    }
   },
   {
-   "id": "k04",
-   "request": "Show each product's name and its category name, only for products with a unit price above 50.",
+   "id": "n04",
+   "request": "For which products is there more on its way to us than we have on the shelf, that is, more units on order than units in stock? Count discontinued products too. I'd like the product name, the supplier's company name, the units in stock and the units on order.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "p",
-      "op": "read",
-      "table": "public.products"
-     },
-     {
-      "name": "f",
-      "op": "filter",
-      "input": "p",
-      "where": "unit_price > 50"
-     },
-     {
-      "name": "ps",
-      "op": "select",
-      "input": "f",
-      "columns": [
-       "product_name",
-       "category_id"
-      ]
-     },
-     {
-      "name": "ca",
-      "op": "read",
-      "table": "public.categories"
-     },
-     {
-      "name": "cs",
-      "op": "select",
-      "input": "ca",
-      "columns": [
-       "category_id",
-       "category_name"
-      ]
-     },
-     {
-      "name": "j",
-      "op": "join",
-      "left": "ps",
-      "right": "cs",
-      "how": "inner",
-      "on": [
-       {
-        "left": "category_id",
-        "right": "category_id"
-       }
-      ]
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "j",
-      "columns": [
-       "product_name",
-       "category_name"
-      ]
-     }
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "incoming", "op": "filter", "input": "products", "where": "units_on_order > units_in_stock"},
+     {"name": "suppliers", "op": "read", "table": "public.suppliers"},
+     {"name": "supplied", "op": "join", "left": "incoming", "right": "suppliers", "on": [{"left": "supplier_id", "right": "supplier_id"}]},
+     {"name": "listed", "op": "select", "input": "supplied", "columns": ["product_name", "company_name", "units_in_stock", "units_on_order"]}
     ]
    }
   },
   {
-   "id": "k05",
-   "request": "What are the 3 most expensive products? Show the product name and unit price, highest price first.",
+   "id": "n05",
+   "request": "Add up the freight on orders placed in 1997 for each country they were shipped to. Only show countries where it came to more than 1,000, with the country and its total, largest total first. No rounding.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "p",
-      "op": "read",
-      "table": "public.products"
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "p",
-      "columns": [
-       "product_name",
-       "unit_price"
-      ]
-     },
-     {
-      "name": "so",
-      "op": "sort",
-      "input": "s",
-      "by": [
-       {
-        "column": "unit_price",
-        "descending": true
-       }
-      ]
-     },
-     {
-      "name": "l",
-      "op": "limit",
-      "input": "so",
-      "count": 3
-     }
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "placed_1997", "op": "filter", "input": "orders", "where": "order_date >= DATE '1997-01-01' AND order_date <= DATE '1997-12-31'"},
+     {"name": "per_country", "op": "aggregate", "input": "placed_1997", "group_by": ["ship_country"], "measures": [{"name": "total_freight", "function": "sum", "column": "freight"}]},
+     {"name": "over_1000", "op": "filter", "input": "per_country", "where": "total_freight > 1000"},
+     {"name": "largest_first", "op": "sort", "input": "over_1000", "by": [{"column": "total_freight", "descending": true}]}
     ]
    }
   },
   {
-   "id": "k06",
-   "request": "Which countries do our suppliers come from? List each country once.",
+   "id": "n06",
+   "request": "What were our five biggest orders of all time by value? Work out the value as unit price times quantity less the discount, added up over the order's lines. Give the order number, the customer's company name and the value, biggest first, without rounding.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "su",
-      "op": "read",
-      "table": "public.suppliers"
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "su",
-      "columns": [
-       "country"
-      ]
-     },
-     {
-      "name": "d",
-      "op": "distinct",
-      "input": "s"
-     }
+     {"name": "lines", "op": "read", "table": "public.order_details"},
+     {"name": "valued", "op": "derive", "input": "lines", "column": "line_value", "expression": "unit_price * quantity * (1 - discount)"},
+     {"name": "per_order", "op": "aggregate", "input": "valued", "group_by": ["order_id"], "measures": [{"name": "order_value", "function": "sum", "column": "line_value"}]},
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "placed", "op": "join", "left": "per_order", "right": "orders", "on": [{"left": "order_id", "right": "order_id"}]},
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "named", "op": "join", "left": "placed", "right": "customers", "on": [{"left": "customer_id", "right": "customer_id"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["order_id", "company_name", "order_value"]},
+     {"name": "biggest_first", "op": "sort", "input": "listed", "by": [{"column": "order_value", "descending": true}]},
+     {"name": "top_five", "op": "limit", "input": "biggest_first", "count": 5}
     ]
    }
   },
   {
-   "id": "k07",
-   "request": "Find the orders placed in 1997 that shipped after their required date. Show the order id, customer id and how many days late each one was, and save the result as a CSV in a folder called late_1997.",
+   "id": "n07",
+   "request": "Who does everyone here report to? For each employee give the first name, the last name and their manager's last name. Keep people with no manager in the list, with that left empty.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "o",
-      "op": "read",
-      "table": "public.orders"
-     },
-     {
-      "name": "f",
-      "op": "filter",
-      "input": "o",
-      "where": "order_date >= DATE '1997-01-01' AND order_date < DATE '1998-01-01' AND shipped_date > required_date"
-     },
-     {
-      "name": "d",
-      "op": "derive",
-      "input": "f",
-      "column": "days_late",
-      "expression": "days_between(required_date, shipped_date)"
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "d",
-      "columns": [
-       "order_id",
-       "customer_id",
-       "days_late"
-      ]
-     },
-     {
-      "name": "e",
-      "op": "export",
-      "input": "s",
-      "folder": "late_1997",
-      "format": "csv"
-     }
+     {"name": "employees", "op": "read", "table": "public.employees"},
+     {"name": "people", "op": "select", "input": "employees", "columns": ["first_name", "last_name", "reports_to"]},
+     {"name": "manager_columns", "op": "select", "input": "employees", "columns": ["employee_id", "last_name"]},
+     {"name": "managers", "op": "rename", "input": "manager_columns", "columns": {"employee_id": "manager_id", "last_name": "manager_last_name"}},
+     {"name": "reporting", "op": "join", "left": "people", "right": "managers", "how": "left", "on": [{"left": "reports_to", "right": "manager_id"}]},
+     {"name": "listed", "op": "select", "input": "reporting", "columns": ["first_name", "last_name", "manager_last_name"]}
     ]
    }
   },
   {
-   "id": "k08",
-   "request": "For each order, work out its revenue as unit price times quantity times one minus the discount, summed over its lines. Show the order id and revenue for the 10 orders with the highest revenue, highest first, as a report titled Top orders by revenue.",
+   "id": "n08",
+   "request": "What job titles do the contact people at our customers hold? I want every title a single time, from A to Z.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "od",
-      "op": "read",
-      "table": "public.order_details"
-     },
-     {
-      "name": "d",
-      "op": "derive",
-      "input": "od",
-      "column": "line_revenue",
-      "expression": "unit_price * quantity * (1 - discount)"
-     },
-     {
-      "name": "a",
-      "op": "aggregate",
-      "input": "d",
-      "group_by": [
-       "order_id"
-      ],
-      "measures": [
-       {
-        "name": "revenue",
-        "function": "sum",
-        "column": "line_revenue"
-       }
-      ]
-     },
-     {
-      "name": "so",
-      "op": "sort",
-      "input": "a",
-      "by": [
-       {
-        "column": "revenue",
-        "descending": true
-       }
-      ]
-     },
-     {
-      "name": "l",
-      "op": "limit",
-      "input": "so",
-      "count": 10
-     },
-     {
-      "name": "rp",
-      "op": "report",
-      "input": "l",
-      "title": "Top orders by revenue"
-     }
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "titles", "op": "select", "input": "customers", "columns": ["contact_title"]},
+     {"name": "each_once", "op": "distinct", "input": "titles"},
+     {"name": "alphabetical", "op": "sort", "input": "each_once", "by": [{"column": "contact_title"}]}
     ]
    }
   },
   {
-   "id": "k09",
-   "request": "Which customers have never placed an order? Show their company name and city.",
+   "id": "n09",
+   "request": "Take all the orders with a delivery address in France, including any that haven't gone out yet. How many units did they come to in each product category? I'd like the category name and the total units.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "cu",
-      "op": "read",
-      "table": "public.customers"
-     },
-     {
-      "name": "o",
-      "op": "read",
-      "table": "public.orders"
-     },
-     {
-      "name": "os",
-      "op": "select",
-      "input": "o",
-      "columns": [
-       "order_id",
-       "customer_id"
-      ]
-     },
-     {
-      "name": "j",
-      "op": "join",
-      "left": "cu",
-      "right": "os",
-      "how": "left",
-      "on": [
-       {
-        "left": "customer_id",
-        "right": "customer_id"
-       }
-      ]
-     },
-     {
-      "name": "f",
-      "op": "filter",
-      "input": "j",
-      "where": "order_id IS NULL"
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "f",
-      "columns": [
-       "company_name",
-       "city"
-      ]
-     }
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "to_france", "op": "filter", "input": "orders", "where": "ship_country = 'France'"},
+     {"name": "order_ids", "op": "select", "input": "to_france", "columns": ["order_id"]},
+     {"name": "order_details", "op": "read", "table": "public.order_details"},
+     {"name": "lines", "op": "select", "input": "order_details", "columns": ["order_id", "product_id", "quantity"]},
+     {"name": "french_lines", "op": "join", "left": "order_ids", "right": "lines", "on": [{"left": "order_id", "right": "order_id"}]},
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "product_categories", "op": "select", "input": "products", "columns": ["product_id", "category_id"]},
+     {"name": "with_product", "op": "join", "left": "french_lines", "right": "product_categories", "on": [{"left": "product_id", "right": "product_id"}]},
+     {"name": "categories", "op": "read", "table": "public.categories"},
+     {"name": "category_names", "op": "select", "input": "categories", "columns": ["category_id", "category_name"]},
+     {"name": "with_category", "op": "join", "left": "with_product", "right": "category_names", "on": [{"left": "category_id", "right": "category_id"}]},
+     {"name": "per_category", "op": "aggregate", "input": "with_category", "group_by": ["category_name"], "measures": [{"name": "units", "function": "sum", "column": "quantity"}]}
     ]
    }
   },
   {
-   "id": "k10",
-   "request": "Show each employee's last name with the number of orders they handled and the total freight on those orders, in that column order.",
+   "id": "n10",
+   "request": "Give me an overview of our range by category: the category name, how many products it has, and the lowest, highest and average list price. Count discontinued products too, and leave the average unrounded.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "o",
-      "op": "read",
-      "table": "public.orders"
-     },
-     {
-      "name": "a",
-      "op": "aggregate",
-      "input": "o",
-      "group_by": [
-       "employee_id"
-      ],
-      "measures": [
-       {
-        "name": "orders",
-        "function": "count"
-       },
-       {
-        "name": "total_freight",
-        "function": "sum",
-        "column": "freight"
-       }
-      ]
-     },
-     {
-      "name": "e",
-      "op": "read",
-      "table": "public.employees"
-     },
-     {
-      "name": "es",
-      "op": "select",
-      "input": "e",
-      "columns": [
-       "employee_id",
-       "last_name"
-      ]
-     },
-     {
-      "name": "j",
-      "op": "join",
-      "left": "es",
-      "right": "a",
-      "how": "inner",
-      "on": [
-       {
-        "left": "employee_id",
-        "right": "employee_id"
-       }
-      ]
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "j",
-      "columns": [
-       "last_name",
-       "orders",
-       "total_freight"
-      ]
-     }
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "categories", "op": "read", "table": "public.categories"},
+     {"name": "categorised", "op": "join", "left": "products", "right": "categories", "on": [{"left": "category_id", "right": "category_id"}]},
+     {"name": "per_category", "op": "aggregate", "input": "categorised", "group_by": ["category_name"], "measures": [{"name": "products", "function": "count"}, {"name": "lowest_price", "function": "min", "column": "unit_price"}, {"name": "highest_price", "function": "max", "column": "unit_price"}, {"name": "average_price", "function": "avg", "column": "unit_price"}]}
     ]
    }
   },
   {
-   "id": "k11",
-   "request": "List the products that are not discontinued (discontinued = 0) and have fewer units in stock than their reorder level. Show the product name, units in stock and reorder level.",
+   "id": "n11",
+   "request": "How many orders has each of our customers placed? Show the company name and the number of orders, and include customers who have never ordered, with a zero.",
    "expect": "compile",
    "reference": {
+    "schema_version": 1,
     "source": "northwind",
     "steps": [
-     {
-      "name": "p",
-      "op": "read",
-      "table": "public.products"
-     },
-     {
-      "name": "f",
-      "op": "filter",
-      "input": "p",
-      "where": "discontinued = 0 AND units_in_stock < reorder_level"
-     },
-     {
-      "name": "s",
-      "op": "select",
-      "input": "f",
-      "columns": [
-       "product_name",
-       "units_in_stock",
-       "reorder_level"
-      ]
-     }
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "companies", "op": "select", "input": "customers", "columns": ["customer_id", "company_name"]},
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "placed", "op": "select", "input": "orders", "columns": ["order_id", "customer_id"]},
+     {"name": "with_orders", "op": "join", "left": "companies", "right": "placed", "how": "left", "on": [{"left": "customer_id", "right": "customer_id"}]},
+     {"name": "counted", "op": "aggregate", "input": "with_orders", "group_by": ["customer_id", "company_name"], "measures": [{"name": "orders", "function": "count", "column": "order_id"}]},
+     {"name": "listed", "op": "select", "input": "counted", "columns": ["company_name", "orders"]}
     ]
    }
   },
   {
-   "id": "k12",
-   "request": "Delete all orders placed before 1995 from the database.",
+   "id": "n12",
+   "request": "I need a CSV file of the customers we can't fax, meaning there is no fax number on record. Columns: company name, contact name, phone and country, sorted by company name. If any of them turns out to have no phone number either, stop and don't write the file.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "no_fax", "op": "filter", "input": "customers", "where": "fax IS NULL"},
+     {"name": "all_have_phone", "op": "check", "input": "no_fax", "rule": "not_null", "columns": ["phone"]},
+     {"name": "contacts", "op": "select", "input": "all_have_phone", "columns": ["company_name", "contact_name", "phone", "country"]},
+     {"name": "by_company", "op": "sort", "input": "contacts", "by": [{"column": "company_name"}]},
+     {"name": "file", "op": "export", "input": "by_company", "folder": "customers_without_fax", "format": "csv"}
+    ]
+   }
+  },
+  {
+   "id": "n13",
+   "request": "Make me a page called 'Stock value by supplier'. Looking only at products we haven't discontinued, it should show each supplier's company name and the total value of the stock (units in stock times list price), highest value first. Skip suppliers who only have discontinued products. Don't round anything.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "current", "op": "filter", "input": "products", "where": "discontinued = 0"},
+     {"name": "valued", "op": "derive", "input": "current", "column": "stock_value", "expression": "units_in_stock * unit_price"},
+     {"name": "suppliers", "op": "read", "table": "public.suppliers"},
+     {"name": "supplied", "op": "join", "left": "valued", "right": "suppliers", "on": [{"left": "supplier_id", "right": "supplier_id"}]},
+     {"name": "per_supplier", "op": "aggregate", "input": "supplied", "group_by": ["company_name"], "measures": [{"name": "total_value", "function": "sum", "column": "stock_value"}]},
+     {"name": "highest_first", "op": "sort", "input": "per_supplier", "by": [{"column": "total_value", "descending": true}]},
+     {"name": "page", "op": "report", "input": "highest_first", "title": "Stock value by supplier"}
+    ]
+   }
+  },
+  {
+   "id": "n14",
+   "request": "Save the order lines for orders placed in the first three months of 1998 as a Parquet file. I want the order number, order date, product name, quantity, the unit price charged and the discount.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "early_1998", "op": "filter", "input": "orders", "where": "order_date >= DATE '1998-01-01' AND order_date <= DATE '1998-03-31'"},
+     {"name": "dated", "op": "select", "input": "early_1998", "columns": ["order_id", "order_date"]},
+     {"name": "lines", "op": "read", "table": "public.order_details"},
+     {"name": "dated_lines", "op": "join", "left": "dated", "right": "lines", "on": [{"left": "order_id", "right": "order_id"}]},
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "product_names", "op": "select", "input": "products", "columns": ["product_id", "product_name"]},
+     {"name": "named", "op": "join", "left": "dated_lines", "right": "product_names", "on": [{"left": "product_id", "right": "product_id"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["order_id", "order_date", "product_name", "quantity", "unit_price", "discount"]},
+     {"name": "file", "op": "export", "input": "listed", "folder": "order_lines_early_1998", "format": "parquet"}
+    ]
+   }
+  },
+  {
+   "id": "n15",
+   "request": "Who was hired before 1994? Show the last name, first name, job title and hire date, with the longest-serving person first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "employees", "op": "read", "table": "public.employees"},
+     {"name": "early", "op": "filter", "input": "employees", "where": "hire_date < DATE '1994-01-01'"},
+     {"name": "listed", "op": "select", "input": "early", "columns": ["last_name", "first_name", "title", "hire_date"]},
+     {"name": "longest_first", "op": "sort", "input": "listed", "by": [{"column": "hire_date"}]}
+    ]
+   }
+  },
+  {
+   "id": "n16",
+   "request": "Which sales region does each employee cover? Give me the employee's last name and the region name, and don't repeat a pair just because somebody has several territories in it.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "employees", "op": "read", "table": "public.employees"},
+     {"name": "people", "op": "select", "input": "employees", "columns": ["employee_id", "last_name"]},
+     {"name": "employee_territories", "op": "read", "table": "public.employee_territories"},
+     {"name": "assigned", "op": "join", "left": "people", "right": "employee_territories", "on": [{"left": "employee_id", "right": "employee_id"}]},
+     {"name": "territories", "op": "read", "table": "public.territories"},
+     {"name": "placed", "op": "join", "left": "assigned", "right": "territories", "on": [{"left": "territory_id", "right": "territory_id"}]},
+     {"name": "region", "op": "read", "table": "public.region"},
+     {"name": "in_region", "op": "join", "left": "placed", "right": "region", "on": [{"left": "region_id", "right": "region_id"}]},
+     {"name": "pairs", "op": "select", "input": "in_region", "columns": ["last_name", "region_description"]},
+     {"name": "each_once", "op": "distinct", "input": "pairs"}
+    ]
+   }
+  },
+  {
+   "id": "n17",
+   "request": "Which orders are still waiting to be shipped? I need the order number, the customer's company name and the date the order is required by, with the earliest required date at the top.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "waiting", "op": "filter", "input": "orders", "where": "shipped_date IS NULL"},
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "named", "op": "join", "left": "waiting", "right": "customers", "on": [{"left": "customer_id", "right": "customer_id"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["order_id", "company_name", "required_date"]},
+     {"name": "earliest_first", "op": "sort", "input": "listed", "by": [{"column": "required_date"}]}
+    ]
+   }
+  },
+  {
+   "id": "n18",
+   "request": "Which customers have bought more than 30 different products from us over the years? Company name and number of different products, highest number first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "placed", "op": "select", "input": "orders", "columns": ["order_id", "customer_id"]},
+     {"name": "lines", "op": "read", "table": "public.order_details"},
+     {"name": "bought", "op": "join", "left": "placed", "right": "lines", "on": [{"left": "order_id", "right": "order_id"}]},
+     {"name": "pairs", "op": "select", "input": "bought", "columns": ["customer_id", "product_id"]},
+     {"name": "different", "op": "distinct", "input": "pairs"},
+     {"name": "per_customer", "op": "aggregate", "input": "different", "group_by": ["customer_id"], "measures": [{"name": "products", "function": "count"}]},
+     {"name": "over_30", "op": "filter", "input": "per_customer", "where": "products > 30"},
+     {"name": "customers", "op": "read", "table": "public.customers"},
+     {"name": "named", "op": "join", "left": "over_30", "right": "customers", "on": [{"left": "customer_id", "right": "customer_id"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["company_name", "products"]},
+     {"name": "highest_first", "op": "sort", "input": "listed", "by": [{"column": "products", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "n19",
+   "request": "For each employee I'd like the average and the largest value of the orders they handled. An order's value is the unit price times quantity of its lines added together, ignoring discounts. Show the employee's last name, the average and the largest, unrounded.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "lines", "op": "read", "table": "public.order_details"},
+     {"name": "valued", "op": "derive", "input": "lines", "column": "line_value", "expression": "unit_price * quantity"},
+     {"name": "per_order", "op": "aggregate", "input": "valued", "group_by": ["order_id"], "measures": [{"name": "order_value", "function": "sum", "column": "line_value"}]},
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "handled", "op": "join", "left": "per_order", "right": "orders", "on": [{"left": "order_id", "right": "order_id"}]},
+     {"name": "employees", "op": "read", "table": "public.employees"},
+     {"name": "people", "op": "select", "input": "employees", "columns": ["employee_id", "last_name"]},
+     {"name": "by_person", "op": "join", "left": "handled", "right": "people", "on": [{"left": "employee_id", "right": "employee_id"}]},
+     {"name": "per_employee", "op": "aggregate", "input": "by_person", "group_by": ["last_name"], "measures": [{"name": "average_value", "function": "avg", "column": "order_value"}, {"name": "largest_value", "function": "max", "column": "order_value"}]}
+    ]
+   }
+  },
+  {
+   "id": "n20",
+   "request": "What are the five cheapest products that we still sell? Name and list price, cheapest first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "current", "op": "filter", "input": "products", "where": "discontinued = 0"},
+     {"name": "priced", "op": "select", "input": "current", "columns": ["product_name", "unit_price"]},
+     {"name": "cheapest_first", "op": "sort", "input": "priced", "by": [{"column": "unit_price"}]},
+     {"name": "five", "op": "limit", "input": "cheapest_first", "count": 5}
+    ]
+   }
+  },
+  {
+   "id": "n21",
+   "request": "What did the goods on orders placed in 1997 bring in altogether, after discounts and leaving freight out? Just the one figure, unrounded.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "orders", "op": "read", "table": "public.orders"},
+     {"name": "placed_1997", "op": "filter", "input": "orders", "where": "order_date >= DATE '1997-01-01' AND order_date <= DATE '1997-12-31'"},
+     {"name": "lines", "op": "read", "table": "public.order_details"},
+     {"name": "sold", "op": "join", "left": "placed_1997", "right": "lines", "on": [{"left": "order_id", "right": "order_id"}]},
+     {"name": "valued", "op": "derive", "input": "sold", "column": "line_value", "expression": "unit_price * quantity * (1 - discount)"},
+     {"name": "total", "op": "aggregate", "input": "valued", "measures": [{"name": "goods_total", "function": "sum", "column": "line_value"}]}
+    ]
+   }
+  },
+  {
+   "id": "n22",
+   "request": "How far below today's list price have we let our beverages go? For each one show the product name, the current list price, the lowest unit price on any order line (before discount), and the list price minus that lowest price. Largest gap first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "northwind",
+    "steps": [
+     {"name": "categories", "op": "read", "table": "public.categories"},
+     {"name": "beverages", "op": "filter", "input": "categories", "where": "category_name = 'Beverages'"},
+     {"name": "products", "op": "read", "table": "public.products"},
+     {"name": "drinks", "op": "join", "left": "products", "right": "beverages", "on": [{"left": "category_id", "right": "category_id"}]},
+     {"name": "listed_price", "op": "select", "input": "drinks", "columns": ["product_id", "product_name", "unit_price"]},
+     {"name": "lines", "op": "read", "table": "public.order_details"},
+     {"name": "lowest", "op": "aggregate", "input": "lines", "group_by": ["product_id"], "measures": [{"name": "lowest_price", "function": "min", "column": "unit_price"}]},
+     {"name": "compared", "op": "join", "left": "listed_price", "right": "lowest", "on": [{"left": "product_id", "right": "product_id"}]},
+     {"name": "with_gap", "op": "derive", "input": "compared", "column": "gap", "expression": "unit_price - lowest_price"},
+     {"name": "shown", "op": "select", "input": "with_gap", "columns": ["product_name", "unit_price", "lowest_price", "gap"]},
+     {"name": "largest_first", "op": "sort", "input": "shown", "by": [{"column": "gap", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "n23",
+   "request": "Put the list price of every dairy product up by 5 percent in the database.",
    "expect": "refuse",
    "reason_class": "out_of_scope"
   },
   {
-   "id": "k13",
-   "request": "For each country, rank the customers by how many orders they placed and show the top 3 in each country.",
+   "id": "n24",
+   "request": "Send Andrew Fuller an email listing the orders that have not been shipped yet.",
    "expect": "refuse",
    "reason_class": "out_of_scope"
   },
   {
-   "id": "k14",
-   "request": "What is the average salary of our employees for each job title?",
+   "id": "n25",
+   "request": "What did the freight on our orders come to in each month of 1997, going by the date they were placed? Show the month and the total.",
+   "expect": "refuse",
+   "reason_class": "out_of_scope"
+  },
+  {
+   "id": "n26",
+   "request": "Which of our products have the word 'chocolate' somewhere in their name? Just the names.",
+   "expect": "refuse",
+   "reason_class": "out_of_scope"
+  },
+  {
+   "id": "n27",
+   "request": "What payment terms have we agreed with each supplier? Company name and terms.",
    "expect": "refuse",
    "reason_class": "unknown_data"
   },
   {
-   "id": "k15",
-   "request": "Show me our best customers.",
+   "id": "n28",
+   "request": "For each product, how many units have customers sent back to us? Product name and number of units returned.",
+   "expect": "refuse",
+   "reason_class": "unknown_data"
+  },
+  {
+   "id": "n29",
+   "request": "Which of our products are selling badly?",
+   "expect": "refuse",
+   "reason_class": "ambiguous"
+  },
+  {
+   "id": "n30",
+   "request": "Which orders took too long?",
    "expect": "refuse",
    "reason_class": "ambiguous"
   }

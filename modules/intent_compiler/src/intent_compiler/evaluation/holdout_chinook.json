@@ -1,0 +1,464 @@
+{
+ "version": 3,
+ "case_set": "holdout_chinook",
+ "source": "chinook",
+ "schema_name": "public",
+ "cases": [
+  {
+   "id": "c01",
+   "request": "Who are our customers in Brazil? First name, last name, city and email address, please.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "in_brazil", "op": "filter", "input": "customers", "where": "Country = 'Brazil'"},
+     {"name": "listed", "op": "select", "input": "in_brazil", "columns": ["FirstName", "LastName", "City", "Email"]}
+    ]
+   }
+  },
+  {
+   "id": "c02",
+   "request": "Which Iron Maiden albums do we carry? Just the titles, in alphabetical order.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "artists", "op": "read", "table": "public.Artist"},
+     {"name": "band", "op": "filter", "input": "artists", "where": "Name = 'Iron Maiden'"},
+     {"name": "albums", "op": "read", "table": "public.Album"},
+     {"name": "by_band", "op": "join", "left": "albums", "right": "band", "on": [{"left": "ArtistId", "right": "ArtistId"}]},
+     {"name": "titles", "op": "select", "input": "by_band", "columns": ["Title"]},
+     {"name": "alphabetical", "op": "sort", "input": "titles", "by": [{"column": "Title"}]}
+    ]
+   }
+  },
+  {
+   "id": "c03",
+   "request": "How much did we bill to each country in 2012? I only want the countries with a total above 20 dollars. Billing country and total, highest first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "in_2012", "op": "filter", "input": "invoices", "where": "InvoiceDate >= DATE '2012-01-01' AND InvoiceDate < DATE '2013-01-01'"},
+     {"name": "per_country", "op": "aggregate", "input": "in_2012", "group_by": ["BillingCountry"], "measures": [{"name": "billed", "function": "sum", "column": "Total"}]},
+     {"name": "over_20", "op": "filter", "input": "per_country", "where": "billed > 20"},
+     {"name": "highest_first", "op": "sort", "input": "over_20", "by": [{"column": "billed", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "c04",
+   "request": "Who are our three biggest spenders of all time, going by the total of their invoices? First name, last name and total spent, from the most down.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "billed", "op": "join", "left": "customers", "right": "invoices", "on": [{"left": "CustomerId", "right": "CustomerId"}]},
+     {"name": "per_customer", "op": "aggregate", "input": "billed", "group_by": ["CustomerId", "FirstName", "LastName"], "measures": [{"name": "spent", "function": "sum", "column": "Total"}]},
+     {"name": "listed", "op": "select", "input": "per_customer", "columns": ["FirstName", "LastName", "spent"]},
+     {"name": "most_first", "op": "sort", "input": "listed", "by": [{"column": "spent", "descending": true}]},
+     {"name": "top_three", "op": "limit", "input": "most_first", "count": 3}
+    ]
+   }
+  },
+  {
+   "id": "c05",
+   "request": "List the tracks in the Rock genre that last longer than ten minutes, with the track name and its length in minutes. Keep the decimals, and put the longest first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "genres", "op": "read", "table": "public.Genre"},
+     {"name": "rock", "op": "filter", "input": "genres", "where": "Name = 'Rock'"},
+     {"name": "rock_id", "op": "select", "input": "rock", "columns": ["GenreId"]},
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "rock_tracks", "op": "join", "left": "tracks", "right": "rock_id", "on": [{"left": "GenreId", "right": "GenreId"}]},
+     {"name": "long", "op": "filter", "input": "rock_tracks", "where": "Milliseconds > 600000"},
+     {"name": "timed", "op": "derive", "input": "long", "column": "minutes", "expression": "Milliseconds / 60000"},
+     {"name": "listed", "op": "select", "input": "timed", "columns": ["Name", "minutes"]},
+     {"name": "longest_first", "op": "sort", "input": "listed", "by": [{"column": "minutes", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "c06",
+   "request": "How many customers does each employee look after as their support contact? Show the first name, last name and number of customers for all of our employees, with 0 for anyone who has none.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "employees", "op": "read", "table": "public.Employee"},
+     {"name": "people", "op": "select", "input": "employees", "columns": ["EmployeeId", "FirstName", "LastName"]},
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "supported", "op": "select", "input": "customers", "columns": ["CustomerId", "SupportRepId"]},
+     {"name": "looked_after", "op": "join", "left": "people", "right": "supported", "how": "left", "on": [{"left": "EmployeeId", "right": "SupportRepId"}]},
+     {"name": "counted", "op": "aggregate", "input": "looked_after", "group_by": ["EmployeeId", "FirstName", "LastName"], "measures": [{"name": "customers", "function": "count", "column": "CustomerId"}]},
+     {"name": "listed", "op": "select", "input": "counted", "columns": ["FirstName", "LastName", "customers"]}
+    ]
+   }
+  },
+  {
+   "id": "c07",
+   "request": "Which five artists have sold the most tracks, going by the quantities on our invoice lines? Artist name and number sold, highest first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "lines", "op": "read", "table": "public.InvoiceLine"},
+     {"name": "sold", "op": "select", "input": "lines", "columns": ["TrackId", "Quantity"]},
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "track_albums", "op": "select", "input": "tracks", "columns": ["TrackId", "AlbumId"]},
+     {"name": "sold_tracks", "op": "join", "left": "sold", "right": "track_albums", "on": [{"left": "TrackId", "right": "TrackId"}]},
+     {"name": "albums", "op": "read", "table": "public.Album"},
+     {"name": "sold_albums", "op": "join", "left": "sold_tracks", "right": "albums", "on": [{"left": "AlbumId", "right": "AlbumId"}]},
+     {"name": "artists", "op": "read", "table": "public.Artist"},
+     {"name": "sold_artists", "op": "join", "left": "sold_albums", "right": "artists", "on": [{"left": "ArtistId", "right": "ArtistId"}]},
+     {"name": "per_artist", "op": "aggregate", "input": "sold_artists", "group_by": ["ArtistId", "Name"], "measures": [{"name": "units", "function": "sum", "column": "Quantity"}]},
+     {"name": "listed", "op": "select", "input": "per_artist", "columns": ["Name", "units"]},
+     {"name": "highest_first", "op": "sort", "input": "listed", "by": [{"column": "units", "descending": true}]},
+     {"name": "top_five", "op": "limit", "input": "highest_first", "count": 5}
+    ]
+   }
+  },
+  {
+   "id": "c08",
+   "request": "What did we make from each genre on invoices billed to Germany? Give me the genre name and the amount, which is unit price times quantity on the invoice lines.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "german", "op": "filter", "input": "invoices", "where": "BillingCountry = 'Germany'"},
+     {"name": "german_ids", "op": "select", "input": "german", "columns": ["InvoiceId"]},
+     {"name": "lines", "op": "read", "table": "public.InvoiceLine"},
+     {"name": "german_lines", "op": "join", "left": "lines", "right": "german_ids", "on": [{"left": "InvoiceId", "right": "InvoiceId"}]},
+     {"name": "valued", "op": "derive", "input": "german_lines", "column": "amount", "expression": "UnitPrice * Quantity"},
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "track_genres", "op": "select", "input": "tracks", "columns": ["TrackId", "GenreId"]},
+     {"name": "with_track", "op": "join", "left": "valued", "right": "track_genres", "on": [{"left": "TrackId", "right": "TrackId"}]},
+     {"name": "genres", "op": "read", "table": "public.Genre"},
+     {"name": "with_genre", "op": "join", "left": "with_track", "right": "genres", "on": [{"left": "GenreId", "right": "GenreId"}]},
+     {"name": "per_genre", "op": "aggregate", "input": "with_genre", "group_by": ["Name"], "measures": [{"name": "total", "function": "sum", "column": "amount"}]}
+    ]
+   }
+  },
+  {
+   "id": "c09",
+   "request": "Which cities in the USA do we have customers in? Name each city only once, in alphabetical order.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "american", "op": "filter", "input": "customers", "where": "Country = 'USA'"},
+     {"name": "cities", "op": "select", "input": "american", "columns": ["City"]},
+     {"name": "each_once", "op": "distinct", "input": "cities"},
+     {"name": "alphabetical", "op": "sort", "input": "each_once", "by": [{"column": "City"}]}
+    ]
+   }
+  },
+  {
+   "id": "c10",
+   "request": "How big is each playlist? Show the playlist's id and name, the number of tracks on it and the total running time in hours, unrounded. Skip playlists that have nothing on them.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "playlists", "op": "read", "table": "public.Playlist"},
+     {"name": "entries", "op": "read", "table": "public.PlaylistTrack"},
+     {"name": "filled", "op": "join", "left": "playlists", "right": "entries", "on": [{"left": "PlaylistId", "right": "PlaylistId"}]},
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "lengths", "op": "select", "input": "tracks", "columns": ["TrackId", "Milliseconds"]},
+     {"name": "timed", "op": "join", "left": "filled", "right": "lengths", "on": [{"left": "TrackId", "right": "TrackId"}]},
+     {"name": "per_playlist", "op": "aggregate", "input": "timed", "group_by": ["PlaylistId", "Name"], "measures": [{"name": "tracks", "function": "count"}, {"name": "running_time", "function": "sum", "column": "Milliseconds"}]},
+     {"name": "in_hours", "op": "derive", "input": "per_playlist", "column": "hours", "expression": "running_time / 3600000"},
+     {"name": "listed", "op": "select", "input": "in_hours", "columns": ["PlaylistId", "Name", "tracks", "hours"]}
+    ]
+   }
+  },
+  {
+   "id": "c11",
+   "request": "Some customers have a company name on file and most don't. For those who do, list the company, the customer's first and last name, and their country.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "with_company", "op": "filter", "input": "customers", "where": "NOT Company IS NULL"},
+     {"name": "listed", "op": "select", "input": "with_company", "columns": ["Company", "FirstName", "LastName", "Country"]}
+    ]
+   }
+  },
+  {
+   "id": "c12",
+   "request": "Which albums have more than 20 tracks on them? Album title, artist name and number of tracks, with the fullest album first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "per_album", "op": "aggregate", "input": "tracks", "group_by": ["AlbumId"], "measures": [{"name": "track_count", "function": "count"}]},
+     {"name": "full", "op": "filter", "input": "per_album", "where": "track_count > 20"},
+     {"name": "albums", "op": "read", "table": "public.Album"},
+     {"name": "titled", "op": "join", "left": "full", "right": "albums", "on": [{"left": "AlbumId", "right": "AlbumId"}]},
+     {"name": "artists", "op": "read", "table": "public.Artist"},
+     {"name": "credited", "op": "join", "left": "titled", "right": "artists", "on": [{"left": "ArtistId", "right": "ArtistId"}]},
+     {"name": "listed", "op": "select", "input": "credited", "columns": ["Title", "Name", "track_count"]},
+     {"name": "fullest_first", "op": "sort", "input": "listed", "by": [{"column": "track_count", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "c13",
+   "request": "Show me every invoice over 15 dollars: the invoice number, invoice date, the customer's last name and the total. Put the largest at the top.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "over_15", "op": "filter", "input": "invoices", "where": "Total > 15"},
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "named", "op": "join", "left": "over_15", "right": "customers", "on": [{"left": "CustomerId", "right": "CustomerId"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["InvoiceId", "InvoiceDate", "LastName", "Total"]},
+     {"name": "largest_first", "op": "sort", "input": "listed", "by": [{"column": "Total", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "c14",
+   "request": "Save all our jazz tracks to a CSV file with the track name, album title, artist name and unit price, ordered by artist, then album, then track.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "genres", "op": "read", "table": "public.Genre"},
+     {"name": "jazz", "op": "filter", "input": "genres", "where": "Name = 'Jazz'"},
+     {"name": "jazz_id", "op": "select", "input": "jazz", "columns": ["GenreId"]},
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "jazz_tracks", "op": "join", "left": "tracks", "right": "jazz_id", "on": [{"left": "GenreId", "right": "GenreId"}]},
+     {"name": "titled_tracks", "op": "rename", "input": "jazz_tracks", "columns": {"Name": "TrackName"}},
+     {"name": "albums", "op": "read", "table": "public.Album"},
+     {"name": "on_album", "op": "join", "left": "titled_tracks", "right": "albums", "on": [{"left": "AlbumId", "right": "AlbumId"}]},
+     {"name": "artists", "op": "read", "table": "public.Artist"},
+     {"name": "credited", "op": "join", "left": "on_album", "right": "artists", "on": [{"left": "ArtistId", "right": "ArtistId"}]},
+     {"name": "listed", "op": "select", "input": "credited", "columns": ["TrackName", "Title", "Name", "UnitPrice"]},
+     {"name": "ordered", "op": "sort", "input": "listed", "by": [{"column": "Name"}, {"column": "Title"}, {"column": "TrackName"}]},
+     {"name": "file", "op": "export", "input": "ordered", "folder": "jazz_tracks", "format": "csv"}
+    ]
+   }
+  },
+  {
+   "id": "c15",
+   "request": "Build me a Parquet file with one row per customer: the customer id, how many invoices they have, the date of the first one, the date of the latest one and their average invoice total, unrounded. We have 59 customers and all of them have been invoiced, so if you don't get exactly 59 rows, stop rather than write the file.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "per_customer", "op": "aggregate", "input": "invoices", "group_by": ["CustomerId"], "measures": [{"name": "invoices", "function": "count"}, {"name": "first_invoice", "function": "min", "column": "InvoiceDate"}, {"name": "latest_invoice", "function": "max", "column": "InvoiceDate"}, {"name": "average_total", "function": "avg", "column": "Total"}]},
+     {"name": "everyone", "op": "check", "input": "per_customer", "rule": "row_count", "min": 59, "max": 59},
+     {"name": "file", "op": "export", "input": "everyone", "folder": "customer_invoices", "format": "parquet"}
+    ]
+   }
+  },
+  {
+   "id": "c16",
+   "request": "I'd like a page titled 'Support reps in 2011'. For invoices dated in 2011, it should show each support rep's last name, the number of invoices billed to their customers and the total amount, with the biggest total first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "in_2011", "op": "filter", "input": "invoices", "where": "InvoiceDate >= DATE '2011-01-01' AND InvoiceDate < DATE '2012-01-01'"},
+     {"name": "customers", "op": "read", "table": "public.Customer"},
+     {"name": "supported", "op": "select", "input": "customers", "columns": ["CustomerId", "SupportRepId"]},
+     {"name": "with_customer", "op": "join", "left": "in_2011", "right": "supported", "on": [{"left": "CustomerId", "right": "CustomerId"}]},
+     {"name": "employees", "op": "read", "table": "public.Employee"},
+     {"name": "reps", "op": "select", "input": "employees", "columns": ["EmployeeId", "LastName"]},
+     {"name": "with_rep", "op": "join", "left": "with_customer", "right": "reps", "on": [{"left": "SupportRepId", "right": "EmployeeId"}]},
+     {"name": "per_rep", "op": "aggregate", "input": "with_rep", "group_by": ["LastName"], "measures": [{"name": "invoices", "function": "count"}, {"name": "billed", "function": "sum", "column": "Total"}]},
+     {"name": "biggest_first", "op": "sort", "input": "per_rep", "by": [{"column": "billed", "descending": true}]},
+     {"name": "page", "op": "report", "input": "biggest_first", "title": "Support reps in 2011"}
+    ]
+   }
+  },
+  {
+   "id": "c17",
+   "request": "How many tracks in each genre have never been bought by anyone? Genre name and number of tracks, highest number first. Leave out a genre if every one of its tracks has sold.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "track_genres", "op": "select", "input": "tracks", "columns": ["TrackId", "GenreId"]},
+     {"name": "lines", "op": "read", "table": "public.InvoiceLine"},
+     {"name": "sales", "op": "select", "input": "lines", "columns": ["InvoiceLineId", "TrackId"]},
+     {"name": "with_sales", "op": "join", "left": "track_genres", "right": "sales", "how": "left", "on": [{"left": "TrackId", "right": "TrackId"}]},
+     {"name": "unsold", "op": "filter", "input": "with_sales", "where": "InvoiceLineId IS NULL"},
+     {"name": "genres", "op": "read", "table": "public.Genre"},
+     {"name": "named", "op": "join", "left": "unsold", "right": "genres", "on": [{"left": "GenreId", "right": "GenreId"}]},
+     {"name": "per_genre", "op": "aggregate", "input": "named", "group_by": ["Name"], "measures": [{"name": "unsold_tracks", "function": "count"}]},
+     {"name": "highest_first", "op": "sort", "input": "per_genre", "by": [{"column": "unsold_tracks", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "c18",
+   "request": "What kinds of music are on the 'Heavy Metal Classic' playlist? List each genre name once.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "playlists", "op": "read", "table": "public.Playlist"},
+     {"name": "chosen", "op": "filter", "input": "playlists", "where": "Name = 'Heavy Metal Classic'"},
+     {"name": "chosen_id", "op": "select", "input": "chosen", "columns": ["PlaylistId"]},
+     {"name": "entries", "op": "read", "table": "public.PlaylistTrack"},
+     {"name": "on_it", "op": "join", "left": "entries", "right": "chosen_id", "on": [{"left": "PlaylistId", "right": "PlaylistId"}]},
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "track_genres", "op": "select", "input": "tracks", "columns": ["TrackId", "GenreId"]},
+     {"name": "with_track", "op": "join", "left": "on_it", "right": "track_genres", "on": [{"left": "TrackId", "right": "TrackId"}]},
+     {"name": "genres", "op": "read", "table": "public.Genre"},
+     {"name": "with_genre", "op": "join", "left": "with_track", "right": "genres", "on": [{"left": "GenreId", "right": "GenreId"}]},
+     {"name": "names", "op": "select", "input": "with_genre", "columns": ["Name"]},
+     {"name": "each_once", "op": "distinct", "input": "names"}
+    ]
+   }
+  },
+  {
+   "id": "c19",
+   "request": "How large are our files on average? For each media type show its name, the number of tracks and the average file size in megabytes, taking a megabyte as 1,000,000 bytes. Don't round, and leave out media types with no tracks.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "sized", "op": "derive", "input": "tracks", "column": "megabytes", "expression": "Bytes / 1000000"},
+     {"name": "sizes", "op": "select", "input": "sized", "columns": ["MediaTypeId", "megabytes"]},
+     {"name": "media_types", "op": "read", "table": "public.MediaType"},
+     {"name": "typed", "op": "join", "left": "sizes", "right": "media_types", "on": [{"left": "MediaTypeId", "right": "MediaTypeId"}]},
+     {"name": "per_type", "op": "aggregate", "input": "typed", "group_by": ["Name"], "measures": [{"name": "tracks", "function": "count"}, {"name": "average_megabytes", "function": "avg", "column": "megabytes"}]}
+    ]
+   }
+  },
+  {
+   "id": "c20",
+   "request": "For the invoices dated from March to May 2010, tell me how many there were, what they came to altogether and what the average one was. A single line will do, and don't round.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "invoices", "op": "read", "table": "public.Invoice"},
+     {"name": "in_spring", "op": "filter", "input": "invoices", "where": "InvoiceDate >= DATE '2010-03-01' AND InvoiceDate < DATE '2010-06-01'"},
+     {"name": "summary", "op": "aggregate", "input": "in_spring", "measures": [{"name": "invoices", "function": "count"}, {"name": "total", "function": "sum", "column": "Total"}, {"name": "average", "function": "avg", "column": "Total"}]}
+    ]
+   }
+  },
+  {
+   "id": "c21",
+   "request": "Take the artists we have ten or more albums by. On average, how many tracks does one of their albums have? Show the artist name, the number of albums and the average number of tracks per album, unrounded.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "tracks", "op": "read", "table": "public.Track"},
+     {"name": "per_album", "op": "aggregate", "input": "tracks", "group_by": ["AlbumId"], "measures": [{"name": "track_count", "function": "count"}]},
+     {"name": "albums", "op": "read", "table": "public.Album"},
+     {"name": "sized", "op": "join", "left": "albums", "right": "per_album", "on": [{"left": "AlbumId", "right": "AlbumId"}]},
+     {"name": "per_artist", "op": "aggregate", "input": "sized", "group_by": ["ArtistId"], "measures": [{"name": "albums", "function": "count"}, {"name": "average_tracks", "function": "avg", "column": "track_count"}]},
+     {"name": "prolific", "op": "filter", "input": "per_artist", "where": "albums >= 10"},
+     {"name": "artists", "op": "read", "table": "public.Artist"},
+     {"name": "named", "op": "join", "left": "prolific", "right": "artists", "on": [{"left": "ArtistId", "right": "ArtistId"}]},
+     {"name": "listed", "op": "select", "input": "named", "columns": ["Name", "albums", "average_tracks"]}
+    ]
+   }
+  },
+  {
+   "id": "c22",
+   "request": "How long had each of our employees been with us on 1 January 2010? Give the first name, last name and number of days since their hire date, longest first.",
+   "expect": "compile",
+   "reference": {
+    "schema_version": 1,
+    "source": "chinook",
+    "steps": [
+     {"name": "employees", "op": "read", "table": "public.Employee"},
+     {"name": "served", "op": "derive", "input": "employees", "column": "days", "expression": "days_between(HireDate, DATE '2010-01-01')"},
+     {"name": "listed", "op": "select", "input": "served", "columns": ["FirstName", "LastName", "days"]},
+     {"name": "longest_first", "op": "sort", "input": "listed", "by": [{"column": "days", "descending": true}]}
+    ]
+   }
+  },
+  {
+   "id": "c23",
+   "request": "Remove every invoice from 2009 from the database.",
+   "expect": "refuse",
+   "reason_class": "out_of_scope"
+  },
+  {
+   "id": "c24",
+   "request": "For each genre, show me its three longest tracks.",
+   "expect": "refuse",
+   "reason_class": "out_of_scope"
+  },
+  {
+   "id": "c25",
+   "request": "Draw me a bar chart of the total invoiced for each billing country.",
+   "expect": "refuse",
+   "reason_class": "out_of_scope"
+  },
+  {
+   "id": "c26",
+   "request": "Every Monday morning, work out the invoice total for each billing country again, and keep doing that until I tell you to stop.",
+   "expect": "refuse",
+   "reason_class": "out_of_scope"
+  },
+  {
+   "id": "c27",
+   "request": "Which albums came out before 1980? Give me the title, the artist and the release year.",
+   "expect": "refuse",
+   "reason_class": "unknown_data"
+  },
+  {
+   "id": "c28",
+   "request": "How many times has each track been streamed? Track name and number of streams.",
+   "expect": "refuse",
+   "reason_class": "unknown_data"
+  },
+  {
+   "id": "c29",
+   "request": "Who is our best support rep?",
+   "expect": "refuse",
+   "reason_class": "ambiguous"
+  },
+  {
+   "id": "c30",
+   "request": "Show me the long songs.",
+   "expect": "refuse",
+   "reason_class": "ambiguous"
+  }
+ ]
+}
