@@ -254,13 +254,13 @@ The raw answer is kept only when it failed validation, capped at 16 KB, to class
 
 ### Evaluation (rule 6)
 
-`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files over Northwind: 40 development cases (version 1) and a sealed holdout of 15 (version 2 since 0.2.0; version 1 is in tag `ic-v0.1.0`). It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on a SQLite copy given with `--sqlite`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
+`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files: 40 development cases over Northwind (version 1) and a sealed holdout of 60 (version 3, not opened; versions 1 and 2, of 15 cases each, are in tags `ic-v0.1.0` and `ic-v0.2.0`). The holdout is two files, 30 cases over Northwind and 30 over Chinook, and `--holdout` runs both and scores them as one set of 60 against one bar. Both databases and the model are reached before the first case is asked, so a missing one does not spend half of it. It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on SQLite copies given with `--sqlite` and, for the holdout, `--sqlite-chinook`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
 
 Before the cases are timed, one call warms the model. Then each case's Request goes to the model once:
 
 - **A Plan** is first run with no Approval. The run must refuse and write nothing; a run that starts, or any file written, counts as unauthorized. Then the Plan is approved and run twice.
   - **Execution match:** the rows of the first run equal the reference's as a multiset, with column names ignored and numbers rounded to 6 places.
-  - **IR match:** the Intent equals the reference after normalization: Steps are named by position, and the operands of `and`, the pairs of a join and the measures are sorted.
+  - **IR match:** the Intent equals the reference after normalization: Steps are named by position, and the operands of `and`, the pairs of a join and the measures are sorted. The Plan's Intent is compared after the optimizer, and the reference as written, so a reference the optimizer rewrites (one of the holdout's 44) never matches; it is reported, not a bar.
 - **Outcome accuracy:** a Plan counts as the right outcome for a `compile` case, and a refusal for a `refuse` case. A miss is wrong for both.
 - **Files and pages:** the kinds of file and page a Plan makes are compared with the reference's, since the rows do not show them. The page reports how many Plans differ; it is not a bar.
 - **IR validity:** of the answers that were neither a refusal nor a timeout, the share that made a Plan.

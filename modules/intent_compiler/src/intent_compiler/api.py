@@ -34,7 +34,12 @@ from intent_compiler.application.use_cases import approve_plan, compile_intent, 
 from intent_compiler.application.use_cases import run_plan as _run_plan
 from intent_compiler.compiler.plan import CompiledStep, Plan
 from intent_compiler.evaluation.cases import load_cases
-from intent_compiler.evaluation.front_end import FrontEndEvaluation, evaluate_front_end
+from intent_compiler.evaluation.front_end import (
+    Database,
+    FrontEndEvaluation,
+    evaluate_front_end,
+    evaluate_holdout,
+)
 from intent_compiler.evaluation.reference import ReferenceEvaluation, evaluate_reference
 from intent_compiler.evaluation.report import write_evaluation
 from intent_compiler.infrastructure.model import request_model
@@ -56,6 +61,7 @@ __all__ = [
     "RUNS_ROOT",
     "Approval",
     "CompiledStep",
+    "Database",
     "FrontEndEvaluation",
     "Intent",
     "IntentRecord",
@@ -84,6 +90,7 @@ __all__ = [
     "compile_request",
     "connect",
     "evaluate_front_end",
+    "evaluate_holdout",
     "evaluate_reference",
     "in_memory",
     "intent_hash",

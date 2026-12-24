@@ -1483,11 +1483,20 @@ def intent_eval(
             help="A SQLite copy of Northwind (tables in `main`) instead of the server.",
         ),
     ] = None,
+    sqlite_chinook: Annotated[
+        Path | None,
+        typer.Option(
+            exists=True,
+            dir_okay=False,
+            help="With --holdout and --sqlite: a SQLite copy of Chinook, its second database.",
+        ),
+    ] = None,
     model: Annotated[str, typer.Option(help="The pinned Ollama model to score.")] = "qwen3:8b",
     timeout: Annotated[float, typer.Option(min=1, help="Seconds to wait for each answer.")] = 60.0,
 ) -> None:
     """Run ticket 409's evaluation on Northwind, built on the PostgreSQL server at
-    DATAFOUNDRY_BENCHMARK_DATABASE_URL or read from --sqlite. With --reference, the ceiling
+    DATAFOUNDRY_BENCHMARK_DATABASE_URL or read from --sqlite. The holdout is over Northwind
+    and Chinook, scored as one set. With --reference, the ceiling
     only, no model. Without it, every case's Request through the local model, scored against
     the ceiling, beside the text-to-SQL baseline, whose SQL for a compile case is run under
     ADR 0019's guards on an in-memory copy attached read-only; it needs Ollama and
@@ -1499,41 +1508,49 @@ def intent_eval(
     )
     if directory.exists():
         raise FileExistsError(f"{directory} already exists; reports are never overwritten.")
-    if sqlite is not None:
-        url, password, schema = f"sqlite:///{sqlite.resolve().as_posix()}", None, "main"
-    else:
-        server = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
-        if not server:
-            raise api.CatalogError(
-                "Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL server, or give --sqlite."
-            )
-        prepared = api.prepare_postgres(api.load_benchmark("northwind"), server)
-        url, password, schema = prepared.source.url, prepared.password, "public"
-    case_set: Literal["development", "holdout"] = "holdout" if holdout else "development"
+    if (sqlite_chinook is not None) != (holdout and sqlite is not None):
+        raise api.CatalogError("Give --sqlite-chinook with --holdout and --sqlite, and only then.")
+    northwind = _intent_database("northwind", sqlite)
+    chinook = _intent_database("chinook", sqlite_chinook) if holdout else None
     evaluation: intent.ReferenceEvaluation | intent.FrontEndEvaluation
     commit = code_commit()
     with tempfile.TemporaryDirectory() as scratch:
         work = Path(scratch) / "work"
         if reference:
             evaluation = intent.evaluate_reference(
-                url,
-                password,
-                work,
-                case_set=case_set,
-                schema=schema,
+                northwind.url,
+                northwind.password,
+                work / "northwind",
+                case_set="holdout" if chinook else "development",
+                schema=northwind.schema,
                 code_commit=commit,
             )
+            if chinook:
+                second = intent.evaluate_reference(
+                    chinook.url,
+                    chinook.password,
+                    work / "chinook",
+                    case_set="holdout_chinook",
+                    schema=chinook.schema,
+                )
+                both = evaluation.results + second.results
+                evaluation = evaluation.model_copy(update={"results": both})
         else:
             try:
-                evaluation = intent.evaluate_front_end(
-                    url,
-                    password,
-                    work,
-                    intent_model(model, timeout),
-                    case_set=case_set,
-                    schema=schema,
-                    code_commit=commit,
-                )
+                asked = intent_model(model, timeout)
+                if chinook:
+                    evaluation = intent.evaluate_holdout(
+                        northwind, chinook, work, asked, code_commit=commit
+                    )
+                else:
+                    evaluation = intent.evaluate_front_end(
+                        northwind.url,
+                        northwind.password,
+                        work,
+                        asked,
+                        schema=northwind.schema,
+                        code_commit=commit,
+                    )
             except intent.ModelUnavailableError as error:
                 typer.echo(f"Ollama is not reachable or not usable: {error}", err=True)
                 raise typer.Exit(1) from None
@@ -1557,6 +1574,21 @@ def intent_eval(
     typer.echo(json_path)
     if not evaluation.passed:
         raise typer.Exit(1)
+
+
+def _intent_database(name: str, sqlite: Path | None) -> intent.Database:
+    """A benchmark for `intent eval`: the SQLite copy given, or built on the benchmark server."""
+    if sqlite is not None:
+        return intent.Database(f"sqlite:///{sqlite.resolve().as_posix()}", None, "main")
+    server = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
+    if not server:
+        raise api.CatalogError(
+            "Set DATAFOUNDRY_BENCHMARK_DATABASE_URL to a PostgreSQL server, or give --sqlite."
+        )
+    prepared = api.prepare_postgres(api.load_benchmark(name), server)
+    # Chinook is built from SQLite, so its tables are in `main` there too.
+    schema = "main" if name == "chinook" else "public"
+    return intent.Database(prepared.source.url, prepared.password, schema)
 
 
 @intent_app.command("report")

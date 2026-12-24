@@ -14,7 +14,7 @@ import math
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 
@@ -52,7 +52,8 @@ from intent_compiler.runtime.runner import run_plan as runner
 from intent_compiler.validation.catalog import SourceInfo
 from report_kit.decisions import RateDecision, decide
 
-# Pass bar version 1 (ticket 409): (outcome accuracy, execution match) at least.
+# Pass bar version 1 (ticket 409): (outcome accuracy, execution match) at least. The holdout's
+# two files are scored as one set (`evaluate_holdout`).
 BARS: dict[CaseSet, tuple[float, float]] = {
     "development": (0.80, 0.70),
     "holdout": (0.70, 0.60),
@@ -172,24 +173,65 @@ class FrontEndEvaluation(BaseModel):
         return all(bar.passed for bar in self.bars)
 
 
+class Database(NamedTuple):
+    url: str
+    password: str | None
+    schema: str
+
+
 def evaluate_front_end(
     url: str,
     password: str | None,
     work: Path,
     model: RequestModel,
     *,
-    case_set: CaseSet = "development",
     schema: str = "public",
     code_commit: str | None = None,
 ) -> FrontEndEvaluation:
-    """Register the Northwind at `url` in memory, run the ceiling, then put every case's Request
-    to `model` and to the baseline. Everything it writes goes under `work`, which must not exist
-    yet. Raises ModelUnavailableError, with no evaluation, when the model cannot be reached."""
-    where = setting(url, password, work, case_set, schema, code_commit)
-    source = where.sources.source(where.cases.source)
+    """The development cases: register the Northwind at `url` in memory, run the ceiling, then put
+    every case's Request to `model` and to the baseline. Everything it writes goes under `work`,
+    which must not exist yet. Raises ModelUnavailableError, with no evaluation, when the model
+    cannot be reached."""
+    return _evaluate([setting(url, password, work, "development", schema, code_commit)], model)
+
+
+def evaluate_holdout(
+    northwind: Database,
+    chinook: Database,
+    work: Path,
+    model: RequestModel,
+    *,
+    code_commit: str | None = None,
+) -> FrontEndEvaluation:
+    """The sealed holdout, once per release: both its files as one set of cases, against one pass
+    bar. Both databases are read, and the model is reached, before any case is asked, so a
+    missing one does not spend half of the holdout."""
+    sets: list[tuple[CaseSet, Database]] = [("holdout", northwind), ("holdout_chinook", chinook)]
+    places = [
+        setting(at.url, at.password, work / name, name, at.schema, code_commit) for name, at in sets
+    ]
+    return _evaluate(places, model)
+
+
+def _evaluate(places: list[Setting], model: RequestModel) -> FrontEndEvaluation:
+    source = places[0].sources.source(places[0].cases.source)
     assert source is not None  # registered by `setting`
     _warm_up(model, source)
     started_at = datetime.now(UTC)
+    ceiling: list[ReferenceResult] = []
+    results: list[CaseResult] = []
+    for where in places:
+        references, answers = _run_cases(where, model)
+        ceiling += references
+        results += answers
+    return _summary(places[0], model, started_at, tuple(ceiling), tuple(results))
+
+
+def _run_cases(
+    where: Setting, model: RequestModel
+) -> tuple[list[ReferenceResult], list[CaseResult]]:
+    source = where.sources.source(where.cases.source)
+    assert source is not None  # registered by `setting`
     ceiling: list[ReferenceResult] = []
     expected: dict[str, tuple[Rows | None, Intent]] = {}
     for case in where.cases.cases:
@@ -197,11 +239,10 @@ def evaluate_front_end(
             result, rows = reference_result(where, case)
             ceiling.append(result)
             expected[case.id] = (rows, reference_intent(case, where.cases, where.schema))
-    results = tuple(
+    return ceiling, [
         _case_result(where, model, source, case, expected.get(case.id))
         for case in where.cases.cases
-    )
-    return _summary(where, model, started_at, tuple(ceiling), results)
+    ]
 
 
 def _warm_up(model: RequestModel, source: SourceInfo) -> None:

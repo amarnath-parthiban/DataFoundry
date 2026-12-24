@@ -187,14 +187,14 @@ Under `reports/autopsy/v<version>/`:
 
 ## Intent Compiler
 
-Intent Compiler releases on its own version and tags, `ic-v<version>`. It fits nothing. A release is [ticket 409](../.wayfinder/409-ic-evaluation.md)'s evaluation of the front end on Northwind through the pinned local model, its sealed holdout run once, and ticket 410's worked example. It needs Ollama with `qwen3:8b` at its pinned digest, and Northwind on a PostgreSQL server or as a SQLite copy; it needs no app database.
+Intent Compiler releases on its own version and tags, `ic-v<version>`. It fits nothing. A release is [ticket 409](../.wayfinder/409-ic-evaluation.md)'s evaluation of the front end on Northwind through the pinned local model, its sealed holdout run once, and ticket 410's worked example. It needs Ollama with `qwen3:8b` at its pinned digest, and Northwind and Chinook (the holdout's second database) on a PostgreSQL server or as SQLite copies; it needs no app database.
 
 ### What a release commits
 
 Under `reports/intent/v<version>/`:
 
 - `development/`: `intent_evaluation.json` and `.html`, the 40 development cases through the model, beside the reference ceiling and the text-to-SQL baseline, against pass bar version 1.
-- `holdout/`: the same for the sealed holdout cases. Run them only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change no prompt for this release because of it.
+- `holdout/`: the same for the sealed holdout cases, 30 over Northwind and 30 over Chinook, scored as one set. Run them only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change no prompt for this release because of it.
 - `demo/`: the worked example's `plan/`, `report/` and, unless the model refused, `request-plan/`, the Plan the model wrote for ticket 403's Request, never run.
 
 ### Steps
@@ -204,8 +204,8 @@ Under `reports/intent/v<version>/`:
 3. Write the reports, into a new directory. The script runs the demo first and the holdout last, so a failure cannot waste the holdout's one run:
 
    ```sh
-   uv run python scripts/intent_reports.py reports/intent/v<version>                       # Northwind on DATAFOUNDRY_BENCHMARK_DATABASE_URL
-   uv run python scripts/intent_reports.py reports/intent/v<version> --sqlite northwind.db # or a SQLite copy
+   uv run python scripts/intent_reports.py reports/intent/v<version>  # databases on DATAFOUNDRY_BENCHMARK_DATABASE_URL
+   uv run python scripts/intent_reports.py reports/intent/v<version> --sqlite northwind.db --sqlite-chinook chinook.db
    ```
 
 4. Update the README's Intent Compiler numbers and links, `docs/AI_ENGINEERING.md`'s runs, and `reports/index.html`, whose entry says whether the pass bar was met.
