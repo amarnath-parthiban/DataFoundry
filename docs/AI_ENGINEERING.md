@@ -426,7 +426,18 @@ No Plan from SQL gave wrong rows; the written form gave wrong rows twice and fou
 
 **Limits.** These are 40 cases on one database with one model. The translator was written after reading the SQL this model had given for these same cases, so the share that lifts is likely to be lower on new Requests. The scores repeat because the temperature is 0, so three rounds show stability and not three independent samples. Two SQL forms were tried, which favours the better one a little. The holdout was not run. A test compares the rows of 31 statements, run directly in DuckDB, with the rows of their lifted Intents.
 
-Adopting SQL as an answer form would amend [ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md) and is a separate decision for the maintainer. The first round of each form, and why each answer was not lifted in every round, are in `reports/intent/sql-lifting-2026-12-24/`. The two SQL files say prompt version 2 and `invalid_json` for an answer that did not lift, because the experiment stands in for the model outside the shipped code.
+**Correction, the same day: the scores above flatter SQL.** They compare rows only. Three Requests also ask for a file or a page (d09, d23, d28), which a SELECT cannot say. Plain SQL's Plans for all three left it out and still counted as right, and so did the Plan for d28 with the refusal rules, which refused the other two for asking for a file. Counted strictly, plain SQL does what was asked in 33 of 40 cases, worse than the written form's 35, and SQL with the refusal rules in 37. The written form makes every file and page asked for.
+
+A second experiment closed that gap. Beside its SQL, the model fills two fields: `output` (`rows`, `csv`, `parquet` or `page`) and `title`. An export or report Step is added from them. The files and pages of every Plan are now compared with the reference's too (`outputs-second-experiment.json`). One prompt was written and run once: three rounds beside the written form, the same scores each round.
+
+| Answer form | Outcome accuracy | Execution match | False compiles, of 12 | False refusals, of 28 | Plans with the wrong files or pages | SQL answers lifted | Median answer |
+|---|---|---|---|---|---|---|---|
+| Intent, as shipped | 0.88 (35 of 40) | 0.79 (22 of 28) | 1 | 0 | 0 | | 1.2 s |
+| SQL with refusal rules and an output field | 0.98 (39 of 40) | 0.96 (27 of 28) | 0 | 0 | 0 | 28 of 28 | 0.6 s |
+
+Its two misses: for d26 the model added a column nobody asked for, so the rows differ, and for d32 it refused as it should, but its reason ran past the 200 characters allowed and was cut, which counts as an unusable answer. The limits above hold here too, and more so: this is the fourth form tried on the same 40 cases.
+
+Adopting SQL as an answer form would amend [ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md) and is a separate decision for the maintainer; the amendment is proposed there. The first round of each form, and why each answer was not lifted in every round, are in `reports/intent/sql-lifting-2026-12-24/`. The two SQL files say prompt version 2 and `invalid_json` for an answer that did not lift, because the experiment stands in for the model outside the shipped code.
 
 ### Failure handling
 
