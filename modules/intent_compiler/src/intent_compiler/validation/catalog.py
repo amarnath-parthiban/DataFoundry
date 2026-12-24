@@ -42,13 +42,24 @@ class TableInfo(_Frozen):
         return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+class JoinInfo(_Frozen):
+    """A Relationship a join may follow: the child's columns, in order, name the parent's."""
+
+    child_table: str
+    child_columns: tuple[str, ...]
+    parent_table: str
+    parent_columns: tuple[str, ...]
+
+
 class SourceInfo(_Frozen):
-    """A registered DataSource and its latest snapshot."""
+    """A registered DataSource and its latest snapshot. `joins` are the Relationships that may be
+    used (ADR 0020); None when no completed AnalysisRun says which."""
 
     name: str
     kind: str
     snapshot_id: str | None
     tables: tuple[TableInfo, ...] = ()
+    joins: tuple[JoinInfo, ...] | None = None
 
     def table(self, qualified_name: str) -> TableInfo | None:
         return next((t for t in self.tables if t.qualified_name == qualified_name), None)

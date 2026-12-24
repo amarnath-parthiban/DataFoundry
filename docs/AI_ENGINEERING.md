@@ -220,7 +220,7 @@ The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/
 `datafoundry intent compile --source <name> --request "<text>"` (ticket 405, `application/request.py`) asks the model for an Intent, the written form of Intent Compiler's typed IR, or for a refusal. It is a front end to a conventional compiler ([ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md)). The answer is checked as a hand-written Intent would be. If it passes, the Plan is shown and stored, and it runs only after a person's Approval of its hash. No SQL or code from the model ever runs.
 
 - **Optional (rule 11).** `compile --file` never calls a model, and nothing else in the module does. With Ollama down, `compile --request` exits 1 with "Ollama is not reachable or not usable" and stores nothing.
-- **What the model sees.** It gets the Request (at most 2,000 characters) and the operation catalogue: each of the 13 operations with a one-line rule and an example, and the expression grammar. Since prompt version 2 it also gets rules for building an Intent and one worked example of each answer form, on a made-up `library` database, never on Northwind. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed yet: the Catalog port does not carry them.
+- **What the model sees.** It gets the Request (at most 2,000 characters) and the operation catalogue: each of the 13 operations with a one-line rule and an example, and the expression grammar. Since prompt version 2 it also gets rules for building an Intent and one worked example of each answer form, on a made-up `library` database, never on Northwind. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed: showing them lowered the development scores ([below](#known-joins-in-the-prompt-tried-and-not-kept-2026-12-24)). The checks use them instead, for the warning `join_not_in_graph` (ticket 406).
 - **What it may answer.** Either `{"answer": "intent", "intent": {...}}` or `{"answer": "refuse", "reason_class": "out_of_scope" | "unknown_data" | "ambiguous", "reason": "<one sentence>"}`. The schema sent as Ollama's `format` is narrowed to the source:
   - table names are an enum of its tables, and `source` is its name;
   - operations are the 13, each with its own fields and nothing else;
@@ -388,6 +388,21 @@ The release reports ([docs/RELEASE.md](RELEASE.md), `reports/intent/v0.2.0/`) ra
 - **Worked example:** the model's answer to ticket 403's Request was again not a usable Intent (`invalid_ir`: a join's `right` is not a Step name), so the release has no `request-plan/`. The written Intent's Plan ran as before.
 
 **What this shows.** Prompt version 2 fits development (0.90 and 0.86) and does not carry over: on Requests nobody tuned it to, it scores as version 1 did on its holdout (0.67 and 0.45). Its remaining misses are the classes development showed, a column derived onto itself, `distinct` before `select`, a missing `read`, an expression outside the language and a ranking within groups compiled instead of refused, so the rules in the prompt did not teach them. The text-to-SQL baseline's execution match is far higher on the same holdout, 10 of 11 against 5 of 11. What Intent Compiler adds over it is that nothing ran without an Approval, every Plan was checked, and refusals were kept, not more right answers. The holdout is now open for prompt version 2.
+
+### Known joins in the prompt, tried and not kept (2026-12-24)
+
+Roadmap item S3.1 gave the Catalog the Relationships that other modules may use: declared, accepted by a Verdict, or selected by the latest completed AnalysisRun ([ADR 0020](adr/0020-schema-graph-contract.md)). Listing them in the prompt was tried first on development only: `qwen3:8b`, three runs with them and three without, taken in turn, on the SQLite copy of Northwind, which declares no foreign key. Schema Archaeologist selected 10 Relationships there. The trial added one heading before the Request, "Known joins between the tables. Use them when a Request needs two tables:", then one line for each, such as `main.orders.customer_id = main.customers.customer_id (not reviewed)`.
+
+| Prompt | Outcome accuracy | Execution match | Refused by the checks | Bar met | Baseline matched, of 28 |
+|---|---|---|---|---|---|
+| No joins, as shipped | 0.88, 0.88, 0.88 | 0.79, 0.82, 0.82 | 4, 4, 4 | yes, yes, yes | 23, 23, 23 |
+| Known joins listed | 0.80, 0.80, 0.80 | 0.68, 0.68, 0.68 | 8, 8, 8 | no, no, no | 24, 24, 24 |
+
+**What this shows.** The joins made the model worse at writing an Intent. The same four cases (d10, d13, d14, d22) were right in every run without the joins and wrong in every run with them; the checks refused each for an unknown Step or column. No case was gained in every run. With the joins, the front end misses its bar for execution match. So the prompt stays version 2. This tried one wording with one model on 40 cases, so another wording or model may do better.
+
+The warning does not depend on the prompt. The 28 reference Intents hold 5 joins, and none of them is warned about. That is too few to give a rate of false warnings, and how often the warning catches a wrong join was not measured.
+
+One run of each kind is in `reports/intent/known-joins-2026-12-24/`. Both files say prompt version 2, because the trial changed the prompt outside the shipped code. The holdout was not run.
 
 ### Failure handling
 

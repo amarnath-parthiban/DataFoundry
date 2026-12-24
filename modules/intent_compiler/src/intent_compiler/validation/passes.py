@@ -12,8 +12,8 @@ The first pass that fails stops compilation with every issue it found: no Plan i
 Rule codes: `duplicate_step`, `unknown_step`, `later_step`, `sink_input`, `unregistered_source`,
 `no_snapshot`, `unknown_table`, `invalid_export_folder`, `duplicate_export_folder`,
 `unknown_column`, `duplicate_column`, `name_collision`, `type_mismatch`, `limit_without_sort`,
-`check_never_passes`; warnings `join_may_multiply`, `filter_never_true`, `aggregate_one_row`,
-`finding`.
+`check_never_passes`; warnings `join_may_multiply`, `join_not_in_graph`, `filter_never_true`,
+`aggregate_one_row`, `finding`.
 """
 
 import re
@@ -525,9 +525,11 @@ def semantic(
             message = "Its minimum is above its maximum, so it can never pass."
             errors.append(_issue("check_never_passes", message, step, "min"))
         if isinstance(step, Join):
-            warning = _join_warning(step, types[step.right], source)
-            if warning is not None:
-                warnings.append(warning)
+            found = (
+                _join_warning(step, types[step.right], source),
+                _unknown_join(step, types[step.left], types[step.right], source),
+            )
+            warnings += [warning for warning in found if warning is not None]
         if isinstance(step, Filter) and _never_true(step.where, types[step.input]):
             message = "It tests IS NULL on a column the source declares NOT NULL, so no row passes."
             warnings.append(_issue("filter_never_true", message, step, "where"))
@@ -562,6 +564,41 @@ def _join_warning(step: Join, right: StepType, source: SourceInfo) -> Issue | No
             return None
     message = "Its right-side columns are not a declared or accepted Key, so it may multiply rows."
     return _issue("join_may_multiply", message, step, "on")
+
+
+def _unknown_join(step: Join, left: StepType, right: StepType, source: SourceInfo) -> Issue | None:
+    """A join that follows no usable Relationship. It may add conditions to one. Two columns
+    that reference the same parent column also belong together, and rows joined to their own
+    table on the same column, such as a total to its orders, need no Relationship."""
+    if source.joins is None:
+        return None
+    pairs = set()
+    for pair in step.on:
+        sides = left.column(pair.left), right.column(pair.right)
+        pairs.add(frozenset(None if side is None else side.origin for side in sides))
+    if all(len(pair) == 1 and None not in pair for pair in pairs):
+        return None
+    children: dict[tuple[str, str], set[tuple[str, str] | None]] = {}
+    for known in source.joins:
+        if len(known.child_columns) == 1:
+            parent_column = (known.parent_table, known.parent_columns[0])
+            children.setdefault(parent_column, set()).add(
+                (known.child_table, known.child_columns[0])
+            )
+        columns = zip(known.child_columns, known.parent_columns, strict=True)
+        needed = {
+            frozenset({(known.child_table, child), (known.parent_table, parent)})
+            for child, parent in columns
+        }
+        if needed <= pairs:
+            return None
+    if any(pair <= siblings for pair in pairs for siblings in children.values()):
+        return None
+    message = (
+        "It follows no Relationship that the source declares, a person accepted or the latest"
+        " analysis selected. Check that these columns mean the same thing."
+    )
+    return _issue("join_not_in_graph", message, step, "on")
 
 
 def _never_true(where: Expression, of: StepType) -> bool:
