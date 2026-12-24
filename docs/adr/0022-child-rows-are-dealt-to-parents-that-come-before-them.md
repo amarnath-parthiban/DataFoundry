@@ -1,6 +1,6 @@
 # 22. Child rows are dealt to parents that come before them
 
-Date: 2026-12-24. Status: proposed. The maintainer asked for it to be built on 2026-12-24, after the prototype (roadmap item S3.4, decision MD-01). It is accepted when its pull request is merged. It replaces the design of [ADR 0016](0016-child-copula-conditioned-on-parent-dates.md), which was never merged.
+Date: 2026-12-24. Status: accepted by the maintainer on 2026-12-24 with the measurements below, after a prototype (roadmap item S3.4, decision MD-01). It replaces the design of [ADR 0016](0016-child-copula-conditioned-on-parent-dates.md), which was never merged.
 
 ## Context
 
