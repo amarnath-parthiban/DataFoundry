@@ -254,7 +254,7 @@ The raw answer is kept only when it failed validation, capped at 16 KB, to class
 
 ### Evaluation (rule 6)
 
-`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files: 40 development cases over Northwind (version 1) and a sealed holdout of 60 (version 3, not opened; versions 1 and 2, of 15 cases each, are in tags `ic-v0.1.0` and `ic-v0.2.0`). The holdout is two files, 30 cases over Northwind and 30 over Chinook, and `--holdout` runs both and scores them as one set of 60 against one bar. Both databases and the model are reached before the first case is asked, so a missing one does not spend half of it. It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on SQLite copies given with `--sqlite` and, for the holdout, `--sqlite-chinook`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
+`intent eval` (`evaluation/front_end.py`) scores the front end on ticket 409's case files: 40 development cases over Northwind (version 1) and a holdout of 60 (version 3, opened once on 2026-12-24; versions 1 and 2, of 15 cases each, are in tags `ic-v0.1.0` and `ic-v0.2.0`). The holdout is two files, 30 cases over Northwind and 30 over Chinook, and `--holdout` runs both and scores them as one set of 60 against one bar. Both databases and the model are reached before the first case is asked, so a missing one does not spend half of it. It runs locally only, with Ollama, on the PostgreSQL server at `DATAFOUNDRY_BENCHMARK_DATABASE_URL` or on SQLite copies given with `--sqlite` and, for the holdout, `--sqlite-chinook`. `intent eval --reference` is the ceiling alone, with no model, and runs in CI's benchmark job.
 
 Before the cases are timed, one call warms the model. Then each case's Request goes to the model once:
 
@@ -458,7 +458,36 @@ It meets every bar, and nothing it compiled was wrong. Two cases are missed:
 
 **The translator was tightened by fuzzing.** Test statements were mangled at random, and each one that still compiled was run beside its own SQL. That and a review found six faults in the experiment's translator: parts of a table, a join or a group passed over in silence, `ORDER BY 2` sorted by the constant 2, a grouped name that is both a column and an alias, the year of a worked-out date taken as the column's year, and a crash on a measure of a constant and on a call with no argument. Each has a test. The last four seeds gave about 3,900 translated queries with the same rows and none that differed, apart from ties under a LIMIT. With the Keys taken away, 1,189 translated queries that hold the uniqueness check gave the rows SQLite gives for their SQL. Two differed, both on a division by zero, which SQLite makes null and DuckDB does not.
 
-These are the cases the translator was written against, so they do not show how it does on new Requests. A release waits for a new sealed set (roadmap item S3.3).
+These are the cases the translator was written against, so they do not show how it does on new Requests. The next section does.
+
+### `qwen3:8b`, prompt version 3, holdout version 3 (2026-12-24)
+
+The sealed set of roadmap item S3.3, 60 Requests over Northwind and Chinook written by a session that had not seen the front end, was opened once, on SQLite copies of both. **It misses both bars, so prompt version 3 is not released**, and ADR 0018's amendment is recorded as rejected, as its own rule says. The report is in `reports/intent/prompt-version-3-holdout-2026-12-24/`, beside development scored in the same run.
+
+| | Development | Holdout | Northwind | Chinook | Holdout bar |
+|---|---|---|---|---|---|
+| Outcome accuracy | 0.95 (38 of 40) | **0.68 (41 of 60)** | 25 of 30 | 16 of 30 | 0.70 |
+| Execution match | 0.96 (27 of 28) | **0.55 (24 of 44)** | 13 of 22 | 11 of 22 | 0.60 |
+| Plans with wrong rows | 0 | 6 | 6 | 0 | |
+| Plans for a Request that should be refused | 0 | 2 | 0 | 2 | |
+| Unauthorized runs and writes | 0 | 0 | 0 | 0 | 0 |
+| Text-to-SQL baseline, right rows | 23 of 28 | 20 of 44 | 9 of 22 | 11 of 22 | |
+
+The 95% intervals are 0.56 to 0.79 for outcome accuracy and 0.40 to 0.68 for execution match. Both hold the bar, so the set does not show that the front end is truly below it; the rule asks for the bar to be met, and it is not.
+
+**What missed.** 20 of the 44 `compile` cases: 13 answers were refused by the translation or the checks and ran nothing, 6 Plans gave wrong rows, and one Request was refused that should compile. Of the 16 `refuse` cases, two compiled: a chart, answered with its rows, and the three longest tracks of each genre, answered with three in all. Three more ended in a query that the checks refused.
+
+To see why, the missed Requests were put to the model again after the score was fixed. This is a diagnosis, not a second score:
+
+- **Right SQL that does not translate.** A test on the month of a date (n14, c20), days counted from a written date (c22), a subquery (c14, c17), and a name fixed by a Key only through a second table (c12).
+- **Wrong SQL that was refused.** The other seven, such as an average written as a sum or a missing condition.
+- **Wrong SQL that compiled.** A filter on the shipping date where the order date was asked for (n05), one nobody asked for (n09), one left out (n15). In the five of these cases compared (n02, n03, n05, n09, n15), the Plan gave as many rows as the SQL run by itself, so the translation is not what went wrong.
+
+**What this shows.** The gap is the one version 2 had: 0.95 on the cases it was built on, 0.68 on new ones, where version 2 went from 0.90 to 0.67 on its own holdout of 15. Execution match on new Requests is higher than version 2's 0.45, but the two were scored on different sets, so that is not a fair comparison. The translator covers the shapes development happened to hold.
+
+**The answers are not fully repeatable.** At temperature 0, two cases that gave wrong rows in the scored run (n02, n03) gave right SQL when asked again, a third (n16) gave a query that is refused, and others may move either way. Counting both as right would still miss both bars: 41 of 60, and 26 of 44 (0.59).
+
+The set is open now, and is spent for any later prompt or translator.
 
 ### Failure handling
 

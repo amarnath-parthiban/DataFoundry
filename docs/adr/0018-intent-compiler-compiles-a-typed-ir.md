@@ -31,7 +31,7 @@ Ollama can hold a model's answer to a JSON schema, but it accepts no other gramm
 
 ## Amendment: the model may answer in SQL, which is translated and never run
 
-Date: 2026-12-24. Status: accepted by the maintainer on 2026-12-24 (decision MD-04). It allows the build; a release also needs the two conditions below.
+Date: 2026-12-24. Status: **rejected on 2026-12-24 by its own second release condition.** The maintainer had accepted it the same day (decision MD-04) for the build only. Prompt version 3 met the first condition and missed both bars on the new sealed set: outcome accuracy 0.68 (bar 0.70) and execution match 0.55 (bar 0.60), on 60 Requests over two schemas ([AI_ENGINEERING](../AI_ENGINEERING.md)). Version 2 stays the released front end. The code of version 3 is still on `main`, unreleased; taking it out is a change of its own.
 
 **Why.** The model knows SQL far better than this project's written form. On the 40 development cases, three rounds with the same scores each round (roadmap item S3.2, [AI_ENGINEERING](../AI_ENGINEERING.md)):
 

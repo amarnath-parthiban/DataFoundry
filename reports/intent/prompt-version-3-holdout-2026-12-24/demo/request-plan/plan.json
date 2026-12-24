@@ -1,0 +1,1357 @@
+{
+  "schema_version": 1,
+  "intent": {
+    "id": "02da1558-f485-4502-9714-e9eed0442b6b",
+    "intent_hash": "f89b519cc42e87bbe2d457da837f913e673b92f07a925fdaaeb8f5ccdb8bd365",
+    "intent": {
+      "schema_version": 1,
+      "source": "northwind",
+      "steps": [
+        {
+          "name": "s1",
+          "op": "read",
+          "table": "main.orders"
+        },
+        {
+          "name": "s2",
+          "op": "read",
+          "table": "main.customers"
+        },
+        {
+          "name": "s3",
+          "op": "read",
+          "table": "main.order_details"
+        },
+        {
+          "name": "s4",
+          "op": "select",
+          "input": "s1",
+          "columns": [
+            "order_id",
+            "customer_id",
+            "required_date",
+            "shipped_date"
+          ]
+        },
+        {
+          "name": "s5",
+          "op": "rename",
+          "input": "s4",
+          "columns": {
+            "order_id": "orders__order_id",
+            "customer_id": "orders__customer_id",
+            "required_date": "orders__required_date",
+            "shipped_date": "orders__shipped_date"
+          }
+        },
+        {
+          "name": "s6",
+          "op": "select",
+          "input": "s2",
+          "columns": [
+            "customer_id",
+            "country"
+          ]
+        },
+        {
+          "name": "s7",
+          "op": "rename",
+          "input": "s6",
+          "columns": {
+            "customer_id": "customers__customer_id",
+            "country": "customers__country"
+          }
+        },
+        {
+          "name": "s8",
+          "op": "select",
+          "input": "s3",
+          "columns": [
+            "order_id",
+            "unit_price",
+            "quantity",
+            "discount"
+          ]
+        },
+        {
+          "name": "s9",
+          "op": "rename",
+          "input": "s8",
+          "columns": {
+            "order_id": "order_details__order_id",
+            "unit_price": "order_details__unit_price",
+            "quantity": "order_details__quantity",
+            "discount": "order_details__discount"
+          }
+        },
+        {
+          "name": "s10",
+          "op": "join",
+          "left": "s5",
+          "right": "s7",
+          "how": "inner",
+          "on": [
+            {
+              "left": "orders__customer_id",
+              "right": "customers__customer_id"
+            }
+          ]
+        },
+        {
+          "name": "s11",
+          "op": "join",
+          "left": "s10",
+          "right": "s9",
+          "how": "inner",
+          "on": [
+            {
+              "left": "orders__order_id",
+              "right": "order_details__order_id"
+            }
+          ]
+        },
+        {
+          "name": "s12",
+          "op": "filter",
+          "input": "s11",
+          "where": {
+            "kind": "binary",
+            "op": ">",
+            "left": {
+              "kind": "column",
+              "name": "orders__shipped_date"
+            },
+            "right": {
+              "kind": "column",
+              "name": "orders__required_date"
+            }
+          }
+        },
+        {
+          "name": "s13",
+          "op": "derive",
+          "input": "s12",
+          "column": "value_12",
+          "expression": {
+            "kind": "binary",
+            "op": "*",
+            "left": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "column",
+                "name": "order_details__quantity"
+              },
+              "right": {
+                "kind": "column",
+                "name": "order_details__unit_price"
+              }
+            },
+            "right": {
+              "kind": "binary",
+              "op": "-",
+              "left": {
+                "kind": "literal",
+                "type": "integer",
+                "value": 1
+              },
+              "right": {
+                "kind": "column",
+                "name": "order_details__discount"
+              }
+            }
+          }
+        },
+        {
+          "name": "s14",
+          "op": "aggregate",
+          "input": "s13",
+          "group_by": [
+            "customers__country"
+          ],
+          "measures": [
+            {
+              "name": "measure_0",
+              "function": "sum",
+              "column": "value_12"
+            }
+          ]
+        },
+        {
+          "name": "s15",
+          "op": "select",
+          "input": "s14",
+          "columns": [
+            "customers__country",
+            "measure_0"
+          ]
+        },
+        {
+          "name": "s16",
+          "op": "rename",
+          "input": "s15",
+          "columns": {
+            "customers__country": "country",
+            "measure_0": "late_order_value"
+          }
+        },
+        {
+          "name": "s17",
+          "op": "report",
+          "input": "s16",
+          "title": "Late Orders by Country Report"
+        }
+      ]
+    },
+    "origin": "request",
+    "source": "northwind",
+    "request": "customers with orders shipped after the required date, grouped by country, with the late order value, checked, exported as a report",
+    "created_at": "2026-12-24T17:08:44.469246Z"
+  },
+  "attempt": {
+    "id": "1e0e5873-1b33-4138-adb9-8c715a8ff1ee",
+    "intent_id": "02da1558-f485-4502-9714-e9eed0442b6b",
+    "trace_id": "ac15ea3ba9d64b89bd262d711205b5d0",
+    "snapshot_id": "1f2a4ee8-7564-4a8e-ba6d-66fb4c0baccf",
+    "outcome": "planned",
+    "issues": [],
+    "plan": {
+      "schema_version": 1,
+      "compiler_version": "2",
+      "intent_hash": "f89b519cc42e87bbe2d457da837f913e673b92f07a925fdaaeb8f5ccdb8bd365",
+      "origin": "request",
+      "source": "northwind",
+      "source_kind": "sqlite",
+      "snapshot_id": "1f2a4ee8-7564-4a8e-ba6d-66fb4c0baccf",
+      "read_tables": {
+        "main.customers": "414e706e1ae8649aade5bdacf0e230efabcb3cbba6085c8cd6f51561c34f35ec",
+        "main.order_details": "8678e11c182c83226ced56fb973c53b8e22bc9e18b0dc9934dfaff8676701a74",
+        "main.orders": "50c7e060a945cf6678c1b64637eddccc34c825d18f0a6854b91fbc4ed1d07d3a"
+      },
+      "intent": {
+        "schema_version": 1,
+        "source": "northwind",
+        "steps": [
+          {
+            "name": "s1",
+            "op": "read",
+            "table": "main.orders"
+          },
+          {
+            "name": "s2",
+            "op": "read",
+            "table": "main.customers"
+          },
+          {
+            "name": "s3",
+            "op": "read",
+            "table": "main.order_details"
+          },
+          {
+            "name": "s4",
+            "op": "select",
+            "input": "s1",
+            "columns": [
+              "order_id",
+              "customer_id",
+              "required_date",
+              "shipped_date"
+            ]
+          },
+          {
+            "name": "s5",
+            "op": "rename",
+            "input": "s4",
+            "columns": {
+              "order_id": "orders__order_id",
+              "customer_id": "orders__customer_id",
+              "required_date": "orders__required_date",
+              "shipped_date": "orders__shipped_date"
+            }
+          },
+          {
+            "name": "s6",
+            "op": "select",
+            "input": "s2",
+            "columns": [
+              "customer_id",
+              "country"
+            ]
+          },
+          {
+            "name": "s7",
+            "op": "rename",
+            "input": "s6",
+            "columns": {
+              "customer_id": "customers__customer_id",
+              "country": "customers__country"
+            }
+          },
+          {
+            "name": "s8",
+            "op": "select",
+            "input": "s3",
+            "columns": [
+              "order_id",
+              "unit_price",
+              "quantity",
+              "discount"
+            ]
+          },
+          {
+            "name": "s9",
+            "op": "rename",
+            "input": "s8",
+            "columns": {
+              "order_id": "order_details__order_id",
+              "unit_price": "order_details__unit_price",
+              "quantity": "order_details__quantity",
+              "discount": "order_details__discount"
+            }
+          },
+          {
+            "name": "s12",
+            "op": "filter",
+            "input": "s5",
+            "where": {
+              "kind": "binary",
+              "op": ">",
+              "left": {
+                "kind": "column",
+                "name": "orders__shipped_date"
+              },
+              "right": {
+                "kind": "column",
+                "name": "orders__required_date"
+              }
+            }
+          },
+          {
+            "name": "s10",
+            "op": "join",
+            "left": "s12",
+            "right": "s7",
+            "how": "inner",
+            "on": [
+              {
+                "left": "orders__customer_id",
+                "right": "customers__customer_id"
+              }
+            ]
+          },
+          {
+            "name": "s11",
+            "op": "join",
+            "left": "s10",
+            "right": "s9",
+            "how": "inner",
+            "on": [
+              {
+                "left": "orders__order_id",
+                "right": "order_details__order_id"
+              }
+            ]
+          },
+          {
+            "name": "s13",
+            "op": "derive",
+            "input": "s11",
+            "column": "value_12",
+            "expression": {
+              "kind": "binary",
+              "op": "*",
+              "left": {
+                "kind": "binary",
+                "op": "*",
+                "left": {
+                  "kind": "column",
+                  "name": "order_details__quantity"
+                },
+                "right": {
+                  "kind": "column",
+                  "name": "order_details__unit_price"
+                }
+              },
+              "right": {
+                "kind": "binary",
+                "op": "-",
+                "left": {
+                  "kind": "literal",
+                  "type": "integer",
+                  "value": 1
+                },
+                "right": {
+                  "kind": "column",
+                  "name": "order_details__discount"
+                }
+              }
+            }
+          },
+          {
+            "name": "s14",
+            "op": "aggregate",
+            "input": "s13",
+            "group_by": [
+              "customers__country"
+            ],
+            "measures": [
+              {
+                "name": "measure_0",
+                "function": "sum",
+                "column": "value_12"
+              }
+            ]
+          },
+          {
+            "name": "s15",
+            "op": "select",
+            "input": "s14",
+            "columns": [
+              "customers__country",
+              "measure_0"
+            ]
+          },
+          {
+            "name": "s16",
+            "op": "rename",
+            "input": "s15",
+            "columns": {
+              "customers__country": "country",
+              "measure_0": "late_order_value"
+            }
+          },
+          {
+            "name": "s17",
+            "op": "report",
+            "input": "s16",
+            "title": "Late Orders by Country Report"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "name": "s1",
+          "op": "read",
+          "sql": "SELECT \"order_id\", \"customer_id\", \"employee_id\", \"order_date\", \"required_date\", \"shipped_date\", \"ship_via\", \"freight\", \"ship_name\", \"ship_address\", \"ship_city\", \"ship_region\", \"ship_postal_code\", \"ship_country\" FROM src.\"main\".\"orders\"",
+          "columns": [
+            {
+              "name": "order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "employee_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "employee_id"
+              ]
+            },
+            {
+              "name": "order_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_date"
+              ]
+            },
+            {
+              "name": "required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            },
+            {
+              "name": "ship_via",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_via"
+              ]
+            },
+            {
+              "name": "freight",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "freight"
+              ]
+            },
+            {
+              "name": "ship_name",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_name"
+              ]
+            },
+            {
+              "name": "ship_address",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_address"
+              ]
+            },
+            {
+              "name": "ship_city",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_city"
+              ]
+            },
+            {
+              "name": "ship_region",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_region"
+              ]
+            },
+            {
+              "name": "ship_postal_code",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_postal_code"
+              ]
+            },
+            {
+              "name": "ship_country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "ship_country"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s2",
+          "op": "read",
+          "sql": "SELECT \"customer_id\", \"company_name\", \"contact_name\", \"contact_title\", \"address\", \"city\", \"region\", \"postal_code\", \"country\", \"phone\", \"fax\" FROM src.\"main\".\"customers\"",
+          "columns": [
+            {
+              "name": "customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "company_name",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "company_name"
+              ]
+            },
+            {
+              "name": "contact_name",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "contact_name"
+              ]
+            },
+            {
+              "name": "contact_title",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "contact_title"
+              ]
+            },
+            {
+              "name": "address",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "address"
+              ]
+            },
+            {
+              "name": "city",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "city"
+              ]
+            },
+            {
+              "name": "region",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "region"
+              ]
+            },
+            {
+              "name": "postal_code",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "postal_code"
+              ]
+            },
+            {
+              "name": "country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            },
+            {
+              "name": "phone",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "phone"
+              ]
+            },
+            {
+              "name": "fax",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "fax"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s3",
+          "op": "read",
+          "sql": "SELECT \"order_id\", \"product_id\", \"unit_price\", \"quantity\", \"discount\" FROM src.\"main\".\"order_details\"",
+          "columns": [
+            {
+              "name": "order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "order_id"
+              ]
+            },
+            {
+              "name": "product_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "product_id"
+              ]
+            },
+            {
+              "name": "unit_price",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "unit_price"
+              ]
+            },
+            {
+              "name": "quantity",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "quantity"
+              ]
+            },
+            {
+              "name": "discount",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "discount"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s4",
+          "op": "select",
+          "sql": "SELECT \"order_id\", \"customer_id\", \"required_date\", \"shipped_date\" FROM \"s1\"",
+          "columns": [
+            {
+              "name": "order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s5",
+          "op": "rename",
+          "sql": "SELECT \"order_id\" AS \"orders__order_id\", \"customer_id\" AS \"orders__customer_id\", \"required_date\" AS \"orders__required_date\", \"shipped_date\" AS \"orders__shipped_date\" FROM \"s4\"",
+          "columns": [
+            {
+              "name": "orders__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "orders__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "orders__required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "orders__shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s6",
+          "op": "select",
+          "sql": "SELECT \"customer_id\", \"country\" FROM \"s2\"",
+          "columns": [
+            {
+              "name": "customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s7",
+          "op": "rename",
+          "sql": "SELECT \"customer_id\" AS \"customers__customer_id\", \"country\" AS \"customers__country\" FROM \"s6\"",
+          "columns": [
+            {
+              "name": "customers__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "customers__country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s8",
+          "op": "select",
+          "sql": "SELECT \"order_id\", \"unit_price\", \"quantity\", \"discount\" FROM \"s3\"",
+          "columns": [
+            {
+              "name": "order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "order_id"
+              ]
+            },
+            {
+              "name": "unit_price",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "unit_price"
+              ]
+            },
+            {
+              "name": "quantity",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "quantity"
+              ]
+            },
+            {
+              "name": "discount",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "discount"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s9",
+          "op": "rename",
+          "sql": "SELECT \"order_id\" AS \"order_details__order_id\", \"unit_price\" AS \"order_details__unit_price\", \"quantity\" AS \"order_details__quantity\", \"discount\" AS \"order_details__discount\" FROM \"s8\"",
+          "columns": [
+            {
+              "name": "order_details__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "order_id"
+              ]
+            },
+            {
+              "name": "order_details__unit_price",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "unit_price"
+              ]
+            },
+            {
+              "name": "order_details__quantity",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "quantity"
+              ]
+            },
+            {
+              "name": "order_details__discount",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "discount"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s12",
+          "op": "filter",
+          "sql": "SELECT * FROM \"s5\" WHERE \"orders__shipped_date\" > \"orders__required_date\"",
+          "columns": [
+            {
+              "name": "orders__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "orders__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "orders__required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "orders__shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s10",
+          "op": "join",
+          "sql": "SELECT \"l\".\"orders__order_id\", \"l\".\"orders__customer_id\", \"l\".\"orders__required_date\", \"l\".\"orders__shipped_date\", \"r\".\"customers__customer_id\", \"r\".\"customers__country\" FROM \"s12\" AS \"l\" INNER JOIN \"s7\" AS \"r\" ON \"l\".\"orders__customer_id\" = \"r\".\"customers__customer_id\"",
+          "columns": [
+            {
+              "name": "orders__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "orders__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "orders__required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "orders__shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            },
+            {
+              "name": "customers__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "customers__country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s11",
+          "op": "join",
+          "sql": "SELECT \"l\".\"orders__order_id\", \"l\".\"orders__customer_id\", \"l\".\"orders__required_date\", \"l\".\"orders__shipped_date\", \"l\".\"customers__customer_id\", \"l\".\"customers__country\", \"r\".\"order_details__order_id\", \"r\".\"order_details__unit_price\", \"r\".\"order_details__quantity\", \"r\".\"order_details__discount\" FROM \"s10\" AS \"l\" INNER JOIN \"s9\" AS \"r\" ON \"l\".\"orders__order_id\" = \"r\".\"order_details__order_id\"",
+          "columns": [
+            {
+              "name": "orders__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "orders__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "orders__required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "orders__shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            },
+            {
+              "name": "customers__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "customers__country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            },
+            {
+              "name": "order_details__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "order_id"
+              ]
+            },
+            {
+              "name": "order_details__unit_price",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "unit_price"
+              ]
+            },
+            {
+              "name": "order_details__quantity",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "quantity"
+              ]
+            },
+            {
+              "name": "order_details__discount",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "discount"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "s13",
+          "op": "derive",
+          "sql": "SELECT *, (\"order_details__quantity\" * \"order_details__unit_price\") * (1 - \"order_details__discount\") AS \"value_12\" FROM \"s11\"",
+          "columns": [
+            {
+              "name": "orders__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "order_id"
+              ]
+            },
+            {
+              "name": "orders__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "orders__required_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "required_date"
+              ]
+            },
+            {
+              "name": "orders__shipped_date",
+              "family": "temporal",
+              "nullable": true,
+              "origin": [
+                "main.orders",
+                "shipped_date"
+              ]
+            },
+            {
+              "name": "customers__customer_id",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "customer_id"
+              ]
+            },
+            {
+              "name": "customers__country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            },
+            {
+              "name": "order_details__order_id",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "order_id"
+              ]
+            },
+            {
+              "name": "order_details__unit_price",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "unit_price"
+              ]
+            },
+            {
+              "name": "order_details__quantity",
+              "family": "integer",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "quantity"
+              ]
+            },
+            {
+              "name": "order_details__discount",
+              "family": "float",
+              "nullable": true,
+              "origin": [
+                "main.order_details",
+                "discount"
+              ]
+            },
+            {
+              "name": "value_12",
+              "family": "float",
+              "nullable": true,
+              "origin": null
+            }
+          ]
+        },
+        {
+          "name": "s14",
+          "op": "aggregate",
+          "sql": "SELECT \"customers__country\", SUM(\"value_12\") AS \"measure_0\" FROM \"s13\" GROUP BY \"customers__country\"",
+          "columns": [
+            {
+              "name": "customers__country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            },
+            {
+              "name": "measure_0",
+              "family": "float",
+              "nullable": true,
+              "origin": null
+            }
+          ]
+        },
+        {
+          "name": "s15",
+          "op": "select",
+          "sql": "SELECT \"customers__country\", \"measure_0\" FROM \"s14\"",
+          "columns": [
+            {
+              "name": "customers__country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            },
+            {
+              "name": "measure_0",
+              "family": "float",
+              "nullable": true,
+              "origin": null
+            }
+          ]
+        },
+        {
+          "name": "s16",
+          "op": "rename",
+          "sql": "SELECT \"customers__country\" AS \"country\", \"measure_0\" AS \"late_order_value\" FROM \"s15\"",
+          "columns": [
+            {
+              "name": "country",
+              "family": "text",
+              "nullable": true,
+              "origin": [
+                "main.customers",
+                "country"
+              ]
+            },
+            {
+              "name": "late_order_value",
+              "family": "float",
+              "nullable": true,
+              "origin": null
+            }
+          ]
+        },
+        {
+          "name": "s17",
+          "op": "report",
+          "sql": "SELECT * FROM \"s16\" ORDER BY \"country\" ASC, \"late_order_value\" ASC",
+          "columns": null
+        }
+      ],
+      "dropped": [],
+      "moved": [
+        {
+          "step": "s12",
+          "before": "s11",
+          "rule": "filter_before_join"
+        },
+        {
+          "step": "s12",
+          "before": "s10",
+          "rule": "filter_before_join"
+        }
+      ],
+      "warnings": [
+        {
+          "code": "join_may_multiply",
+          "message": "Its right-side columns are not a declared or accepted Key, so it may multiply rows.",
+          "step": "s10",
+          "field": "on"
+        },
+        {
+          "code": "join_may_multiply",
+          "message": "Its right-side columns are not a declared or accepted Key, so it may multiply rows.",
+          "step": "s11",
+          "field": "on"
+        }
+      ],
+      "approval_needed": true,
+      "result_step": "s16",
+      "result_sql": "SELECT * FROM \"s16\" ORDER BY \"country\" ASC, \"late_order_value\" ASC"
+    },
+    "plan_hash": "b32af8b86da0c2f927a88318df7c13e49fcd21994f6dc4e770a6136437a3d3f8",
+    "compiled_at": "2026-12-24T17:08:44.477696Z"
+  },
+  "approvals": []
+}
