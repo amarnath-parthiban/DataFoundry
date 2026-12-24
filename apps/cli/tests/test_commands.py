@@ -1192,19 +1192,14 @@ def test_intent_compile_from_a_request_needs_approval_and_survives_ollama_down(
     assert main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"]) == 0
     assert main.run(["snapshot", "take", "music"]) == 0
     capsys.readouterr()
-    sql = "SELECT * FROM artist"
-    answer = {"answer": "sql", "sql": sql, "output": "rows", "title": ""}
+    steps = [{"name": "a", "op": "read", "table": "main.artist"}]
+    answer = {"answer": "intent", "intent": {"source": "music", "steps": steps}}
     monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _Writes(answer))
     ask = ["intent", "compile", "--source", "music", "--request", "All artists."]
     assert main.run(ask) == 0
     captured = capsys.readouterr()
     assert "qwen3:8b answered in 5 ms." in captured.err
     assert "Needs approval: datafoundry intent approve" in captured.out
-
-    window = {**answer, "sql": "SELECT row_number() OVER () AS n FROM artist"}
-    monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _Writes(window))
-    assert main.run(ask) == 1
-    assert "does not fit the operations: a window." in capsys.readouterr().err
 
     refusal = {"answer": "refuse", "reason_class": "out_of_scope", "reason": "It deletes."}
     monkeypatch.setattr(main, "intent_model", lambda model, timeout_s: _Writes(refusal))
