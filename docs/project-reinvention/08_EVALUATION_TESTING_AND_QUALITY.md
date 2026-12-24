@@ -84,7 +84,7 @@ Run anything with a random part with at least three seeds and give the range. Co
 | CTU Financial | Retired | May be read; never used for a claim |
 | MusicBrainz | Sealed since 2026-12-05 | Opened once, at the next Schema Archaeologist release |
 | Intent Compiler cases, version 2, 15 | Opened once, for 0.2.0 (version 1 was opened for 0.1.0) | A later prompt or model needs a new sealed set (S3.3); the project says so itself |
-| ContractBreaker, 6 defects | Opened once, for 0.1.0 | This audit's proposals build on that result, so it is retired under ticket 015 once S2 begins (S2.5) |
+| ContractBreaker, 6 defects | Opened once, for 0.1.0 | This audit's proposals build on that result, so it is retired under ticket 015 once S2 begins (S2.5). Replaced on 2026-12-24 by version 2, six new defects, sealed and not opened (ticket 308) |
 | Pipeline Autopsy, held-out seeds and magnitudes | Per ticket 206 | Same scenarios, so it tests stability, not generality |
 
 **Governance.** One log, `docs/HOLDOUTS.md` (proposed), with a line for each opening: date, commit, reason, result, who approved. The existing rule stays: a holdout retires after the first scored evaluation that materially influences a change ([ticket 015](../../.wayfinder/015-holdout-rotation.md)). Whoever writes a sealed set does not work on the feature that week; for one person, write the cases before the change and commit only their hash. Intent Compiler 0.2.0 already did this well: an agent that had seen neither the prompt nor the development cases wrote the set, and its hash was committed first (Documented). Make that the standard for every module.

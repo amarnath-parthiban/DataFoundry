@@ -293,7 +293,7 @@ A recommendation is not an approval.
 
 **MD-05. Changes to bars.** Four separate questions: the calibration measure; a margin for rare copies; whether a Violation that needs its history counts as reproduced; the ContractBreaker time bar. *Recommended: decide each before looking at new results, raise the bar's version, and never re-judge a published release.* A second Key measure that counts a smaller correct Key can be reported without touching the bar. **Decided in part (maintainer, 2026-12-24):** a ContractBreaker Violation that reproduces every time with its history counts as reproduced, and the rate without such Violations is shown beside it. The bar's limits and its version 1 stay, and the 0.1.0 reports are not judged again. The other three questions are open.
 
-**MD-06. Holdouts.** Opening MusicBrainz at the next Schema Archaeologist release; writing new sealed sets for Intent Compiler and ContractBreaker. *Recommended: yes to all three, each logged.* Consequence of not writing new ones: no claim about unseen cases.
+**MD-06. Holdouts.** Opening MusicBrainz at the next Schema Archaeologist release; writing new sealed sets for Intent Compiler and ContractBreaker. *Recommended: yes to all three, each logged.* Consequence of not writing new ones: no claim about unseen cases. **Decided in part (maintainer, 2026-12-24):** yes to a new sealed set for ContractBreaker, which is written and not opened (ticket 308). MusicBrainz and the Intent Compiler set are still open.
 
 **MD-07. Downloads.** The `employees` data (#214) and Airflow, for recording only and outside the project's dependencies. *Recommended: Airflow yes, in WSL2; `employees` when Schema Archaeologist work resumes after Stage 1.* Both are third-party software or data; check licences first.
 
@@ -303,7 +303,7 @@ A recommendation is not an approval.
 
 **MD-10. Real values and retention.** Options A to D in [09](09_SECURITY_PRIVACY_AND_GOVERNANCE.md). *Recommended: B, an option to store none.* Approval needed: any exception to immutability.
 
-**MD-11. A browser driver for tests.** *Recommended: yes, one development dependency, in CI and locally.* Without it the page stays untested. **Decided (maintainer, 2026-12-24):** yes, with the download of its browser.
+**MD-11. A browser driver for tests.** *Recommended: yes, one development dependency, in CI and locally.* Without it the page stays untested. **Decided (maintainer, 2026-12-24):** yes, with the download of its browser. `axe-core`, for the accessibility scan, was approved the same day as a second development dependency.
 
 **MD-12. Wider reach.** Unsafe methods against a person's service, access over a network, several users (#81), writes to a database (#184). *Recommended: no to all.* Each breaks an assumption that the security model rests on.
 
