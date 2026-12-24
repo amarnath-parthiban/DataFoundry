@@ -14,10 +14,14 @@ date or time column whose fitted values all differ stays unique: its repeats are
 (issue 53). In the copula, a date column that is never before another date column of its table
 in any fitted row keeps its own draw, except in rows where that draw falls before the latest of
 those starts: there it becomes that start plus a non-negative gap, or swaps draws with a row
-that can take it, so the order holds in every row (issue 62). All randomness comes from numpy
+that can take it, so the order holds in every row (issue 62). Where a parent's date is never
+after a child's in any fitted row, the copula's finished child rows are dealt out again over
+their foreign keys, whole, so that as many as can be follow that order; no value changes
+(ADR 0016). All randomness comes from numpy
 PCG64 streams seeded by (seed, table, purpose), so the output depends only on the inputs.
 """
 
+import heapq
 import math
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
@@ -48,7 +52,7 @@ from data_mirage.domain.model import (
 from data_mirage.domain.text import classify, generate_text
 
 # Purposes of the random streams, one per (seed, table, purpose, column).
-_SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA, _UNIQUE, _ORDER = range(8)
+_SPLIT, _DRIVE, _KEYS, _LINKS, _COLUMN, _COPULA, _UNIQUE, _ORDER, _DEAL = range(9)
 _EPOCH = datetime(1970, 1, 1)
 _UNIX_DAY = _EPOCH.toordinal()
 _UNORDERED = (bytes, bytearray, memoryview, list, dict, tuple)
@@ -224,6 +228,8 @@ def generate(
             values[table.name][name] = drawn
             methods[table.name][name] = marginal.method
 
+    if config.generator != "independent_marginals":  # the baseline stays unordered
+        _order_links(tables, values, methods, source, fit_rows, relationships, config.seed)
     return Generated(
         tables=tuple(
             GeneratedTable(t.name, {c.name: values[t.name][c.name] for c in t.columns})
@@ -911,6 +917,134 @@ def latest_start(
         for r, c in starts
     ]
     return reduce(np.fmax, found)
+
+
+def _order_links(
+    tables: Sequence[Table],
+    values: Mapping[str, dict[str, list[object]]],
+    methods: Mapping[str, Mapping[str, Method]],
+    source: Mapping[str, SourceTable],
+    fitted: Mapping[str, Sequence[int]],
+    relationships: Sequence[Relationship],
+    seed: int,
+) -> None:
+    """Deal each child table's rows out again over its foreign keys, in place, so that its dates
+    follow its parents' as they do in the source (ADR 0016). Key and foreign key columns stay
+    where they are and every other column of a row moves together: each column, each pair of
+    columns of one table and the children per parent keep exactly the values they had."""
+    dated = {
+        name: [c for c, m in found.items() if m == "marginal" and c in source[name].columns]
+        for name, found in methods.items()
+    }
+    waiting = {
+        t.name: orders
+        for t in tables
+        if (
+            orders := [
+                (r, first, then)
+                for r, first, then in date_orders(t.name, dated, source, fitted, relationships)
+                if r is not None
+            ]
+        )
+    }
+    real = {name: found.columns for name, found in source.items()}
+    while waiting:
+        # Parents first, since a parent's own dates may still move. In a loop of tables, one goes
+        # first without the links to those that wait.
+        name = next(
+            (
+                t
+                for t, orders in waiting.items()
+                if not {r.parent for r, _, _ in orders} & {*waiting}
+            ),
+            next(iter(waiting)),
+        )
+        orders = [order for order in waiting.pop(name) if order[0].parent not in waiting]
+        if not orders:
+            continue
+        links = dict.fromkeys(r for r, _, _ in orders)
+        joins = {r: parent_rows(r, real[r.parent], real[name]) for r in links}
+        for r, rows in joins.items():
+            rows[~np.isin(rows, fitted[r.parent])] = -1  # held-out rows never count
+        start, end = (b[list(fitted[name])] for b in _bounds(orders, real, name, joins))
+        both = ~np.isnan(start) & ~np.isnan(end)
+        follow = _rank_correlation(start[both], end[both])
+        joins = {r: parent_rows(r, values[r.parent], values[name]) for r in links}
+        start, end = _bounds(orders, values, name, joins)
+        if not (start > end).any():
+            continue  # already in order: leave the rows where they were drawn
+        index = next(i for i, t in enumerate(tables) if t.name == name)
+        row_at = _deal(start, end, follow, _streams(seed, index)(_DEAL))
+        for column, method in methods[name].items():
+            if method not in ("key", "foreign_key"):
+                drawn = values[name][column]
+                values[name][column] = [drawn[i] for i in row_at]
+
+
+def _bounds(
+    orders: Sequence[tuple[Relationship, str, str]],
+    tables: Mapping[str, Mapping[str, Sequence[object]]],
+    table: str,
+    joins: Mapping[Relationship, np.ndarray],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Per row of `table`, the latest date its parents set and the earliest of its own dates that
+    must not come before one, in seconds; NaN where there is none."""
+
+    def seconds(values: Sequence[object]) -> np.ndarray:
+        numbers = _numbers(values)
+        return (numbers - _UNIX_DAY) * 86400 if date_kind(values) is date else numbers
+
+    # shortcut: one bound per side, so with several pairs a row may be held to an order its source
+    # does not have; match each pair by itself if rows left over turn out to matter.
+    starts = [
+        np.append(seconds(tables[r.parent][c]), np.nan)[joins[r]]
+        for r, c in dict.fromkeys((r, first) for r, first, _ in orders)
+    ]
+    ends = [seconds(tables[table][c]) for c in dict.fromkeys(then for _, _, then in orders)]
+    return reduce(np.fmax, starts), reduce(np.fmin, ends)
+
+
+def _rank_correlation(x: np.ndarray, y: np.ndarray) -> float:
+    """The correlation of two samples' normal scores, 0 where it is negative or undefined."""
+    if len(x) <= 2 or not np.ptp(x) or not np.ptp(y):
+        return 0.0
+    return max(0.0, float(np.corrcoef(_scores(x), _scores(y))[0, 1]))
+
+
+def _scores(numbers: np.ndarray) -> np.ndarray:
+    ranks = np.asarray(rankdata(numbers), dtype=float)
+    return np.asarray(ndtri(ranks / (len(numbers) + 1)), dtype=float)
+
+
+def _deal(
+    start: np.ndarray, end: np.ndarray, follow: float, rng: np.random.Generator
+) -> np.ndarray:
+    """For each place with its `start`, the row that goes there: as many rows as possible at a
+    place that starts no later than the row's `end`. Rows go in order of `end`, so a place open to
+    one is open to every later one and no choice costs a match; `follow`, from 0 to 1, is how far
+    the places they take rise with it. Rows that fit nowhere fill the places left, at random."""
+    n = len(start)
+    opens, closes = np.nan_to_num(start, nan=-np.inf), np.nan_to_num(end, nan=np.inf)
+    places, rows = (np.lexsort((rng.random(n), x)) for x in (opens, closes))
+    noise = rng.standard_normal(n)
+    score = follow * _scores(opens) + math.sqrt(1 - follow**2) * noise
+    queue = list(zip(score[places].tolist(), places.tolist(), strict=True))
+    # How many places are open by each row's end.
+    ready = np.searchsorted(opens[places], closes[rows], side="right").tolist()
+    row_at = np.full(n, -1, dtype=np.int64)
+    waiting: list[tuple[float, int]] = []
+    left: list[int] = []
+    at = 0
+    for row, until in zip(rows.tolist(), ready, strict=True):
+        while at < until:
+            heapq.heappush(waiting, queue[at])
+            at += 1
+        if waiting:
+            row_at[heapq.heappop(waiting)[1]] = row
+        else:
+            left.append(row)
+    row_at[row_at < 0] = rng.permutation(np.asarray(left, dtype=np.int64))
+    return row_at
 
 
 def date_kind(values: Sequence[object]) -> type | None:
