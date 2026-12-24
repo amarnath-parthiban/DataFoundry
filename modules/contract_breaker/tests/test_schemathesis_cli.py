@@ -13,7 +13,7 @@ import pytest
 
 from contract_breaker.application.ports import RunSettings
 from contract_breaker.application.run import local_settings, sample_settings
-from contract_breaker.domain.violation import distinct
+from contract_breaker.domain.violation import JournalEntry, RecordedRequest, distinct
 from contract_breaker.infrastructure import schemathesis_cli
 from contract_breaker.infrastructure.schemathesis_cli import (
     EngineError,
@@ -301,4 +301,11 @@ def test_an_unsafe_step_is_never_replayed_to_a_users_service() -> None:
     with pytest.raises(EngineError, match="GET, HEAD and OPTIONS"):
         SchemathesisCli().replay(
             "{}", "http://127.0.0.1:1", local_settings(seed=0), json.dumps(delete)
+        )
+    get = delete | {"sequence": [step | {"method": "GET"} for step in delete["sequence"]]}
+    request = RecordedRequest(method="POST", url="http://127.0.0.1:1/a", headers={}, body=None)
+    entry = JournalEntry(sent_by="engine", request=request, status_code=201, response_sha256="a")
+    with pytest.raises(EngineError, match="GET, HEAD and OPTIONS"):
+        SchemathesisCli().replay(
+            "{}", "http://127.0.0.1:1", local_settings(seed=0), json.dumps(get), [entry]
         )

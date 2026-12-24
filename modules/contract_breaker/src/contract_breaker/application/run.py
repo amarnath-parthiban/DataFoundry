@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -11,13 +12,20 @@ from contract_breaker.application.ports import (
     ContractEngine,
     ContractRun,
     ContractRunRepository,
+    FreshService,
     Resolver,
     RunSettings,
     SpecReader,
 )
-from contract_breaker.application.replay import replay_results
+from contract_breaker.application.replay import history_results, replay_results
 from contract_breaker.domain.target import TargetError, pinned_loopback
-from contract_breaker.domain.violation import Violation, distinct, violation_id
+from contract_breaker.domain.violation import (
+    REPLAYS,
+    JournalEntry,
+    Violation,
+    distinct,
+    violation_id,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +88,13 @@ def run_contract(
     code_commit: str | None = None,
     defects: tuple[str, ...] = (),
     sample: bool = False,
+    fresh: FreshService | None = None,
 ) -> ContractRun:
     """Test the service at `base_url`, which must be on this machine, and store the run.
-    Destructive methods go only to the sample service (rule 9)."""
+    Destructive methods go only to the sample service (rule 9). With `fresh`, a Violation that
+    does not reproduce every time alone is replayed with its history too."""
+    if fresh is not None and not sample:
+        raise ValueError("Only the sample service can be started afresh.")
     if settings.destructive and not sample:
         raise TargetError("POST, PUT, PATCH and DELETE are sent only to the sample service.")
     pinned = _pinned(base_url, resolve)
@@ -114,7 +126,7 @@ def run_contract(
         requests=report.requests,
         elapsed_s=report.elapsed_s,
         violations=tuple(
-            _replayed(engine, document, pinned, settings, violation)
+            _replayed(engine, document, pinned, settings, violation, report.journal, fresh)
             for violation in distinct(report.violations)
         ),
         dropped=report.dropped,
@@ -131,6 +143,7 @@ def run_contract(
                 "event": events.CONTRACT_VIOLATION_RECORDED,
                 "contract_violation_id": str(recorded),
                 "replays_failed": violation.replays_failed,
+                "replays_failed_with_history": violation.replays_failed_with_history,
                 **log,
             },
         )
@@ -156,13 +169,27 @@ def _replayed(
     base_url: str,
     settings: RunSettings,
     violation: Violation,
+    journal: Sequence[JournalEntry],
+    fresh: FreshService | None,
 ) -> Violation:
     """Replayed against the same service right after the run (ticket 303). A reproduction
-    that needed state other scenarios made and later removed shows as not reproduced."""
+    that needed state other scenarios made and later removed shows as not reproduced, so with
+    `fresh` it is tried again with that state (roadmap item S2.2)."""
     if violation.engine_replay is None:
         return violation
     results = replay_results(engine, document, base_url, settings, violation)
-    return violation.model_copy(update={"replays_failed": results.count("reproduced")})
+    failed = results.count("reproduced")
+    with_history = None
+    if fresh is not None and failed < REPLAYS:
+        with_history = history_results(engine, document, settings, violation, journal, fresh)
+    return violation.model_copy(
+        update={
+            "replays_failed": failed,
+            "replays_failed_with_history": None
+            if with_history is None
+            else with_history.count("reproduced"),
+        }
+    )
 
 
 def _pinned(url: str, resolve: Resolver) -> str:

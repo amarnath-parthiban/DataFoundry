@@ -74,6 +74,8 @@ contract_violation = Table(
     Column("engine_replay", Text),
     # Its request's position in contract_run_request; null when the journal has none.
     Column("failed_at", Integer),
+    # Of 3 replays on a fresh service after its history; null when not tried (migration 0013).
+    Column("replays_failed_with_history", Integer),
 )
 
 # The journal: every request of a run in order, credentials filtered. A response body is kept

@@ -155,7 +155,7 @@ Most Airflow operators emit no row counts or column statistics, so the row-count
 
 ## ContractBreaker
 
-ContractBreaker tests an HTTP service against its OpenAPI 3.0 or 3.1 contract. It runs the pinned Schemathesis 4.35.0 CLI behind an adapter ([ADR 0017](docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md)), adds checks of its own (a GET changes nothing, a repeated PUT or DELETE has the same effect, the sample's declared invariant), and keeps each failing check per operation as a Violation, replayed three times before it is reported. It sends requests only to the shipped sample service, or to a service on this machine behind `--allow-local`, with safe methods only and within a budget ([ticket 310](.wayfinder/310-cb-target-safety.md)).
+ContractBreaker tests an HTTP service against its OpenAPI 3.0 or 3.1 contract. It runs the pinned Schemathesis 4.35.0 CLI behind an adapter ([ADR 0017](docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md)), adds checks of its own (a GET changes nothing, a repeated PUT or DELETE has the same effect, the sample's declared invariant), and keeps each failing check per operation as a Violation, replayed three times before it is reported. On the sample service, one that needs state the run had made is also replayed from a clean start, after the run's earlier requests. It sends requests only to the shipped sample service, or to a service on this machine behind `--allow-local`, with safe methods only and within a budget ([ticket 310](.wayfinder/310-cb-target-safety.md)).
 
 ```sh
 uv run datafoundry contract run --defect book_title_server_error   # the sample service with one defect on

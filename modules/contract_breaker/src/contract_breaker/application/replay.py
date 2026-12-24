@@ -1,6 +1,7 @@
 """Send a stored Violation's reproduction again and run its check (tickets 303 and 309)."""
 
 import logging
+from collections.abc import Sequence
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -11,6 +12,7 @@ from contract_breaker.application.ports import (
     ContractEngine,
     ContractRun,
     ContractRunRepository,
+    FreshService,
     ReplayResult,
     Resolver,
     RunSettings,
@@ -19,7 +21,9 @@ from contract_breaker.domain.target import TargetError, pinned_loopback
 from contract_breaker.domain.violation import (
     REPLAYS,
     SAFE_METHODS,
+    JournalEntry,
     Violation,
+    history,
     violation_id,
 )
 
@@ -36,6 +40,8 @@ class ReplayReport(BaseModel):
     contract_violation_id: UUID
     contract_run_id: UUID
     results: tuple[ReplayResult, ...]
+    # Replayed again with the run's history; None when not tried.
+    history_results: tuple[ReplayResult, ...] | None = None
 
     @property
     def reproduced(self) -> int:
@@ -61,6 +67,28 @@ def replay_results(
     )
 
 
+def history_results(
+    engine: ContractEngine,
+    document: str,
+    settings: RunSettings,
+    violation: Violation,
+    journal: Sequence[JournalEntry],
+    fresh: FreshService,
+) -> tuple[ReplayResult, ...] | None:
+    """REPLAYS replays, each on a fresh service that first gets what the run had sent before the
+    reproduction. None when the journal does not hold that."""
+    before = history(violation, journal)
+    if violation.engine_replay is None or before is None:
+        return None
+    results: list[ReplayResult] = []
+    for _ in range(REPLAYS):
+        with fresh() as base_url:
+            results.append(
+                engine.replay(document, base_url, settings, violation.engine_replay, before)
+            )
+    return tuple(results)
+
+
 def find(runs: ContractRunRepository, contract_violation_id: UUID) -> tuple[ContractRun, Violation]:
     run = runs.run_of(contract_violation_id)
     found = (
@@ -83,9 +111,11 @@ def replay_violation(
     *,
     resolve: Resolver,
     sample: bool,
+    fresh: FreshService | None = None,
 ) -> ReplayReport:
     """Replay a stored Violation against `base_url`: the sample service, started afresh with
-    the run's defects, or the run's own service, which must still be on this machine."""
+    the run's defects, or the run's own service, which must still be on this machine. With
+    `fresh`, one that does not reproduce every time alone is replayed with its history too."""
     run, violation = find(runs, contract_violation_id)
     if (run.target == "sample") != sample:
         raise TargetError(f"The run tested the {run.target} target; replay it there.")
@@ -94,8 +124,16 @@ def replay_violation(
     if document is None:  # the foreign key makes this unreachable on PostgreSQL
         raise ReplayError(f"The Contract {run.contract_sha256} is not stored.")
     results = replay_results(engine, document, pinned, run.settings, violation)
+    with_history = None
+    if fresh is not None and results.count("reproduced") < REPLAYS:
+        with_history = history_results(
+            engine, document, run.settings, violation, runs.journal(run.id), fresh
+        )
     report = ReplayReport(
-        contract_violation_id=contract_violation_id, contract_run_id=run.id, results=results
+        contract_violation_id=contract_violation_id,
+        contract_run_id=run.id,
+        results=results,
+        history_results=with_history,
     )
     logger.info(
         "Violation %s replayed",
@@ -105,6 +143,9 @@ def replay_violation(
             "contract_violation_id": str(contract_violation_id),
             "contract_run_id": str(run.id),
             "reproduced": report.reproduced,
+            "reproduced_with_history": None
+            if with_history is None
+            else with_history.count("reproduced"),
             "replays": len(results),
         },
     )

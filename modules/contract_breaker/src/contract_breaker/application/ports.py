@@ -1,6 +1,7 @@
 """The port the engine plugs into (ADR 0017) and the records a run produces."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import Literal, Protocol
 from uuid import UUID
@@ -64,10 +65,21 @@ class ContractEngine(Protocol):
         ...
 
     def replay(
-        self, document: str, base_url: str, settings: RunSettings, engine_replay: str
+        self,
+        document: str,
+        base_url: str,
+        settings: RunSettings,
+        engine_replay: str,
+        history: Sequence[JournalEntry] = (),
     ) -> ReplayResult:
-        """Send a Violation's reproduction to `base_url` once more and run its check again."""
+        """Send a Violation's reproduction to `base_url` once more and run its check again.
+        `history` is sent first; inconclusive when an answer to it is not the recorded one,
+        since the service is then not in the state the run had made."""
         ...
+
+
+# Starts the tested service anew, with none of the run's state, for the block; yields its URL.
+FreshService = Callable[[], AbstractContextManager[str]]
 
 
 class Resolver(Protocol):

@@ -11,6 +11,7 @@ from contract_breaker.application.ports import (
     ContractRunSummary,
     ContractVerdict,
     Decision,
+    FreshService,
     RunSettings,
 )
 from contract_breaker.application.replay import ReplayError, ReplayReport, find, replay_violation
@@ -31,6 +32,8 @@ from contract_breaker.domain.violation import (
     RecordedRequest,
     ResponseSummary,
     Violation,
+    counts,
+    outcome,
     violation_id,
 )
 from contract_breaker.evaluation.benchmark import Evaluation, evaluate, write_evaluation
@@ -70,11 +73,13 @@ __all__ = [
     "Violation",
     "build_report",
     "connect",
+    "counts",
     "evaluate",
     "get_run",
     "in_memory",
     "list_runs",
     "metadata",
+    "outcome",
     "record_verdict",
     "replay",
     "run",
@@ -107,15 +112,21 @@ def get_run(runs: ContractRunRepository, run_id: UUID) -> ContractRun:
     return found
 
 
+def _fresh_sample(defects: Sequence[str]) -> FreshService:
+    return lambda: serve(create_app(frozenset(defects)))
+
+
 def replay(
     runs: ContractRunRepository, contract_violation_id: UUID, *, allow_local: bool = False
 ) -> ReplayReport:
     """Send a stored Violation's reproduction REPLAYS times and run its check again. A sample
-    run's Violation goes to a fresh sample service with the run's defects on; a local run's to
+    run's Violation goes to a fresh sample service with the run's defects on, and again after
+    the run's earlier requests if it does not reproduce every time alone; a local run's to
     its service, which needs `allow_local` and gets safe methods only (ticket 310)."""
     run_, _ = find(runs, contract_violation_id)
     if run_.target == "sample":
-        with serve(create_app(frozenset(run_.defects))) as base_url:
+        fresh = _fresh_sample(run_.defects)
+        with fresh() as base_url:
             return replay_violation(
                 SchemathesisCli(),
                 runs,
@@ -123,6 +134,7 @@ def replay(
                 base_url,
                 resolve=resolve,
                 sample=True,
+                fresh=fresh,
             )
     if not allow_local:
         raise TargetError("Replaying to a service by URL needs --allow-local.")
@@ -152,7 +164,8 @@ def run(
     target is a URL on this machine, needs `allow_local`, gets safe methods only and the
     budgets of ticket 310."""
     if target == "sample":
-        with serve(create_app(frozenset(defects))) as base_url:
+        fresh = _fresh_sample(defects)
+        with fresh() as base_url:
             return run_contract(
                 SchemathesisCli(),
                 spec or str(SPEC_PATH),
@@ -165,6 +178,7 @@ def run(
                 code_commit=code_commit,
                 defects=tuple(sorted(set(defects))),
                 sample=True,
+                fresh=fresh,
             )
     if defects:
         raise ValueError("Defects are switches of the sample service only.")
