@@ -1,22 +1,17 @@
-"""Roadmap item S3.2, an experiment inside the evaluation only: the model answers a Request in SQL,
-and the SQL is translated into an Intent's 13 operations (decision MD-04). The SQL is parsed and
-dropped, never run: the Intent goes through the same checks, Plan and compiler as any other, so
-what runs is still the compiler's own SQL. Whatever does not fit the operations is refused."""
+"""The model's SQL, translated into an Intent's written form (ADR 0018, amended 2026-12-24).
 
-import json
+The SQL is parsed and dropped, never run: the Intent goes through the same checks, Plan and
+compiler as a written one, so what runs is the compiler's own SQL. The parts of a query that are
+known are translated by type; any other part is refused by name."""
+
 import re
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, replace
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Protocol
 
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
-
-from ai import ModelReply
-from intent_compiler.application.request import RequestModel, RequestPrompt
-from intent_compiler.evaluation.baseline import SqlPrompt
-from intent_compiler.validation.catalog import SourceInfo
 
 _DIALECTS = {"sqlite": "sqlite", "postgresql": "postgres"}
 _MEASURES: dict[type[exp.Expr], str] = {
@@ -39,6 +34,34 @@ _PARTS |= {"distinct", "with_"}
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+# What a translation reads of a source; `validation.catalog`, a layer above, has these shapes.
+class _Column(Protocol):
+    @property
+    def name(self) -> str: ...
+    @property
+    def family(self) -> str: ...
+    @property
+    def nullable(self) -> bool: ...
+
+
+class _Table(Protocol):
+    @property
+    def qualified_name(self) -> str: ...
+    @property
+    def columns(self) -> Sequence[_Column]: ...
+    @property
+    def keys(self) -> Sequence[Sequence[str]]: ...
+
+
+class _Source(Protocol):
+    @property
+    def name(self) -> str: ...
+    @property
+    def kind(self) -> str: ...
+    @property
+    def tables(self) -> Sequence[_Table]: ...
+
+
 class LiftError(ValueError):
     """The SQL does not fit the operations. The message names the part, never a value."""
 
@@ -50,24 +73,28 @@ class _Relation:
     step: str
     columns: dict[str, str]
     dates: set[str] = field(default_factory=set)  # the Step's columns that hold dates
+    # The table's Keys that hold no null, in the Step's columns; none for a query's output.
+    keys: list[set[str]] = field(default_factory=list)
 
 
-def lift(sql: str, source: SourceInfo) -> dict[str, Any]:
+def lift(sql: str, source: _Source) -> dict[str, Any]:
     """The Intent, in its written form, that gives the rows of `sql`. Raises LiftError."""
     try:
         parsed = sqlglot.parse(sql, dialect=_DIALECTS.get(source.kind, "duckdb"))
-    except (SqlglotError, RecursionError) as error:
-        raise LiftError("not parsed") from error
-    statements = [statement for statement in parsed if statement is not None]
-    if len(statements) != 1:
-        raise LiftError("more than one statement")
-    lifter = _Lifter(source)
-    lifter.query(statements[0], {})
+        statements = [statement for statement in parsed if statement is not None]
+        if len(statements) != 1:
+            raise LiftError("more than one statement" if statements else "no statement")
+        lifter = _Lifter(source)
+        lifter.query(statements[0], {})
+    except SqlglotError as error:
+        raise LiftError("a part that does not parse") from error
+    except RecursionError as error:
+        raise LiftError("too many levels") from error
     return {"source": source.name, "steps": lifter.steps}
 
 
 class _Lifter:
-    def __init__(self, source: SourceInfo) -> None:
+    def __init__(self, source: _Source) -> None:
         self.source = source
         self.steps: list[dict[str, Any]] = []
 
@@ -79,12 +106,15 @@ class _Lifter:
     def query(self, node: exp.Expr, outer: Mapping[str, _Relation]) -> _Relation:
         if not isinstance(node, exp.Select):
             raise LiftError(f"a {node.key}")
-        extra = {part for part, value in node.args.items() if value} - _PARTS
-        if extra or not node.args.get("from_"):
-            raise LiftError(f"a {min(extra).strip('_')}" if extra else "no table")
+        _only(node, *_PARTS)
+        if not node.args.get("from_"):
+            raise LiftError("no table")
         ctes = dict(outer)
         if with_ := node.args.get("with_"):
+            _only(with_, "expressions")
             for cte in with_.expressions:
+                _only(cte, "this", "alias", "materialized")
+                _only(cte.args["alias"], "this")
                 ctes[cte.alias.lower()] = self.query(cte.this, ctes)
 
         where = _conjuncts(node.args.get("where"))
@@ -109,8 +139,8 @@ class _Lifter:
         scope = _Scope(self, relations)
         if not joins:
             return scope
-        if any(join.args.get("using") for join in joins):
-            raise LiftError("a USING")
+        for join in joins:
+            _only(join, "this", "on", "side", "kind")
         # Only the columns the query names go into a join, each under a name of its own.
         used = {scope.find(c) for c in _columns(node)}
         stars = any(isinstance(p.unalias(), exp.Star) or p.is_star for p in node.expressions)
@@ -123,6 +153,7 @@ class _Lifter:
             relation.step = self.add("rename", input=step, columns=names)
             relation.columns = {n: names[c] for n, c in relation.columns.items() if c in names}
             relation.dates = {names[c] for c in relation.dates if c in names}
+            relation.keys = [{names[c] for c in k} for k in relation.keys if k <= names.keys()]
         aliases = list(relations)
         step = relations[aliases[0]].step
         for position, join in enumerate(joins, start=1):
@@ -170,10 +201,14 @@ class _Lifter:
         return self.add("join", left=step, right=right, how=how, on=pairs)
 
     def _relation(self, table: exp.Expr, ctes: Mapping[str, _Relation]) -> _Relation:
+        if isinstance(table.args.get("alias"), exp.TableAlias):
+            _only(table.args["alias"], "this")
         if isinstance(table, exp.Subquery):
+            _only(table, "this", "alias")
             return self.query(table.this, ctes)
         if not isinstance(table, exp.Table) or not isinstance(table.this, exp.Identifier):
             raise LiftError("a source that is not a table")
+        _only(table, "this", "alias", "db")
         name, schema = table.name.lower(), table.db.lower()
         if not schema and name in ctes:
             found = ctes[name]
@@ -186,16 +221,19 @@ class _Lifter:
         ]
         if len(known) != 1:
             raise LiftError("an unknown table")
+        filled = {c.name for c in known[0].columns if not c.nullable}
         return _Relation(
             self.add("read", table=known[0].qualified_name),
             {c.name.lower(): c.name for c in known[0].columns},
             {c.name for c in known[0].columns if c.family == "temporal"},
+            [set(key) for key in known[0].keys if set(key) <= filled],
         )
 
     def _output(self, node: exp.Select, scope: "_Scope") -> _Relation:
         projections: list[tuple[str, exp.Expr]] = []
         for item in node.expressions:
             if isinstance(item, exp.Star) or (isinstance(item, exp.Column) and item.is_star):
+                _only(item if isinstance(item, exp.Star) else item.this)
                 only = item.table.lower() if isinstance(item, exp.Column) else None
                 for alias, relation in scope.relations.items():
                     if only in (None, alias):
@@ -207,18 +245,30 @@ class _Lifter:
                 projections.append(((item.alias or own).lower(), item.unalias()))
         aliases = {name: value for name, value in projections if name}
         order = node.args.get("order")
+        shown = [value for _, value in projections]
         keys = [
-            (aliases.get(o.this.name.lower(), o.this) if _bare(o.this) else o.this, o)
+            (aliases.get(o.this.name.lower(), o.this) if _bare(o.this) else _at(o.this, shown), o)
             for o in (order.expressions if order else ())
         ]
+        for _, o in keys:
+            _only(o, "this", "desc", "nulls_first")
+            # An Intent sorts nulls last. SQL that says nothing takes that; SQL that asks for them
+            # first, against its own dialect's default, is not what the Intent would do.
+            usual = bool(o.args.get("desc")) is (self.source.kind == "postgresql")
+            if o.args.get("nulls_first") and not usual:
+                raise LiftError("a NULLS FIRST")
         having = [
-            c.transform(lambda n: aliases[n.name.lower()].copy() if _alias(n, aliases) else n)
+            c.transform(lambda n: scope.meant(n, aliases).copy())
             for c in _conjuncts(node.args.get("having"))
         ]
-        shown = [value for _, value in projections]
         group = node.args.get("group")
         if group or any(e.find(*_MEASURES) for e in [*shown, *having, *(k for k, _ in keys)]):
-            groups = [_grouped(g, shown, aliases) for g in (group.expressions if group else ())]
+            if group:
+                _only(group, "expressions")
+            groups = [
+                scope.meant(g, aliases) if _bare(g) else _at(g, shown)
+                for g in (group.expressions if group else ())
+            ]
             scope.aggregate(groups, [*shown, *having, *(k for k, _ in keys)])
             if having:
                 scope.step = self.add("filter", input=scope.step, where=_text(having, scope.tidy))
@@ -242,8 +292,9 @@ class _Lifter:
         if by:
             scope.step = self.add("sort", input=scope.step, by=by)
         if limit := node.args.get("limit"):
+            _only(limit, "expression")
             count = limit.args.get("expression")
-            if not by or not isinstance(count, exp.Literal) or not count.name.isdigit():
+            if not by or not isinstance(count, exp.Literal) or not count.name.isdecimal():
                 raise LiftError("a LIMIT without an order or a number")
             scope.step = self.add("limit", input=scope.step, count=int(count.name))
         step = self.add("select", input=scope.step, columns=out)
@@ -264,6 +315,7 @@ class _Scope:
         self.lifter = lifter
         self.relations = relations
         self.step = next(iter(relations.values())).step
+        self.names = [name for relation in relations.values() for name in relation.columns]
         # After an aggregate: the column that holds each grouped or measured expression.
         self.known: dict[str, str] | None = None
         self.kept_dates: set[str] = set()
@@ -288,6 +340,17 @@ class _Scope:
 
     place = find
 
+    def meant(self, node: exp.Expr, aliases: Mapping[str, exp.Expr]) -> exp.Expr:
+        """What a name in a GROUP BY or a HAVING stands for: an output alias, or itself. Where a
+        column has the name too, databases differ, so the two must be the same."""
+        if not _bare(node) or node.name.lower() not in aliases:
+            return node
+        name, value = node.name.lower(), aliases[node.name.lower()]
+        same = isinstance(value, exp.Column) and value.name.lower() == name
+        if self.names.count(name) == 1 and not same:
+            raise LiftError("a name that is both a column and an alias")
+        return value
+
     def tidy(self, node: exp.Expr) -> exp.Expr:
         """The expression over the Step's own columns, in the Intent's expression language."""
         if self.known is not None and (held := self.known.get(self._id(node))):
@@ -300,9 +363,11 @@ class _Scope:
             options = node.expressions
             if not options or node.args.get("query"):
                 raise LiftError("a subquery")
+            _only(node, "this", "expressions")
             any_of = [self.tidy(exp.EQ(this=node.this.copy(), expression=o)) for o in options]
             return exp.paren(exp.or_(*any_of, copy=False))
         if isinstance(node, exp.Between):
+            _only(node, "this", "low", "high")
             low = exp.GTE(this=node.this.copy(), expression=node.args["low"])
             high = exp.LTE(this=node.this.copy(), expression=node.args["high"])
             return exp.paren(exp.and_(self.tidy(low), self.tidy(high), copy=False))
@@ -328,7 +393,7 @@ class _Scope:
         kind = type(node)
         if isinstance(left, exp.Literal) and not isinstance(right, exp.Literal):
             left, right, kind = right, left, _MIRRORED.get(kind, kind)
-        if (dated := _year(left)) and isinstance(right, exp.Literal) and right.name.isdigit():
+        if (dated := _year(left)) and isinstance(right, exp.Literal) and right.name.isdecimal():
             first, after = (_date(f"{int(right.name) + n:04}-01-01") for n in (0, 1))
             column = self.tidy(dated)
             inside = [
@@ -378,10 +443,16 @@ class _Scope:
             self.step = self.lifter.add("derive", input=self.step, column=column, expression=text)
         return self.derived[text]
 
+    def _fixed(self, column: exp.Expr, groups: list[exp.Expr]) -> bool:
+        """Whether `groups` hold a Key of the column's table, so it has one value in a group."""
+        alias, _ = self.find(column)
+        plain = [self.find(g) for g in (g.unnest() for g in groups) if isinstance(g, exp.Column)]
+        grouped = {name for owner, name in plain if owner == alias}
+        return any(key <= grouped for key in self.relations[alias].keys)
+
     def aggregate(self, groups: list[exp.Expr], shown: list[exp.Expr]) -> None:
-        """Group, then measure what `shown` measures. A plain column that is shown and not
-        grouped becomes a group too: PostgreSQL allows it only where the grouped Key fixes its
-        value, and then it splits no group."""
+        """Group, then measure what `shown` measures. A column that is shown and not grouped
+        becomes a group too where a grouped Key fixes its value, so it splits no group."""
         measured = {self._id(m): m for e in shown for m in e.find_all(*_MEASURES)}
         if any(isinstance(m.parent, exp.Window) for m in measured.values()):
             raise LiftError("a window")
@@ -390,13 +461,17 @@ class _Scope:
             for value in shown:
                 if self._id(value) not in grouped:
                     loose = [c for c in value.find_all(exp.Column) if not _inside(c, _MEASURES)]
-                    groups = [*groups, *(c for c in loose if self._id(c) not in grouped)]
+                    loose = [c for c in loose if self._id(c) not in grouped]
+                    if not all(self._fixed(c, groups) for c in loose):
+                        raise LiftError("a column that is neither grouped nor measured")
+                    groups = [*groups, *loose]
                     grouped |= {self._id(c) for c in loose}
         held = {self._id(g): self.named(g) for g in groups}
         dates = {c for c in held.values() if c in self.dates}
         measures: list[dict[str, str]] = []
         distinct = None
         for text, measure in measured.items():
+            _only(measure, "this", "big_int")
             made = {"name": f"measure_{len(measures)}", "function": _MEASURES[type(measure)]}
             value = measure.this
             if isinstance(value, exp.Distinct):
@@ -407,7 +482,7 @@ class _Scope:
                 made["column"] = self.named(value)
                 if made["column"] in self.dates and made["function"] in ("min", "max"):
                     dates.add(made["name"])
-            elif made["function"] != "count":
+            elif distinct is not None or made["function"] != "count":
                 raise LiftError("a measure of a constant")
             held[text] = made["name"]
             measures.append(made)
@@ -424,6 +499,12 @@ class _Scope:
             self.step = self.lifter.add("select", input=self.step, columns=by)
             self.step = self.lifter.add("distinct", input=self.step)
         self.known, self.kept_dates, self.derived = held, dates, {}
+
+
+def _only(node: exp.Expr, *known: str) -> None:
+    """Refuse a part of `node` that the translation does not read, such as a sample of a table."""
+    if extra := {part for part, value in node.args.items() if value} - set(known):
+        raise LiftError(f"a {min(extra).strip('_')}")
 
 
 def _conjuncts(node: exp.Expr | None) -> list[exp.Expr]:
@@ -455,19 +536,17 @@ def _columns(node: exp.Select) -> list[exp.Expr]:
     return [c for c in found if c.table or c.name.lower() not in aliases or not _bare(c)]
 
 
+def _at(node: exp.Expr, shown: list[exp.Expr]) -> exp.Expr:
+    """The output column a GROUP BY or ORDER BY names by its position, or the expression itself."""
+    if not isinstance(node, exp.Literal):
+        return node
+    if not node.name.isdecimal() or not 0 < int(node.name) <= len(shown):
+        raise LiftError("a constant to group or sort by")
+    return shown[int(node.name) - 1]
+
+
 def _bare(node: exp.Expr) -> bool:
     return isinstance(node, exp.Column) and not node.table
-
-
-def _alias(node: exp.Expr, aliases: Mapping[str, exp.Expr]) -> bool:
-    return _bare(node) and node.name.lower() in aliases
-
-
-def _grouped(node: exp.Expr, shown: list[exp.Expr], aliases: Mapping[str, exp.Expr]) -> exp.Expr:
-    """What a GROUP BY item stands for: a position, an output alias, or itself."""
-    if isinstance(node, exp.Literal) and node.name.isdigit() and 0 < int(node.name) <= len(shown):
-        return shown[int(node.name) - 1]
-    return aliases[node.name.lower()] if _alias(node, aliases) else node
 
 
 def _inside(node: exp.Expr, kinds: Mapping[type[exp.Expr], str]) -> bool:
@@ -483,13 +562,18 @@ def _year(node: exp.Expr) -> exp.Expr | None:
     if isinstance(node, exp.Cast):
         return _year(node.this)
     if isinstance(node, exp.TimeToStr):
-        whole = node.args["format"].name == "%Y"
+        whole = node.text("format") == "%Y"
     elif isinstance(node, exp.Extract):
         whole = node.this.name.upper() == "YEAR"
     else:
         whole = isinstance(node, exp.Year)
-    columns = list(node.find_all(exp.Column)) if whole else []
-    return columns[0] if len(columns) == 1 else None
+    if not whole:
+        return None
+    _only(node, "this", "format", "expression", "date_part")
+    date = node.expression if isinstance(node, exp.Extract) else node.this
+    while isinstance(date, (exp.Cast, exp.Paren, exp.TsOrDsToDate, exp.TsOrDsToTimestamp)):
+        date = date.this
+    return date if isinstance(date, exp.Column) else None
 
 
 def _days(node: exp.Expr) -> tuple[exp.Expr, exp.Expr] | None:
@@ -497,49 +581,19 @@ def _days(node: exp.Expr) -> tuple[exp.Expr, exp.Expr] | None:
     if not isinstance(node, exp.Sub):
         return None
     sides = [node.expression.unnest(), node.this.unnest()]
-    if all(isinstance(s, exp.Anonymous) and s.name.lower() == "julianday" for s in sides):
+    if all(
+        isinstance(s, exp.Anonymous) and s.name.lower() == "julianday" and len(s.expressions) == 1
+        for s in sides
+    ):
         start, end = (s.expressions[0] for s in sides)
         return start, end
     return None
 
 
-def output_step(answer: dict[str, Any], steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The Step for the file or page an answer names beside its SQL, which a SELECT cannot say.
-    None for plain rows; the checks of any Intent judge the name."""
-    kind, title = answer.get("output", "rows"), answer.get("title")
+def output_step(output: str, title: str, steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The Step for the file or page asked for beside the SQL, which a SELECT cannot say. None
+    for plain rows; the checks of any Intent judge the title."""
     made: dict[str, Any] = {"name": f"s{len(steps) + 1}", "input": steps[-1]["name"]}
-    if kind in ("csv", "parquet"):
-        return [{**made, "op": "export", "folder": title, "format": kind}]
-    return [{**made, "op": "report", "title": title}] if kind == "page" else []
-
-
-class LiftingModel:
-    """The same model, asked for SQL where Intent Compiler asks for an Intent. `answers` holds,
-    for each Request it answered in SQL, why the SQL was not lifted; None when it was."""
-
-    def __init__(
-        self, inner: RequestModel, prompt: Callable[[str, SourceInfo], SqlPrompt] = SqlPrompt
-    ) -> None:
-        self.model, self.digest = inner.model, inner.digest
-        self.temperature = inner.temperature
-        self.inner, self.prompt = inner, prompt
-        self.answers: dict[str, str | None] = {}
-
-    def answer(self, prompt: Any) -> ModelReply:
-        if not isinstance(prompt, RequestPrompt):
-            return self.inner.answer(prompt)  # the baseline's own question
-        reply = self.inner.answer(self.prompt(prompt.request, prompt.source))
-        try:
-            answer = json.loads(reply.text or "")
-        except ValueError:
-            return reply
-        if not isinstance(answer, dict) or not isinstance(answer.get("sql"), str):
-            return reply  # a refusal has the same form in both
-        try:
-            intent = lift(answer["sql"], prompt.source)
-        except LiftError as error:
-            self.answers[prompt.request] = str(error)
-            return replace(reply, text=json.dumps({"answer": "unlifted"}))
-        intent["steps"] += output_step(answer, intent["steps"])
-        self.answers[prompt.request] = None
-        return replace(reply, text=json.dumps({"answer": "intent", "intent": intent}))
+    if output in ("csv", "parquet"):
+        return [{**made, "op": "export", "folder": title, "format": output}]
+    return [{**made, "op": "report", "title": title}] if output == "page" else []
