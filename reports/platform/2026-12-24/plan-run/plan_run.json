@@ -1,0 +1,784 @@
+{
+  "schema_version": 1,
+  "plan": {
+    "schema_version": 1,
+    "intent": {
+      "id": "18f9fff2-97b3-4312-b4f1-2bb0b59cd619",
+      "intent_hash": "cfc934a29313d4eedf0fa4511b316a85eb7f351e2e2c3676177e557f6bc4c937",
+      "intent": {
+        "schema_version": 1,
+        "source": "chinook_synthetic",
+        "steps": [
+          {
+            "name": "invoices",
+            "op": "read",
+            "table": "main.Invoice"
+          },
+          {
+            "name": "positive",
+            "op": "check",
+            "input": "invoices",
+            "rule": "range",
+            "columns": [],
+            "column": "Total",
+            "min": 0,
+            "max": null
+          },
+          {
+            "name": "customers",
+            "op": "read",
+            "table": "main.Customer"
+          },
+          {
+            "name": "sales",
+            "op": "join",
+            "left": "positive",
+            "right": "customers",
+            "how": "inner",
+            "on": [
+              {
+                "left": "CustomerId",
+                "right": "CustomerId"
+              }
+            ]
+          },
+          {
+            "name": "by_country",
+            "op": "aggregate",
+            "input": "sales",
+            "group_by": [
+              "Country"
+            ],
+            "measures": [
+              {
+                "name": "revenue",
+                "function": "sum",
+                "column": "Total"
+              }
+            ]
+          },
+          {
+            "name": "ranked",
+            "op": "sort",
+            "input": "by_country",
+            "by": [
+              {
+                "column": "revenue",
+                "descending": true
+              }
+            ]
+          }
+        ]
+      },
+      "origin": "file",
+      "source": "chinook_synthetic",
+      "request": null,
+      "created_at": "2026-12-24T19:54:42.657591Z"
+    },
+    "attempt": {
+      "id": "e69b8b1b-cdbb-4b15-8e0d-ba19e5cb01a4",
+      "intent_id": "18f9fff2-97b3-4312-b4f1-2bb0b59cd619",
+      "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+      "snapshot_id": "891b4ab8-4032-4244-874c-963e156338c4",
+      "outcome": "planned",
+      "issues": [],
+      "plan": {
+        "schema_version": 1,
+        "compiler_version": "2",
+        "intent_hash": "cfc934a29313d4eedf0fa4511b316a85eb7f351e2e2c3676177e557f6bc4c937",
+        "origin": "file",
+        "source": "chinook_synthetic",
+        "source_kind": "sqlite",
+        "snapshot_id": "891b4ab8-4032-4244-874c-963e156338c4",
+        "read_tables": {
+          "main.Customer": "3ea8c3130ecfa1a9517ff7d5d010a3fa0c454a4a481faff63be03ca95b6539ee",
+          "main.Invoice": "082fe08524e6607c806e4af8eb5320cfba4651e2960164b7e1e59e03e5240688"
+        },
+        "intent": {
+          "schema_version": 1,
+          "source": "chinook_synthetic",
+          "steps": [
+            {
+              "name": "invoices",
+              "op": "read",
+              "table": "main.Invoice"
+            },
+            {
+              "name": "positive",
+              "op": "check",
+              "input": "invoices",
+              "rule": "range",
+              "columns": [],
+              "column": "Total",
+              "min": 0,
+              "max": null
+            },
+            {
+              "name": "customers",
+              "op": "read",
+              "table": "main.Customer"
+            },
+            {
+              "name": "sales",
+              "op": "join",
+              "left": "positive",
+              "right": "customers",
+              "how": "inner",
+              "on": [
+                {
+                  "left": "CustomerId",
+                  "right": "CustomerId"
+                }
+              ]
+            },
+            {
+              "name": "by_country",
+              "op": "aggregate",
+              "input": "sales",
+              "group_by": [
+                "Country"
+              ],
+              "measures": [
+                {
+                  "name": "revenue",
+                  "function": "sum",
+                  "column": "Total"
+                }
+              ]
+            },
+            {
+              "name": "ranked",
+              "op": "sort",
+              "input": "by_country",
+              "by": [
+                {
+                  "column": "revenue",
+                  "descending": true
+                }
+              ]
+            }
+          ]
+        },
+        "steps": [
+          {
+            "name": "invoices",
+            "op": "read",
+            "sql": "SELECT \"InvoiceId\", \"CustomerId\", \"InvoiceDate\", \"BillingAddress\", \"BillingCity\", \"BillingState\", \"BillingCountry\", \"BillingPostalCode\", \"Total\" FROM src.\"main\".\"Invoice\"",
+            "columns": [
+              {
+                "name": "InvoiceId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "InvoiceId"
+                ]
+              },
+              {
+                "name": "CustomerId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "CustomerId"
+                ]
+              },
+              {
+                "name": "InvoiceDate",
+                "family": "temporal",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "InvoiceDate"
+                ]
+              },
+              {
+                "name": "BillingAddress",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingAddress"
+                ]
+              },
+              {
+                "name": "BillingCity",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingCity"
+                ]
+              },
+              {
+                "name": "BillingState",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingState"
+                ]
+              },
+              {
+                "name": "BillingCountry",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingCountry"
+                ]
+              },
+              {
+                "name": "BillingPostalCode",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingPostalCode"
+                ]
+              },
+              {
+                "name": "Total",
+                "family": "decimal",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "Total"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "positive",
+            "op": "check",
+            "sql": "SELECT COUNT(*) > 0, COUNT(*) FROM \"invoices\" WHERE \"Total\" < 0",
+            "columns": [
+              {
+                "name": "InvoiceId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "InvoiceId"
+                ]
+              },
+              {
+                "name": "CustomerId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "CustomerId"
+                ]
+              },
+              {
+                "name": "InvoiceDate",
+                "family": "temporal",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "InvoiceDate"
+                ]
+              },
+              {
+                "name": "BillingAddress",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingAddress"
+                ]
+              },
+              {
+                "name": "BillingCity",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingCity"
+                ]
+              },
+              {
+                "name": "BillingState",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingState"
+                ]
+              },
+              {
+                "name": "BillingCountry",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingCountry"
+                ]
+              },
+              {
+                "name": "BillingPostalCode",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingPostalCode"
+                ]
+              },
+              {
+                "name": "Total",
+                "family": "decimal",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "Total"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "customers",
+            "op": "read",
+            "sql": "SELECT \"CustomerId\", \"FirstName\", \"LastName\", \"Company\", \"Address\", \"City\", \"State\", \"Country\", \"PostalCode\", \"Phone\", \"Fax\", \"Email\", \"SupportRepId\" FROM src.\"main\".\"Customer\"",
+            "columns": [
+              {
+                "name": "CustomerId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "CustomerId"
+                ]
+              },
+              {
+                "name": "FirstName",
+                "family": "text",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "FirstName"
+                ]
+              },
+              {
+                "name": "LastName",
+                "family": "text",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "LastName"
+                ]
+              },
+              {
+                "name": "Company",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Company"
+                ]
+              },
+              {
+                "name": "Address",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Address"
+                ]
+              },
+              {
+                "name": "City",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "City"
+                ]
+              },
+              {
+                "name": "State",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "State"
+                ]
+              },
+              {
+                "name": "Country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Country"
+                ]
+              },
+              {
+                "name": "PostalCode",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "PostalCode"
+                ]
+              },
+              {
+                "name": "Phone",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Phone"
+                ]
+              },
+              {
+                "name": "Fax",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Fax"
+                ]
+              },
+              {
+                "name": "Email",
+                "family": "text",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "Email"
+                ]
+              },
+              {
+                "name": "SupportRepId",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "SupportRepId"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "sales",
+            "op": "join",
+            "sql": "SELECT \"l\".\"InvoiceId\", \"l\".\"CustomerId\", \"l\".\"InvoiceDate\", \"l\".\"BillingAddress\", \"l\".\"BillingCity\", \"l\".\"BillingState\", \"l\".\"BillingCountry\", \"l\".\"BillingPostalCode\", \"l\".\"Total\", \"r\".\"FirstName\", \"r\".\"LastName\", \"r\".\"Company\", \"r\".\"Address\", \"r\".\"City\", \"r\".\"State\", \"r\".\"Country\", \"r\".\"PostalCode\", \"r\".\"Phone\", \"r\".\"Fax\", \"r\".\"Email\", \"r\".\"SupportRepId\" FROM \"positive\" AS \"l\" INNER JOIN \"customers\" AS \"r\" ON \"l\".\"CustomerId\" = \"r\".\"CustomerId\"",
+            "columns": [
+              {
+                "name": "InvoiceId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "InvoiceId"
+                ]
+              },
+              {
+                "name": "CustomerId",
+                "family": "integer",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "CustomerId"
+                ]
+              },
+              {
+                "name": "InvoiceDate",
+                "family": "temporal",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "InvoiceDate"
+                ]
+              },
+              {
+                "name": "BillingAddress",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingAddress"
+                ]
+              },
+              {
+                "name": "BillingCity",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingCity"
+                ]
+              },
+              {
+                "name": "BillingState",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingState"
+                ]
+              },
+              {
+                "name": "BillingCountry",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingCountry"
+                ]
+              },
+              {
+                "name": "BillingPostalCode",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Invoice",
+                  "BillingPostalCode"
+                ]
+              },
+              {
+                "name": "Total",
+                "family": "decimal",
+                "nullable": false,
+                "origin": [
+                  "main.Invoice",
+                  "Total"
+                ]
+              },
+              {
+                "name": "FirstName",
+                "family": "text",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "FirstName"
+                ]
+              },
+              {
+                "name": "LastName",
+                "family": "text",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "LastName"
+                ]
+              },
+              {
+                "name": "Company",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Company"
+                ]
+              },
+              {
+                "name": "Address",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Address"
+                ]
+              },
+              {
+                "name": "City",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "City"
+                ]
+              },
+              {
+                "name": "State",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "State"
+                ]
+              },
+              {
+                "name": "Country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Country"
+                ]
+              },
+              {
+                "name": "PostalCode",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "PostalCode"
+                ]
+              },
+              {
+                "name": "Phone",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Phone"
+                ]
+              },
+              {
+                "name": "Fax",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Fax"
+                ]
+              },
+              {
+                "name": "Email",
+                "family": "text",
+                "nullable": false,
+                "origin": [
+                  "main.Customer",
+                  "Email"
+                ]
+              },
+              {
+                "name": "SupportRepId",
+                "family": "integer",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "SupportRepId"
+                ]
+              }
+            ]
+          },
+          {
+            "name": "by_country",
+            "op": "aggregate",
+            "sql": "SELECT \"Country\", SUM(\"Total\") AS \"revenue\" FROM \"sales\" GROUP BY \"Country\"",
+            "columns": [
+              {
+                "name": "Country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Country"
+                ]
+              },
+              {
+                "name": "revenue",
+                "family": "decimal",
+                "nullable": false,
+                "origin": null
+              }
+            ]
+          },
+          {
+            "name": "ranked",
+            "op": "sort",
+            "sql": "SELECT * FROM \"by_country\" ORDER BY \"revenue\" DESC, \"Country\" ASC",
+            "columns": [
+              {
+                "name": "Country",
+                "family": "text",
+                "nullable": true,
+                "origin": [
+                  "main.Customer",
+                  "Country"
+                ]
+              },
+              {
+                "name": "revenue",
+                "family": "decimal",
+                "nullable": false,
+                "origin": null
+              }
+            ]
+          }
+        ],
+        "dropped": [],
+        "moved": [],
+        "warnings": [],
+        "approval_needed": false,
+        "result_step": "ranked",
+        "result_sql": "SELECT * FROM \"ranked\" ORDER BY \"revenue\" DESC, \"Country\" ASC"
+      },
+      "plan_hash": "9e2cfef325fd16ad94e5f02cd15defdeb56d65d8a8546f6110051ed18bf30401",
+      "compiled_at": "2026-12-24T19:54:42.661527Z"
+    },
+    "approvals": [
+      {
+        "id": "5d4e4fe8-59e5-4bc7-8bda-01fc87b12d5f",
+        "plan_id": "e69b8b1b-cdbb-4b15-8e0d-ba19e5cb01a4",
+        "plan_hash": "9e2cfef325fd16ad94e5f02cd15defdeb56d65d8a8546f6110051ed18bf30401",
+        "approved_by": "demo",
+        "approved_at": "2026-12-24T19:54:42.661700Z"
+      }
+    ]
+  },
+  "run": {
+    "id": "328be25b-fd15-40e2-a685-ae4bbb9bf0bc",
+    "plan_id": "e69b8b1b-cdbb-4b15-8e0d-ba19e5cb01a4",
+    "approval_id": "5d4e4fe8-59e5-4bc7-8bda-01fc87b12d5f",
+    "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+    "code_commit": "037771057f4cd26b152be3facc76a2d92ff5b276",
+    "started_at": "2026-12-24T19:54:44.259396Z",
+    "finished_at": "2026-12-24T19:54:44.344714Z",
+    "outcome": "failed",
+    "failed_step": "positive",
+    "failure_class": "check_failed",
+    "check_rule": "range",
+    "check_count": 1,
+    "limits": {
+      "memory_limit": "1GB",
+      "timeout_s": 60.0,
+      "max_rows": 1000000
+    },
+    "result_columns": [],
+    "result_rows": null,
+    "result_sha256": null,
+    "run_folder": "%TEMP%\\tmpc447eece\\runs\\328be25b-fd15-40e2-a685-ae4bbb9bf0bc",
+    "exports": []
+  },
+  "events": [
+    {
+      "plan_run_id": "328be25b-fd15-40e2-a685-ae4bbb9bf0bc",
+      "position": 0,
+      "name": "plan_run.started",
+      "at": "2026-12-24T19:54:44.259404Z",
+      "payload": {
+        "plan_id": "e69b8b1b-cdbb-4b15-8e0d-ba19e5cb01a4",
+        "plan_hash": "9e2cfef325fd16ad94e5f02cd15defdeb56d65d8a8546f6110051ed18bf30401",
+        "approval_id": "5d4e4fe8-59e5-4bc7-8bda-01fc87b12d5f"
+      }
+    },
+    {
+      "plan_run_id": "328be25b-fd15-40e2-a685-ae4bbb9bf0bc",
+      "position": 1,
+      "name": "plan_run.step_finished",
+      "at": "2026-12-24T19:54:44.344670Z",
+      "payload": {
+        "step": "invoices",
+        "duration_ms": 2,
+        "rows": 412
+      }
+    },
+    {
+      "plan_run_id": "328be25b-fd15-40e2-a685-ae4bbb9bf0bc",
+      "position": 2,
+      "name": "plan_run.failed",
+      "at": "2026-12-24T19:54:44.344702Z",
+      "payload": {
+        "failed_step": "positive",
+        "failure_class": "check_failed",
+        "check_rule": "range",
+        "check_count": 1
+      }
+    }
+  ]
+}

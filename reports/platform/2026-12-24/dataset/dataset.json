@@ -1,0 +1,2272 @@
+{
+  "schema_version": 1,
+  "id": "9d17610f-ae08-4fda-836e-c8a948bdb778",
+  "analysis_run_id": "1946c3b3-4104-46eb-989c-c9012d6bf8c1",
+  "data_source": "chinook",
+  "created_at": "2026-12-24T19:54:40.885826Z",
+  "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+  "data_mirage_version": "0.2.0.dev0",
+  "code_commit": "037771057f4cd26b152be3facc76a2d92ff5b276",
+  "config": {
+    "schema_version": 1,
+    "seed": 0,
+    "generator": "gaussian_copula",
+    "holdout_share": 0.2,
+    "categorical_max_distinct": 50,
+    "rare_label_min_rows": 5,
+    "dcr_min_held_out_rows": 100,
+    "rare_copy_min_held_out_rows": 125,
+    "scale": 1.0,
+    "table_rules": {
+      "main.Album": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Artist": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Customer": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Employee": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Genre": {
+        "rule": "keep",
+        "reason": "lookup"
+      },
+      "main.Invoice": {
+        "rule": "scale",
+        "reason": "fact"
+      },
+      "main.InvoiceLine": {
+        "rule": "scale",
+        "reason": "fact"
+      },
+      "main.MediaType": {
+        "rule": "keep",
+        "reason": "lookup"
+      },
+      "main.Playlist": {
+        "rule": "keep",
+        "reason": "lookup"
+      },
+      "main.PlaylistTrack": {
+        "rule": "scale",
+        "reason": "junction"
+      },
+      "main.Track": {
+        "rule": "scale",
+        "reason": "entity"
+      }
+    },
+    "max_rows": 10000000,
+    "epsilon": null
+  },
+  "sha256": "6e1994e6f17d6dca1cc1657e008458050789afd416bcb6ce0b747403ec09b30f",
+  "tables": [
+    {
+      "name": "main.Album",
+      "rows": 347,
+      "columns": {
+        "AlbumId": "key",
+        "Title": "random",
+        "ArtistId": "foreign_key"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Title": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.258993
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Artist",
+      "rows": 275,
+      "columns": {
+        "ArtistId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "postal_code": 0.009091,
+            "person_name": 0.45
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Customer",
+      "rows": 59,
+      "columns": {
+        "CustomerId": "key",
+        "FirstName": "random",
+        "LastName": "random",
+        "Company": "random",
+        "Address": "random",
+        "City": "random",
+        "State": "random",
+        "Country": "categorical",
+        "PostalCode": "random",
+        "Phone": "random",
+        "Fax": "random",
+        "Email": "random",
+        "SupportRepId": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {
+        "FirstName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "LastName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "Company": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.142857
+          }
+        },
+        "Address": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "City": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.125
+          }
+        },
+        "State": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "PostalCode": {
+          "kind": "postal_code",
+          "shares": {
+            "postal_code": 0.931818,
+            "phone": 0.181818
+          }
+        },
+        "Phone": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Fax": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Email": {
+          "kind": "email",
+          "shares": {
+            "email": 1.0
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Employee",
+      "rows": 8,
+      "columns": {
+        "EmployeeId": "key",
+        "LastName": "random",
+        "FirstName": "random",
+        "Title": "random",
+        "ReportsTo": "marginal",
+        "BirthDate": "marginal",
+        "HireDate": "marginal",
+        "Address": "random",
+        "City": "categorical",
+        "State": "categorical",
+        "Country": "categorical",
+        "PostalCode": "random",
+        "Phone": "random",
+        "Fax": "random",
+        "Email": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "LastName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "FirstName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "Title": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.714286
+          }
+        },
+        "Address": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "PostalCode": {
+          "kind": "postal_code",
+          "shares": {
+            "postal_code": 1.0
+          }
+        },
+        "Phone": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Fax": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Email": {
+          "kind": "email",
+          "shares": {
+            "email": 1.0
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Genre",
+      "rows": 25,
+      "columns": {
+        "GenreId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.25
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Invoice",
+      "rows": 412,
+      "columns": {
+        "InvoiceId": "key",
+        "CustomerId": "foreign_key",
+        "InvoiceDate": "marginal",
+        "BillingAddress": "random",
+        "BillingCity": "random",
+        "BillingState": "categorical",
+        "BillingCountry": "categorical",
+        "BillingPostalCode": "random",
+        "Total": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {
+        "BillingAddress": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "BillingCity": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.10303
+          }
+        },
+        "BillingPostalCode": {
+          "kind": "postal_code",
+          "shares": {
+            "postal_code": 0.948052,
+            "phone": 0.155844
+          }
+        }
+      }
+    },
+    {
+      "name": "main.InvoiceLine",
+      "rows": 2240,
+      "columns": {
+        "InvoiceLineId": "key",
+        "InvoiceId": "foreign_key",
+        "TrackId": "foreign_key",
+        "UnitPrice": "marginal",
+        "Quantity": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {}
+    },
+    {
+      "name": "main.MediaType",
+      "rows": 5,
+      "columns": {
+        "MediaTypeId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {}
+        }
+      }
+    },
+    {
+      "name": "main.Playlist",
+      "rows": 18,
+      "columns": {
+        "PlaylistId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.133333
+          }
+        }
+      }
+    },
+    {
+      "name": "main.PlaylistTrack",
+      "rows": 8715,
+      "columns": {
+        "PlaylistId": "foreign_key",
+        "TrackId": "foreign_key"
+      },
+      "reasons": {},
+      "text_classes": {}
+    },
+    {
+      "name": "main.Track",
+      "rows": 3503,
+      "columns": {
+        "TrackId": "key",
+        "Name": "random",
+        "AlbumId": "foreign_key",
+        "MediaTypeId": "foreign_key",
+        "GenreId": "foreign_key",
+        "Composer": "random",
+        "Milliseconds": "marginal",
+        "Bytes": "marginal",
+        "UnitPrice": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "postal_code": 0.000357,
+            "person_name": 0.465573
+          }
+        },
+        "Composer": {
+          "kind": "free_text",
+          "shares": {
+            "postal_code": 0.015787,
+            "person_name": 0.298471
+          }
+        }
+      }
+    }
+  ],
+  "keys": [
+    {
+      "table": "main.Album",
+      "columns": [
+        "AlbumId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Artist",
+      "columns": [
+        "ArtistId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Customer",
+      "columns": [
+        "CustomerId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Employee",
+      "columns": [
+        "EmployeeId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Genre",
+      "columns": [
+        "GenreId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Invoice",
+      "columns": [
+        "InvoiceId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.InvoiceLine",
+      "columns": [
+        "InvoiceLineId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.MediaType",
+      "columns": [
+        "MediaTypeId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Playlist",
+      "columns": [
+        "PlaylistId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.PlaylistTrack",
+      "columns": [
+        "PlaylistId",
+        "TrackId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Track",
+      "columns": [
+        "TrackId"
+      ],
+      "primary": false
+    }
+  ],
+  "relationships": [
+    {
+      "child": "main.Album",
+      "child_columns": [
+        "ArtistId"
+      ],
+      "parent": "main.Artist",
+      "parent_columns": [
+        "ArtistId"
+      ]
+    },
+    {
+      "child": "main.Invoice",
+      "child_columns": [
+        "CustomerId"
+      ],
+      "parent": "main.Customer",
+      "parent_columns": [
+        "CustomerId"
+      ]
+    },
+    {
+      "child": "main.InvoiceLine",
+      "child_columns": [
+        "InvoiceId"
+      ],
+      "parent": "main.Invoice",
+      "parent_columns": [
+        "InvoiceId"
+      ]
+    },
+    {
+      "child": "main.InvoiceLine",
+      "child_columns": [
+        "TrackId"
+      ],
+      "parent": "main.Track",
+      "parent_columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "child": "main.PlaylistTrack",
+      "child_columns": [
+        "PlaylistId"
+      ],
+      "parent": "main.Playlist",
+      "parent_columns": [
+        "PlaylistId"
+      ]
+    },
+    {
+      "child": "main.PlaylistTrack",
+      "child_columns": [
+        "TrackId"
+      ],
+      "parent": "main.Track",
+      "parent_columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "child": "main.Track",
+      "child_columns": [
+        "AlbumId"
+      ],
+      "parent": "main.Album",
+      "parent_columns": [
+        "AlbumId"
+      ]
+    },
+    {
+      "child": "main.Track",
+      "child_columns": [
+        "GenreId"
+      ],
+      "parent": "main.Genre",
+      "parent_columns": [
+        "GenreId"
+      ]
+    },
+    {
+      "child": "main.Track",
+      "child_columns": [
+        "MediaTypeId"
+      ],
+      "parent": "main.MediaType",
+      "parent_columns": [
+        "MediaTypeId"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "key_violations",
+      "subject": "main.Album (AlbumId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Artist (ArtistId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Customer (CustomerId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Employee (EmployeeId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Genre (GenreId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Invoice (InvoiceId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.InvoiceLine (InvoiceLineId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.MediaType (MediaTypeId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Playlist (PlaylistId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.PlaylistTrack (PlaylistId, TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Track (TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Album (ArtistId) -> main.Artist (ArtistId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.PlaylistTrack (PlaylistId) -> main.Playlist (PlaylistId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.PlaylistTrack (TrackId) -> main.Track (TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Track (AlbumId) -> main.Album (AlbumId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Track (GenreId) -> main.Genre (GenreId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Track (MediaTypeId) -> main.MediaType (MediaTypeId)",
+      "violations": 0
+    }
+  ],
+  "fidelity": {
+    "generator": "gaussian_copula",
+    "columns": [
+      {
+        "table": "main.Customer",
+        "column": "SupportRepId",
+        "metric": "ks_complement",
+        "score": 0.932203,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Customer",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 0.355932,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "ReportsTo",
+        "metric": "ks_complement",
+        "score": 0.714286,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "metric": "ks_complement",
+        "score": 0.75,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "City",
+        "metric": "tv_complement",
+        "score": 0.625,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "State",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "metric": "ks_complement",
+        "score": 0.970874,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "Total",
+        "metric": "ks_complement",
+        "score": 0.949029,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingState",
+        "metric": "tv_complement",
+        "score": 0.871287,
+        "null_score": 0.980583
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingCountry",
+        "metric": "tv_complement",
+        "score": 0.883495,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.991964,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "Quantity",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Milliseconds",
+        "metric": "ks_complement",
+        "score": 0.990009,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "metric": "ks_complement",
+        "score": 0.982015,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.994576,
+        "null_score": 1.0
+      }
+    ],
+    "pairs": [
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.933052
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.650719
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.708727
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "State"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "State",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.94402
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "BillingState",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.148515
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.999636
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.912165
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.913116
+      }
+    ],
+    "relationships": [
+      {
+        "relationship": "main.Album (ArtistId) -> main.Artist (ArtistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (PlaylistId) -> main.Playlist (PlaylistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (TrackId) -> main.Track (TrackId)",
+        "score": 0.980588
+      },
+      {
+        "relationship": "main.Track (AlbumId) -> main.Album (AlbumId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (GenreId) -> main.Genre (GenreId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (MediaTypeId) -> main.MediaType (MediaTypeId)",
+        "score": 1.0
+      }
+    ],
+    "cross_pairs": [
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "InvoiceDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.971556
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.9899
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingState"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.326733
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.15534
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+        "columns": [
+          "InvoiceDate",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.977647
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+        "columns": [
+          "Total",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.895776
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.809414
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.803671
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "columns": [
+          "UnitPrice",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.498635
+      }
+    ],
+    "unique_columns": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "kept": true
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "kept": true
+      }
+    ],
+    "uniqueness_preserved": 1.0,
+    "date_orders": [
+      {
+        "table": "main.Employee",
+        "relationship": null,
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "violation_rate": 0.0
+      }
+    ],
+    "seasonality": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "weekday_score": 0.5,
+        "month_score": 0.375
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "weekday_score": 0.625,
+        "month_score": 0.5
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "weekday_score": 0.907767,
+        "month_score": 0.919903
+      }
+    ]
+  },
+  "baseline_fidelity": {
+    "generator": "independent_marginals",
+    "columns": [
+      {
+        "table": "main.Customer",
+        "column": "SupportRepId",
+        "metric": "ks_complement",
+        "score": 0.966102,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Customer",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 0.355932,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "ReportsTo",
+        "metric": "ks_complement",
+        "score": 0.714286,
+        "null_score": 0.875
+      },
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "metric": "ks_complement",
+        "score": 0.875,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "metric": "ks_complement",
+        "score": 0.625,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "City",
+        "metric": "tv_complement",
+        "score": 0.625,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "State",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "metric": "ks_complement",
+        "score": 0.966019,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "Total",
+        "metric": "ks_complement",
+        "score": 0.953883,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingState",
+        "metric": "tv_complement",
+        "score": 0.859716,
+        "null_score": 0.997573
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingCountry",
+        "metric": "tv_complement",
+        "score": 0.912621,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.995536,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "Quantity",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Milliseconds",
+        "metric": "ks_complement",
+        "score": 0.984585,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "metric": "ks_complement",
+        "score": 0.991721,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.997431,
+        "null_score": 1.0
+      }
+    ],
+    "pairs": [
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.924583
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.77464
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.684917
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "State"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "State",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.975498
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "BillingState",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.146919
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.571131
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.787142
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.787967
+      }
+    ],
+    "relationships": [
+      {
+        "relationship": "main.Album (ArtistId) -> main.Artist (ArtistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (PlaylistId) -> main.Playlist (PlaylistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (TrackId) -> main.Track (TrackId)",
+        "score": 0.980588
+      },
+      {
+        "relationship": "main.Track (AlbumId) -> main.Album (AlbumId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (GenreId) -> main.Genre (GenreId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (MediaTypeId) -> main.MediaType (MediaTypeId)",
+        "score": 1.0
+      }
+    ],
+    "cross_pairs": [
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "InvoiceDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.986687
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.989126
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingState"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.374566
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -> main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.152913
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+        "columns": [
+          "InvoiceDate",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.991044
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -> main.Invoice (InvoiceId)",
+        "columns": [
+          "Total",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.875171
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.815877
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.804622
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -> main.Track (TrackId)",
+        "columns": [
+          "UnitPrice",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.492774
+      }
+    ],
+    "unique_columns": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "kept": true
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "kept": true
+      }
+    ],
+    "uniqueness_preserved": 1.0,
+    "date_orders": [
+      {
+        "table": "main.Employee",
+        "relationship": null,
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "violation_rate": 0.0
+      }
+    ],
+    "seasonality": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "weekday_score": 0.375,
+        "month_score": 0.5
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "weekday_score": 0.5,
+        "month_score": 0.25
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "weekday_score": 0.924757,
+        "month_score": 0.958738
+      }
+    ]
+  },
+  "privacy_risk": {
+    "tables": [
+      {
+        "table": "main.Customer",
+        "columns": [
+          "Country",
+          "SupportRepId"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.525424,
+        "dcr_share_low": 0.400396,
+        "dcr_share_high": 0.647344,
+        "compared_rows": 59,
+        "reference_rows": 11,
+        "rare_labels": {
+          "Country": 0
+        },
+        "held_out_rows": 11,
+        "rare_copy_rate": 0.661017,
+        "natural_rare_copy_rate": 0.363636,
+        "rare_copy_bound": 0.646203,
+        "membership_auc": 0.5,
+        "membership_auc_low": 0.318182,
+        "membership_auc_high": 0.681818,
+        "generated_rows": 59
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate",
+          "HireDate",
+          "City",
+          "State",
+          "Country"
+        ],
+        "exact_copy_rate": 0.0,
+        "dcr_share": 0.75,
+        "dcr_share_low": 0.40927,
+        "dcr_share_high": 0.928522,
+        "compared_rows": 8,
+        "reference_rows": 1,
+        "rare_labels": {
+          "City": 0,
+          "State": 0,
+          "Country": 0
+        },
+        "held_out_rows": 1,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.793457,
+        "membership_auc": 1.0,
+        "membership_auc_low": 1.0,
+        "membership_auc_high": 1.0,
+        "generated_rows": 8
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "BillingState",
+          "BillingCountry",
+          "Total"
+        ],
+        "exact_copy_rate": 0.002427,
+        "dcr_share": 0.515777,
+        "dcr_share_low": 0.467597,
+        "dcr_share_high": 0.563665,
+        "compared_rows": 412,
+        "reference_rows": 82,
+        "rare_labels": {
+          "BillingState": 0,
+          "BillingCountry": 0
+        },
+        "held_out_rows": 82,
+        "rare_copy_rate": 0.002427,
+        "natural_rare_copy_rate": 0.02439,
+        "rare_copy_bound": 0.084635,
+        "membership_auc": 0.554506,
+        "membership_auc_low": 0.463338,
+        "membership_auc_high": 0.638684,
+        "generated_rows": 412
+      },
+      {
+        "table": "main.InvoiceLine",
+        "columns": [
+          "UnitPrice",
+          "Quantity"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "dcr_share_low": 0.478108,
+        "dcr_share_high": 0.521892,
+        "compared_rows": 2000,
+        "reference_rows": 448,
+        "rare_labels": {},
+        "held_out_rows": 448,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.008502,
+        "membership_auc": 0.5,
+        "membership_auc_low": 0.5,
+        "membership_auc_high": 0.5,
+        "generated_rows": 2240
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes",
+          "UnitPrice"
+        ],
+        "exact_copy_rate": 0.0,
+        "dcr_share": 0.5165,
+        "dcr_share_low": 0.494588,
+        "dcr_share_high": 0.538349,
+        "compared_rows": 2000,
+        "reference_rows": 700,
+        "rare_labels": {},
+        "held_out_rows": 700,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.001429,
+        "rare_copy_bound": 0.008047,
+        "membership_auc": 0.509241,
+        "membership_auc_low": 0.478947,
+        "membership_auc_high": 0.537802,
+        "generated_rows": 3503
+      }
+    ],
+    "warnings": []
+  },
+  "charts": {
+    "histograms": [
+      {
+        "table": "main.Customer",
+        "column": "SupportRepId",
+        "edges": [
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "source": [
+          0.355932,
+          0.338983,
+          0.305085
+        ],
+        "synthetic": [
+          0.372881,
+          0.254237,
+          0.372881
+        ]
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "edges": [
+          "2008-12-23 02:40:00",
+          "2009-04-17 20:26:40",
+          "2009-08-11 14:13:20",
+          "2009-12-05 08:00:00",
+          "2010-03-31 01:46:40",
+          "2010-07-24 19:33:20",
+          "2010-11-17 13:20:00",
+          "2011-03-13 07:06:40",
+          "2011-07-07 00:53:20",
+          "2011-10-30 18:40:00",
+          "2012-02-23 12:26:40",
+          "2012-06-18 06:13:20",
+          "2012-10-12 00:00:00",
+          "2013-02-04 17:46:40",
+          "2013-05-31 11:33:20",
+          "2013-09-24 05:20:00",
+          "2014-01-17 23:06:40"
+        ],
+        "source": [
+          0.063107,
+          0.065534,
+          0.055825,
+          0.067961,
+          0.065534,
+          0.063107,
+          0.058252,
+          0.067961,
+          0.063107,
+          0.063107,
+          0.06068,
+          0.065534,
+          0.065534,
+          0.055825,
+          0.067961,
+          0.050971
+        ],
+        "synthetic": [
+          0.055825,
+          0.072816,
+          0.070388,
+          0.031553,
+          0.104369,
+          0.053398,
+          0.048544,
+          0.055825,
+          0.053398,
+          0.072816,
+          0.070388,
+          0.070388,
+          0.043689,
+          0.070388,
+          0.075243,
+          0.050971
+        ]
+      },
+      {
+        "table": "main.Invoice",
+        "column": "Total",
+        "edges": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19"
+        ],
+        "source": [
+          0.133495,
+          0.279126,
+          0.002427,
+          0.150485,
+          0.0,
+          0.135922,
+          0.002427,
+          0.004854,
+          0.133495,
+          0.002427,
+          0.004854,
+          0.002427,
+          0.0,
+          0.118932,
+          0.002427,
+          0.004854,
+          0.004854,
+          0.002427,
+          0.014563
+        ],
+        "synthetic": [
+          0.152913,
+          0.303398,
+          0.0,
+          0.128641,
+          0.002427,
+          0.131068,
+          0.0,
+          0.0,
+          0.11165,
+          0.007282,
+          0.0,
+          0.0,
+          0.002427,
+          0.121359,
+          0.004854,
+          0.012136,
+          0.002427,
+          0.004854,
+          0.014563
+        ]
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "UnitPrice",
+        "edges": [
+          "0.95",
+          "1.00",
+          "1.05",
+          "1.10",
+          "1.15",
+          "1.20",
+          "1.25",
+          "1.30",
+          "1.35",
+          "1.40",
+          "1.45",
+          "1.50",
+          "1.55",
+          "1.60",
+          "1.65",
+          "1.70",
+          "1.75",
+          "1.80",
+          "1.85",
+          "1.90",
+          "1.95",
+          "2.00"
+        ],
+        "source": [
+          0.950446,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.049554
+        ],
+        "synthetic": [
+          0.942411,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.057589
+        ]
+      },
+      {
+        "table": "main.Track",
+        "column": "Milliseconds",
+        "edges": [
+          "0",
+          "200000",
+          "400000",
+          "600000",
+          "800000",
+          "1000000",
+          "1200000",
+          "1400000",
+          "1600000",
+          "1800000",
+          "2000000",
+          "2200000",
+          "2400000",
+          "2600000",
+          "2800000",
+          "3000000"
+        ],
+        "source": [
+          0.215244,
+          0.649158,
+          0.061376,
+          0.009135,
+          0.003711,
+          0.000856,
+          0.01199,
+          0.0,
+          0.001998,
+          0.000856,
+          0.0,
+          0.0,
+          0.009706,
+          0.027976,
+          0.007993
+        ],
+        "synthetic": [
+          0.221239,
+          0.649729,
+          0.056523,
+          0.009706,
+          0.004568,
+          0.000856,
+          0.013132,
+          0.0,
+          0.001713,
+          0.000571,
+          0.000285,
+          0.0,
+          0.007137,
+          0.027976,
+          0.006566
+        ]
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "edges": [
+          "0",
+          "50000000",
+          "100000000",
+          "150000000",
+          "200000000",
+          "250000000",
+          "300000000",
+          "350000000",
+          "400000000",
+          "450000000",
+          "500000000",
+          "550000000",
+          "600000000"
+        ],
+        "source": [
+          0.93891,
+          0.000856,
+          0.0,
+          0.000571,
+          0.008279,
+          0.010277,
+          0.001713,
+          0.000856,
+          0.0,
+          0.010562,
+          0.024265,
+          0.003711
+        ],
+        "synthetic": [
+          0.946617,
+          0.0,
+          0.001142,
+          0.001142,
+          0.007422,
+          0.009135,
+          0.000856,
+          0.000856,
+          0.000285,
+          0.008279,
+          0.020554,
+          0.003711
+        ]
+      },
+      {
+        "table": "main.Track",
+        "column": "UnitPrice",
+        "edges": [
+          "0.95",
+          "1.00",
+          "1.05",
+          "1.10",
+          "1.15",
+          "1.20",
+          "1.25",
+          "1.30",
+          "1.35",
+          "1.40",
+          "1.45",
+          "1.50",
+          "1.55",
+          "1.60",
+          "1.65",
+          "1.70",
+          "1.75",
+          "1.80",
+          "1.85",
+          "1.90",
+          "1.95",
+          "2.00"
+        ],
+        "source": [
+          0.939195,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.060805
+        ],
+        "synthetic": [
+          0.933771,
+          0.0,
+          0.0,
+          0.0,
+          0.000285,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.000285,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.065658
+        ]
+      }
+    ],
+    "categories": [
+      {
+        "table": "main.Customer",
+        "column": "Country",
+        "labels": [
+          "USA",
+          "Canada",
+          "Brazil",
+          "France"
+        ],
+        "source": [
+          0.220339,
+          0.135593,
+          0.084746,
+          0.084746
+        ],
+        "synthetic": [
+          0.440678,
+          0.559322,
+          0.0,
+          0.0
+        ],
+        "other_source": 0.474576,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "City",
+        "labels": [
+          "Calgary"
+        ],
+        "source": [
+          0.625
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.375,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "State",
+        "labels": [
+          "AB"
+        ],
+        "source": [
+          1.0
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "Country",
+        "labels": [
+          "Canada"
+        ],
+        "source": [
+          1.0
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingState",
+        "labels": [
+          "CA",
+          "SP",
+          "ON",
+          "AB",
+          "MA",
+          "Dublin",
+          "WA",
+          "NV",
+          "WI",
+          "NS"
+        ],
+        "source": [
+          0.1,
+          0.1,
+          0.066667,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333
+        ],
+        "synthetic": [
+          0.09901,
+          0.084158,
+          0.054455,
+          0.054455,
+          0.0,
+          0.044554,
+          0.034653,
+          0.044554,
+          0.019802,
+          0.014851
+        ],
+        "other_source": 0.500002,
+        "other_synthetic": 0.549508
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingCountry",
+        "labels": [
+          "USA",
+          "Canada",
+          "France",
+          "Brazil",
+          "Germany",
+          "United Kingdom",
+          "Portugal",
+          "Czech Republic",
+          "India",
+          "Norway"
+        ],
+        "source": [
+          0.220874,
+          0.135922,
+          0.084951,
+          0.084951,
+          0.067961,
+          0.050971,
+          0.033981,
+          0.033981,
+          0.031553,
+          0.01699
+        ],
+        "synthetic": [
+          0.199029,
+          0.167476,
+          0.09466,
+          0.089806,
+          0.058252,
+          0.041262,
+          0.038835,
+          0.021845,
+          0.038835,
+          0.033981
+        ],
+        "other_source": 0.237865,
+        "other_synthetic": 0.216019
+      }
+    ],
+    "correlations": [
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate",
+          "HireDate"
+        ],
+        "source": [
+          [
+            1.0,
+            0.094491,
+            0.619751
+          ],
+          [
+            0.094491,
+            1.0,
+            0.131739
+          ],
+          [
+            0.619751,
+            0.131739,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            -0.039406,
+            -0.078811
+          ],
+          [
+            -0.039406,
+            1.0,
+            0.714286
+          ],
+          [
+            -0.078811,
+            0.714286,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "Total"
+        ],
+        "source": [
+          [
+            1.0,
+            0.007387
+          ],
+          [
+            0.007387,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            -0.104573
+          ],
+          [
+            -0.104573,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "main.InvoiceLine",
+        "columns": [
+          "UnitPrice",
+          "Quantity"
+        ],
+        "source": [
+          [
+            1.0,
+            null
+          ],
+          [
+            null,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            null
+          ],
+          [
+            null,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes",
+          "UnitPrice"
+        ],
+        "source": [
+          [
+            1.0,
+            0.879571,
+            0.409921
+          ],
+          [
+            0.879571,
+            1.0,
+            0.413861
+          ],
+          [
+            0.409921,
+            0.413861,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            0.878843,
+            0.234251
+          ],
+          [
+            0.878843,
+            1.0,
+            0.240093
+          ],
+          [
+            0.234251,
+            0.240093,
+            1.0
+          ]
+        ]
+      }
+    ]
+  },
+  "series": null,
+  "parent_id": null
+}
