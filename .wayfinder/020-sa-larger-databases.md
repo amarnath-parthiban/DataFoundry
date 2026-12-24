@@ -26,5 +26,7 @@ Decided by the maintainer on 2026-12-05 and 2026-12-06, recorded 2026-12-11 from
 - **Order:** after #149 (derive Findings adds 44 s at SF1).
 - **Memory limit:** an SF10 analysis peaks at 8 GB working set on one workstation.
 - **Time budget:** 30 minutes for the whole SF10 analysis on SQLite, each phase's time published, as `scripts/latency.py` does at SF1.
-- **Engines:** SQLite first; PostgreSQL measured at the release.
+- **Engines:** SQLite first; PostgreSQL measured at the release. *Measured ahead of it, on 2026-12-24; see below.*
 - **Acceptance stays #42's:** SF10 within the limits above, and the same Keys and Relationships at SF1 with and without the new path, or the differences explained.
+
+**Measured on 2026-12-24** at 7fd271a: SF10 takes 17.9 minutes on SQLite and on PostgreSQL, with a 5.2 GB peak on each. The scores at SF1 and SF10 equal 0.2.0's at SF1. The figures are in [EVALUATION_STRATEGY](../docs/EVALUATION_STRATEGY.md), "SF1 and SF10 on the current code". Every acceptance criterion of #42 is met.

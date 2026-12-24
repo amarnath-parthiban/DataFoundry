@@ -42,7 +42,7 @@ The last row is the important one: the search is nearly complete, and **what is 
 
 **9. Weaknesses.** F-03, F-05, F-08, F-11, F-12.
 
-**10. Performance.** TPC-H SF1 in 144 s on SQLite and 218 s on PostgreSQL. SF10 on SQLite within 30 minutes and 8 GB ([ticket 020](../../.wayfinder/020-sa-larger-databases.md)). SF10 on PostgreSQL is unmeasured (issue #42).
+**10. Performance.** TPC-H SF1 in 144 s on SQLite and 218 s on PostgreSQL. SF10 on SQLite within 30 minutes and 8 GB ([ticket 020](../../.wayfinder/020-sa-larger-databases.md)). SF10 on PostgreSQL was unmeasured at the audit; it takes 17.9 minutes (2026-12-24, issue #42).
 
 **11. Security.** Read-only sessions; values never logged; minimum, maximum and sample values stored (F-17); MySQL certificate unverified (F-18).
 

@@ -11,7 +11,7 @@ Performance is good enough for the product's purpose, and it is measured. The tw
 | Analyze TPC-H SF1, 8.7 million rows, SQLite | 144 s | [EVALUATION_STRATEGY.md](../EVALUATION_STRATEGY.md) |
 | Analyze SF1, PostgreSQL | 218 s | Same |
 | Analyze SF10, SQLite | Within 30 minutes and 8 GB | [Ticket 020](../../.wayfinder/020-sa-larger-databases.md), pull request #221 |
-| Analyze SF10, PostgreSQL | **Not measured** | Issue #42 |
+| Analyze SF10, PostgreSQL | 17.9 minutes, peak 5.2 GB (measured on 2026-12-24, after this audit) | [EVALUATION_STRATEGY.md](../EVALUATION_STRATEGY.md) |
 | Generate SF1 | 1,500 s, peak 8,329 MB | `reports/mirage/latency/` |
 | ContractBreaker development benchmark | 500 s, 8 workers; bar 120 s | `reports/contract/v0.1.0/` |
 | Two small analyses, one generation and eight ingests, in memory | Ready in well under a minute | Observed in this audit, not timed |
@@ -132,6 +132,6 @@ CI machines vary too much for a time limit that blocks. Use them for output chec
 2. `generate` without a baseline takes at least 30% less time at SF1, with identical rows for the same seed.
 3. Every cap and probe failure is counted on its run, tested with a lowered cap.
 4. A run ended by force leaves a visible start and no hidden temporary folder.
-5. PostgreSQL at SF10 is measured, or issue #42 says that it will not be.
+5. PostgreSQL at SF10 is measured, or issue #42 says that it will not be. **Met on 2026-12-24.**
 6. Page requests on 200 stored runs answer within 0.5 s.
 7. A restore from a dump has been done once and written down.

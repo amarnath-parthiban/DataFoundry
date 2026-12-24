@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-24T10:21:38.997172+00:00",
+  "algorithm_version": "0.3.0.dev0",
+  "code_commit": "7fd271ac719088f604a4e661af347601a2d93351",
+  "benchmark": "tpch",
+  "scale_factor": 10.0,
+  "model": {
+    "version": "0.2.0-without-tpch",
+    "sha256": "2ddbb55b1fe875e3ba8c622f8f0f3a9d13b4ac21fe3e785368dd02492fa0dfe6"
+  },
+  "runs": [
+    {
+      "engine": "sqlite",
+      "rows": 86586082,
+      "row_counts": {
+        "main.customer": 1500000,
+        "main.lineitem": 59986052,
+        "main.nation": 25,
+        "main.orders": 15000000,
+        "main.part": 2000000,
+        "main.partsupp": 8000000,
+        "main.region": 5,
+        "main.supplier": 100000
+      },
+      "snapshot_ms": 44,
+      "analysis_ms": 1071129,
+      "peak_working_set_mb": 5216,
+      "phases": [
+        {
+          "name": "read structure",
+          "duration_ms": 19,
+          "count_in": 8,
+          "count_out": 8
+        },
+        {
+          "name": "profile",
+          "duration_ms": 66584,
+          "count_in": 8,
+          "count_out": 61
+        },
+        {
+          "name": "generate candidates",
+          "duration_ms": 616710,
+          "count_in": 8,
+          "count_out": 3344
+        },
+        {
+          "name": "prune",
+          "duration_ms": 8,
+          "count_in": 3344,
+          "count_out": 1156
+        },
+        {
+          "name": "probe containment",
+          "duration_ms": 296817,
+          "count_in": 1156,
+          "count_out": 50
+        },
+        {
+          "name": "score",
+          "duration_ms": 8,
+          "count_in": 118,
+          "count_out": 118
+        },
+        {
+          "name": "select",
+          "duration_ms": 1,
+          "count_in": 118,
+          "count_out": 17
+        },
+        {
+          "name": "reconcile",
+          "duration_ms": 0,
+          "count_in": 0,
+          "count_out": 0
+        },
+        {
+          "name": "derive Findings",
+          "duration_ms": 88017,
+          "count_in": 17,
+          "count_out": 6
+        },
+        {
+          "name": "label roles",
+          "duration_ms": 1,
+          "count_in": 8,
+          "count_out": 8
+        }
+      ],
+      "keys": {
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 1,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 0.875,
+        "f1": 0.9333333333333333
+      },
+      "relationships": {
+        "true_positives": 10,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "neutral": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    }
+  ]
+}
