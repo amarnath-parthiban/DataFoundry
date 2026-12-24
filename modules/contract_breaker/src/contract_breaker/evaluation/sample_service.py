@@ -77,6 +77,7 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
     authors: dict[int, Author] = {}
     books: dict[int, Book] = {}
     replaced: dict[int, dict[str, Any]] = {}  # each book's last PUT body
+    deleted_books: set[int] = set()
     next_id = iter(range(1, 1_000_000_000))
 
     def on(name: str) -> bool:
@@ -114,6 +115,8 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
 
     @app.get("/authors/{author_id}", response_model=None)
     def get_author(author_id: int) -> Author | JSONResponse:
+        if on("author_get_wide_id_server_error") and not -(2**31) <= author_id < 2**31:
+            return JSONResponse({"detail": "internal error"}, status_code=500)
         author = _found(authors, author_id)
         if on("author_without_name"):
             return JSONResponse({"id": author.id})
@@ -121,13 +124,11 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
 
     @app.delete("/authors/{author_id}", status_code=204)
     def delete_author(author_id: int, x_admin: Annotated[str | None, Header()] = None) -> Response:
+        if on("author_delete_unknown_bare_string") and author_id not in authors:
+            return JSONResponse("not found", status_code=404)
         _found(authors, author_id)
         bypass = on("author_delete_admin_header_bypass") and x_admin == "1"
-        if any(book.author_id == author_id for book in books.values()) and not (
-            bypass or on("author_delete_orphans_books")
-        ):
-            if on("author_delete_with_books_server_error"):
-                return JSONResponse({"detail": "internal error"}, status_code=500)
+        if any(book.author_id == author_id for book in books.values()) and not bypass:
             raise HTTPException(409, "author has books")
         if not on("author_served_after_delete"):
             del authors[author_id]
@@ -135,6 +136,8 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
 
     @app.get("/books", response_model=None)
     def list_books() -> list[Book] | JSONResponse:
+        if on("books_list_empty_not_found") and not books:
+            raise HTTPException(404, "no books")
         if on("books_list_null_title"):
             return JSONResponse([{**book.model_dump(), "title": None} for book in books.values()])
         return list(books.values())
@@ -145,9 +148,12 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
         book_in = _book_in(
             body,
             allow_negative_year=on("book_negative_year_accepted"),
-            allow_long_title=on("book_long_title_accepted"),
+            convert_types=on("book_wrong_type_converted"),
         )
         if book_in.author_id not in authors:
+            if on("book_refused_but_stored"):
+                leaked = Book.model_construct(id=next(next_id), **book_in.model_dump())
+                books[leaked.id] = leaked
             raise HTTPException(404, "no such author")
         if on("book_title_server_error") and len(book_in.title) > 40:
             return JSONResponse({"detail": "internal error"}, status_code=500)
@@ -158,16 +164,11 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
         book = Book.model_construct(
             id=next(next_id), title=title, year=book_in.year, author_id=book_in.author_id
         )
-        if not on("book_created_not_fetchable"):
-            books[book.id] = book
-        if on("book_post_id_as_string"):
-            return JSONResponse({**book.model_dump(), "id": str(book.id)}, status_code=201)
+        books[book.id] = book
         return book
 
     @app.get("/books/{book_id}", response_model=None)
     def get_book(book_id: int) -> Book | JSONResponse:
-        if on("book_get_unknown_gone") and book_id not in books:
-            return JSONResponse({"detail": "gone"}, status_code=410)
         book = _found(books, book_id)
         if on("book_year_as_string"):
             return JSONResponse({**book.model_dump(), "year": str(book.year)})
@@ -175,7 +176,8 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
 
     @app.put("/books/{book_id}", response_model=None)
     def replace_book(book_id: int, body: BookIn) -> Book | JSONResponse:
-        _found(books, book_id)
+        if not (on("book_put_revives_deleted") and book_id in deleted_books):
+            _found(books, book_id)
         if body.author_id not in authors:
             if on("book_put_unknown_author_server_error"):
                 return JSONResponse({"detail": "internal error"}, status_code=500)
@@ -195,6 +197,7 @@ def create_app(defects: frozenset[str] = frozenset()) -> FastAPI:
         _found(books, book_id)
         if not on("book_served_after_delete"):
             del books[book_id]
+            deleted_books.add(book_id)
         if on("book_delete_undocumented_status"):
             return Response(status_code=200)
         return Response(status_code=204)
@@ -217,17 +220,16 @@ def _author_in(body: dict[str, Any], *, allow_empty_name: bool) -> AuthorIn:
         raise HTTPException(422, "invalid author") from error
 
 
-def _book_in(body: dict[str, Any], *, allow_negative_year: bool, allow_long_title: bool) -> BookIn:
+def _book_in(body: dict[str, Any], *, allow_negative_year: bool, convert_types: bool) -> BookIn:
     """The book, validated against the spec except where a defect lets a value through."""
     let_through: dict[str, Any] = {}
-    year, title = body.get("year"), body.get("title")
+    year = body.get("year")
     if allow_negative_year and isinstance(year, int) and not isinstance(year, bool) and year < 0:
         let_through["year"] = year
-    if allow_long_title and isinstance(title, str) and len(title) > 100:
-        let_through["title"] = title
-    stand_ins = {"year": 0, "title": "x"}
     try:
-        checked = BookIn.model_validate({**body, **{name: stand_ins[name] for name in let_through}})
+        checked = BookIn.model_validate(
+            {**body, **dict.fromkeys(let_through, 0)}, strict=not convert_types
+        )
     except ValueError as error:
         raise HTTPException(422, "invalid book") from error
     return checked.model_copy(update=let_through)

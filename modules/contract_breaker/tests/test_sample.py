@@ -43,17 +43,13 @@ def test_own_checks_run_and_replay_inside_schemathesis() -> None:
         api.in_memory(),
         "sample",
         trace_id="t",
-        defects=["authors_list_creates_author", "author_delete_orphans_books"],
+        defects=["authors_list_creates_author", "book_put_not_idempotent"],
     )
 
     by_key = {v.key: v for v in run.violations}
     changed = by_key[("safe_method_changes_nothing", "GET", "/authors")]
     assert changed.replays_failed == api.REPLAYS  # every GET makes another visitor
-    assert ("declared_invariant", "DELETE", "/authors/{author_id}") in by_key
-    # The invariant names the DELETE that broke it, not the requests that saw it broken later.
-    assert {path for check, _, path in by_key if check == "declared_invariant"} == {
-        "/authors/{author_id}"
-    }
+    assert ("repeated_request_same_effect", "PUT", "/books/{book_id}") in by_key
 
 
 def test_a_defect_reproduces_on_replay_against_the_same_service(
