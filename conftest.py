@@ -3,6 +3,7 @@
 import os
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from hypothesis import settings
@@ -12,6 +13,13 @@ from sqlalchemy.engine import make_url
 settings.register_profile("dev", max_examples=100)
 settings.register_profile("ci", max_examples=500, print_blob=True)
 settings.load_profile("ci" if os.environ.get("CI") else "dev")
+
+
+@pytest.fixture(scope="session")
+def repo_root() -> Path:
+    """The repository root. mutmut runs a copy of a module's tests from `mutants/`, so counting
+    parents from a test file is off by one there; this file is never copied."""
+    return Path(__file__).parent
 
 
 @pytest.fixture(scope="session")

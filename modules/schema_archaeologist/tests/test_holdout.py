@@ -59,8 +59,10 @@ def test_a_holdout_without_committed_answers_derives_them_from_its_pinned_dump(
 
 
 @pytest.mark.parametrize("script", ["dump_holdout.py", "evaluate_holdout.py"])
-def test_the_holdout_scripts_take_a_holdout_by_name(script: str, tmp_path: Path) -> None:
-    path = Path(__file__).parents[3] / "scripts" / script
+def test_the_holdout_scripts_take_a_holdout_by_name(
+    script: str, tmp_path: Path, repo_root: Path
+) -> None:
+    path = repo_root / "scripts" / script
     done = subprocess.run(  # noqa: S603 - this interpreter and a repository script
         [sys.executable, str(path), "nope", str(tmp_path / "out.json")],
         capture_output=True,
@@ -74,9 +76,9 @@ def test_the_holdout_scripts_take_a_holdout_by_name(script: str, tmp_path: Path)
 
 
 def test_a_holdout_download_that_does_not_match_its_pin_is_deleted_and_refused(
-    tmp_path: Path,
+    tmp_path: Path, repo_root: Path
 ) -> None:
-    path = Path(__file__).parents[3] / "scripts" / "dump_holdout.py"
+    path = repo_root / "scripts" / "dump_holdout.py"
     spec = importlib.util.spec_from_file_location("dump_holdout", path)
     assert spec is not None
     assert spec.loader is not None

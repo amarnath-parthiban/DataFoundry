@@ -1,14 +1,18 @@
 """The HTTP API through FastAPI's TestClient, with in-memory app state."""
 
+import base64
 import re
 import sqlite3
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_api import server
 from intent_compiler import api as intent
@@ -30,11 +34,18 @@ class State:
         self.datasets = mirage.in_memory()
         self.store = autopsy.in_memory()
         self.intents = intent.in_memory()
+        self.contracts = contract.in_memory()
 
 
 @pytest.fixture
 def state() -> State:
     return State()
+
+
+def _app(state: State, web: Path | None = None) -> FastAPI:
+    return server.create_app(
+        state.adapters, state.datasets, state.store, state.intents, state.contracts, web
+    )
 
 
 def _client(
@@ -43,9 +54,8 @@ def _client(
     base_url: str = "http://127.0.0.1:8000",
     raise_server_exceptions: bool = True,
 ) -> TestClient:
-    app = server.create_app(state.adapters, state.datasets, state.store, state.intents, PAGE)
     return TestClient(
-        app,
+        _app(state, PAGE),
         base_url=base_url,
         client=(peer, 50000),
         raise_server_exceptions=raise_server_exceptions,
@@ -268,14 +278,170 @@ def test_plans_and_plan_runs_are_listed_and_their_reports_served(
     assert client.get("/api/plan-runs/not-a-run").status_code == 422
 
 
+MARKER = "body-or-credential"
+
+
+def _contract_run(
+    day: int, target: Literal["sample", "local"], violations: int, code_commit: str | None = None
+) -> contract.ContractRun:
+    """A run with MARKER in every stored field that can hold a credential or a body."""
+    request = contract.RecordedRequest(
+        method="GET",
+        url=f"http://127.0.0.1:9000/books?key={MARKER}",
+        headers={"X-Tenant": MARKER},
+        body=MARKER.encode(),
+    )
+    found = [
+        contract.Violation(
+            check=check,
+            code="ST101",
+            method="GET",
+            path="/books/{book_id}",
+            message=f'{{"token":"{MARKER}"}} is not of type "array"',  # as jsonschema words it
+            reproduction=(request,),
+            response=contract.ResponseSummary(status_code=500, content_type=f"text/{MARKER}"),
+            engine_replay=replay,
+            replays_failed=None if replay is None else 2,
+        )
+        for check, replay in (("not_a_server_error", MARKER), ("status_code_conformance", None))
+    ]
+    return contract.ContractRun(
+        id=uuid.uuid4(),
+        trace_id="a" * 32,
+        started_at=datetime(2026, 12, day, tzinfo=UTC),
+        spec=f"http://127.0.0.1:9000/openapi.json?key={MARKER}",
+        contract_sha256="b" * 64,
+        target=target,
+        base_url=f"http://127.0.0.1:9000/v1?key={MARKER}",
+        defects=(),
+        settings=contract.RunSettings(
+            seed=0,
+            destructive=False,
+            max_requests=None,
+            max_time_s=None,
+            rate_per_s=None,
+            auth_header_env=MARKER,
+            filtered_headers=(MARKER,),
+        ),
+        engine_version="4.35.0",
+        code_commit=code_commit,
+        cut_short=True,
+        requests=12,
+        elapsed_s=0.5,
+        violations=tuple(found[:violations]),
+        reports={"junit": MARKER, "pytest": MARKER},
+    )
+
+
+def test_contract_runs_are_listed_with_their_violations_and_replay_commands(
+    state: State, client: TestClient
+) -> None:
+    assert client.get("/api/contract-runs").json() == []
+    older = _contract_run(1, "sample", 1, code_commit="c" * 40)
+    newer = _contract_run(2, "local", 2)
+    for run in (older, newer):
+        state.contracts.add(run, "{}")
+    first, second = (contract.violation_id(newer.id, v) for v in newer.violations)
+    contract.record_verdict(state.contracts, first, "reject", decided_by="ana")
+    contract.record_verdict(state.contracts, first, "accept", decided_by="ben", note=MARKER)
+
+    listed = client.get("/api/contract-runs").json()
+    shown = {
+        "id": str(newer.id),
+        "target": "http://127.0.0.1:9000/v1",
+        "spec": "http://127.0.0.1:9000/openapi.json",
+        "started": "2026-12-02T00:00:00+00:00",
+        "engine_version": "4.35.0",
+        "requests": 12,
+        "cut_short": True,
+        "code_commit": "not recorded",
+    }
+    assert listed[0] == {**shown, "violations": 2}  # newest first
+    assert (listed[1]["id"], listed[1]["target"]) == (str(older.id), "sample")
+    assert (listed[1]["violations"], listed[1]["code_commit"]) == (1, "c" * 40)
+
+    one = {"method": "GET", "path": "/books/{book_id}", "status_code": 500}
+    assert client.get(f"/api/contract-runs/{newer.id}").json() == {
+        **shown,
+        "violations": [
+            {
+                **one,
+                "id": str(first),
+                "check": "not_a_server_error",
+                "reproduced": "2/3",
+                # A service by URL is replayed only behind the flag, so the command has it.
+                "replay": f"datafoundry contract replay {first} --allow-local",
+                "verdict": "accept",  # the latest one
+                "decided_by": "ben",
+            },
+            {
+                **one,
+                "id": str(second),
+                "check": "status_code_conformance",
+                "reproduced": None,
+                "replay": None,  # the engine wrote no replay file, so the command would fail
+                "verdict": None,
+                "decided_by": None,
+            },
+        ],
+    }
+    (violation,) = client.get(f"/api/contract-runs/{older.id}").json()["violations"]
+    assert violation["replay"] == f"datafoundry contract replay {violation['id']}"
+
+
+def test_contract_runs_never_return_a_credential_or_a_body(
+    state: State, client: TestClient
+) -> None:
+    run = _contract_run(1, "local", 2)
+    state.contracts.add(run, MARKER)
+    judged = contract.violation_id(run.id, run.violations[0])
+    contract.record_verdict(state.contracts, judged, "accept", decided_by="ana", note=MARKER)
+    encoded = base64.b64encode(MARKER.encode()).decode()
+    stored = contract.build_report(state.contracts, run.id).model_dump_json()
+    assert MARKER in stored
+    assert encoded in stored
+    for path in ("/api/contract-runs", f"/api/contract-runs/{run.id}"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert MARKER not in response.text
+        assert encoded not in response.text
+
+
+def test_contract_runs_are_refused_as_every_other_record_is(state: State) -> None:
+    run = _contract_run(1, "sample", 1)
+    state.contracts.add(run, "{}")
+    client = _client(state)
+    token = {"X-CSRF-Token": _token(client)}
+    foreign = {"Origin": "http://attacker.example"}
+    for path in ("/api/contract-runs", f"/api/contract-runs/{run.id}"):
+        assert _client(state, base_url="http://attacker.example:8000").get(path).status_code == 403
+        assert _client(state, peer="192.168.1.20").get(path).status_code == 403
+        assert "access-control-allow-origin" not in client.get(path, headers=foreign).headers
+        asked = {**foreign, "Access-Control-Request-Method": "GET"}
+        preflight = client.options(path, headers=asked)
+        assert "access-control-allow-origin" not in preflight.headers
+        for method in ("POST", "PUT", "PATCH", "DELETE"):
+            assert client.request(method, path, json={}).status_code == 403
+            refused = client.request(method, path, json={}, headers={**token, **foreign})
+            assert refused.status_code == 403
+            # The page's own token opens no write here either.
+            assert client.request(method, path, json={}, headers=token).status_code == 405
+    assert contract.get_run(state.contracts, run.id) == run
+
+
 def test_unknown_records_are_404_and_malformed_ids_422(client: TestClient) -> None:
     missing = uuid.uuid4()
-    for path in (f"/api/runs/{missing}", f"/api/datasets/{missing}"):
+    for path in (
+        f"/api/runs/{missing}",
+        f"/api/datasets/{missing}",
+        f"/api/contract-runs/{missing}",
+    ):
         response = client.get(path)
         assert response.status_code == 404
         assert str(missing) in response.json()["detail"]
     assert client.get("/api/snapshots", params={"source": "nope"}).status_code == 404
     assert client.get("/api/runs/not-a-run").status_code == 422
+    assert client.get("/api/contract-runs/not-a-run").status_code == 422
 
 
 @pytest.mark.parametrize("error", [KeyError("main.secret_table"), IndexError("main.secret_table")])
@@ -407,15 +573,14 @@ def test_the_page_is_served_with_the_token_and_the_api_no_longer_hands_it_out(
         assert client.get(escape).status_code == 404, escape
     assert client.get("/api/csrf").status_code == 404
     # Without a built page nothing hands the token out, so nothing can post a Verdict.
-    bare = server.create_app(state.adapters, state.datasets, state.store, state.intents)
-    local = TestClient(bare, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
+    local = TestClient(_app(state), base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
     assert local.get("/").status_code == 404
 
 
 def test_a_page_folder_without_assets_is_refused(state: State, tmp_path: Path) -> None:
     (tmp_path / "index.html").write_text("<html><head></head></html>", encoding="utf-8")
     with pytest.raises(RuntimeError):
-        server.create_app(state.adapters, state.datasets, state.store, state.intents, tmp_path)
+        _app(state, tmp_path)
 
 
 def test_a_page_without_one_head_is_refused() -> None:

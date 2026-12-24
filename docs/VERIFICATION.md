@@ -112,7 +112,7 @@ To add a check, call `v.record(stage, name, condition, detail)` inside a stage f
 
 mutmut needs WSL2 or Linux. `.github/workflows/mutation.yml` runs it weekly and on demand, one job per module, on the domain layer only (ticket 006). To run it yourself: `uv sync --group mutation`, then `uv run --no-sync mutmut run` from `modules/schema_archaeologist` or `modules/data_mirage`; `uv run --no-sync mutmut results` lists the survivors.
 
-The score is killed / (killed + survived): mutants with no covering test, timeouts and suspicious ones are left out. Each job writes it to the job summary and the log. A module with a minimum (`matrix.minimum` in the workflow) fails its job when the score is under it, or when mutmut produces no stats.
+The score is killed / (killed + survived): mutants with no covering test, timeouts and suspicious ones are left out. Each job writes it to the job summary and the log. A module with a minimum (`matrix.minimum` in the workflow) fails its job when the score is under it, or when mutmut produces no stats or scores no mutant. That last case usually means a test fails in the copy mutmut runs from `modules/<module>/mutants/`: reach repository files through the `repo_root` fixture, never by counting parent folders.
 
 | Module | Baseline | Minimum |
 |---|---|---|

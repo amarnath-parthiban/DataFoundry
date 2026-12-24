@@ -22,6 +22,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from contract_breaker import api as contract
 from data_mirage import api as mirage
 from datafoundry_api import rows
 from intent_compiler import api as intent
@@ -69,6 +70,7 @@ def create_app(
     datasets: mirage.DatasetRepository,
     store: autopsy.Store,
     intents: intent.IntentStore,
+    contracts: contract.ContractRunRepository,
     web: Path | None = None,
 ) -> FastAPI:
     """The API over the given app state, and the built page in `web` at `/` when given. Only
@@ -169,6 +171,16 @@ def create_app(
     def plan_run_report(run_id: uuid.UUID) -> Response:
         """The PlanRun's report, as `datafoundry intent report` writes it to plan_run.json."""
         return _json(intent.run_report(intents, run_id).model_dump_json())
+
+    # ContractBreaker, read-only: running and replaying send requests, so they stay CLI commands.
+    @app.get("/api/contract-runs")
+    def list_contract_runs() -> list[rows.Row]:
+        return rows.contract_runs(contracts)
+
+    @app.get("/api/contract-runs/{run_id}")
+    def contract_run(run_id: uuid.UUID) -> rows.Row:
+        """The ContractRun and its Violations: not contract_run.json, which holds the requests."""
+        return rows.contract_run(contracts, run_id)
 
     if web is not None:
         page = with_token((web / "index.html").read_text(encoding="utf-8"), csrf_token)

@@ -351,6 +351,7 @@ name = "datafoundry-api"
 version = "0.2.0"
 source = { editable = "apps/api" }
 dependencies = [
+    { name = "datafoundry-contract-breaker" },
     { name = "datafoundry-data-mirage" },
     { name = "datafoundry-intent-compiler" },
     { name = "datafoundry-pipeline-autopsy" },
@@ -361,6 +362,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "datafoundry-contract-breaker", editable = "modules/contract_breaker" },
     { name = "datafoundry-data-mirage", editable = "modules/data_mirage" },
     { name = "datafoundry-intent-compiler", editable = "modules/intent_compiler" },
     { name = "datafoundry-pipeline-autopsy", editable = "modules/pipeline_autopsy" },
@@ -490,7 +492,7 @@ requires-dist = [
 
 [[package]]
 name = "datafoundry-pipeline-autopsy"
-version = "0.1.0"
+version = "0.2.0.dev0"
 source = { editable = "modules/pipeline_autopsy" }
 dependencies = [
     { name = "datafoundry-ai" },

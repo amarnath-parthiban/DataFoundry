@@ -1599,7 +1599,9 @@ def serve(
         typer.echo(f"No built page in {web}: serving the API only, so no Verdicts.", err=True)
     else:
         typer.echo(f"Serving the page in {web}", err=True)
-    app = server.create_app(adapters(), datasets(), autopsy_store(), intent_store(), page)
+    app = server.create_app(
+        adapters(), datasets(), autopsy_store(), intent_store(), contract_store(), page
+    )
     typer.echo(f"http://{server.HOST}:{port}/", err=True)
     server.serve(app, port=port)
 

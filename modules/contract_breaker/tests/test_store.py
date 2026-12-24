@@ -69,6 +69,12 @@ def _round_trips(runs: api.ContractRunRepository) -> None:
 
     assert api.get_run(runs, first.id) == first
     assert api.get_run(runs, second.id) == second
+    listed = api.list_runs(runs)
+    assert [(r.id, r.violations, r.code_commit) for r in listed] == [
+        (second.id, 0, "f" * 40),  # newest first
+        (first.id, 2, "f" * 40),
+    ]
+    assert (listed[1].started_at, listed[1].engine_version) == (first.started_at, "4.35.0")
     assert runs.document(first.contract_sha256) == DOCUMENT
     assert runs.run_of(api.violation_id(first.id, first.violations[1])) == first
     assert runs.run_of(uuid4()) is None

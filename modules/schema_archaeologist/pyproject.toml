@@ -34,4 +34,4 @@ module-name = "schema_archaeologist"
 source_paths = ["src/schema_archaeologist/"]
 only_mutate = ["src/schema_archaeologist/domain/*"]
 also_copy = ["tests/"]
-pytest_add_cli_args_test_selection = ["tests", "-m", "not postgres and not benchmark"]
+pytest_add_cli_args_test_selection = ["tests", "-m", "not postgres and not mysql and not benchmark"]

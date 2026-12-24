@@ -189,7 +189,7 @@ Intent Compiler 0.2.0 ships prompt version 2, written from those development mis
 
 ## The web page and API
 
-`datafoundry serve` runs a local HTTP API over the same app state and serves the web page in `apps/web` at `http://127.0.0.1:8000/`. The page opens on a review desk: the latest analysis run's claims that have no Verdict yet, each with its confidence, to accept or reject in place. Its tabs list the sources, runs, synthetic datasets, Investigations and Plans. Build it once; it needs Node.js:
+`datafoundry serve` runs a local HTTP API over the same app state and serves the web page in `apps/web` at `http://127.0.0.1:8000/`. The page opens on a review desk: the latest analysis run's claims that have no Verdict yet, each with its confidence, to accept or reject in place. Its tabs list the sources, runs, synthetic datasets, Investigations, ContractRuns with their Violations, and Plans. Build it once; it needs Node.js:
 
 ```sh
 cd apps/web && npm ci && npm run build && cd ../..
