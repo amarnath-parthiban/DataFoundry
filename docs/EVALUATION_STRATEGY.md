@@ -41,9 +41,11 @@ An existing directory is refused: reports are never overwritten.
 | Northwind | PostgreSQL dump, `pthom/northwind_psql` | 14 | 14 | 13 | 0 |
 | Pagila | PostgreSQL dump, v3.1.0 | 15 | 17 | 18 | 4 |
 | AdventureWorks | Microsoft's OLTP CSVs and `lorint/AdventureWorks-for-Postgres` | 68 | 69 | 90 | 4 |
+| employees | MySQL's sample database, `datacharmer/test_db` (CC BY-SA 3.0) | 6 | 7 | 6 | 1 |
 
 Ground truth is derived from each download's declarations by `declared_structure` and the counting rule in `GroundTruth`. A `benchmark` test checks it against a fresh download, and checks that every true Key is unique and every true or undeclared-but-valid Relationship holds in the stripped data.
 
+- **employees is MySQL's data in its own PostgreSQL schema** (issue #214). It is the largest download, about 170 MB in nine files for 3.9 million rows. `mysql_inserts` in its `source.json` makes the loader remove the backticks around names and run one statement at a time. It is here for its two history tables, `salaries (emp_no, from_date)` and `titles (emp_no, title, from_date)`. An open end is written as `9999-01-01`. Its undeclared but valid Relationship is `dept_manager` into `dept_emp`: a department's manager is one of its employees.
 - **Pagila is pinned to v3.1.0.** v4 needs the `pgvector` extension, which the `postgres:18` image does not have.
 - **PostgreSQL partitions are not data assets:** their partitioned table is. A foreign key is lifted to the partitioned table only when every leaf partition declares it. Pagila's `payment` declares its three foreign keys on six of its seven partitions, not on `payment_p2022_07`, so they are not lifted and are listed as undeclared but valid.
 - **A materialized view that was never populated is not a data asset:** it has no rows to read. Pagila's `rental_by_category` is one.
@@ -51,7 +53,7 @@ Ground truth is derived from each download's declarations by `declared_structure
 
 ## The shipped model
 
-`schema_archaeologist/scoring_models/` holds the model `analyze` uses by default and the five fold models, copied from one `eval` run on PostgreSQL (ticket 011). The shipped model is trained on all five databases. To demo a benchmark honestly, pass its fold model: `datafoundry analyze pagila --model .../sa-model-<version>-without-pagila.json`. Every run's report shows its model's `trained_on`.
+`schema_archaeologist/scoring_models/` holds the model `analyze` uses by default and the six fold models, copied from one `eval` run on PostgreSQL (ticket 011). The shipped model is trained on all six databases. To demo a benchmark honestly, pass its fold model: `datafoundry analyze pagila --model .../sa-model-<version>-without-pagila.json`. Every run's report shows its model's `trained_on`.
 
 The hand-set prior that shipped before is kept as `sa-prior-<version>.json`, with a weight for every feature. The tests score with it, so they do not move each time a release retrains the shipped model.
 
@@ -59,12 +61,12 @@ On stripped TPC-H the shipped model selects 10 Relationships and 7 Keys, where t
 
 ## CI
 
-The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks), then `eval` on Chinook, Northwind, Pagila and TPC-H, the other modules' evaluations, and Intent Compiler's reference ceiling (`intent eval --reference`, ticket 409: every reference Intent over Northwind compiles, runs and repeats, with no model), and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash, a ground-truth mismatch or a reference Intent that misses the ceiling does. AdventureWorks runs in the weekly full run below. The TPC-H SF1 latency run and the sealed holdout run locally.
+The `benchmark` job in `.github/workflows/ci.yml` runs on every push to `main`, and on demand. It uses a PostgreSQL 18 service container. It runs `pytest -m benchmark` (every download against its ground truth, except AdventureWorks and employees), then `eval` on Chinook, Northwind, Pagila and TPC-H, the other modules' evaluations, and Intent Compiler's reference ceiling (`intent eval --reference`, ticket 409: every reference Intent over Northwind compiles, runs and repeats, with no model), and uploads the evaluation directory as an artifact. Missing the pass bar does not fail the job; a crash, a ground-truth mismatch or a reference Intent that misses the ceiling does. AdventureWorks and employees run in the weekly full run below. The TPC-H SF1 latency run and the sealed holdout run locally.
 
 `.github/workflows/benchmark-full.yml` is the full run (issue 68). It runs every Monday at 05:00 UTC, and on demand. It uses the same PostgreSQL 18 service container and runs these steps:
 
-1. `eval` on all five benchmarks, AdventureWorks included.
-2. `dataset eval` on all five, with seeds 0, 1 and 2.
+1. `eval` on all six benchmarks, AdventureWorks and employees included.
+2. `dataset eval` on all six, with seeds 0, 1 and 2.
 3. `pytest -m benchmark` with nothing left out.
 
 It uploads both reports as the `evaluation-full` artifact. `scripts/benchmark_summary.py` writes each database's result for both modules to the job summary: Schema Archaeologist's pooled pass bar and per-database precision and recall, and Data Mirage's pass or miss per database, with the seeds that missed each bar. Missing a bar does not fail the job; a crash, a ground-truth mismatch or an integrity violation does.
@@ -73,7 +75,7 @@ It uploads both reports as the `evaluation-full` artifact. `scripts/benchmark_su
 
 ## Engines
 
-All five databases run on PostgreSQL. SQLite runs Chinook and TPC-H natively, and Northwind as a copy made from the stripped PostgreSQL database. **Engine parity** (ticket 008): Northwind analyzed with the shipped model gives identical Keys and Relationships on both engines, schema names aside. `api.engine_parity` checks it, and so does the `engine-parity` stage of `scripts/verify.py`.
+All six databases run on PostgreSQL. SQLite runs Chinook and TPC-H natively, and Northwind as a copy made from the stripped PostgreSQL database. **Engine parity** (ticket 008): Northwind analyzed with the shipped model gives identical Keys and Relationships on both engines, schema names aside. `api.engine_parity` checks it, and so does the `engine-parity` stage of `scripts/verify.py`.
 
 ## Dirty variants
 
@@ -212,6 +214,38 @@ ECE is 0.008 and the Brier score 0.011, over 3,729 candidates. The pass bar is m
 - **Missed Keys:** 17 of 21 are composite.
 - **Missed Relationships:** 21 of 29 are unclassified, and 8 are naming mismatches. Three need data that is not there: two in Northwind's empty `customer_customer_demo`, and Pagila's all-null `original_language_id`.
 - Every miss is classified by cause, and three features for AdventureWorks' conventions were tried, in [Recall research](#recall-research-issue-36).
+
+### With employees as a sixth benchmark (issue #214)
+
+Not a release: the release numbers are the ones above. Both columns were measured on 2026-12-24 on PostgreSQL 18, with version `0.3.0.dev0`. The six-database run is in [`reports/archaeologist/employees-benchmark-2026-12-24/`](../reports/archaeologist/employees-benchmark-2026-12-24/evaluation.json), and `scoring_models/` holds its models.
+
+| | Five databases | Six databases |
+|---|---|---|
+| Pooled Key precision / recall | 0.93 / 0.82 | 0.96 / 0.849 |
+| Pooled Relationship precision / recall | 0.95 / 0.80 | 0.98 / 0.80 |
+| AdventureWorks Key precision / recall | 0.90 / 0.78 | 0.95 / 0.86 |
+| AdventureWorks Relationship precision / recall | 0.92 / 0.77 | 0.96 / 0.79 |
+| employees Key precision / recall | | 1.00 / 0.57 |
+| employees Relationship precision / recall | | 1.00 / 0.67 |
+| ECE | 0.008 | 0.009 |
+
+Key recall (0.849) and Relationship recall (0.804) still miss the bar of 0.85. Precision and recall on Chinook, Northwind, Pagila and TPC-H are unchanged.
+
+F1 per role, for the rules `analyze` uses:
+
+| Role | Five databases | The same five, with employees in training | All six |
+|---|---|---|---|
+| Lookup | 0.769 | 0.794 | 0.800 |
+| Junction | 0.733 | 0.774 | 0.765 |
+| Fact | 0.783 | 0.818 | 0.766 |
+| History | 0.000 (0 of 7) | 0.727 (4 of 7) | 0.615 (4 of 9) |
+| Entity | 0.810 | 0.819 | 0.824 |
+
+- **History is learnt out of sample.** The fold model that never saw AdventureWorks now selects four of its `(entity, date)` Keys, because `employees` shows the same convention. The rules did not change.
+- **No role falls on the tables both runs share.** Pooled over all six, fact falls from 0.783 to 0.766. All of that comes from `employees`' own `dept_emp`, `salaries` and `titles`, which its fold calls facts.
+- **employees itself scores 0 of 2 on history.** Its fold learns from AdventureWorks, but selects neither history Key. It also misses both `dept_no` Relationships into `departments`, a table of nine rows; they are shown as undecided.
+- `titles` is also unique on `(emp_no, from_date)`. Its declared Key adds `title`, and matching is exact.
+- **One new false Finding on the dirty variants:** a history gap or overlap on `employees` that was not injected (precision 6 of 7, before 5 of 5).
 
 ### Dirty variants
 
@@ -438,7 +472,7 @@ The pass bar is versioned as `PassBar` in `data_mirage.evaluation.harness`. A da
 - Distance-to-closest-record share at most 0.6, on tables with at least 100 held-out rows.
 - Pagila under 60 s with one seed.
 
-`pytest -m benchmark` runs all five with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`. The weekly full run ([CI](#ci)) runs all five with three seeds.
+`pytest -m benchmark` runs Data Mirage on every benchmark but employees with seeds 0, 1 and 2, and fails only on a crash or an integrity violation. CI runs that test without AdventureWorks, then `dataset eval` on Chinook and Northwind with one seed, and uploads `evaluation/mirage/`. The weekly full run ([CI](#ci)) runs all six with three seeds. On employees, seed 0 took 174 s on 2026-12-24 with no integrity violation, and missed one bar, the rare-copy rate (0.0127).
 
 ### Current numbers
 

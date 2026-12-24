@@ -90,7 +90,7 @@ Each list prints a table, newest first, or JSON with `--json`: `source list`, `s
 - `export` writes DDL for PostgreSQL and SQLite sources, and DBML or Mermaid for any. It never touches the source. `--validate` creates the snapshot's tables in an empty scratch database of the same kind, applies the DDL and rolls it all back. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so its DDL rebuilds each table: apply it to a copy.
 - `analyze --narrate` asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship. An explanation is kept only if every number and name in it is in the Evidence; without Ollama the run completes without one.
 
-**Evaluation.** `uv run datafoundry eval` trains and scores leave-one-database-out on Chinook, TPC-H, Northwind, Pagila and AdventureWorks, with dirty variants and a feature ablation, and writes `evaluation.html`. It downloads each pinned benchmark on first use and generates TPC-H locally. The PostgreSQL dumps need `DATAFOUNDRY_BENCHMARK_DATABASE_URL` set to a server's maintenance database; without it, use `--engine sqlite` with Chinook and TPC-H.
+**Evaluation.** `uv run datafoundry eval` trains and scores leave-one-database-out on Chinook, TPC-H, Northwind, Pagila, AdventureWorks and employees, with dirty variants and a feature ablation, and writes `evaluation.html`. It downloads each pinned benchmark on first use and generates TPC-H locally. The PostgreSQL dumps need `DATAFOUNDRY_BENCHMARK_DATABASE_URL` set to a server's maintenance database; without it, use `--engine sqlite` with Chinook and TPC-H.
 
 Release 0.2.0 misses its pass bar on 2 of 7 checks: pooled Relationship recall 0.80 and Key recall 0.82, against 0.85 each. Relationship precision is 0.95, the expected calibration error 0.008, and the weakest database's Relationship F1 0.84. On the sealed CTU Financial holdout, scored once, it found 8 of 8 Keys and 8 of 8 Relationships with no false positives. See the [0.2.0 evaluation](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/evaluation.html) and sample reports for [clean](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/pagila-clean/run.html) and [dirty](https://amarnath-parthiban.github.io/DataFoundry/v0.2.0/pagila-dirty/run.html) Pagila.
 
@@ -107,7 +107,7 @@ PGPASSWORD=... uv run datafoundry generate <run-id> --out-format postgresql \
 uv run datafoundry generate <run-id> --series nightly                # the series' next DatasetVersion
 uv run datafoundry dataset report <dataset-id>                       # dataset.json and dataset.html
 uv run datafoundry dataset diff <old-id> <new-id>                    # lineage, config, row counts, fidelity and privacy deltas
-uv run datafoundry dataset eval                                      # five benchmarks, three seeds each
+uv run datafoundry dataset eval                                      # six benchmarks, three seeds each
 ```
 
 - The same seed gives the same file. The privacy measurements are not a privacy guarantee: see the [threat model](docs/THREAT_MODEL.md).
