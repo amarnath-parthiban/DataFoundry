@@ -1,0 +1,3006 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-MAgp1GqgkAEqduuiJWeKnw'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Data Mirage">
+<title>chinook: dataset 9d17610f-ae08-4fda-836e-c8a948bdb778</title>
+<style>
+/* DataFoundry report kit (ADR 0012): the tokens, chrome and tables every offline report page
+   shares. A page's own stylesheet comes after it and adds only what that page draws.
+   Colors are roles; the dark values are their own steps. Text tokens hold 4.5:1 on --page,
+   --surface and --raised. */
+:root {
+  color-scheme: light;
+  --page: #f1f3f5;
+  --surface: #fcfcfb;
+  --raised: #e8ebee;
+  --ink: #1d2733;
+  --ink-2: #4f5b67;
+  --muted: #5f6a75;
+  --hair: #dde1e5;
+  --baseline: #c3c8cd;
+  --accent: #2a78d6;
+  --link: #1f62b3;
+  --good: #006300;
+  --critical: #b8322f;
+  --serious: #ec835a;
+  --focus: #c2410c;
+  --wash: rgba(42, 120, 214, 0.08);
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --width: 1320px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --bar-h: 100px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101214;
+    --surface: #1a1a19;
+    --raised: #222321;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #9a988f;
+    --hair: #2c2c2a;
+    --baseline: #383835;
+    --accent: #3987e5;
+    --link: #7fb0f0;
+    --good: #0ca30c;
+    --critical: #e66767;
+    --serious: #ec835a;
+    --focus: #ec835a;
+    --wash: rgba(57, 135, 229, 0.14);
+  }
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--page); color: var(--ink);
+  /* Anchors and focused controls land below the sticky top bar, not under it. */
+  scroll-padding-top: calc(var(--bar-h) + 12px);
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--code); font-size: 0.92em; }
+h2 { font: 600 23px/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 4px; }
+h3 { font: 600 17px/1.3 var(--display); margin: 28px 0 8px; }
+.lede { margin: 0 0 16px; color: var(--ink-2); max-width: 72ch; }
+a { color: var(--link); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: 16px; top: -120px; z-index: 40;
+  padding: 10px 14px; border: 1px solid var(--hair); border-radius: 6px;
+  background: var(--surface); color: var(--ink);
+}
+.skip:focus { top: 12px; }
+
+/* The top bar: where this page sits, the way to its data, and its sections. */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--hair); }
+.topbar-row {
+  max-width: var(--width); margin: 0 auto; padding: 6px var(--gutter);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px;
+  min-height: 52px;
+}
+.crumbs { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; color: var(--ink-2); }
+.brand { font: 650 15px/1.2 var(--display); letter-spacing: -0.01em; color: var(--ink); }
+.sep { color: var(--muted); }
+.here { color: var(--ink); font-weight: 600; }
+.data-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--baseline); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+}
+.data-link .mono { color: var(--ink-2); }
+.data-link:hover { background: var(--wash); }
+.page-nav { border-top: 1px solid var(--hair); }
+.page-nav ul {
+  list-style: none; margin: 0 auto; max-width: var(--width);
+  padding: 0 calc(var(--gutter) - 10px);
+  display: flex; overflow-x: auto; scrollbar-width: thin;
+}
+.page-nav a {
+  display: block; padding: 12px 10px 10px; white-space: nowrap; font-size: 14px;
+  color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.page-nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.page-nav a:focus-visible { outline-offset: -2px; }
+
+.masthead { max-width: var(--width); margin: 0 auto; padding: 32px var(--gutter) 8px; }
+.masthead h1 {
+  font: 650 clamp(30px, 4.2vw, 48px)/1.08 var(--display);
+  letter-spacing: -0.025em; margin: 0 0 12px; overflow-wrap: anywhere;
+}
+.summary { margin: 0; font-size: 17px; max-width: 72ch; color: var(--ink-2); }
+.summary strong { color: var(--ink); font-weight: 600; }
+.meta { margin: 8px 0 0; max-width: 100ch; color: var(--ink-2); font-size: 14px; }
+
+main { max-width: var(--width); margin: 0 auto; padding: 0 var(--gutter) 48px; }
+main > section { margin-top: 48px; }
+
+/* Tables: long ones scroll inside their frame with the header row kept in view. */
+.table-wrap {
+  overflow: auto; max-height: min(72vh, 760px);
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+}
+.table-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table-wrap th, .table-wrap td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--hair); vertical-align: top; }
+.table-wrap thead th {
+  position: sticky; top: 0; z-index: 1; border-top: 0; vertical-align: bottom;
+  background: var(--surface); box-shadow: inset 0 -1px 0 var(--hair);
+  color: var(--ink-2); font-weight: 600; font-size: 13px;
+}
+.table-wrap tbody th { font-weight: 600; }
+.table-wrap tbody tr:hover { background: var(--wash); }
+.table-wrap .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-foot {
+  max-width: var(--width); margin: 0 auto; padding: 20px var(--gutter) 40px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  color: var(--ink-2); font-size: 13px;
+}
+.page-foot p { margin: 0; }
+
+/* On a phone the bar wraps and would cover too much of the screen: it scrolls away instead. */
+@media (max-width: 640px) {
+  .crumbs > :nth-child(2), .crumbs > :nth-child(3) { display: none; }
+  .topbar { position: static; }
+  html { scroll-padding-top: 12px; }
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff; --surface: #fff; --raised: #f1f3f5; --ink: #000; --ink-2: #333; --muted: #444; --hair: #ccc;
+  }
+  html { scroll-padding-top: 0; }
+  .skip, .page-nav, .data-link, .page-foot a { display: none; }
+  .topbar { position: static; border: 0; }
+  .table-wrap { max-height: none; overflow: visible; }
+  .table-wrap thead th { position: static; }
+  tr, figure { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  main > section { margin-top: 28px; }
+}
+
+/* Data Mirage dataset report: what the page draws on the report kit.
+   Colors are roles; the dark values are their own steps. */
+:root {
+  --survey: #e8ebee;
+  --edge: #2a78d6;
+  --source: #9aa3ad;
+  --negative: #e34948;
+  --serious: #b8461b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --survey: #222321;
+    --edge: #3987e5;
+    --source: #6b737c;
+    --negative: #e66767;
+    --serious: #ec835a;
+  }
+}
+
+.notice {
+  margin: 16px 0; padding: 10px 14px; max-width: 80ch;
+  border: 1px solid var(--serious); border-radius: 6px; background: var(--surface);
+}
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.card { margin: 0 0 16px; padding: 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; overflow-x: auto; }
+.card svg { display: block; }
+.node rect { fill: var(--survey); stroke: var(--hair); }
+.node text { fill: var(--ink); font: 13px var(--ui); }
+.node .rows { fill: var(--muted); font-size: 12px; }
+.link { stroke: var(--edge); stroke-width: 1.5; fill: none; }
+.arrow { fill: var(--edge); }
+
+table { border-collapse: collapse; width: 100%; }
+th, td { padding: 6px 12px; text-align: left; vertical-align: top; }
+thead th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.score { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.bar { display: inline-block; width: 60px; height: 6px; background: var(--survey); border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--edge); }
+.ok { color: var(--good); }
+.bad { color: var(--serious); font-weight: 600; }
+.muted { color: var(--muted); }
+
+.heatmaps { display: flex; flex-wrap: wrap; gap: 16px; }
+.heatmaps figure { margin: 0; padding: 12px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; }
+.heatmaps figcaption { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+.heatmap { border-collapse: separate; border-spacing: 2px; width: auto; }
+.heatmap th, .heatmap td { border: 0; padding: 2px 6px; font-size: 12px; }
+.heatmap td { min-width: 44px; text-align: center; border-radius: 3px; font-variant-numeric: tabular-nums; }
+.heatmap th[scope="row"] { text-align: right; }
+
+.legend { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-left: 8px; }
+.swatch.source, .bin.source, .cat.source { background: var(--source); fill: var(--source); }
+.swatch.copy, .bin.copy, .cat.copy { background: var(--edge); fill: var(--edge); }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.charts figure { margin: 0; padding: 12px 16px; background: var(--surface); border: 1px solid var(--hair); border-radius: 6px; }
+.charts figcaption { font-weight: 600; margin-bottom: 6px; overflow-wrap: anywhere; }
+.charts svg { display: block; width: 100%; height: auto; }
+.axis { fill: var(--muted); font: 11px var(--ui); }
+.cats { width: 100%; border-collapse: collapse; }
+.cats td, .cats th { border: 0; padding: 2px 4px; font-size: 12px; }
+.cats th { font-weight: 400; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cats .pair { width: 55%; }
+.cat { display: block; height: 5px; margin: 1px 0; border-radius: 2px; }
+
+.warnings { padding: 0; margin: 0 0 16px; list-style: none; }
+.warnings li { padding: 8px 12px; margin-bottom: 6px; background: var(--surface); border: 1px solid var(--serious); border-radius: 6px; }
+.warnings li.none { border-color: var(--good); }
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>Data Mirage</span><span class="sep" aria-hidden="true">/</span><span class="here">Dataset report</span></p>
+    <a class="data-link" href="dataset.json" type="application/json">Open the data <span class="mono">dataset.json</span></a>
+  </div>
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#order-title">Tables and Relationships</a></li>
+      <li><a href="#checks-title">Integrity</a></li>
+      <li><a href="#fidelity-title">Fidelity</a></li>
+      <li><a href="#distributions-title">Distributions</a></li>
+      <li><a href="#correlations-title">Correlations</a></li>
+      <li><a href="#privacy-title">Privacy risk</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="masthead">
+  <h1 id="source-name"></h1>
+  <p id="summary" class="summary"></p>
+  <p class="notice" role="note">Privacy figures below are risk measurements, not a privacy guarantee or proof of anonymity. Fidelity is not evidence of privacy.</p>
+  <dl id="facts" class="facts"></dl>
+</div>
+
+<main id="main">
+  <section aria-labelledby="order-title">
+    <h2 id="order-title">Tables and Relationships</h2>
+    <p class="lede">The Relationships that drove generation. Layer 1 holds tables with no parent; each later layer references earlier ones. Arrows point from a child to the parent it references.</p>
+    <figure class="card">
+      <div id="graph" role="img" aria-label="Tables in layers and the Relationships between them. The table below lists the same tables."></div>
+    </figure>
+    <div class="table-wrap"><table id="tables">
+      <thead><tr><th scope="col" class="num">Layer</th><th scope="col">Table</th><th scope="col" class="num">Rows</th><th scope="col">How its columns were made</th><th scope="col">Not generated, and why</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="checks-title">
+    <h2 id="checks-title">Integrity</h2>
+    <p class="lede">Every Key must stay unique and every Relationship must find its parent. Any violation fails the run before anything is written.</p>
+    <p id="checks-summary"></p>
+    <div class="table-wrap"><table id="checks">
+      <thead><tr><th scope="col">Subject</th><th scope="col">Check</th><th scope="col" class="num">Violations</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="fidelity-title">
+    <h2 id="fidelity-title">Fidelity</h2>
+    <p class="lede">How close the copy is to its source, in [0, 1] where 1 is identical, for the Gaussian copula and the independent-marginals baseline it is measured against. There is no overall score.</p>
+    <h3>Columns</h3>
+    <div class="table-wrap"><table id="columns">
+      <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Metric</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th><th scope="col" class="num">Null rates</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Unique columns</h3>
+    <p class="lede">A number, date, time or boolean column whose non-null fitted values all differ, over at least two of them, is generated as unique, even with no Key on it. A column can still repeat a value when its distribution runs out of unused values.</p>
+    <p id="unique-summary"></p>
+    <div class="table-wrap"><table id="unique">
+      <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col">Copula</th><th scope="col">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Date order</h3>
+    <p class="lede">Pairs of date columns where the first is never after the second in any fitted source row: two of a table's columns, or a parent's and a child's across a Relationship. The rate is the share of the copy's rows with both dates where the first is after the second. The copula draws a later date of the same table as an earlier one plus a gap, so those rates are 0; across a Relationship they are measured, not kept.</p>
+    <p id="order-summary"></p>
+    <div class="table-wrap"><table id="orders">
+      <thead><tr><th scope="col">Table or Relationship</th><th scope="col">Never after</th><th scope="col">Column</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Seasonality</h3>
+    <p class="lede">Each date column's shares per weekday and per month (UTC days), copy against source, as 1 minus the total variation distance.</p>
+    <p id="seasonality-summary"></p>
+    <div class="table-wrap"><table id="seasonality">
+      <thead><tr><th scope="col">Table</th><th scope="col">Column</th><th scope="col" class="num">Weekday, copula</th><th scope="col" class="num">Weekday, baseline</th><th scope="col" class="num">Month, copula</th><th scope="col" class="num">Month, baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3 id="distributions-title">Distributions</h3>
+    <p class="lede">Source and copy, as shares of each column's non-null values. Bin edges are rounded and leave out the extremes, which count in the end bins; labels seen in fewer than <span id="k-rows"></span> source rows count as other.</p>
+    <p class="legend"><span class="swatch source"></span>Source <span class="swatch copy"></span>Copy (Gaussian copula)</p>
+    <div id="distributions" class="charts"></div>
+    <h3 id="correlations-title">Correlations</h3>
+    <p class="lede">Spearman correlations between each table's numeric and date columns, in the source and the copy, and the copy minus the source. Blue is positive, red negative.</p>
+    <div id="correlations" class="heatmaps"></div>
+    <h3>Pairs of columns</h3>
+    <p class="lede">Correlation similarity for numbers, contingency similarity for categories. Darker is closer to the source.</p>
+    <div id="pairs" class="heatmaps"></div>
+    <h3>Across Relationships</h3>
+    <p class="lede">A parent's column against a child's column, over the child rows joined to their parent through a Relationship: the same similarities as for pairs of columns.</p>
+    <div class="table-wrap"><table id="cross-pairs">
+      <thead><tr><th scope="col">Relationship</th><th scope="col">Parent column</th><th scope="col">Child column</th><th scope="col">Metric</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <h3>Relationships</h3>
+    <div class="table-wrap"><table id="relationships">
+      <thead><tr><th scope="col">Relationship</th><th scope="col" class="num">Copula</th><th scope="col" class="num">Baseline</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Privacy risk</h2>
+    <p class="lede">Generators are fitted on part of each table's rows; the rest are held out for these measurements. They are risk measurements, not a privacy guarantee or proof of anonymity. Copies of common value combinations are unavoidable, so a copy counts as a risk only when the combination is rare in the source. It warns only when the generated rows hold rare combinations more often than the held-out rows do, and only for tables with enough held-out and generated rows to tell copying from chance. The share closer to fitted rows warns only for tables with enough held-out and generated rows to make it more than noise; the range after it is its 95% interval over the rows compared. The membership-inference AUC says how well a distance attack tells fitted rows from held-out rows: 0.5 is no signal, 1 is every row told apart. It is reported only. Rates are per generated row and the AUC counts an exact copy anywhere among them, so they compare only between copies at the same scale.</p>
+    <ul id="warnings" class="warnings"></ul>
+    <div class="table-wrap"><table id="privacy">
+      <thead><tr><th scope="col">Table</th><th scope="col" class="num">Exact-copy rate</th><th scope="col" class="num">Rare-copy rate</th><th scope="col" class="num">Held-out rows' rare-copy rate</th><th scope="col" class="num">Closer to fitted rows</th><th scope="col" class="num">Membership-inference AUC (95% interval)</th><th scope="col" class="num">Held-out rows</th><th scope="col" class="num">Rows compared</th><th scope="col" class="num">Rare labels carried over</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
+<footer class="page-foot">
+  <p>Written by DataFoundry Data Mirage. The page is one self-contained file and loads nothing from the network.</p>
+  <a href="#top">Back to top</a>
+</footer>
+
+<script type="application/json" id="dataset-data">{
+  "schema_version": 1,
+  "id": "9d17610f-ae08-4fda-836e-c8a948bdb778",
+  "analysis_run_id": "1946c3b3-4104-46eb-989c-c9012d6bf8c1",
+  "data_source": "chinook",
+  "created_at": "2026-12-24T19:54:40.885826Z",
+  "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+  "data_mirage_version": "0.2.0.dev0",
+  "code_commit": "037771057f4cd26b152be3facc76a2d92ff5b276",
+  "config": {
+    "schema_version": 1,
+    "seed": 0,
+    "generator": "gaussian_copula",
+    "holdout_share": 0.2,
+    "categorical_max_distinct": 50,
+    "rare_label_min_rows": 5,
+    "dcr_min_held_out_rows": 100,
+    "rare_copy_min_held_out_rows": 125,
+    "scale": 1.0,
+    "table_rules": {
+      "main.Album": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Artist": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Customer": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Employee": {
+        "rule": "scale",
+        "reason": "entity"
+      },
+      "main.Genre": {
+        "rule": "keep",
+        "reason": "lookup"
+      },
+      "main.Invoice": {
+        "rule": "scale",
+        "reason": "fact"
+      },
+      "main.InvoiceLine": {
+        "rule": "scale",
+        "reason": "fact"
+      },
+      "main.MediaType": {
+        "rule": "keep",
+        "reason": "lookup"
+      },
+      "main.Playlist": {
+        "rule": "keep",
+        "reason": "lookup"
+      },
+      "main.PlaylistTrack": {
+        "rule": "scale",
+        "reason": "junction"
+      },
+      "main.Track": {
+        "rule": "scale",
+        "reason": "entity"
+      }
+    },
+    "max_rows": 10000000,
+    "epsilon": null
+  },
+  "sha256": "6e1994e6f17d6dca1cc1657e008458050789afd416bcb6ce0b747403ec09b30f",
+  "tables": [
+    {
+      "name": "main.Album",
+      "rows": 347,
+      "columns": {
+        "AlbumId": "key",
+        "Title": "random",
+        "ArtistId": "foreign_key"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Title": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.258993
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Artist",
+      "rows": 275,
+      "columns": {
+        "ArtistId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "postal_code": 0.009091,
+            "person_name": 0.45
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Customer",
+      "rows": 59,
+      "columns": {
+        "CustomerId": "key",
+        "FirstName": "random",
+        "LastName": "random",
+        "Company": "random",
+        "Address": "random",
+        "City": "random",
+        "State": "random",
+        "Country": "categorical",
+        "PostalCode": "random",
+        "Phone": "random",
+        "Fax": "random",
+        "Email": "random",
+        "SupportRepId": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {
+        "FirstName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "LastName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "Company": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.142857
+          }
+        },
+        "Address": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "City": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.125
+          }
+        },
+        "State": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "PostalCode": {
+          "kind": "postal_code",
+          "shares": {
+            "postal_code": 0.931818,
+            "phone": 0.181818
+          }
+        },
+        "Phone": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Fax": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Email": {
+          "kind": "email",
+          "shares": {
+            "email": 1.0
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Employee",
+      "rows": 8,
+      "columns": {
+        "EmployeeId": "key",
+        "LastName": "random",
+        "FirstName": "random",
+        "Title": "random",
+        "ReportsTo": "marginal",
+        "BirthDate": "marginal",
+        "HireDate": "marginal",
+        "Address": "random",
+        "City": "categorical",
+        "State": "categorical",
+        "Country": "categorical",
+        "PostalCode": "random",
+        "Phone": "random",
+        "Fax": "random",
+        "Email": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "LastName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "FirstName": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "Title": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.714286
+          }
+        },
+        "Address": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "PostalCode": {
+          "kind": "postal_code",
+          "shares": {
+            "postal_code": 1.0
+          }
+        },
+        "Phone": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Fax": {
+          "kind": "phone",
+          "shares": {
+            "phone": 1.0
+          }
+        },
+        "Email": {
+          "kind": "email",
+          "shares": {
+            "email": 1.0
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Genre",
+      "rows": 25,
+      "columns": {
+        "GenreId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.25
+          }
+        }
+      }
+    },
+    {
+      "name": "main.Invoice",
+      "rows": 412,
+      "columns": {
+        "InvoiceId": "key",
+        "CustomerId": "foreign_key",
+        "InvoiceDate": "marginal",
+        "BillingAddress": "random",
+        "BillingCity": "random",
+        "BillingState": "categorical",
+        "BillingCountry": "categorical",
+        "BillingPostalCode": "random",
+        "Total": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {
+        "BillingAddress": {
+          "kind": "free_text",
+          "shares": {}
+        },
+        "BillingCity": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.10303
+          }
+        },
+        "BillingPostalCode": {
+          "kind": "postal_code",
+          "shares": {
+            "postal_code": 0.948052,
+            "phone": 0.155844
+          }
+        }
+      }
+    },
+    {
+      "name": "main.InvoiceLine",
+      "rows": 2240,
+      "columns": {
+        "InvoiceLineId": "key",
+        "InvoiceId": "foreign_key",
+        "TrackId": "foreign_key",
+        "UnitPrice": "marginal",
+        "Quantity": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {}
+    },
+    {
+      "name": "main.MediaType",
+      "rows": 5,
+      "columns": {
+        "MediaTypeId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {}
+        }
+      }
+    },
+    {
+      "name": "main.Playlist",
+      "rows": 18,
+      "columns": {
+        "PlaylistId": "key",
+        "Name": "random"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "person_name": 0.133333
+          }
+        }
+      }
+    },
+    {
+      "name": "main.PlaylistTrack",
+      "rows": 8715,
+      "columns": {
+        "PlaylistId": "foreign_key",
+        "TrackId": "foreign_key"
+      },
+      "reasons": {},
+      "text_classes": {}
+    },
+    {
+      "name": "main.Track",
+      "rows": 3503,
+      "columns": {
+        "TrackId": "key",
+        "Name": "random",
+        "AlbumId": "foreign_key",
+        "MediaTypeId": "foreign_key",
+        "GenreId": "foreign_key",
+        "Composer": "random",
+        "Milliseconds": "marginal",
+        "Bytes": "marginal",
+        "UnitPrice": "marginal"
+      },
+      "reasons": {},
+      "text_classes": {
+        "Name": {
+          "kind": "free_text",
+          "shares": {
+            "postal_code": 0.000357,
+            "person_name": 0.465573
+          }
+        },
+        "Composer": {
+          "kind": "free_text",
+          "shares": {
+            "postal_code": 0.015787,
+            "person_name": 0.298471
+          }
+        }
+      }
+    }
+  ],
+  "keys": [
+    {
+      "table": "main.Album",
+      "columns": [
+        "AlbumId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Artist",
+      "columns": [
+        "ArtistId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Customer",
+      "columns": [
+        "CustomerId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Employee",
+      "columns": [
+        "EmployeeId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Genre",
+      "columns": [
+        "GenreId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Invoice",
+      "columns": [
+        "InvoiceId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.InvoiceLine",
+      "columns": [
+        "InvoiceLineId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.MediaType",
+      "columns": [
+        "MediaTypeId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Playlist",
+      "columns": [
+        "PlaylistId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.PlaylistTrack",
+      "columns": [
+        "PlaylistId",
+        "TrackId"
+      ],
+      "primary": false
+    },
+    {
+      "table": "main.Track",
+      "columns": [
+        "TrackId"
+      ],
+      "primary": false
+    }
+  ],
+  "relationships": [
+    {
+      "child": "main.Album",
+      "child_columns": [
+        "ArtistId"
+      ],
+      "parent": "main.Artist",
+      "parent_columns": [
+        "ArtistId"
+      ]
+    },
+    {
+      "child": "main.Invoice",
+      "child_columns": [
+        "CustomerId"
+      ],
+      "parent": "main.Customer",
+      "parent_columns": [
+        "CustomerId"
+      ]
+    },
+    {
+      "child": "main.InvoiceLine",
+      "child_columns": [
+        "InvoiceId"
+      ],
+      "parent": "main.Invoice",
+      "parent_columns": [
+        "InvoiceId"
+      ]
+    },
+    {
+      "child": "main.InvoiceLine",
+      "child_columns": [
+        "TrackId"
+      ],
+      "parent": "main.Track",
+      "parent_columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "child": "main.PlaylistTrack",
+      "child_columns": [
+        "PlaylistId"
+      ],
+      "parent": "main.Playlist",
+      "parent_columns": [
+        "PlaylistId"
+      ]
+    },
+    {
+      "child": "main.PlaylistTrack",
+      "child_columns": [
+        "TrackId"
+      ],
+      "parent": "main.Track",
+      "parent_columns": [
+        "TrackId"
+      ]
+    },
+    {
+      "child": "main.Track",
+      "child_columns": [
+        "AlbumId"
+      ],
+      "parent": "main.Album",
+      "parent_columns": [
+        "AlbumId"
+      ]
+    },
+    {
+      "child": "main.Track",
+      "child_columns": [
+        "GenreId"
+      ],
+      "parent": "main.Genre",
+      "parent_columns": [
+        "GenreId"
+      ]
+    },
+    {
+      "child": "main.Track",
+      "child_columns": [
+        "MediaTypeId"
+      ],
+      "parent": "main.MediaType",
+      "parent_columns": [
+        "MediaTypeId"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "kind": "key_violations",
+      "subject": "main.Album (AlbumId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Artist (ArtistId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Customer (CustomerId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Employee (EmployeeId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Genre (GenreId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Invoice (InvoiceId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.InvoiceLine (InvoiceLineId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.MediaType (MediaTypeId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Playlist (PlaylistId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.PlaylistTrack (PlaylistId, TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "key_violations",
+      "subject": "main.Track (TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Album (ArtistId) -\u003e main.Artist (ArtistId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.PlaylistTrack (PlaylistId) -\u003e main.Playlist (PlaylistId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.PlaylistTrack (TrackId) -\u003e main.Track (TrackId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Track (AlbumId) -\u003e main.Album (AlbumId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Track (GenreId) -\u003e main.Genre (GenreId)",
+      "violations": 0
+    },
+    {
+      "kind": "orphaned_values",
+      "subject": "main.Track (MediaTypeId) -\u003e main.MediaType (MediaTypeId)",
+      "violations": 0
+    }
+  ],
+  "fidelity": {
+    "generator": "gaussian_copula",
+    "columns": [
+      {
+        "table": "main.Customer",
+        "column": "SupportRepId",
+        "metric": "ks_complement",
+        "score": 0.932203,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Customer",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 0.355932,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "ReportsTo",
+        "metric": "ks_complement",
+        "score": 0.714286,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "metric": "ks_complement",
+        "score": 0.5,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "metric": "ks_complement",
+        "score": 0.75,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "City",
+        "metric": "tv_complement",
+        "score": 0.625,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "State",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "metric": "ks_complement",
+        "score": 0.970874,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "Total",
+        "metric": "ks_complement",
+        "score": 0.949029,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingState",
+        "metric": "tv_complement",
+        "score": 0.871287,
+        "null_score": 0.980583
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingCountry",
+        "metric": "tv_complement",
+        "score": 0.883495,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.991964,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "Quantity",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Milliseconds",
+        "metric": "ks_complement",
+        "score": 0.990009,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "metric": "ks_complement",
+        "score": 0.982015,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.994576,
+        "null_score": 1.0
+      }
+    ],
+    "pairs": [
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.933052
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.650719
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.708727
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "State"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "State",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.94402
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "BillingState",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.148515
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.999636
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.912165
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.913116
+      }
+    ],
+    "relationships": [
+      {
+        "relationship": "main.Album (ArtistId) -\u003e main.Artist (ArtistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (PlaylistId) -\u003e main.Playlist (PlaylistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (TrackId) -\u003e main.Track (TrackId)",
+        "score": 0.980588
+      },
+      {
+        "relationship": "main.Track (AlbumId) -\u003e main.Album (AlbumId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (GenreId) -\u003e main.Genre (GenreId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (MediaTypeId) -\u003e main.MediaType (MediaTypeId)",
+        "score": 1.0
+      }
+    ],
+    "cross_pairs": [
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "InvoiceDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.971556
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.9899
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingState"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.326733
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.15534
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+        "columns": [
+          "InvoiceDate",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.977647
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+        "columns": [
+          "Total",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.895776
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.809414
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.803671
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "columns": [
+          "UnitPrice",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.498635
+      }
+    ],
+    "unique_columns": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "kept": true
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "kept": true
+      }
+    ],
+    "uniqueness_preserved": 1.0,
+    "date_orders": [
+      {
+        "table": "main.Employee",
+        "relationship": null,
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "violation_rate": 0.0
+      }
+    ],
+    "seasonality": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "weekday_score": 0.5,
+        "month_score": 0.375
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "weekday_score": 0.625,
+        "month_score": 0.5
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "weekday_score": 0.907767,
+        "month_score": 0.919903
+      }
+    ]
+  },
+  "baseline_fidelity": {
+    "generator": "independent_marginals",
+    "columns": [
+      {
+        "table": "main.Customer",
+        "column": "SupportRepId",
+        "metric": "ks_complement",
+        "score": 0.966102,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Customer",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 0.355932,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "ReportsTo",
+        "metric": "ks_complement",
+        "score": 0.714286,
+        "null_score": 0.875
+      },
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "metric": "ks_complement",
+        "score": 0.875,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "metric": "ks_complement",
+        "score": 0.625,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "City",
+        "metric": "tv_complement",
+        "score": 0.625,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "State",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "Country",
+        "metric": "tv_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "metric": "ks_complement",
+        "score": 0.966019,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "Total",
+        "metric": "ks_complement",
+        "score": 0.953883,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingState",
+        "metric": "tv_complement",
+        "score": 0.859716,
+        "null_score": 0.997573
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingCountry",
+        "metric": "tv_complement",
+        "score": 0.912621,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.995536,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "Quantity",
+        "metric": "ks_complement",
+        "score": 1.0,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Milliseconds",
+        "metric": "ks_complement",
+        "score": 0.984585,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "metric": "ks_complement",
+        "score": 0.991721,
+        "null_score": 1.0
+      },
+      {
+        "table": "main.Track",
+        "column": "UnitPrice",
+        "metric": "ks_complement",
+        "score": 0.997431,
+        "null_score": 1.0
+      }
+    ],
+    "pairs": [
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.924583
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.77464
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.684917
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "State"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "City",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.625
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "State",
+          "Country"
+        ],
+        "metric": "contingency_similarity",
+        "score": 1.0
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.975498
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "BillingState",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.146919
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.571131
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.787142
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.787967
+      }
+    ],
+    "relationships": [
+      {
+        "relationship": "main.Album (ArtistId) -\u003e main.Artist (ArtistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (PlaylistId) -\u003e main.Playlist (PlaylistId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.PlaylistTrack (TrackId) -\u003e main.Track (TrackId)",
+        "score": 0.980588
+      },
+      {
+        "relationship": "main.Track (AlbumId) -\u003e main.Album (AlbumId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (GenreId) -\u003e main.Genre (GenreId)",
+        "score": 1.0
+      },
+      {
+        "relationship": "main.Track (MediaTypeId) -\u003e main.MediaType (MediaTypeId)",
+        "score": 1.0
+      }
+    ],
+    "cross_pairs": [
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "InvoiceDate"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.986687
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "SupportRepId",
+          "Total"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.989126
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingState"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.374566
+      },
+      {
+        "relationship": "main.Invoice (CustomerId) -\u003e main.Customer (CustomerId)",
+        "columns": [
+          "Country",
+          "BillingCountry"
+        ],
+        "metric": "contingency_similarity",
+        "score": 0.152913
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+        "columns": [
+          "InvoiceDate",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.991044
+      },
+      {
+        "relationship": "main.InvoiceLine (InvoiceId) -\u003e main.Invoice (InvoiceId)",
+        "columns": [
+          "Total",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.875171
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "columns": [
+          "Milliseconds",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.815877
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "columns": [
+          "Bytes",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.804622
+      },
+      {
+        "relationship": "main.InvoiceLine (TrackId) -\u003e main.Track (TrackId)",
+        "columns": [
+          "UnitPrice",
+          "UnitPrice"
+        ],
+        "metric": "correlation_similarity",
+        "score": 0.492774
+      }
+    ],
+    "unique_columns": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "kept": true
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "kept": true
+      }
+    ],
+    "uniqueness_preserved": 1.0,
+    "date_orders": [
+      {
+        "table": "main.Employee",
+        "relationship": null,
+        "columns": [
+          "BirthDate",
+          "HireDate"
+        ],
+        "violation_rate": 0.0
+      }
+    ],
+    "seasonality": [
+      {
+        "table": "main.Employee",
+        "column": "BirthDate",
+        "weekday_score": 0.375,
+        "month_score": 0.5
+      },
+      {
+        "table": "main.Employee",
+        "column": "HireDate",
+        "weekday_score": 0.5,
+        "month_score": 0.25
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "weekday_score": 0.924757,
+        "month_score": 0.958738
+      }
+    ]
+  },
+  "privacy_risk": {
+    "tables": [
+      {
+        "table": "main.Customer",
+        "columns": [
+          "Country",
+          "SupportRepId"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.525424,
+        "dcr_share_low": 0.400396,
+        "dcr_share_high": 0.647344,
+        "compared_rows": 59,
+        "reference_rows": 11,
+        "rare_labels": {
+          "Country": 0
+        },
+        "held_out_rows": 11,
+        "rare_copy_rate": 0.661017,
+        "natural_rare_copy_rate": 0.363636,
+        "rare_copy_bound": 0.646203,
+        "membership_auc": 0.5,
+        "membership_auc_low": 0.318182,
+        "membership_auc_high": 0.681818,
+        "generated_rows": 59
+      },
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate",
+          "HireDate",
+          "City",
+          "State",
+          "Country"
+        ],
+        "exact_copy_rate": 0.0,
+        "dcr_share": 0.75,
+        "dcr_share_low": 0.40927,
+        "dcr_share_high": 0.928522,
+        "compared_rows": 8,
+        "reference_rows": 1,
+        "rare_labels": {
+          "City": 0,
+          "State": 0,
+          "Country": 0
+        },
+        "held_out_rows": 1,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.793457,
+        "membership_auc": 1.0,
+        "membership_auc_low": 1.0,
+        "membership_auc_high": 1.0,
+        "generated_rows": 8
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "BillingState",
+          "BillingCountry",
+          "Total"
+        ],
+        "exact_copy_rate": 0.002427,
+        "dcr_share": 0.515777,
+        "dcr_share_low": 0.467597,
+        "dcr_share_high": 0.563665,
+        "compared_rows": 412,
+        "reference_rows": 82,
+        "rare_labels": {
+          "BillingState": 0,
+          "BillingCountry": 0
+        },
+        "held_out_rows": 82,
+        "rare_copy_rate": 0.002427,
+        "natural_rare_copy_rate": 0.02439,
+        "rare_copy_bound": 0.084635,
+        "membership_auc": 0.554506,
+        "membership_auc_low": 0.463338,
+        "membership_auc_high": 0.638684,
+        "generated_rows": 412
+      },
+      {
+        "table": "main.InvoiceLine",
+        "columns": [
+          "UnitPrice",
+          "Quantity"
+        ],
+        "exact_copy_rate": 1.0,
+        "dcr_share": 0.5,
+        "dcr_share_low": 0.478108,
+        "dcr_share_high": 0.521892,
+        "compared_rows": 2000,
+        "reference_rows": 448,
+        "rare_labels": {},
+        "held_out_rows": 448,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.0,
+        "rare_copy_bound": 0.008502,
+        "membership_auc": 0.5,
+        "membership_auc_low": 0.5,
+        "membership_auc_high": 0.5,
+        "generated_rows": 2240
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes",
+          "UnitPrice"
+        ],
+        "exact_copy_rate": 0.0,
+        "dcr_share": 0.5165,
+        "dcr_share_low": 0.494588,
+        "dcr_share_high": 0.538349,
+        "compared_rows": 2000,
+        "reference_rows": 700,
+        "rare_labels": {},
+        "held_out_rows": 700,
+        "rare_copy_rate": 0.0,
+        "natural_rare_copy_rate": 0.001429,
+        "rare_copy_bound": 0.008047,
+        "membership_auc": 0.509241,
+        "membership_auc_low": 0.478947,
+        "membership_auc_high": 0.537802,
+        "generated_rows": 3503
+      }
+    ],
+    "warnings": []
+  },
+  "charts": {
+    "histograms": [
+      {
+        "table": "main.Customer",
+        "column": "SupportRepId",
+        "edges": [
+          "3",
+          "4",
+          "5",
+          "6"
+        ],
+        "source": [
+          0.355932,
+          0.338983,
+          0.305085
+        ],
+        "synthetic": [
+          0.372881,
+          0.254237,
+          0.372881
+        ]
+      },
+      {
+        "table": "main.Invoice",
+        "column": "InvoiceDate",
+        "edges": [
+          "2008-12-23 02:40:00",
+          "2009-04-17 20:26:40",
+          "2009-08-11 14:13:20",
+          "2009-12-05 08:00:00",
+          "2010-03-31 01:46:40",
+          "2010-07-24 19:33:20",
+          "2010-11-17 13:20:00",
+          "2011-03-13 07:06:40",
+          "2011-07-07 00:53:20",
+          "2011-10-30 18:40:00",
+          "2012-02-23 12:26:40",
+          "2012-06-18 06:13:20",
+          "2012-10-12 00:00:00",
+          "2013-02-04 17:46:40",
+          "2013-05-31 11:33:20",
+          "2013-09-24 05:20:00",
+          "2014-01-17 23:06:40"
+        ],
+        "source": [
+          0.063107,
+          0.065534,
+          0.055825,
+          0.067961,
+          0.065534,
+          0.063107,
+          0.058252,
+          0.067961,
+          0.063107,
+          0.063107,
+          0.06068,
+          0.065534,
+          0.065534,
+          0.055825,
+          0.067961,
+          0.050971
+        ],
+        "synthetic": [
+          0.055825,
+          0.072816,
+          0.070388,
+          0.031553,
+          0.104369,
+          0.053398,
+          0.048544,
+          0.055825,
+          0.053398,
+          0.072816,
+          0.070388,
+          0.070388,
+          0.043689,
+          0.070388,
+          0.075243,
+          0.050971
+        ]
+      },
+      {
+        "table": "main.Invoice",
+        "column": "Total",
+        "edges": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19"
+        ],
+        "source": [
+          0.133495,
+          0.279126,
+          0.002427,
+          0.150485,
+          0.0,
+          0.135922,
+          0.002427,
+          0.004854,
+          0.133495,
+          0.002427,
+          0.004854,
+          0.002427,
+          0.0,
+          0.118932,
+          0.002427,
+          0.004854,
+          0.004854,
+          0.002427,
+          0.014563
+        ],
+        "synthetic": [
+          0.152913,
+          0.303398,
+          0.0,
+          0.128641,
+          0.002427,
+          0.131068,
+          0.0,
+          0.0,
+          0.11165,
+          0.007282,
+          0.0,
+          0.0,
+          0.002427,
+          0.121359,
+          0.004854,
+          0.012136,
+          0.002427,
+          0.004854,
+          0.014563
+        ]
+      },
+      {
+        "table": "main.InvoiceLine",
+        "column": "UnitPrice",
+        "edges": [
+          "0.95",
+          "1.00",
+          "1.05",
+          "1.10",
+          "1.15",
+          "1.20",
+          "1.25",
+          "1.30",
+          "1.35",
+          "1.40",
+          "1.45",
+          "1.50",
+          "1.55",
+          "1.60",
+          "1.65",
+          "1.70",
+          "1.75",
+          "1.80",
+          "1.85",
+          "1.90",
+          "1.95",
+          "2.00"
+        ],
+        "source": [
+          0.950446,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.049554
+        ],
+        "synthetic": [
+          0.942411,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.057589
+        ]
+      },
+      {
+        "table": "main.Track",
+        "column": "Milliseconds",
+        "edges": [
+          "0",
+          "200000",
+          "400000",
+          "600000",
+          "800000",
+          "1000000",
+          "1200000",
+          "1400000",
+          "1600000",
+          "1800000",
+          "2000000",
+          "2200000",
+          "2400000",
+          "2600000",
+          "2800000",
+          "3000000"
+        ],
+        "source": [
+          0.215244,
+          0.649158,
+          0.061376,
+          0.009135,
+          0.003711,
+          0.000856,
+          0.01199,
+          0.0,
+          0.001998,
+          0.000856,
+          0.0,
+          0.0,
+          0.009706,
+          0.027976,
+          0.007993
+        ],
+        "synthetic": [
+          0.221239,
+          0.649729,
+          0.056523,
+          0.009706,
+          0.004568,
+          0.000856,
+          0.013132,
+          0.0,
+          0.001713,
+          0.000571,
+          0.000285,
+          0.0,
+          0.007137,
+          0.027976,
+          0.006566
+        ]
+      },
+      {
+        "table": "main.Track",
+        "column": "Bytes",
+        "edges": [
+          "0",
+          "50000000",
+          "100000000",
+          "150000000",
+          "200000000",
+          "250000000",
+          "300000000",
+          "350000000",
+          "400000000",
+          "450000000",
+          "500000000",
+          "550000000",
+          "600000000"
+        ],
+        "source": [
+          0.93891,
+          0.000856,
+          0.0,
+          0.000571,
+          0.008279,
+          0.010277,
+          0.001713,
+          0.000856,
+          0.0,
+          0.010562,
+          0.024265,
+          0.003711
+        ],
+        "synthetic": [
+          0.946617,
+          0.0,
+          0.001142,
+          0.001142,
+          0.007422,
+          0.009135,
+          0.000856,
+          0.000856,
+          0.000285,
+          0.008279,
+          0.020554,
+          0.003711
+        ]
+      },
+      {
+        "table": "main.Track",
+        "column": "UnitPrice",
+        "edges": [
+          "0.95",
+          "1.00",
+          "1.05",
+          "1.10",
+          "1.15",
+          "1.20",
+          "1.25",
+          "1.30",
+          "1.35",
+          "1.40",
+          "1.45",
+          "1.50",
+          "1.55",
+          "1.60",
+          "1.65",
+          "1.70",
+          "1.75",
+          "1.80",
+          "1.85",
+          "1.90",
+          "1.95",
+          "2.00"
+        ],
+        "source": [
+          0.939195,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.060805
+        ],
+        "synthetic": [
+          0.933771,
+          0.0,
+          0.0,
+          0.0,
+          0.000285,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.000285,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.065658
+        ]
+      }
+    ],
+    "categories": [
+      {
+        "table": "main.Customer",
+        "column": "Country",
+        "labels": [
+          "USA",
+          "Canada",
+          "Brazil",
+          "France"
+        ],
+        "source": [
+          0.220339,
+          0.135593,
+          0.084746,
+          0.084746
+        ],
+        "synthetic": [
+          0.440678,
+          0.559322,
+          0.0,
+          0.0
+        ],
+        "other_source": 0.474576,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "City",
+        "labels": [
+          "Calgary"
+        ],
+        "source": [
+          0.625
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.375,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "State",
+        "labels": [
+          "AB"
+        ],
+        "source": [
+          1.0
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Employee",
+        "column": "Country",
+        "labels": [
+          "Canada"
+        ],
+        "source": [
+          1.0
+        ],
+        "synthetic": [
+          1.0
+        ],
+        "other_source": 0.0,
+        "other_synthetic": 0.0
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingState",
+        "labels": [
+          "CA",
+          "SP",
+          "ON",
+          "AB",
+          "MA",
+          "Dublin",
+          "WA",
+          "NV",
+          "WI",
+          "NS"
+        ],
+        "source": [
+          0.1,
+          0.1,
+          0.066667,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333,
+          0.033333
+        ],
+        "synthetic": [
+          0.09901,
+          0.084158,
+          0.054455,
+          0.054455,
+          0.0,
+          0.044554,
+          0.034653,
+          0.044554,
+          0.019802,
+          0.014851
+        ],
+        "other_source": 0.500002,
+        "other_synthetic": 0.549508
+      },
+      {
+        "table": "main.Invoice",
+        "column": "BillingCountry",
+        "labels": [
+          "USA",
+          "Canada",
+          "France",
+          "Brazil",
+          "Germany",
+          "United Kingdom",
+          "Portugal",
+          "Czech Republic",
+          "India",
+          "Norway"
+        ],
+        "source": [
+          0.220874,
+          0.135922,
+          0.084951,
+          0.084951,
+          0.067961,
+          0.050971,
+          0.033981,
+          0.033981,
+          0.031553,
+          0.01699
+        ],
+        "synthetic": [
+          0.199029,
+          0.167476,
+          0.09466,
+          0.089806,
+          0.058252,
+          0.041262,
+          0.038835,
+          0.021845,
+          0.038835,
+          0.033981
+        ],
+        "other_source": 0.237865,
+        "other_synthetic": 0.216019
+      }
+    ],
+    "correlations": [
+      {
+        "table": "main.Employee",
+        "columns": [
+          "ReportsTo",
+          "BirthDate",
+          "HireDate"
+        ],
+        "source": [
+          [
+            1.0,
+            0.094491,
+            0.619751
+          ],
+          [
+            0.094491,
+            1.0,
+            0.131739
+          ],
+          [
+            0.619751,
+            0.131739,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            -0.039406,
+            -0.078811
+          ],
+          [
+            -0.039406,
+            1.0,
+            0.714286
+          ],
+          [
+            -0.078811,
+            0.714286,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "main.Invoice",
+        "columns": [
+          "InvoiceDate",
+          "Total"
+        ],
+        "source": [
+          [
+            1.0,
+            0.007387
+          ],
+          [
+            0.007387,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            -0.104573
+          ],
+          [
+            -0.104573,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "main.InvoiceLine",
+        "columns": [
+          "UnitPrice",
+          "Quantity"
+        ],
+        "source": [
+          [
+            1.0,
+            null
+          ],
+          [
+            null,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            null
+          ],
+          [
+            null,
+            1.0
+          ]
+        ]
+      },
+      {
+        "table": "main.Track",
+        "columns": [
+          "Milliseconds",
+          "Bytes",
+          "UnitPrice"
+        ],
+        "source": [
+          [
+            1.0,
+            0.879571,
+            0.409921
+          ],
+          [
+            0.879571,
+            1.0,
+            0.413861
+          ],
+          [
+            0.409921,
+            0.413861,
+            1.0
+          ]
+        ],
+        "synthetic": [
+          [
+            1.0,
+            0.878843,
+            0.234251
+          ],
+          [
+            0.878843,
+            1.0,
+            0.240093
+          ],
+          [
+            0.234251,
+            0.240093,
+            1.0
+          ]
+        ]
+      }
+    ]
+  },
+  "series": null,
+  "parent_id": null
+}
+</script>
+<script nonce="MAgp1GqgkAEqduuiJWeKnw">// Data Mirage dataset report. Every name in the data comes from the source database,
+// so text goes into the page with textContent only, never as HTML.
+"use strict";
+(function () {
+  const data = JSON.parse(document.getElementById("dataset-data").textContent);
+  const SVG = "http://www.w3.org/2000/svg";
+
+  // One schema prefix shared by every table (SQLite's "main.") is noise; drop it for display.
+  const prefixes = new Set(data.tables.map((t) => t.name.slice(0, t.name.lastIndexOf(".") + 1)));
+  const prefix = prefixes.size === 1 ? [...prefixes][0] : "";
+  const short = (name) => (prefix && name.startsWith(prefix) ? name.slice(prefix.length) : name);
+  const shortText = (text) => (prefix ? text.split(prefix).join("") : text);
+
+  function el(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => {
+      if (v === undefined || v === null || v === false) return;
+      if (k === "class") node.className = v;
+      else node.setAttribute(k, v === true ? "" : v);
+    });
+    children.flat().forEach((child) => {
+      if (child === null || child === undefined || child === false) return;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    });
+    return node;
+  }
+  function svg(tag, attrs, ...children) {
+    const node = document.createElementNS(SVG, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    children.forEach((child) => node.append(document.createTextNode(String(child))));
+    return node;
+  }
+  const integer = (n) => Math.round(n).toLocaleString("en-US");
+  const two = (n) => (n === null || n === undefined ? "—" : n.toFixed(2));
+  const percent = (n) => (n === null || n === undefined ? "—" : (n * 100).toFixed(1) + "%");
+  const plural = (n, one, many) => `${integer(n)} ${n === 1 ? one : many || one + "s"}`;
+  const row = (cells) => el("tr", {}, cells);
+  const td = (content, cls) => el("td", { class: cls }, content);
+  function fill(id, rows) {
+    document.querySelector(`#${id} tbody`).replaceChildren(...rows);
+  }
+  function score(value) {
+    if (value === null || value === undefined) return td("—", "num muted");
+    const bar = el("span", { class: "bar", "aria-hidden": "true" }, el("span"));
+    bar.firstChild.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
+    return td(el("span", { class: "score" }, bar, two(value)), "num");
+  }
+
+  // ---- header ------------------------------------------------------------------------
+  const rows = data.tables.reduce((sum, t) => sum + t.rows, 0);
+  document.getElementById("source-name").textContent = data.data_source;
+  document.getElementById("summary").textContent =
+    `${plural(data.tables.length, "table")}, ${plural(rows, "row")}, ` +
+    `${plural(data.relationships.length, "Relationship")}. Generated ${new Date(data.created_at).toLocaleString()}.`;
+  const config = data.config;
+  // Records before issue 57 have no scale: the source's row counts.
+  const scale = config.scale ?? 1;
+  const unscaled = Object.entries(config.table_rules || {})
+    .filter(([, r]) => r.rule === "keep").map(([t, r]) => `${short(t)} (${r.reason.replace("_", " ")})`);
+  const facts = [
+    ["SyntheticDataset", data.id],
+    ["AnalysisRun", data.analysis_run_id],
+    ["Seed", config.seed],
+    ["Scale", scale === 1 ? "the source's row counts"
+      : `${scale} × the source's row counts; kept: ${unscaled.join(", ") || "none"}`],
+    ["Data Mirage", data.data_mirage_version],
+    ["Code commit", data.code_commit ?? "not recorded"],
+    ["SQLite SHA-256", data.sha256],
+    ["Held out for the audit", percent(config.holdout_share)],
+    ["Trace ID", data.trace_id],
+  ];
+  const generator = config.generator ?? "gaussian_copula";
+  const minRows = config.rare_label_min_rows;
+  // Only the built-in generators drop every rare label; sdv keeps them (ADR 0011).
+  if (generator === "gaussian_copula" || generator === "independent_marginals") {
+    facts.splice(-1, 0, ["Rare labels", `seen in fewer than ${minRows} source rows are never generated`]);
+  } else if (generator === "dp") {
+    facts.splice(-1, 0, ["Rare values",
+      `dropped when their noisy count is under ${minRows}; a rare one can survive`]);
+  }
+  if (config.epsilon != null) {  // the experimental dp generator (ADR 0013)
+    facts.splice(3, 0, ["Privacy budget",
+      `epsilon ${config.epsilon} per table (experimental), on the noisy value shares and rank` +
+      ` correlations of the modelled columns. Value sets (labels and columns with at most` +
+      ` ${config.categorical_max_distinct} distinct values), ranges, decimal places, row counts,` +
+      ` keys, links and this record are not covered`]);
+  }
+  document.getElementById("facts").replaceChildren(
+    ...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", { class: "mono" }, v)]));
+
+  // ---- layers ------------------------------------------------------------------------
+  // A table's layer is one more than its deepest parent's. Capped, so a cycle still ends.
+  const depth = Object.fromEntries(data.tables.map((t) => [t.name, 0]));
+  const links = data.relationships.filter((r) => r.child !== r.parent && r.child in depth && r.parent in depth);
+  for (let pass = 0; pass < data.tables.length; pass++) {
+    links.forEach((r) => {
+      depth[r.child] = Math.min(data.tables.length - 1, Math.max(depth[r.child], depth[r.parent] + 1));
+    });
+  }
+  const layered = [...data.tables].sort((a, b) => depth[a.name] - depth[b.name]);
+  const W = 180, H = 44, GX = 70, GY = 16;
+  const slots = {};
+  const place = {};
+  layered.forEach((t) => {
+    const d = depth[t.name];
+    const y = (slots[d] = (slots[d] ?? -1) + 1);
+    place[t.name] = { x: d * (W + GX) + 8, y: y * (H + GY) + 8 };
+  });
+  const width = Math.max(...Object.values(place).map((p) => p.x)) + W + 16;
+  const height = Math.max(...Object.values(place).map((p) => p.y)) + H + 16;
+  const graph = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}` });
+  const marker = svg("marker", {
+    id: "arrow", viewBox: "0 0 10 10", refX: 10, refY: 5, markerWidth: 7, markerHeight: 7,
+    orient: "auto-start-reverse",
+  });
+  marker.append(svg("path", { d: "M0 0L10 5L0 10z", class: "arrow" }));
+  const defs = svg("defs");
+  defs.append(marker);
+  graph.append(defs);
+  links.forEach((r) => {
+    const c = place[r.child], p = place[r.parent];
+    const x1 = c.x, y1 = c.y + H / 2, x2 = p.x + W, y2 = p.y + H / 2;
+    const bend = Math.max(30, Math.abs(x1 - x2) / 2);
+    const path = svg("path", {
+      class: "link", "marker-end": "url(#arrow)",
+      d: `M${x1} ${y1}C${x1 - bend} ${y1} ${x2 + bend} ${y2} ${x2} ${y2}`,
+    });
+    path.append(svg("title", {}, shortText(`${r.child} → ${r.parent}`)));
+    graph.append(path);
+  });
+  data.tables.forEach((t) => {
+    const p = place[t.name];
+    const node = svg("g", { class: "node", transform: `translate(${p.x} ${p.y})` });
+    node.append(svg("rect", { width: W, height: H, rx: 5 }));
+    const label = short(t.name);
+    node.append(svg("text", { x: 10, y: 19 }, label.length > 24 ? label.slice(0, 23) + "…" : label));
+    node.append(svg("text", { x: 10, y: 35, class: "rows" }, plural(t.rows, "row")));
+    node.append(svg("title", {}, label));
+    graph.append(node);
+  });
+  document.getElementById("graph").replaceChildren(graph);
+
+  fill("tables", layered.map((t) => {
+    const counts = {};
+    Object.values(t.columns).forEach((m) => (counts[m] = (counts[m] || 0) + 1));
+    const how = Object.entries(counts).map(([m, n]) => `${n} ${m.replace("_", " ")}`).join(", ");
+    const why = Object.entries(t.reasons || {}).map(([c, r]) => `${c}: ${r}`).join("; ");
+    return row([td(depth[t.name] + 1, "num"), td(short(t.name)), td(integer(t.rows), "num"), td(how), td(why)]);
+  }));
+
+  // ---- integrity ---------------------------------------------------------------------
+  const broken = data.checks.filter((c) => c.violations);
+  const checksSummary = document.getElementById("checks-summary");
+  checksSummary.textContent = broken.length
+    ? `${plural(broken.length, "check")} failed.`
+    : `All ${plural(data.checks.length, "check")} passed: no duplicate Key and no orphaned value.`;
+  checksSummary.className = broken.length ? "bad" : "ok";
+  fill("checks", data.checks.map((c) => row([
+    td(shortText(c.subject)),
+    td(c.kind === "orphaned_values" ? "Orphaned values" : "Key violations"),
+    td(integer(c.violations), c.violations ? "num bad" : "num"),
+  ])));
+
+  // ---- fidelity ----------------------------------------------------------------------
+  const copula = data.fidelity, baseline = data.baseline_fidelity;
+  const keyOf = (...parts) => JSON.stringify(parts);
+  const baseColumns = new Map(baseline.columns.map((c) => [keyOf(c.table, c.column), c]));
+  const metricName = {
+    ks_complement: "1 − KS",
+    tv_complement: "1 − total variation",
+    correlation_similarity: "correlation",
+    contingency_similarity: "contingency",
+  };
+  fill("columns", copula.columns.map((c) => {
+    const b = baseColumns.get(keyOf(c.table, c.column));
+    return row([td(short(c.table)), td(c.column), td(metricName[c.metric]),
+      score(c.score), score(b && b.score), score(c.null_score)]);
+  }));
+
+  // Records written before issue 53 have no unique columns.
+  const unique = copula.unique_columns || [];
+  const baseUnique = new Map((baseline.unique_columns || []).map((u) => [keyOf(u.table, u.column), u.kept]));
+  const kept = (k) => (k === undefined ? td("—", "muted") : td(k ? "Unique" : "Repeats", k ? "" : "bad"));
+  document.getElementById("unique-summary").textContent = copula.unique_columns == null
+    ? "This record was written before unique columns were measured."
+    : unique.length
+      ? `Kept unique: ${percent(copula.uniqueness_preserved)} by the copula, ${percent(baseline.uniqueness_preserved)} by the baseline.`
+      : "No modelled column is unique in the source.";
+  fill("unique", unique.map((u) => row([td(short(u.table)), td(u.column), kept(u.kept),
+    kept(baseUnique.get(keyOf(u.table, u.column)))])));
+
+  // Records written before issue 62 have neither date order nor seasonality.
+  const orderOf = (o) => keyOf(o.relationship || o.table, ...o.columns);
+  const orders = copula.date_orders || [];
+  const baseOrders = new Map((baseline.date_orders || []).map((o) => [orderOf(o), o.violation_rate]));
+  const rate = (value) => (value === null || value === undefined
+    ? td("—", "num muted") : td(percent(value), value > 0 ? "num bad" : "num"));
+  const unordered = orders.filter((o) => o.violation_rate > 0).length;
+  document.getElementById("order-summary").textContent = copula.date_orders == null
+    ? "This record was written before date order was measured."
+    : orders.length
+      ? `${plural(orders.length, "ordered pair")}, ${integer(unordered)} broken by the copy.`
+      : "No two date columns are ordered in every fitted source row.";
+  fill("orders", orders.map((o) => row([td(shortText(o.relationship || o.table)), td(o.columns[0]),
+    td(o.columns[1]), rate(o.violation_rate), rate(baseOrders.get(orderOf(o)))])));
+
+  const seasons = copula.seasonality || [];
+  const baseSeasons = new Map((baseline.seasonality || []).map((s) => [keyOf(s.table, s.column), s]));
+  document.getElementById("seasonality-summary").textContent = copula.seasonality == null
+    ? "This record was written before seasonality was measured."
+    : seasons.length ? "" : "No modelled date column.";
+  fill("seasonality", seasons.map((s) => {
+    const b = baseSeasons.get(keyOf(s.table, s.column));
+    return row([td(short(s.table)), td(s.column), score(s.weekday_score), score(b && b.weekday_score),
+      score(s.month_score), score(b && b.month_score)]);
+  }));
+
+  // A columns × columns grid. `value(a, b)` is a number or undefined; strength in [0, 1]
+  // and sign pick the color.
+  function heatmap(caption, columns, value) {
+    const head = el("tr", {}, el("td"), columns.map((c) => el("th", { scope: "col" }, c)));
+    const body = columns.map((a) => el("tr", {}, el("th", { scope: "row" }, a), columns.map((b) => {
+      const v = a === b ? undefined : value(a, b);
+      const cell = el("td", { title: `${a} × ${b}` }, v === undefined || v === null ? "" : two(v));
+      if (v !== undefined && v !== null) {
+        const strength = Math.min(1, Math.abs(v));
+        const hue = v < 0 ? "var(--negative)" : "var(--edge)";
+        cell.style.background = `color-mix(in oklab, ${hue} ${Math.round(strength * 100)}%, var(--survey))`;
+        if (strength > 0.55) cell.style.color = "#fff";
+      }
+      return cell;
+    })));
+    return el("figure", {}, el("figcaption", {}, caption),
+      el("table", { class: "heatmap" }, el("thead", {}, head), el("tbody", {}, body)));
+  }
+
+  const basePairs = new Map(baseline.pairs.map((p) => [keyOf(p.table, ...p.columns), p.score]));
+  const pairTables = [...new Set(copula.pairs.map((p) => p.table))];
+  const heatmaps = document.getElementById("pairs");
+  if (!pairTables.length) heatmaps.append(el("p", { class: "muted" }, "No table has two modelled columns to compare."));
+  pairTables.forEach((table) => {
+    const pairs = copula.pairs.filter((p) => p.table === table);
+    const columns = [...new Set(pairs.flatMap((p) => p.columns))];
+    [["Copula", (p) => p.score], ["Baseline", (p) => basePairs.get(keyOf(p.table, ...p.columns))]]
+      .forEach(([name, valueOf]) => {
+        const scores = new Map();
+        pairs.forEach((p) => {
+          scores.set(keyOf(...p.columns), valueOf(p));
+          scores.set(keyOf(p.columns[1], p.columns[0]), valueOf(p));
+        });
+        heatmaps.append(heatmap(`${short(table)}: ${name}`, columns, (a, b) => scores.get(keyOf(a, b))));
+      });
+  });
+
+  // ---- distributions -----------------------------------------------------------------
+  const charts = data.charts;
+  document.getElementById("k-rows").textContent = config.rare_label_min_rows;
+  const pct = (n) => (n * 100).toFixed(1) + "%";
+  function histogram(h) {
+    const Wd = 300, Ht = 130, pad = 18, n = h.source.length;
+    const top = Math.max(...h.source, ...h.synthetic) || 1;
+    const band = Wd / n;
+    const chart = svg("svg", { viewBox: `0 0 ${Wd} ${Ht + pad}`, role: "img",
+      "aria-label": `Histogram of ${h.column}: source and copy shares in ${n} bins` });
+    h.source.forEach((s, i) => {
+      [[s, "source", 0], [h.synthetic[i], "copy", 1]].forEach(([share, cls, slot]) => {
+        const height = (share / top) * (Ht - 4);
+        const bar = svg("rect", { class: `bin ${cls}`, x: i * band + slot * band / 2 + 0.5,
+          y: Ht - height, width: Math.max(1, band / 2 - 1), height });
+        bar.append(svg("title", {}, `${h.edges[i]} to ${h.edges[i + 1]}: source ${pct(s)}, copy ${pct(h.synthetic[i])}`));
+        chart.append(bar);
+      });
+    });
+    const middle = Math.floor(n / 2);
+    [[0, "start"], [middle, "middle"], [n, "end"]].forEach(([i, anchor]) =>
+      chart.append(svg("text", { class: "axis", x: i * band, y: Ht + 13, "text-anchor": anchor }, h.edges[i])));
+    return el("figure", {}, el("figcaption", {}, `${short(h.table)}.${h.column}`), chart);
+  }
+  function categories(c) {
+    const rows = c.labels.map((label, i) => [label, c.source[i], c.synthetic[i], false]);
+    if (c.other_source || c.other_synthetic) rows.push(["other labels", c.other_source, c.other_synthetic, true]);
+    const top = Math.max(...rows.flatMap((r) => [r[1], r[2]])) || 1;
+    const bar = (share, cls) => {
+      const node = el("span", { class: `cat ${cls}` });
+      node.style.width = `${(share / top) * 100}%`;
+      return node;
+    };
+    const body = rows.map(([label, s, y, other]) => el("tr", { title: `${label}: source ${pct(s)}, copy ${pct(y)}` },
+      el("th", { scope: "row", class: other ? "muted" : undefined }, label),
+      el("td", { class: "pair" }, bar(s, "source"), bar(y, "copy")),
+      el("td", { class: "num" }, pct(s)), el("td", { class: "num" }, pct(y))));
+    return el("figure", {}, el("figcaption", {}, `${short(c.table)}.${c.column}`),
+      el("table", { class: "cats" }, el("tbody", {}, body)));
+  }
+  const distributions = document.getElementById("distributions");
+  const figures = [...charts.histograms.map(histogram), ...charts.categories.map(categories)];
+  distributions.replaceChildren(...(figures.length ? figures
+    : [el("p", { class: "muted" }, "No modelled column has enough source rows to chart.")]));
+
+  const correlations = document.getElementById("correlations");
+  if (!charts.correlations.length) correlations.append(el("p", { class: "muted" }, "No table has two numeric or date columns."));
+  charts.correlations.forEach((m) => {
+    const at = (matrix) => (a, b) => matrix[m.columns.indexOf(a)][m.columns.indexOf(b)];
+    const difference = (a, b) => {
+      const s = at(m.source)(a, b), y = at(m.synthetic)(a, b);
+      return s === null || y === null ? null : y - s;
+    };
+    correlations.append(
+      heatmap(`${short(m.table)}: source`, m.columns, at(m.source)),
+      heatmap(`${short(m.table)}: copy`, m.columns, at(m.synthetic)),
+      heatmap(`${short(m.table)}: copy − source`, m.columns, difference));
+  });
+
+  const baseLinks = new Map(baseline.relationships.map((r) => [r.relationship, r.score]));
+  fill("relationships", copula.relationships.map((r) =>
+    row([td(shortText(r.relationship)), score(r.score), score(baseLinks.get(r.relationship))])));
+
+  // Records written before issue 55 have no cross pairs.
+  const baseCross = new Map((baseline.cross_pairs || []).map((p) =>
+    [keyOf(p.relationship, ...p.columns), p.score]));
+  fill("cross-pairs", (copula.cross_pairs || []).map((p) => row([
+    td(shortText(p.relationship)), td(p.columns[0]), td(p.columns[1]), td(metricName[p.metric]),
+    score(p.score), score(baseCross.get(keyOf(p.relationship, ...p.columns)))])));
+
+  // ---- privacy -----------------------------------------------------------------------
+  const k = config.rare_label_min_rows;
+  const minHeld = config.dcr_min_held_out_rows ?? 100;  // absent from older records
+  const minRareHeld = config.rare_copy_min_held_out_rows;  // a separate rule (ticket 104)
+  const message = {
+    exact_copy: "generated rows copy rare source combinations more often than held-out rows do",
+    dcr_share: "generated rows sit closer to the fitted rows than to the held-out rows",
+    rare_label: `labels seen in fewer than ${k} source rows carry over`,
+  };
+  const warnings = data.privacy_risk.warnings;
+  document.getElementById("warnings").replaceChildren(...(warnings.length
+    ? warnings.map((w) => el("li", {},
+        `${message[w.kind] || w.kind} in ${short(w.table)}${w.column ? "." + w.column : ""}.`))
+    : [el("li", { class: "none" }, "No privacy-risk warning. That is not a privacy guarantee.")]));
+  fill("privacy", data.privacy_risk.tables.map((t) => {
+    const rare = Object.values(t.rare_labels).reduce((a, b) => a + b, 0);
+    // Records written before ticket 104's amendment have no rare-copy rates or held-out count.
+    const measured = t.rare_copy_rate != null;
+    // Issue #146: a scale well below 1 can leave too few generated rows to judge by; older
+    // records have no generated count.
+    const fewRows = (minimum) =>
+      t.held_out_rows != null && t.held_out_rows < minimum ? ", too few held-out rows"
+        : t.generated_rows != null && t.generated_rows < minimum ? ", too few generated rows" : "";
+    const fewHeld = fewRows(minHeld);
+    const fewRareHeld = fewRows(minRareHeld);
+    // Records written before issue #66 have no interval.
+    const dcr = percent(t.dcr_share) + (t.dcr_share_low != null
+      ? ` (${percent(t.dcr_share_low)}–${percent(t.dcr_share_high)})` : "");
+    return row([
+      td(short(t.table)),
+      td(percent(t.exact_copy_rate), measured || t.exact_copy_rate === 0 ? "num" : "num bad"),
+      td(measured
+        ? percent(t.rare_copy_rate) + fewRareHeld : "—",
+        measured && !fewRareHeld && t.rare_copy_rate > t.rare_copy_bound ? "num bad" : "num"),
+      td(measured ? `${percent(t.natural_rare_copy_rate)} (bound ${percent(t.rare_copy_bound)})` : "—",
+        "num"),
+      td(dcr + fewHeld,
+        !fewHeld && t.dcr_share > 0.6 ? "num bad" : "num"),
+      // Absent from records written before issue 59 and from tables without held-out rows. With
+      // few held-out rows the bootstrap interval is too narrow; with one, it is a point.
+      td(t.membership_auc != null
+        ? `${two(t.membership_auc)} (${two(t.membership_auc_low)}–${two(t.membership_auc_high)})`
+          + fewHeld
+        : "—", "num"),
+      td(t.held_out_rows != null ? integer(t.held_out_rows) : "—", "num"),
+      td(integer(t.compared_rows), "num"),
+      td(integer(rare), rare ? "num bad" : "num"),
+    ]);
+  }));
+})();
+</script>
+</body>
+</html>

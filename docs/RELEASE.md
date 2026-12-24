@@ -58,7 +58,7 @@ Under `modules/schema_archaeologist/src/schema_archaeologist/scoring_models/`:
    **When a holdout retires:** after the first scored evaluation that materially influences model or system changes. If this release's holdout score leads to a change, move the holdout from `SEALED_HOLDOUT` to `RETIRED_HOLDOUTS`, record why in a wayfinder ticket, and seal a new holdout before the next release that changes the model. A retired holdout stays an unsealed reference: it is scored the same way, but never reported as a holdout result.
 
    A holdout is dumped once, before the first release that evaluates it, with `scripts/dump_holdout.py <name>`. The script writes a SQLite file with the source's declarations to `<DATAFOUNDRY_BENCHMARK_DIR>/holdout/`, and the holdout's pin to `evaluation/holdout/<name>/source.json`. It prints no table or column name. It never writes a holdout's package data twice. The file is never committed: a later release needs the same file, matched by its sha256. For MusicBrainz it downloads MetaBrainz's sample dump and the musicbrainz-server schema scripts, pinned in `source.json`, into `holdout/musicbrainz-downloads/`, and writes no ground truth: that is derived from the file's declarations when the holdout is scored. Once pinned, running it again rebuilds the file from the pinned downloads, fetching any that are missing, and refuses any download or result that does not match its pin: that is how another machine gets the same file (on 2026-12-05 a rebuild gave the pinned sha256). Copying the file works too. For CTU Financial, a second run is refused. CTU Financial was dumped on 2026-11-30 from CTU's public MariaDB server, with the published guest password in `CTU_RELATIONAL_PASSWORD`, and its ground truth is committed in `evaluation/holdout/ctu_financial/`.
-9. Update the "Current numbers" in `docs/EVALUATION_STRATEGY.md`, the `EXPECTED` guards in `scripts/verify.py` that moved, and the README's links to the release's pages.
+9. Update the "Current numbers" in `docs/EVALUATION_STRATEGY.md`, the `EXPECTED` guards in `scripts/verify.py` that moved. Publish the results on the website and in the README ([how](#publish-the-results)).
 10. Run `uv run python scripts/verify.py` against PostgreSQL. Every check must pass.
 11. Open a pull request, let CI pass, and squash-merge it.
 12. **With the maintainer's OK only:** tag the merge commit and push the tag:
@@ -97,7 +97,7 @@ The synthetic SQLite files are never committed.
    uv run python scripts/mirage_reports.py reports/mirage/v<version>
    ```
 
-5. Update the Data Mirage numbers in `docs/EVALUATION_STRATEGY.md`, the README's links, and `reports/index.html`, whose entry says whether the pass bar was met.
+5. Update the Data Mirage numbers in `docs/EVALUATION_STRATEGY.md`. Publish the results on the website and in the README ([how](#publish-the-results)).
 6. Run `uv run python scripts/verify.py` against PostgreSQL. Every check must pass.
 7. Open a pull request, let CI pass, and squash-merge it.
 8. **With the maintainer's OK only:** tag the merge commit and push the tag:
@@ -133,7 +133,7 @@ Under `reports/contract/v<version>/`:
    uv run python scripts/contract_reports.py reports/contract/v<version>
    ```
 
-4. Update the README's ContractBreaker numbers and links, and `reports/index.html`, whose entry says whether the pass bar was met.
+4. Update ContractBreaker's numbers in `docs/USAGE.md`. Publish the results on the website and in the README ([how](#publish-the-results)).
 5. Run `uv run python scripts/verify.py`. Every check must pass.
 6. Open a pull request, let CI pass, and squash-merge it.
 7. **With the maintainer's OK only:** tag the merge commit and push the tag:
@@ -171,7 +171,7 @@ Under `reports/autopsy/v<version>/`:
    uv run python scripts/autopsy_reports.py reports/autopsy/v<version>
    ```
 
-4. Update the README's Pipeline Autopsy numbers and links, and `reports/index.html`, whose entry says whether the pass bar was met.
+4. Update Pipeline Autopsy's numbers in `docs/USAGE.md`. Publish the results on the website and in the README ([how](#publish-the-results)).
 5. Run `uv run python scripts/verify.py`. Every check must pass.
 6. Open a pull request, let CI pass, and squash-merge it.
 7. **With the maintainer's OK only:** tag the merge commit and push the tag:
@@ -208,7 +208,7 @@ Under `reports/intent/v<version>/`:
    uv run python scripts/intent_reports.py reports/intent/v<version> --sqlite northwind.db --sqlite-chinook chinook.db
    ```
 
-4. Update the README's Intent Compiler numbers and links, `docs/AI_ENGINEERING.md`'s runs, and `reports/index.html`, whose entry says whether the pass bar was met.
+4. Update Intent Compiler's numbers in `docs/USAGE.md` and the runs in `docs/AI_ENGINEERING.md`. Publish the results on the website and in the README ([how](#publish-the-results)).
 5. Run `uv run python scripts/verify.py`. Every check must pass.
 6. Open a pull request, let CI pass, and squash-merge it.
 7. **With the maintainer's OK only:** tag the merge commit and push the tag:
@@ -238,3 +238,16 @@ Leave `DEFAULT_MODEL` alone: it names a file, so the released model still loads.
 - The pass bar is reported as it is. A release that misses it says so on its first line.
 - Stored rows are not migrated. After the first tagged release, readers accept every older `schema_version` ([ticket 010](../.wayfinder/010-persistence.md)).
 - Rolling the app database back past migration `0005` after any `analyze` needs a fresh app database: code before `0005` cannot read the stored role claims, and immutability (CLAUDE.md rule 10) forbids deleting them.
+
+## Publish the results
+
+Every module's release does this once its reports are written ([ADR 0023](adr/0023-the-public-site-is-generated-from-release-reports.md)).
+
+1. Add the release to `reports/catalog.json`, after the module's earlier ones: the version, the tag time you plan, a summary, each evaluation's report files, what it is limited by, and its worked examples. Type no result: they are read from the reports. Give a holdout, or say in `no_holdout` why there is none. A holdout that is not independent evidence gets a `caveat`.
+2. Remove the module's entry from `development_runs` if this release replaces it, and update the module's `since_release`.
+3. If the holdout was opened and the release is then not made, add it to `candidates` instead, with the reason in `limitations`. Its result stays on the scorecard.
+4. Run `uv run datafoundry-site`. It writes the site's pages, `reports/scorecard.json` and the README's results, or stops and names what does not agree.
+5. Read the module's page and the scorecard in a browser. The worked example on a module's page names its files in `apps/site/src/datafoundry_site/demos.py`: move it to the new release only if the text around it still holds.
+6. Commit the generated files with the reports. CI fails when they are out of date.
+
+The tag time must match the tag: correct it in the catalogue if the release slips. A documentation change that needs no release can be published by running the Pages workflow by hand, **with the maintainer's OK only**.

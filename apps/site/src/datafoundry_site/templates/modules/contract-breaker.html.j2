@@ -1,0 +1,78 @@
+{% extends "module.html.j2" %}
+{% set module_id = "contract_breaker" %}
+
+{% block problem %}
+<p>An API's document says what it accepts and what it answers. The code drifts from it a little with every release, and the first to notice may be a client in production.</p>
+<p>Generated tests find such breaks, and then the hard part starts. Was it real? Does it happen again? What exactly was sent? A report nobody can repeat gets closed as flaky.</p>
+{% endblock %}
+
+{% block how %}
+<ol class="flow">
+<li><h3>Pin the target</h3><p>Only the bundled sample, or a service on this machine that you allow. The address is resolved once and fixed, so it cannot change mid-run.</p></li>
+<li><h3>Generate requests</h3><p>Schemathesis, an established engine, reads the OpenAPI document and sends many valid and invalid requests, alone and in sequences.</p></li>
+<li><h3>Add its own checks</h3><p>A GET must change nothing. A PUT or DELETE sent twice must act like once. You can also declare a rule of your own.</p></li>
+<li><h3>Replay</h3><p>Each failure is sent again three times, and the report says how many of the three failed. The benchmark counts a defect as found only when all three did.</p></li>
+<li><h3>Hand over a test</h3><p>The report has the exact bytes and the answer, and a pytest file repeats the failing requests.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The engine is pinned to one version and run as a separate process behind an adapter. Pass or fail is decided by rules. No model takes part.</p></div>
+<div><h3>Safe by default</h3><p>Against your own service it sends safe methods only and keeps to a budget of requests and time. Methods that write go to the bundled sample alone. Credentials and response bodies are never stored.</p></div>
+</div>
+{% endblock %}
+
+{% block example_title %}Worked example: a title that is too long{% endblock %}
+{% block example %}
+<p class="lede">The sample book service was started with one defect switched on. ContractBreaker sent {{ "{:,}".format(example.requests) }} requests in {{ "%.0f" | format(example.seconds) }} seconds and was not told what to look for.</p>
+<div class="exchange">
+<div>
+<h3>What it sent</h3>
+<p><code>{{ example.operation }}</code> with a title of {{ example.title_length }} zeros. The document allows up to 100 characters.</p>
+{{ parts.code(example.body, wrap=true) }}
+</div>
+<div>
+<h3>What came back</h3>
+<p class="status-code">{{ example.status }}</p>
+<p>The document allows {{ example.documented }}. Two checks failed: <code>{{ example.checks[0] }}</code> and <code>{{ example.checks[1] }}</code>.</p>
+</div>
+<div>
+<h3>Was it real?</h3>
+<ol class="runs">
+{% for number in range(3) %}<li class="is-missed"><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true">{{ parts.mark_shape(false) }}</svg> Replay {{ number + 1 }} <span>{{ example.status if number < example.replays_failed else "no failure" }} again</span></li>{% endfor %}
+</ol>
+<p>All three failed. A person still gives the Verdict: the service is wrong, or the contract is. <a href="../contract/v0.1.0/demo/contract_run.html">Open the report</a> or <a href="../contract/v0.1.0/demo/test_contract_run.py">the generated test</a>.</p>
+</div>
+</div>
+
+<h3>What it finds, and what it does not</h3>
+<p class="lede">The development catalogue of 0.1.0. Each defect was run with three seeds. A solid square is a run that named and replayed it. The last three are defects no check here is built to see, kept on the list as a reminder.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Injected defect</th><th scope="col">Class</th><th scope="col">ContractBreaker</th><th scope="col">Plain Schemathesis</th></tr></thead>
+<tbody>
+{% macro seeds(found) %}<span class="strip" role="img" aria-label="{{ found | select | list | length }} of {{ found | length }}">{% for one in found %}<svg width="14" height="14" viewBox="0 0 14 14">{{ parts.mark_shape(one) }}</svg>{% endfor %}</span>{% endmacro %}
+{% for defect in defects %}
+<tr><th scope="row">{{ defect.text }}</th><td>{{ defect.kind }}{% if defect.known_miss %}, out of reach{% endif %}</td><td>{{ seeds(defect.ours) }}</td><td>{{ seeds(defect.baseline) }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="note">Most misses here were found and then dropped, because the failure needed an earlier request that the replay did not send. That is what changed on <code>main</code>.</p>
+{% endblock %}
+
+{% block place %}
+<div class="io">
+<div><h3>Takes</h3><p>An OpenAPI document and a service running on this machine, or the bundled sample.</p></div>
+<div><h3>Gives</h3><p>Violations with their bytes and replays, an HTML report, a JUnit file for CI and a pytest file.</p></div>
+<div><h3>Hands on to</h3><p>Nothing. It imports no other module and none imports it. It shares the command line, the app database, the report format, the review page and the meaning of a Verdict.</p></div>
+</div>
+{% endblock %}
+
+{% block use %}
+<p>Try the sample first. For your own service, pass its address and document with <code>--allow-local</code>. A Verdict records whether the service or the contract was wrong.</p>
+{% endblock %}
+{% block records %}<li><a href="{{ docs }}/docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md">Decision: run the Schemathesis command line</a></li>{% endblock %}
+{% block commands %}
+{{ parts.code("uv run datafoundry contract run --defect book_title_server_error
+uv run datafoundry contract run --target http://127.0.0.1:8080 \\
+  --spec openapi.json --allow-local
+uv run datafoundry contract replay <violation-id>
+uv run datafoundry contract report <run-id>
+uv run datafoundry contract verdict <violation-id> accept") }}
+{% endblock %}

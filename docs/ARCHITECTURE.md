@@ -8,6 +8,7 @@ DataFoundry is one modular monolith. It has five modules, Schema Archaeologist, 
 apps/cli/                          datafoundry_cli: the composition root (Typer)
 apps/api/                          datafoundry_api: the HTTP API (FastAPI) and the list rows the CLI prints
 apps/web/                          a Vite, React and TypeScript page over the HTTP API, styled by the report kit
+apps/site/                         datafoundry_site: writes the public website and scorecard from reports/ (ADR 0023)
 modules/schema_archaeologist/
   src/schema_archaeologist/
     api.py                         the only import the CLI may use
@@ -175,6 +176,16 @@ The shipped model in `scoring_models/` is copied from such a run, which is a del
 ## Pages
 
 `run.html` and `evaluation.html` are rendered by Jinja2 in the infrastructure layer. Each inlines its script, its style and its data, and Cytoscape.js is vendored for `run.html`. A Content-Security-Policy forbids every fetch, and scripts run by nonce. Every name from a source is inserted with `textContent` ([THREAT_MODEL.md](THREAT_MODEL.md)).
+
+## The public website
+
+`apps/site` writes the website that GitHub Pages serves from `reports/`. It reads `reports/catalog.json`, a checked list of releases with no results in it, and each release's own evaluation JSON. It writes the pages, `reports/scorecard.json` and the README's results, and all of them are committed. `uv run datafoundry-site --check` fails when one is out of date, and so does a test in CI. The package imports `report_kit` and no module, so it sees only what the reports publish. [ADR 0023](adr/0023-the-public-site-is-generated-from-release-reports.md) has the reasons, and [RELEASE.md](RELEASE.md#publish-the-results) the steps.
+
+```
+reports/catalog.json   ──┐
+                         ├─> results.py, demos.py ──> build.py ──> reports/*.html, scorecard.json, README.md
+reports/**/*.json      ──┘      refuse what disagrees                 committed, compared in CI, served by Pages
+```
 
 ## Not here yet
 

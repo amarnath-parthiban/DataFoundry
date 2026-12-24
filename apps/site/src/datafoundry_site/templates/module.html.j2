@@ -1,0 +1,111 @@
+{# One module's page. A child sets `module_id` and fills the blocks; results, limits and links come
+   from the catalogue and the reports. #}
+{% extends "base.html.j2" %}
+{% set module = catalog.module(module_id) %}
+{% set entry = latest[module_id] %}
+{% set coming = current.get(module_id) %}
+{% block title %}{{ module.name }}: {{ module.capability | lower }} | DataFoundry{% endblock %}
+{% block description %}{{ module.purpose }}{% endblock %}
+{% block body_class %}module-page m-{{ module.slug }}{% endblock %}
+{% block hero %}
+<div class="steel module-hero">
+<div class="wrap">
+<nav class="switcher" aria-label="Switch module">
+<ul>{% for other in modules %}<li><a href="{{ other.slug }}.html"{% if other.id == module.id %} aria-current="page"{% endif %}>{{ parts.stamp(other.slug, 22) }}{{ other.name }}</a></li>{% endfor %}</ul>
+</nav>
+<div class="module-title">
+{{ parts.stamp(module.slug, 104) }}
+<div>
+<h1>{{ module.name }}</h1>
+<p>{{ module.purpose }}</p>
+<p class="actions"><a class="button" href="#example">See it work</a> <a class="button quiet" href="#results">See its results</a></p>
+</div>
+</div>
+</div>
+</div>
+{% endblock %}
+{% block main %}
+<nav class="on-page" aria-label="On this page">
+<ul>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#how">How it works</a></li>
+<li><a href="#example">Worked example</a></li>
+<li><a href="#place">Inputs, outputs and place</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#use">Use it</a></li>
+</ul>
+</nav>
+<section id="problem">
+<h2>The problem</h2>
+<div class="prose">{% block problem %}{% endblock %}</div>
+</section>
+<section id="how">
+<h2>How it works</h2>
+{% block how %}{% endblock %}
+</section>
+<section id="example">
+<h2>{% block example_title %}{% endblock %}</h2>
+{% block example %}{% endblock %}
+</section>
+<section id="place">
+<h2>Inputs, outputs and place</h2>
+{% block place %}{% endblock %}
+</section>
+<section id="results">
+<h2>Results of {{ entry.label }}</h2>
+<p class="lede">Released {{ entry.date }}. {{ entry.summary }}</p>
+<div class="evaluations">
+{% for result in entry.results %}
+<article class="evaluation">
+<h3>{{ "Sealed holdout" if result.evaluation.split == "holdout" else "Development set" }} {{ parts.strip(result) }} <span class="note">{{ parts.tally(result) }}</span></h3>
+<p>{{ result.evaluation.benchmark }}</p>
+{% if result.evaluation.caveat %}<p class="caveat">{{ result.evaluation.caveat }}</p>{% endif %}
+{{ parts.metrics(result) }}
+{% if result.comparison %}
+<h4>{{ result.comparison.measure }}</h4>
+{{ parts.versus(result.comparison, module.slug, module.name) }}
+{% endif %}
+<p class="links">{{ parts.report_links(result.evaluation) }}</p>
+</article>
+{% endfor %}
+{% if entry.release.no_holdout %}
+<article class="evaluation"><h3>Sealed holdout <span class="note">None</span></h3><p>{{ entry.release.no_holdout }}</p></article>
+{% endif %}
+</div>
+{% if coming %}
+<div class="coming">
+<h3>On main since this release</h3>
+<p>{{ module.since_release }}</p>
+<p>A development run on {{ coming.date }}, not a release: {{ coming.summary }} {{ parts.strip(coming.development) }} {{ parts.tally(coming.development) }}. {% for metric in coming.development.metrics[:2] %}{{ metric.name }} {{ metric.text }}{{ ", " if not loop.last else "." }}{% endfor %}</p>
+<p class="links">{{ parts.report_links(coming.development.evaluation) }}</p>
+</div>
+{% elif module.since_release %}
+<div class="coming"><h3>On main since this release</h3><p>{{ module.since_release }}</p></div>
+{% endif %}
+<p class="links"><a href="../scorecard.html#{{ entry.id }}">Every check, interval and earlier release on the scorecard</a></p>
+</section>
+<section id="limits">
+<h2>Limits</h2>
+<ul class="limits">
+{% for limit in entry.release.limitations %}<li>{{ limit }}</li>{% endfor %}
+</ul>
+</section>
+<section id="use">
+<h2>Use it</h2>
+<div class="split">
+<div>
+{% block use %}{% endblock %}
+<p class="links"><a href="../start.html">Set up DataFoundry</a>
+<a href="{{ repo }}/tree/main/modules/{{ module_id }}">Source</a>
+<a href="{{ repo }}/releases/tag/{{ entry.tag }}">Release {{ entry.tag }}</a></p>
+<h3>Reports and records</h3>
+<ul>
+{% for artifact in entry.release.artifacts %}<li><a href="../{{ artifact.path }}">{{ artifact.label }}</a></li>{% endfor %}
+{% block records %}{% endblock %}
+</ul>
+</div>
+{% block commands %}{% endblock %}
+</div>
+</section>
+{% endblock %}

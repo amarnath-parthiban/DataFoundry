@@ -1,0 +1,306 @@
+{% extends "base.html.j2" %}
+{% block title %}DataFoundry: a workbench for the data systems you inherit{% endblock %}
+{% block description %}Five local-first data engineering tools: schema inference, synthetic data, a question compiler, API contract tests and pipeline root cause ranking. Each is measured against known answers.{% endblock %}
+
+{% macro plate(module, x, verb) %}
+<a class="plate" href="modules/{{ module.slug }}.html" data-module="{{ module.slug }}" aria-label="{{ module.name }}: {{ verb }}">
+<path class="plate-body" d="M{{ x }} 252H{{ x + 200 }}L{{ x + 216 }} 268V360H{{ x }}Z"/>
+<svg x="{{ x + 14 }}" y="266" width="38" height="38" viewBox="0 0 40 40" class="stamp m-{{ module.slug }}">{{ parts.stamp_shape(module.slug) }}</svg>
+{% set words = module.name.split(" ") %}
+{% for word in words %}
+<text class="plate-name" x="{{ x + 62 }}" y="{{ 282 + 19 * loop.index0 if words[1:] else 292 }}">{{ word }}</text>
+{% endfor %}
+<text class="plate-verb" x="{{ x + 14 }}" y="338">{{ verb }}</text>
+</a>
+{% endmacro %}
+
+{% macro wire(ends, path, x, y, label, anchor="middle") %}
+<g class="wire" data-wire="{{ ends }}">
+<path class="wire-line" pathLength="1" d="{{ path }}"/>
+<text class="wire-label" x="{{ x }}" y="{{ y }}" text-anchor="{{ anchor }}">{{ label }}</text>
+</g>
+{% endmacro %}
+
+{% set verbs = {
+  "schema_archaeologist": "finds keys and links",
+  "data_mirage": "writes a synthetic copy",
+  "intent_compiler": "plans a question",
+  "contract_breaker": "tests an API",
+  "pipeline_autopsy": "ranks what broke",
+} %}
+
+{% block hero %}
+<div class="steel hero">
+<div class="wrap">
+<div class="hero-text">
+<h1>A workbench for the data systems you inherit</h1>
+<div>
+<p>Five tools on one local bench. They work out an undocumented schema, write a synthetic copy of it, turn a question into a plan you approve, test an API against its contract, and rank what broke a pipeline.</p>
+<p>It runs on your machine at no cost, needs no LLM, and shows the evidence behind every answer.</p>
+<p class="actions"><a class="button" href="#questions">Explore the platform</a> <a class="button quiet" href="{{ repo }}">View GitHub repository</a></p>
+</div>
+</div>
+<figure class="bench" data-bench>
+<svg class="bench-drawing" viewBox="0 0 1200 440" role="group" aria-label="The five modules on their shared base, with the data that passes between them">
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="tip" d="M0 0 10 5 0 10Z"/></marker></defs>
+{{ wire("schema-archaeologist data-mirage", "M176 252V214Q176 204 186 204H268Q278 204 278 214V248", 227, 194, "SchemaGraph") }}
+{{ wire("data-mirage schema-archaeologist", "M316 252V168Q316 158 306 158H146Q136 158 136 168V248", 226, 148, "the copy, read again") }}
+{{ wire("schema-archaeologist intent-compiler", "M66 252V66Q66 56 76 56H550Q560 56 560 66V248", 313, 46, "snapshots, SchemaGraph, accepted Keys") }}
+{{ wire("data-mirage pipeline-autopsy", "M404 252V122Q404 112 414 112H838Q848 112 848 122V248", 700, 102, "a copy to break on purpose") }}
+{{ wire("intent-compiler pipeline-autopsy", "M650 252V214Q650 204 660 204H782Q792 204 792 214V248", 721, 194, "run events") }}
+<text class="wire-label" x="1092" y="186" text-anchor="middle">No line: it tests</text>
+<text class="wire-label" x="1092" y="206" text-anchor="middle">HTTP APIs and runs alone</text>
+{{ plate(modules[0], 0, verbs["schema_archaeologist"]) }}
+{{ plate(modules[1], 246, verbs["data_mirage"]) }}
+{{ plate(modules[2], 492, verbs["intent_compiler"]) }}
+{{ plate(modules[4], 738, verbs["pipeline_autopsy"]) }}
+{{ plate(modules[3], 984, verbs["contract_breaker"]) }}
+<path class="bed" d="M0 366H1200V424L1184 440H0Z"/>
+{% for part in ("One command line", "One app database", "One vocabulary", "One report format", "One review page") %}
+<text class="bed-text" x="{{ 108 + 246 * loop.index0 }}" y="409" text-anchor="middle">{{ part }}</text>
+{% endfor %}
+</svg>
+<ul class="bench-list">
+{% for module in modules %}
+<li><a href="modules/{{ module.slug }}.html">{{ parts.stamp(module.slug, 34) }}<span><b>{{ module.name }}</b> {{ verbs[module.id] }}</span></a></li>
+{% endfor %}
+</ul>
+<figcaption aria-live="polite" data-bench-text>Each line is data one module really hands to another. Point at a module to trace its lines, or open it.</figcaption>
+</figure>
+</div>
+</div>
+{% endblock %}
+
+{% block main %}
+<section id="questions">
+<h2>Five questions that come with inherited data</h2>
+<p class="lede">Each has a quick answer. The scale shows how far that answer got on a benchmark where the truth is known, beside DataFoundry on the same cases. One quick answer still wins, and one ties.</p>
+{% macro question(module, asked, quick, note, result) %}
+<article class="question">
+<div>
+<h3>{{ asked }}</h3>
+<p>{{ quick }}</p>
+</div>
+<div>
+{{ parts.versus(result.comparison, module.slug, module.name) }}
+<p class="note">{{ note }} <a href="scorecard.html#{{ latest[module.id].id }}">{{ result.comparison.measure }}, {{ "sealed holdout" if result.evaluation.split == "holdout" else "development set" }}</a></p>
+</div>
+</article>
+{% endmacro %}
+{{ question(modules[0], "What is in this database, and what points to what?",
+  "Match column names, or see which values are contained in which. Names drift, and small integers are contained in almost everything.",
+  "Five public databases with their declared keys removed.", latest["schema_archaeologist"].development) }}
+{{ question(modules[1], "Can I work with production-shaped data without production?",
+  "Draw each column on its own. Every column looks right, and the ties between columns are gone.",
+  "How well pairs of columns keep their relation, over five databases.", latest["data_mirage"].development) }}
+{{ question(modules[2], "Can I trust a query that a model wrote?",
+  "Run the SQL it gives you. It is often right, and nothing tells you when it is not.",
+  "Plain SQL leads here. DataFoundry gives up reach for a typed Plan that is checked against the schema and approved before it runs. Closing this gap is open work.", latest["intent_compiler"].holdout) }}
+{{ question(modules[3], "Does this API still keep its contract?",
+  "Fuzz it from its OpenAPI document with an existing engine.",
+  "The same engine is inside, so on six sealed defects the two are level. The module adds three replays of each failure and a test that repeats it.", latest["contract_breaker"].holdout) }}
+{{ question(modules[4], "What broke last night's run?",
+  "Blame the first thing that looks odd, or the step that failed.",
+  "Simulated failures only. No recorded incident has been scored yet.", latest["pipeline_autopsy"].holdout) }}
+</section>
+
+<section id="walkthrough">
+<h2>One database through four modules</h2>
+<p class="lede">A recorded run, not a mock-up: the Chinook sample database with every primary and foreign key removed. Each stage uses what the one before it wrote. <a href="{{ repo }}/blob/main/scripts/demo_platform.py">The script</a> takes under a minute to repeat and needs no database server.</p>
+<div data-tabs="Stages of the walkthrough" data-numbered>
+{% call parts.panel("Understand", "walk-understand") %}
+<div class="split">
+<div>
+<p>Schema Archaeologist reads 11 tables that name no key. It measures which values are contained in which, scores every candidate, and keeps the ones it can defend.</p>
+<p>It infers <b>{{ walk.source["keys"] }} Keys</b> and <b>{{ walk.source.relationships | length }} Relationships</b>, each with a confidence.</p>
+<p class="links"><a href="platform/2026-12-24/source/run.json">The analysis (JSON)</a></p>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Inferred Relationship</th><th scope="col" class="num">Confidence</th></tr></thead>
+<tbody>{% for link in walk.links %}<tr><th scope="row"><code>{{ link["from"] }}</code> to <code>{{ link.to }}</code></th><td class="num">{{ link.before | two }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endcall %}
+{% call parts.panel("Copy", "walk-copy") %}
+<div class="split">
+<div>
+<p>Data Mirage takes that SchemaGraph and writes a synthetic database: {{ walk["copy"].tables }} tables, {{ "{:,}".format(walk["copy"].rows) }} rows, <b>{{ walk["copy"].integrity_violations }} orphans or duplicate keys</b>. The median column keeps {{ walk["copy"].median_column_fidelity | two }} of its shape.</p>
+<p>Then the copy is stripped and analyzed again. <b>{{ walk.recovered.kept }} of {{ walk.links | length }} Relationships come back</b>, none lost and none new. A copy that kept its columns but lost its structure would fail here.</p>
+<p class="note">Labels held by fewer than five rows are left out for privacy, so customers of only two countries remain.</p>
+<p class="links"><a href="platform/2026-12-24/dataset/dataset.html">Open the dataset report</a></p>
+</div>
+<figure>
+<svg class="dumbbell" viewBox="0 0 520 {{ 34 + 30 * walk.links | length }}" role="img" aria-label="Confidence of each Relationship in the source and in the copy, a few hundredths apart at most. The table under Understand has the source values.">
+{% for tick in (0.80, 0.85, 0.90, 0.95) %}{% set x = 270 + (tick - 0.8) * 1600 %}
+<path class="rule" d="M{{ x }} 24V{{ 30 + 30 * walk.links | length }}"/><text class="axis" x="{{ x }}" y="14" text-anchor="middle">{{ tick | two }}</text>
+{% endfor %}
+{% for link in walk.links %}{% set y = 42 + 30 * loop.index0 %}{% set a = 270 + (link.before - 0.8) * 1600 %}{% set b = 270 + (link.after - 0.8) * 1600 %}
+<text class="row-label" x="0" y="{{ y + 4 }}">{{ link["from"] }}</text>
+<path class="dumbbell-line" d="M{{ a | round(1) }} {{ y }}H{{ b | round(1) }}"/>
+<circle class="dot-source" cx="{{ a | round(1) }}" cy="{{ y }}" r="5"/><circle class="dot-copy" cx="{{ b | round(1) }}" cy="{{ y }}" r="5"/>
+{% endfor %}
+</svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key synthetic">Synthetic copy</span></figcaption>
+</figure>
+</div>
+{% endcall %}
+{% call parts.panel("Ask", "walk-ask") %}
+<div class="split">
+<div>
+<p>A question, revenue by country, is written as a typed Intent. Intent Compiler checks it against the copy's SchemaGraph before any data is read, and compiles it to {{ walk.intent.steps | length }} read-only Steps.</p>
+<p>It first warns:</p>
+<p class="quoted">{{ walk.intent.warnings_before_verdict[0].split(": ", 1)[1] }}</p>
+<p>A person accepts the inferred Key on <code>Customer</code>, and the warning clears. Joined to <code>Employee</code> by mistake, the same question is told:</p>
+<p class="quoted">{{ walk.intent.wrong_join_warnings[1].split(": ", 1)[1] }}</p>
+<p class="links"><a href="platform/2026-12-24/plan/plan.html">Open the Plan</a></p>
+</div>
+{{ parts.code(walk.intent.written) }}
+</div>
+{% endcall %}
+{% call parts.panel("Run", "walk-run") %}
+<div class="split">
+<div>
+<p>The Plan runs {{ walk.healthy_runs }} times. Then the script damages the copy: one invoice total becomes -1, as a bad load might leave it.</p>
+<p>The sixth run stops at its <code>{{ walk.runs[-1].failed_step }}</code> check, before the total can reach a report. Each run also leaves a file of OpenLineage events.</p>
+<p class="links"><a href="platform/2026-12-24/plan-run/plan_run.html">Open the failed run</a> <a href="platform/2026-12-24/plan-run/openlineage.jsonl">Its events</a></p>
+</div>
+<ol class="runs">
+{% for run in walk.runs %}
+<li{% if not run.succeeded %} class="is-missed"{% endif %}><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true">{{ parts.mark_shape(run.succeeded) }}</svg> Run {{ loop.index }} <span>{% if run.succeeded %}completed, {{ run.events }} events{% else %}failed at <code>{{ run.failed_step }}</code>, {{ run.events }} events{% endif %}</span></li>
+{% endfor %}
+</ol>
+</div>
+{% endcall %}
+{% call parts.panel("Diagnose", "walk-diagnose") %}
+<div class="split">
+<div>
+<p>Pipeline Autopsy reads the six event files. It never sees the database or the Plan. It compares the failed run with the {{ walk.investigation.compared_with }} healthy ones and ranks the nodes of the lineage graph.</p>
+<p>The check that caught the bad row is first. Here one Step failed and said so, which is the easy case. The <a href="modules/pipeline-autopsy.html#example">module's own example</a> is a run where every job reported success.</p>
+<p class="links"><a href="platform/2026-12-24/investigation/investigation.html">Open the Investigation</a></p>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col" class="num">Rank</th><th scope="col">Suspect</th><th scope="col">Class</th><th scope="col" class="num">Score</th></tr></thead>
+<tbody>{% for suspect in walk.investigation.suspects %}<tr><td class="num">{{ suspect.rank }}</td><th scope="row"><code>{{ suspect.node.split("/")[-1] }}</code></th><td>{{ (suspect.failure_class or "none") | replace("_", " ") }}</td><td class="num">{{ suspect.score | two }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endcall %}
+</div>
+<p class="note">ContractBreaker is not in this run. It tests HTTP APIs and takes no data from the other four.</p>
+</section>
+
+<section id="modules">
+<h2>The modules</h2>
+<p class="lede">Use one, or all five. None needs another to be useful, and there is no order you must follow.</p>
+<ul class="module-list">
+{% set io = {
+  "schema_archaeologist": ("a database, or a folder of CSV and Parquet files", "Keys, Relationships and Findings with their Evidence"),
+  "data_mirage": ("an analyzed source", "a synthetic database, with fidelity and privacy measured"),
+  "intent_compiler": ("a typed Intent, or a question for a local model", "a checked Plan, its result and its run events"),
+  "contract_breaker": ("an OpenAPI document and a running service", "replayed Violations and a pytest file"),
+  "pipeline_autopsy": ("OpenLineage events, with five healthy runs", "ranked Suspects with the metrics that moved"),
+} %}
+{% for module in modules %}{% set entry = latest[module.id] %}
+<li>
+{{ parts.stamp(module.slug, 56) }}
+<div class="module-what">
+<h3><a href="modules/{{ module.slug }}.html">{{ module.name }}</a></h3>
+<p>{{ module.purpose }}</p>
+</div>
+<dl>
+<div><dt>Takes</dt><dd>{{ io[module.id][0] }}</dd></div>
+<div><dt>Gives</dt><dd>{{ io[module.id][1] }}</dd></div>
+</dl>
+<div class="module-state">
+<p><b>{{ entry.label }}</b> released {{ entry.date }}</p>
+<p>{{ parts.strip(entry.development) }} {{ parts.tally(entry.development) }}</p>
+</div>
+</li>
+{% endfor %}
+</ul>
+</section>
+
+<section id="connections">
+<h2>What is connected, and what is not</h2>
+<p class="lede">The modules complement each other without forming a pipeline. This table separates what runs today from what is only planned.</p>
+<div class="table-wrap"><table class="connections">
+<thead><tr><th scope="col">Connection</th><th scope="col">What passes</th><th scope="col">State</th></tr></thead>
+<tbody>
+<tr><th scope="row">Schema Archaeologist to Data Mirage</th><td>The SchemaGraph and column profiles. Data Mirage never reads a schema itself.</td><td>Built</td></tr>
+<tr><th scope="row">Schema Archaeologist to Intent Compiler</th><td>Registered sources, snapshots, the SchemaGraph and Keys a person accepted. A join outside the graph is flagged.</td><td>Built</td></tr>
+<tr><th scope="row">Intent Compiler to Pipeline Autopsy</th><td>A file of OpenLineage events from every Plan run.</td><td>Built</td></tr>
+<tr><th scope="row">Data Mirage to Schema Archaeologist</th><td>The synthetic copy, analyzed again to test that its structure survived.</td><td>Built</td></tr>
+<tr><th scope="row">Data Mirage to Pipeline Autopsy</th><td>A synthetic copy for the failure simulator to run on.</td><td>Built, for testing</td></tr>
+<tr><th scope="row">All five</th><td>One command line, app database, vocabulary, report format and review page. A person's Verdict means the same thing in each.</td><td>Shared base</td></tr>
+<tr><th scope="row">ContractBreaker to any other</th><td>Nothing. It imports no other module and none imports it.</td><td>None, by design</td></tr>
+<tr><th scope="row">Schema Archaeologist to Pipeline Autopsy</th><td>A schema analysis as one check step of a pipeline, <a href="{{ repo }}/issues/83">issue 83</a>.</td><td>Planned</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="principles">
+<h2>Choices, and what they cost</h2>
+<p class="lede">Each of these is a decision with a downside. The records are in <a href="{{ repo }}/tree/main/docs/adr">docs/adr</a>.</p>
+<dl class="choices">
+<div><dt>Rules and statistics decide. A model only proposes.</dt><dd>Inference, generation, ranking and testing work with no model running. A local model can word an explanation or propose an Intent, and its answer is kept only when it passes checks against the Evidence.</dd><dd class="cost">Fewer questions are understood than a free-form model would attempt.</dd></div>
+<div><dt>Every claim carries its Evidence.</dt><dd>A Relationship keeps its measurements and the rivals it beat. A Suspect keeps the metrics that moved. A Violation keeps the bytes that caused it.</dd><dd class="cost">There is more to read than a yes or a no.</dd></div>
+<div><dt>Confidence is a number, checked against outcomes.</dt><dd>Schema Archaeologist's confidences are calibrated on databases with known keys, and claims it could not decide are listed for a person.</dd><dd class="cost">It leaves some true Relationships out rather than guess. Recall in {{ latest["schema_archaeologist"].label }} is {{ latest["schema_archaeologist"].development.metrics[1].text }}.</dd></div>
+<div><dt>Sources are opened read-only.</dt><dd>No module writes to a database you register. A source URL that holds a password is refused.</dd><dd class="cost">DataFoundry cannot fix what it finds. It exports the statements for you to apply.</dd></div>
+<div><dt>History is never rewritten.</dt><dd>Snapshots, runs, datasets, events and Verdicts are append-only. Database triggers refuse to change them.</dd><dd class="cost">The app database only grows, and a mistake is corrected by a new record.</dd></div>
+<div><dt>Cases for tuning and cases for testing stay apart.</dt><dd>A sealed holdout is opened once per release and never pooled with the development cases. Data Mirage has none: each copy is checked against rows held out of its own fit.</dd><dd class="cost">The published figure can fall. Intent Compiler {{ latest["intent_compiler"].label }} went from {{ latest["intent_compiler"].development.metrics[0].text }} on development cases to {{ latest["intent_compiler"].holdout.metrics[0].text }} on the holdout.</dd></div>
+</dl>
+</section>
+
+<section id="results">
+<h2>What the evaluations say</h2>
+<p class="lede">One square for each check in a release's pass bar. Open squares are checks it missed, and they were published with it. There is no overall score, because these measures do not add up.</p>
+<div class="table-wrap"><table class="summary-table">
+<thead><tr><th scope="col">Latest release</th><th scope="col">Development set</th><th scope="col">Sealed holdout</th><th scope="col">Evidence from</th></tr></thead>
+<tbody>
+{% for module in modules %}{% set entry = latest[module.id] %}
+<tr>
+<th scope="row"><a href="scorecard.html#{{ entry.id }}">{{ module.name }} {{ entry.label }}</a></th>
+<td>{{ parts.strip(entry.development) }} {{ parts.tally(entry.development) }}</td>
+<td>{{ parts.strip(entry.holdout) }} {{ parts.tally(entry.holdout) }}</td>
+<td>{{ "Public databases" if entry.development.evaluation.evidence == "benchmark" else "Defects and failures we injected" }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table></div>
+<p class="after"><a href="scorecard.html">Open the scorecard</a> for every release, check, interval and report.</p>
+</section>
+
+<section id="run">
+<h2>Run it</h2>
+<div class="split">
+<div>
+<p>You need <a href="https://docs.astral.sh/uv/">uv</a> and Git. The demos run in memory: no database server, no Docker and no model. Each writes an HTML report you can open.</p>
+<p>To keep history across runs, add PostgreSQL. <a href="start.html">Get started</a> covers setup, each module's commands and common problems.</p>
+</div>
+{{ parts.code("git clone https://github.com/amarnath-parthiban/DataFoundry.git
+cd DataFoundry
+uv sync
+uv run python scripts/demo_platform.py ../demo-platform") }}
+</div>
+</section>
+
+<section id="status">
+<h2>Status and next work</h2>
+<div class="states">
+<div><h3>Released</h3><ul>{% for module in modules %}<li>{{ module.name }} {{ latest[module.id].label }}, {{ latest[module.id].date }}</li>{% endfor %}</ul></div>
+<div><h3>On main, not released</h3><ul>{% for module in modules if module.since_release %}<li><b>{{ module.name }}.</b> {{ module.since_release }}</li>{% endfor %}</ul></div>
+<div><h3>Planned</h3><ul>
+<li>A schema analysis as a pipeline check step, <a href="{{ repo }}/issues/83">83</a></li>
+<li>Permissions per source and table for Intents, <a href="{{ repo }}/issues/185">185</a></li>
+<li>Writing an Intent's result to a database, <a href="{{ repo }}/issues/184">184</a></li>
+<li>Asking back when a question is ambiguous, <a href="{{ repo }}/issues/188">188</a></li>
+<li>Recovery plans after an incident, <a href="{{ repo }}/issues/75">75</a></li>
+</ul></div>
+<div><h3>Undecided or research</h3><ul>
+<li>Calibrated confidence for root causes, <a href="{{ repo }}/issues/78">78</a></li>
+<li>OpenTelemetry tracing, <a href="{{ repo }}/issues/86">86</a></li>
+<li>Serving more than one tenant, <a href="{{ repo }}/issues/81">81</a></li>
+<li>A differentially private generator, <a href="{{ repo }}/blob/main/docs/adr/0013-dp-generator-stays-an-experiment.md">kept as an experiment</a></li>
+</ul></div>
+</div>
+</section>
+{% endblock %}

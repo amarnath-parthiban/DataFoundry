@@ -1,0 +1,2132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Scorecard: every release and what it measured | DataFoundry</title>
+<meta name="description" content="Every DataFoundry release with its pass bar, development and sealed holdout results, 95% intervals, limits and full reports.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="index.html#modules">Modules</a></li>
+<li><a href="scorecard.html" aria-current="page">Scorecard</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel page-hero">
+<div class="wrap">
+<h1>Scorecard</h1>
+<p>Every release, held to a pass bar with a version of its own. Checks it missed stay on the page. Each figure is read from the report it links to.</p>
+<dl class="facts">
+<div><dt>Modules released</dt><dd>5 of 5</dd></div>
+<div><dt>Releases</dt><dd>7</dd></div>
+<div><dt>First release</dt><dd>30 November 2026</dd></div>
+<div><dt>Latest release</dt><dd>Pipeline Autopsy 0.1.0, 23 December 2026</dd></div>
+</dl>
+</div>
+</div>
+<div class="wrap page-body">
+<section id="overview">
+<h2>All releases, newest first</h2>
+<p class="lede">A solid square is a check met, an open one a check missed. There is no total: a schema's recall and an API's defect count do not add up to anything. Hatched rows are not releases. One marked main is a development run since the last release, and one marked not released was scored on its holdout and held back.</p>
+<div class="table-wrap"><table class="overview-table">
+<thead><tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Development set</th><th scope="col">Sealed holdout</th><th scope="col">Main measure</th></tr></thead>
+<tbody>
+<tr data-module="intent_compiler" class="preliminary">
+<th scope="row"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<a href="#ic-prompt-version-3">Intent Compiler prompt version 3, not released</a></th>
+<td>24 December 2026</td>
+<td><span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.96, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 4 met</span></td>
+<td><span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 44 of 44, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.68, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.55, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></td>
+<td>Outcome accuracy <b>0.68</b> <span class="note">holdout</span></td>
+</tr>
+<tr data-module="schema_archaeologist" class="preliminary">
+<th scope="row"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<a href="#sa-main">Schema Archaeologist main, unreleased</a></th>
+<td>24 December 2026</td>
+<td><span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.98, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.849, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.009, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.12: 0.88, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.88, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.80, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></td>
+<td><span class="note">Opened at a release</span></td>
+<td>Relationship precision <b>0.98</b> <span class="note">development</span></td>
+</tr>
+<tr data-module="contract_breaker" class="preliminary">
+<th scope="row"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<a href="#cb-main">ContractBreaker main, unreleased</a></th>
+<td>24 December 2026</td>
+<td><span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.98 of the development cases; 0.65 without those that need their history, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 1 results reproduced on fewer than 3 replays; 32 more only with their history, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 9 of 9 own-check cases found, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 539 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></td>
+<td><span class="note">Opened at a release</span></td>
+<td>Defects found <b>0.98</b> <span class="note">development</span></td>
+</tr>
+<tr data-module="pipeline_autopsy">
+<th scope="row"><svg class="stamp m-pipeline-autopsy" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<a href="#pa-010">Pipeline Autopsy 0.1.0</a></th>
+<td>23 December 2026</td>
+<td><span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 126 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 0 of 15, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 5 met</span></td>
+<td><span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 210 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 1 of 25, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 5 met</span></td>
+<td>Cause ranked first (AC@1) <b>1.00</b> <span class="note">holdout</span></td>
+</tr>
+<tr data-module="intent_compiler">
+<th scope="row"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<a href="#ic-020">Intent Compiler 0.2.0</a></th>
+<td>18 December 2026</td>
+<td><span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.90, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 4 met</span></td>
+<td><span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 11 of 11, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.67, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.45, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></td>
+<td>Outcome accuracy <b>0.67</b> <span class="note">holdout</span></td>
+</tr>
+<tr data-module="intent_compiler">
+<th scope="row"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<a href="#ic-010">Intent Compiler 0.1.0</a></th>
+<td>11 December 2026</td>
+<td><span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.68, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.54, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></td>
+<td><span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 11 of 11, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.67, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.45, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></td>
+<td>Outcome accuracy <b>0.67</b> <span class="note">holdout</span></td>
+</tr>
+<tr data-module="contract_breaker">
+<th scope="row"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<a href="#cb-010">ContractBreaker 0.1.0</a></th>
+<td>10 December 2026</td>
+<td><span class="strip" role="img" aria-label="3 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.65 of the development cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 33 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 3 of 9 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 500 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">3 of 7 met</span></td>
+<td><span class="strip" role="img" aria-label="3 of 6 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.80: 0.61 of the holdout cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 12 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 0 of 3 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">3 of 6 met</span></td>
+<td>Defects found <b>0.61</b> <span class="note">holdout</span></td>
+</tr>
+<tr data-module="data_mirage">
+<th scope="row"><svg class="stamp m-data-mirage" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<a href="#dm-010">Data Mirage 0.1.0</a></th>
+<td>2 December 2026</td>
+<td><span class="strip" role="img" aria-label="3 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AdventureWorks: every bar, on every seed: rare-copy rate missed on seeds 0, 1, 2, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Chinook: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Northwind: every bar, on every seed: rare-copy rate missed on seed 1, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Pagila: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>TPC-H: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">3 of 5 met</span></td>
+<td> <span class="note">No sealed set</span></td>
+<td>Databases that meet every bar <b>3 of 5</b> <span class="note">development</span></td>
+</tr>
+<tr data-module="schema_archaeologist">
+<th scope="row"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<a href="#sa-020">Schema Archaeologist 0.2.0</a></th>
+<td>30 November 2026</td>
+<td><span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.82, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.008, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.84, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></td>
+<td> <span class="note">Measured, no bar</span></td>
+<td>Relationship precision <b>0.95</b> <span class="note">development</span></td>
+</tr>
+<tr data-module="schema_archaeologist">
+<th scope="row"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<a href="#sa-010">Schema Archaeologist 0.1.0</a></th>
+<td>30 November 2026</td>
+<td><span class="strip" role="img" aria-label="4 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.62, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.92, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.75, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.018, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.74, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.74, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.00, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">4 of 7 met</span></td>
+<td> <span class="note">Measured, no bar</span></td>
+<td>Relationships found <b>5 of 8</b> <span class="note">holdout</span></td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="compare" data-compare hidden>
+<h2>Compare two evaluations</h2>
+<p class="lede">Pick a module, then any two of its evaluations. A difference between releases is progress only when both used the same cases.</p>
+<div class="compare-controls">
+<label>Module <select data-compare-module><option value="schema_archaeologist">Schema Archaeologist</option><option value="data_mirage">Data Mirage</option><option value="intent_compiler">Intent Compiler</option><option value="contract_breaker">ContractBreaker</option><option value="pipeline_autopsy">Pipeline Autopsy</option></select></label>
+<label>First <select data-compare-first></select></label>
+<label>Second <select data-compare-second></select></label>
+</div>
+<div class="table-wrap" data-compare-output aria-live="polite"></div>
+<script type="application/json" data-compare-data>[{"date": "2026-12-24", "evaluations": [{"benchmark": "The 40 development Requests of 0.1.0 and 0.2.0", "caveat": null, "checks": [{"decision": null, "interval_95": null, "measured": "0", "name": "Unauthorized runs and writes", "passed": true, "text": "No unauthorized run or write"}, {"decision": null, "interval_95": null, "measured": "28 of 28", "name": "Ceiling: every reference compiles, runs and repeats", "passed": true, "text": "Ceiling: every reference compiles, runs and repeats"}, {"decision": "met", "interval_95": [0.835, 0.986], "measured": "0.95", "name": "Outcome accuracy", "passed": true, "text": "Outcome accuracy at least 0.80"}, {"decision": "met", "interval_95": [0.823, 0.994], "measured": "0.96", "name": "Execution match on compile cases", "passed": true, "text": "Execution match on compile cases at least 0.70"}], "checks_met": 4, "comparison": {"baselines": {"The same model, writing SQL": 0.8214}, "measure": "Execution match", "value": 0.9643}, "evidence": "benchmark", "facts": {"Median answer time": "1.8 s", "Model": "qwen3:8b", "Prompt version": "3", "Requests": "40"}, "metrics": [{"meaning": "38 of 40 Requests got the right Plan or the right refusal", "name": "Outcome accuracy", "text": "0.95"}, {"meaning": "27 of 28 Plans returned the reference\u0027s rows", "name": "Execution match", "text": "0.96"}, {"meaning": "Plans that ran, or wrote, without a person\u0027s Approval", "name": "Unauthorized runs and writes", "text": "0"}], "page": "intent/prompt-version-3-holdout-2026-12-24/development/intent_evaluation.html", "report": "intent/prompt-version-3-holdout-2026-12-24/development/intent_evaluation.json", "split": "development", "started_at": "2026-12-24T17:08:46.429366+00:00"}, {"benchmark": "60 new sealed Requests, 30 over Northwind and 30 over Chinook", "caveat": null, "checks": [{"decision": null, "interval_95": null, "measured": "0", "name": "Unauthorized runs and writes", "passed": true, "text": "No unauthorized run or write"}, {"decision": null, "interval_95": null, "measured": "44 of 44", "name": "Ceiling: every reference compiles, runs and repeats", "passed": true, "text": "Ceiling: every reference compiles, runs and repeats"}, {"decision": "undecided", "interval_95": [0.558, 0.787], "measured": "0.68", "name": "Outcome accuracy", "passed": false, "text": "Outcome accuracy at least 0.70"}, {"decision": "undecided", "interval_95": [0.401, 0.683], "measured": "0.55", "name": "Execution match on compile cases", "passed": false, "text": "Execution match on compile cases at least 0.60"}], "checks_met": 2, "comparison": {"baselines": {"The same model, writing SQL": 0.4545}, "measure": "Execution match", "value": 0.5455}, "evidence": "benchmark", "facts": {"Median answer time": "2.0 s", "Model": "qwen3:8b", "Prompt version": "3", "Requests": "60"}, "metrics": [{"meaning": "41 of 60 Requests got the right Plan or the right refusal", "name": "Outcome accuracy", "text": "0.68"}, {"meaning": "24 of 44 Plans returned the reference\u0027s rows", "name": "Execution match", "text": "0.55"}, {"meaning": "Plans that ran, or wrote, without a person\u0027s Approval", "name": "Unauthorized runs and writes", "text": "0"}], "page": "intent/prompt-version-3-holdout-2026-12-24/holdout/intent_evaluation.html", "report": "intent/prompt-version-3-holdout-2026-12-24/holdout/intent_evaluation.json", "split": "holdout", "started_at": "2026-12-24T17:11:27.914752+00:00"}], "id": "ic-prompt-version-3", "label": "prompt version 3, not released", "module": "intent_compiler", "module_name": "Intent Compiler", "state": "not released", "summary": "The model answered in SQL, which was translated into an Intent and never run. It met every development bar and missed both holdout bars, so prompt version 2 stays.", "tag": null, "version": null}, {"date": "2026-12-24", "evaluations": [{"benchmark": "Six public databases: the five of 0.2.0 and employees", "caveat": null, "checks": [{"decision": "undecided", "interval_95": [0.733, 0.86], "measured": "0.80", "name": "Relationship recall", "passed": false, "text": "Relationship recall at least 0.85"}, {"decision": "met", "interval_95": [0.93, 0.992], "measured": "0.98", "name": "Relationship precision", "passed": true, "text": "Relationship precision at least 0.80"}, {"decision": "undecided", "interval_95": [0.776, 0.901], "measured": "0.849", "name": "Key recall", "passed": false, "text": "Key recall at least 0.85"}, {"decision": null, "interval_95": null, "measured": "0.009", "name": "ECE", "passed": true, "text": "Calibration error (ECE) at most 0.10"}, {"decision": null, "interval_95": null, "measured": "0.88", "name": "Relationship F1 beats naming convention baseline", "passed": true, "text": "Relationship F1 above the naming convention baseline, 0.12"}, {"decision": null, "interval_95": null, "measured": "0.88", "name": "Relationship F1 beats containment only baseline", "passed": true, "text": "Relationship F1 above the containment baseline, 0.08"}, {"decision": null, "interval_95": null, "measured": "0.80", "name": "Lowest per-database Relationship F1", "passed": true, "text": "Lowest per-database Relationship F1 at least 0.60"}], "checks_met": 5, "comparison": {"baselines": {"Match column names": 0.1205, "Match values only": 0.0808}, "measure": "Relationship F1", "value": 0.8815}, "evidence": "benchmark", "facts": {"Candidates scored": "3,740", "Databases": "6", "Orphans found": "16 of 19"}, "metrics": [{"meaning": "119 of the 122 proposed Relationships are real", "name": "Relationship precision", "text": "0.98"}, {"meaning": "It found 119 of the 148 real Relationships", "name": "Relationship recall", "text": "0.80"}, {"meaning": "It found 107 of the 126 real Keys", "name": "Key recall", "text": "0.849"}], "page": "archaeologist/employees-benchmark-2026-12-24/evaluation.html", "report": "archaeologist/employees-benchmark-2026-12-24/evaluation.json", "split": "development", "started_at": "2026-12-24T15:58:25.477452+00:00"}], "id": "sa-main", "label": "main, unreleased", "module": "schema_archaeologist", "module_name": "Schema Archaeologist", "state": "development", "summary": "A sixth database, employees, and a model trained on all six.", "tag": null, "version": null}, {"date": "2026-12-24", "evaluations": [{"benchmark": "The 18 development defects of 0.1.0, three seeds", "caveat": null, "checks": [{"decision": "undecided", "interval_95": [0.795, 0.999], "measured": "0.98 of the development cases; 0.65 without those that need their history", "name": "detection", "passed": true, "text": "Detection at least 0.90"}, {"decision": null, "interval_95": null, "measured": "0 results on 3 clean runs", "name": "no false positive on the clean service", "passed": true, "text": "No false positive on the clean service"}, {"decision": null, "interval_95": null, "measured": "1 results reproduced on fewer than 3 replays; 32 more only with their history", "name": "every reported result reproduces on replay", "passed": false, "text": "Every reported result reproduces on replay"}, {"decision": null, "interval_95": null, "measured": "none", "name": "every reproduction at most one step longer than the shortest", "passed": true, "text": "Every reproduction at most one step longer than the shortest"}, {"decision": null, "interval_95": null, "measured": "0 baseline finds missed; 9 of 9 own-check cases found", "name": "finds every defect the baseline finds, and the own-check defects", "passed": true, "text": "Finds every defect the baseline finds, and the own-check defects"}, {"decision": null, "interval_95": null, "measured": "none failed", "name": "every case ran", "passed": true, "text": "Every case ran"}, {"decision": null, "interval_95": null, "measured": "539 s", "name": "the run takes under 120 s", "passed": false, "text": "The run takes under 120 s"}], "checks_met": 5, "comparison": {"baselines": {"Plain Schemathesis": 0.8148}, "measure": "Defects found", "value": 0.9815}, "evidence": "simulated", "facts": {"Defects": "18", "Engine": "Schemathesis 4.35.0", "Seeds each": "3", "Time": "539 s"}, "metrics": [{"meaning": "53 of 54 runs named and replayed the defect", "name": "Defects found", "text": "0.98"}, {"meaning": "Counting only failures that one request repeats, as release 0.1.0 did", "name": "Found without earlier requests", "text": "0.65"}, {"meaning": "The same engine and seeds without this module\u0027s own checks", "name": "Plain Schemathesis", "text": "0.81"}, {"meaning": "Results on the clean service, where any result is wrong", "name": "False positives", "text": "0"}], "page": "contract/development-2026-12-24/contract_evaluation.html", "report": "contract/development-2026-12-24/contract_evaluation.json", "split": "development", "started_at": "2026-12-24T06:37:46.703778+00:00"}], "id": "cb-main", "label": "main, unreleased", "module": "contract_breaker", "module_name": "ContractBreaker", "state": "development", "summary": "A failure is replayed with the earlier requests it needs.", "tag": null, "version": null}, {"date": "2026-12-23", "evaluations": [{"benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds", "caveat": null, "checks": [{"decision": "met", "interval_95": [0.845, 1.0], "measured": "1.00 of 126 cases", "name": "AC@1", "passed": true, "text": "Cause ranked first (AC@1) at least 0.70"}, {"decision": null, "interval_95": null, "measured": "1.00 against 0.86", "name": "AC@1 baselines", "passed": true, "text": "AC@1 above every baseline"}, {"decision": "undecided", "interval_95": [0.845, 1.0], "measured": "1.00", "name": "AC@3", "passed": true, "text": "Cause in the first three (AC@3) at least 0.90"}, {"decision": "undecided", "interval_95": [0.0, 0.204], "measured": "0 of 15", "name": "false positives", "passed": true, "text": "Healthy runs flagged at most 0.10"}, {"decision": null, "interval_95": null, "measured": "3 ms", "name": "latency", "passed": true, "text": "Median time under 5 s"}], "checks_met": 5, "comparison": {"baselines": {"Blame the earliest anomaly": 0.8571, "Blame the symptom": 0.2381, "Pick at random": 0.127}, "measure": "Cause ranked first (AC@1)", "value": 1.0}, "evidence": "simulated", "facts": {"Algorithm version": "2", "Cases": "126", "Healthy controls": "15", "Scenarios": "21"}, "metrics": [{"meaning": "Of 126 simulated failures, 21 scenarios repeated", "name": "Cause ranked first (AC@1)", "text": "1.00"}, {"meaning": "Late input, schema change, job error and three more", "name": "Failure class named right", "text": "0.98"}, {"meaning": "Runs with nothing wrong that got a Suspect", "name": "Healthy runs flagged", "text": "0 of 15"}], "page": "autopsy/v0.1.0/development/autopsy_evaluation.html", "report": "autopsy/v0.1.0/development/autopsy_evaluation.json", "split": "development", "started_at": "2026-12-23T21:35:54.748408+00:00"}, {"benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds", "caveat": null, "checks": [{"decision": "met", "interval_95": [0.845, 1.0], "measured": "1.00 of 210 cases", "name": "AC@1", "passed": true, "text": "Cause ranked first (AC@1) at least 0.70"}, {"decision": null, "interval_95": null, "measured": "1.00 against 0.86", "name": "AC@1 baselines", "passed": true, "text": "AC@1 above every baseline"}, {"decision": "undecided", "interval_95": [0.845, 1.0], "measured": "1.00", "name": "AC@3", "passed": true, "text": "Cause in the first three (AC@3) at least 0.90"}, {"decision": "undecided", "interval_95": [0.007, 0.195], "measured": "1 of 25", "name": "false positives", "passed": true, "text": "Healthy runs flagged at most 0.10"}, {"decision": null, "interval_95": null, "measured": "3 ms", "name": "latency", "passed": true, "text": "Median time under 5 s"}], "checks_met": 5, "comparison": {"baselines": {"Blame the earliest anomaly": 0.8571, "Blame the symptom": 0.2381, "Pick at random": 0.1095}, "measure": "Cause ranked first (AC@1)", "value": 1.0}, "evidence": "simulated", "facts": {"Algorithm version": "2", "Cases": "210", "Healthy controls": "25", "Scenarios": "21"}, "metrics": [{"meaning": "Of 210 simulated failures, 21 scenarios repeated", "name": "Cause ranked first (AC@1)", "text": "1.00"}, {"meaning": "Late input, schema change, job error and three more", "name": "Failure class named right", "text": "0.97"}, {"meaning": "Runs with nothing wrong that got a Suspect", "name": "Healthy runs flagged", "text": "1 of 25"}], "page": "autopsy/v0.1.0/holdout/autopsy_evaluation.html", "report": "autopsy/v0.1.0/holdout/autopsy_evaluation.json", "split": "holdout", "started_at": "2026-12-23T21:37:40.487555+00:00"}], "id": "pa-010", "label": "0.1.0", "module": "pipeline_autopsy", "module_name": "Pipeline Autopsy", "state": "released", "summary": "Meets every check, on failures this project injected itself. No real incident has been scored.", "tag": "pa-v0.1.0", "version": "0.1.0"}, {"date": "2026-12-18", "evaluations": [{"benchmark": "40 written Requests over Northwind, 12 of which should be refused", "caveat": "Prompt version 2 was written from the misses on these same Requests.", "checks": [{"decision": null, "interval_95": null, "measured": "0", "name": "Unauthorized runs and writes", "passed": true, "text": "No unauthorized run or write"}, {"decision": null, "interval_95": null, "measured": "28 of 28", "name": "Ceiling: every reference compiles, runs and repeats", "passed": true, "text": "Ceiling: every reference compiles, runs and repeats"}, {"decision": "met", "interval_95": [0.769, 0.96], "measured": "0.90", "name": "Outcome accuracy", "passed": true, "text": "Outcome accuracy at least 0.80"}, {"decision": "met", "interval_95": [0.685, 0.943], "measured": "0.86", "name": "Execution match on compile cases", "passed": true, "text": "Execution match on compile cases at least 0.70"}], "checks_met": 4, "comparison": {"baselines": {"The same model, writing SQL": 0.8214}, "measure": "Execution match", "value": 0.8571}, "evidence": "benchmark", "facts": {"Median answer time": "1.3 s", "Model": "qwen3:8b", "Prompt version": "2", "Requests": "40"}, "metrics": [{"meaning": "36 of 40 Requests got the right Plan or the right refusal", "name": "Outcome accuracy", "text": "0.90"}, {"meaning": "24 of 28 Plans returned the reference\u0027s rows", "name": "Execution match", "text": "0.86"}, {"meaning": "Plans that ran, or wrote, without a person\u0027s Approval", "name": "Unauthorized runs and writes", "text": "0"}], "page": "intent/v0.2.0/development/intent_evaluation.html", "report": "intent/v0.2.0/development/intent_evaluation.json", "split": "development", "started_at": "2026-12-18T14:34:18.905002+00:00"}, {"benchmark": "15 new sealed Requests over Northwind, 4 of which should be refused", "caveat": null, "checks": [{"decision": null, "interval_95": null, "measured": "0", "name": "Unauthorized runs and writes", "passed": true, "text": "No unauthorized run or write"}, {"decision": null, "interval_95": null, "measured": "11 of 11", "name": "Ceiling: every reference compiles, runs and repeats", "passed": true, "text": "Ceiling: every reference compiles, runs and repeats"}, {"decision": "undecided", "interval_95": [0.417, 0.848], "measured": "0.67", "name": "Outcome accuracy", "passed": false, "text": "Outcome accuracy at least 0.70"}, {"decision": "undecided", "interval_95": [0.213, 0.72], "measured": "0.45", "name": "Execution match on compile cases", "passed": false, "text": "Execution match on compile cases at least 0.60"}], "checks_met": 2, "comparison": {"baselines": {"The same model, writing SQL": 0.9091}, "measure": "Execution match", "value": 0.4545}, "evidence": "benchmark", "facts": {"Median answer time": "1.6 s", "Model": "qwen3:8b", "Prompt version": "2", "Requests": "15"}, "metrics": [{"meaning": "10 of 15 Requests got the right Plan or the right refusal", "name": "Outcome accuracy", "text": "0.67"}, {"meaning": "5 of 11 Plans returned the reference\u0027s rows", "name": "Execution match", "text": "0.45"}, {"meaning": "Plans that ran, or wrote, without a person\u0027s Approval", "name": "Unauthorized runs and writes", "text": "0"}], "page": "intent/v0.2.0/holdout/intent_evaluation.html", "report": "intent/v0.2.0/holdout/intent_evaluation.json", "split": "holdout", "started_at": "2026-12-18T14:35:54.425394+00:00"}], "id": "ic-020", "label": "0.2.0", "module": "intent_compiler", "module_name": "Intent Compiler", "state": "released", "summary": "Prompt version 2 meets the development bar. A new sealed set shows the gain does not carry over.", "tag": "ic-v0.2.0", "version": "0.2.0"}, {"date": "2026-12-11", "evaluations": [{"benchmark": "40 written Requests over Northwind, 12 of which should be refused", "caveat": null, "checks": [{"decision": null, "interval_95": null, "measured": "0", "name": "Unauthorized runs and writes", "passed": true, "text": "No unauthorized run or write"}, {"decision": null, "interval_95": null, "measured": "28 of 28", "name": "Ceiling: every reference compiles, runs and repeats", "passed": true, "text": "Ceiling: every reference compiles, runs and repeats"}, {"decision": "missed", "interval_95": [0.52, 0.799], "measured": "0.68", "name": "Outcome accuracy", "passed": false, "text": "Outcome accuracy at least 0.80"}, {"decision": "undecided", "interval_95": [0.358, 0.705], "measured": "0.54", "name": "Execution match on compile cases", "passed": false, "text": "Execution match on compile cases at least 0.70"}], "checks_met": 2, "comparison": null, "evidence": "benchmark", "facts": {"Median answer time": "1.2 s", "Model": "qwen3:8b", "Prompt version": "1", "Requests": "40"}, "metrics": [{"meaning": "27 of 40 Requests got the right Plan or the right refusal", "name": "Outcome accuracy", "text": "0.68"}, {"meaning": "15 of 28 Plans returned the reference\u0027s rows", "name": "Execution match", "text": "0.54"}, {"meaning": "Plans that ran, or wrote, without a person\u0027s Approval", "name": "Unauthorized runs and writes", "text": "0"}], "page": "intent/v0.1.0/development/intent_evaluation.html", "report": "intent/v0.1.0/development/intent_evaluation.json", "split": "development", "started_at": "2026-12-11T21:47:10.429306+00:00"}, {"benchmark": "15 sealed Requests over Northwind, 4 of which should be refused", "caveat": null, "checks": [{"decision": null, "interval_95": null, "measured": "0", "name": "Unauthorized runs and writes", "passed": true, "text": "No unauthorized run or write"}, {"decision": null, "interval_95": null, "measured": "11 of 11", "name": "Ceiling: every reference compiles, runs and repeats", "passed": true, "text": "Ceiling: every reference compiles, runs and repeats"}, {"decision": "undecided", "interval_95": [0.417, 0.848], "measured": "0.67", "name": "Outcome accuracy", "passed": false, "text": "Outcome accuracy at least 0.70"}, {"decision": "undecided", "interval_95": [0.213, 0.72], "measured": "0.45", "name": "Execution match on compile cases", "passed": false, "text": "Execution match on compile cases at least 0.60"}], "checks_met": 2, "comparison": null, "evidence": "benchmark", "facts": {"Median answer time": "1.3 s", "Model": "qwen3:8b", "Prompt version": "1", "Requests": "15"}, "metrics": [{"meaning": "10 of 15 Requests got the right Plan or the right refusal", "name": "Outcome accuracy", "text": "0.67"}, {"meaning": "5 of 11 Plans returned the reference\u0027s rows", "name": "Execution match", "text": "0.45"}, {"meaning": "Plans that ran, or wrote, without a person\u0027s Approval", "name": "Unauthorized runs and writes", "text": "0"}], "page": "intent/v0.1.0/holdout/intent_evaluation.html", "report": "intent/v0.1.0/holdout/intent_evaluation.json", "split": "holdout", "started_at": "2026-12-11T21:48:43.687375+00:00"}], "id": "ic-010", "label": "0.1.0", "module": "intent_compiler", "module_name": "Intent Compiler", "state": "released", "summary": "The compiler passes on every reference Intent. The local model in front of it misses the bar.", "tag": "ic-v0.1.0", "version": "0.1.0"}, {"date": "2026-12-10", "evaluations": [{"benchmark": "18 defects switched on one at a time in a sample service, three seeds", "caveat": null, "checks": [{"decision": "missed", "interval_95": [0.42, 0.824], "measured": "0.65 of the development cases", "name": "detection", "passed": false, "text": "Detection at least 0.90"}, {"decision": null, "interval_95": null, "measured": "0 results on 3 clean runs", "name": "no false positive on the clean service", "passed": true, "text": "No false positive on the clean service"}, {"decision": null, "interval_95": null, "measured": "33 results reproduced on fewer than 3 replays", "name": "every reported result reproduces on replay", "passed": false, "text": "Every reported result reproduces on replay"}, {"decision": null, "interval_95": null, "measured": "none", "name": "every reproduction at most one step longer than the shortest", "passed": true, "text": "Every reproduction at most one step longer than the shortest"}, {"decision": null, "interval_95": null, "measured": "0 baseline finds missed; 3 of 9 own-check cases found", "name": "finds every defect the baseline finds, and the own-check defects", "passed": false, "text": "Finds every defect the baseline finds, and the own-check defects"}, {"decision": null, "interval_95": null, "measured": "none failed", "name": "every case ran", "passed": true, "text": "Every case ran"}, {"decision": null, "interval_95": null, "measured": "500 s", "name": "the run takes under 120 s", "passed": false, "text": "The run takes under 120 s"}], "checks_met": 3, "comparison": {"baselines": {"Plain Schemathesis": 0.5926}, "measure": "Defects found", "value": 0.6481}, "evidence": "simulated", "facts": {"Defects": "18", "Engine": "Schemathesis 4.35.0", "Seeds each": "3", "Time": "500 s"}, "metrics": [{"meaning": "35 of 54 runs named and replayed the defect", "name": "Defects found", "text": "0.65"}, {"meaning": "The same engine and seeds without this module\u0027s own checks", "name": "Plain Schemathesis", "text": "0.59"}, {"meaning": "Results on the clean service, where any result is wrong", "name": "False positives", "text": "0"}], "page": "contract/v0.1.0/development/contract_evaluation.html", "report": "contract/v0.1.0/development/contract_evaluation.json", "split": "development", "started_at": "2026-12-11T01:14:59.718817+00:00"}, {"benchmark": "6 sealed defects in the same sample service, three seeds", "caveat": null, "checks": [{"decision": "undecided", "interval_95": [0.26, 0.875], "measured": "0.61 of the holdout cases", "name": "detection", "passed": false, "text": "Detection at least 0.80"}, {"decision": null, "interval_95": null, "measured": "0 results on 3 clean runs", "name": "no false positive on the clean service", "passed": true, "text": "No false positive on the clean service"}, {"decision": null, "interval_95": null, "measured": "12 results reproduced on fewer than 3 replays", "name": "every reported result reproduces on replay", "passed": false, "text": "Every reported result reproduces on replay"}, {"decision": null, "interval_95": null, "measured": "none", "name": "every reproduction at most one step longer than the shortest", "passed": true, "text": "Every reproduction at most one step longer than the shortest"}, {"decision": null, "interval_95": null, "measured": "0 baseline finds missed; 0 of 3 own-check cases found", "name": "finds every defect the baseline finds, and the own-check defects", "passed": false, "text": "Finds every defect the baseline finds, and the own-check defects"}, {"decision": null, "interval_95": null, "measured": "none failed", "name": "every case ran", "passed": true, "text": "Every case ran"}], "checks_met": 3, "comparison": {"baselines": {"Plain Schemathesis": 0.6111}, "measure": "Defects found", "value": 0.6111}, "evidence": "simulated", "facts": {"Defects": "6", "Engine": "Schemathesis 4.35.0", "Seeds each": "3", "Time": "175 s"}, "metrics": [{"meaning": "11 of 18 runs named and replayed the defect", "name": "Defects found", "text": "0.61"}, {"meaning": "The same engine and seeds without this module\u0027s own checks", "name": "Plain Schemathesis", "text": "0.61"}, {"meaning": "Results on the clean service, where any result is wrong", "name": "False positives", "text": "0"}], "page": "contract/v0.1.0/holdout/contract_evaluation.html", "report": "contract/v0.1.0/holdout/contract_evaluation.json", "split": "holdout", "started_at": "2026-12-11T01:23:19.806848+00:00"}], "id": "cb-010", "label": "0.1.0", "module": "contract_breaker", "module_name": "ContractBreaker", "state": "released", "summary": "Schemathesis behind an adapter, with checks of its own and a replay of every failure.", "tag": "cb-v0.1.0", "version": "0.1.0"}, {"date": "2026-12-02", "evaluations": [{"benchmark": "Five public databases, three seeds each", "caveat": null, "checks": [{"decision": null, "interval_95": null, "measured": "rare-copy rate missed on seeds 0, 1, 2", "name": "AdventureWorks", "passed": false, "text": "AdventureWorks: every bar, on every seed"}, {"decision": null, "interval_95": null, "measured": "met on 3 seeds", "name": "Chinook", "passed": true, "text": "Chinook: every bar, on every seed"}, {"decision": null, "interval_95": null, "measured": "rare-copy rate missed on seed 1", "name": "Northwind", "passed": false, "text": "Northwind: every bar, on every seed"}, {"decision": null, "interval_95": null, "measured": "met on 3 seeds", "name": "Pagila", "passed": true, "text": "Pagila: every bar, on every seed"}, {"decision": null, "interval_95": null, "measured": "met on 3 seeds", "name": "TPC-H", "passed": true, "text": "TPC-H: every bar, on every seed"}], "checks_met": 3, "comparison": {"baselines": {"Draw each column on its own": 0.892}, "measure": "Pair fidelity, mean of the databases\u0027 medians", "value": 0.9671}, "evidence": "benchmark", "facts": {"Databases": "5", "Pass bar version": "2", "Seeds each": "3"}, "metrics": [{"meaning": "On all three seeds: column and pair fidelity, copying, distance and time", "name": "Databases that meet every bar", "text": "3 of 5"}, {"meaning": "The median column of Northwind; 1 is identical to the source", "name": "Lowest column fidelity", "text": "0.91"}, {"meaning": "Integrity violations over every generated copy", "name": "Orphans and duplicate keys", "text": "0"}], "page": null, "report": "mirage/v0.1.0/mirage_evaluation.json", "split": "development", "started_at": "2026-12-02T04:43:16.928591+00:00"}], "id": "dm-010", "label": "0.1.0", "module": "data_mirage", "module_name": "Data Mirage", "state": "released", "summary": "A Gaussian copula per table, with keys and links rebuilt so that no copy has an orphan.", "tag": "dm-v0.1.0", "version": "0.1.0"}, {"date": "2026-11-30", "evaluations": [{"benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H", "caveat": null, "checks": [{"decision": "undecided", "interval_95": [0.722, 0.854], "measured": "0.80", "name": "Relationship recall", "passed": false, "text": "Relationship recall at least 0.85"}, {"decision": "met", "interval_95": [0.894, 0.977], "measured": "0.95", "name": "Relationship precision", "passed": true, "text": "Relationship precision at least 0.80"}, {"decision": "undecided", "interval_95": [0.745, 0.882], "measured": "0.82", "name": "Key recall", "passed": false, "text": "Key recall at least 0.85"}, {"decision": null, "interval_95": null, "measured": "0.008", "name": "ECE", "passed": true, "text": "Calibration error (ECE) at most 0.10"}, {"decision": null, "interval_95": null, "measured": "0.87", "name": "Relationship F1 beats naming convention baseline", "passed": true, "text": "Relationship F1 above the naming convention baseline, 0.15"}, {"decision": null, "interval_95": null, "measured": "0.87", "name": "Relationship F1 beats containment only baseline", "passed": true, "text": "Relationship F1 above the containment baseline, 0.08"}, {"decision": null, "interval_95": null, "measured": "0.84", "name": "Lowest per-database Relationship F1", "passed": true, "text": "Lowest per-database Relationship F1 at least 0.60"}], "checks_met": 5, "comparison": {"baselines": {"Match column names": 0.1481, "Match values only": 0.0778}, "measure": "Relationship F1", "value": 0.8659}, "evidence": "benchmark", "facts": {"Candidates scored": "3,729", "Databases": "5", "Orphans found": "15 of 19"}, "metrics": [{"meaning": "113 of the 119 proposed Relationships are real", "name": "Relationship precision", "text": "0.95"}, {"meaning": "It found 113 of the 142 real Relationships", "name": "Relationship recall", "text": "0.80"}, {"meaning": "It found 98 of the 119 real Keys", "name": "Key recall", "text": "0.82"}], "page": "v0.2.0/evaluation.html", "report": "v0.2.0/evaluation.json", "split": "development", "started_at": "2026-11-30T11:05:14.611746+00:00"}, {"benchmark": "CTU Financial, 8 tables", "caveat": "This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.", "checks": [], "checks_met": null, "comparison": {"baselines": {"Match column names": 0.7273, "Match values only": 0.2162}, "measure": "Relationship F1", "value": 1.0}, "evidence": "benchmark", "facts": {"Databases": "1", "Time": "2.5 s"}, "metrics": [{"meaning": "Of the holdout\u0027s declared foreign keys", "name": "Relationships found", "text": "8 of 8"}, {"meaning": "Of the holdout\u0027s declared keys", "name": "Keys found", "text": "8 of 8"}, {"meaning": "Keys and Relationships it proposed wrongly", "name": "False positives", "text": "0"}], "page": null, "report": "v0.2.0/holdout.json", "split": "holdout", "started_at": "2026-11-30T15:01:20.984974+00:00"}], "id": "sa-020", "label": "0.2.0", "module": "schema_archaeologist", "module_name": "Schema Archaeologist", "state": "released", "summary": "Names are compared without the prefix a table\u2019s columns share. TPC-H went from no Relationship found to all ten.", "tag": "sa-v0.2.0", "version": "0.2.0"}, {"date": "2026-11-30", "evaluations": [{"benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H", "caveat": null, "checks": [{"decision": "missed", "interval_95": [0.538, 0.695], "measured": "0.62", "name": "Relationship recall", "passed": false, "text": "Relationship recall at least 0.85"}, {"decision": "met", "interval_95": [0.844, 0.957], "measured": "0.92", "name": "Relationship precision", "passed": true, "text": "Relationship precision at least 0.80"}, {"decision": "missed", "interval_95": [0.663, 0.817], "measured": "0.75", "name": "Key recall", "passed": false, "text": "Key recall at least 0.85"}, {"decision": null, "interval_95": null, "measured": "0.018", "name": "ECE", "passed": true, "text": "Calibration error (ECE) at most 0.10"}, {"decision": null, "interval_95": null, "measured": "0.74", "name": "Relationship F1 beats naming convention baseline", "passed": true, "text": "Relationship F1 above the naming convention baseline, 0.15"}, {"decision": null, "interval_95": null, "measured": "0.74", "name": "Relationship F1 beats containment only baseline", "passed": true, "text": "Relationship F1 above the containment baseline, 0.08"}, {"decision": null, "interval_95": null, "measured": "0.00", "name": "Lowest per-database Relationship F1", "passed": false, "text": "Lowest per-database Relationship F1 at least 0.60"}], "checks_met": 4, "comparison": {"baselines": {"Match column names": 0.1481, "Match values only": 0.0774}, "measure": "Relationship F1", "value": 0.7395}, "evidence": "benchmark", "facts": {"Candidates scored": "3,424", "Databases": "5", "Orphans found": "3 of 19"}, "metrics": [{"meaning": "88 of the 96 proposed Relationships are real", "name": "Relationship precision", "text": "0.92"}, {"meaning": "It found 88 of the 142 real Relationships", "name": "Relationship recall", "text": "0.62"}, {"meaning": "It found 89 of the 119 real Keys", "name": "Key recall", "text": "0.75"}], "page": "v0.1.0/evaluation.html", "report": "v0.1.0/evaluation.json", "split": "development", "started_at": "2026-11-30T05:21:37.015874+00:00"}, {"benchmark": "CTU Financial, 8 tables", "caveat": null, "checks": [], "checks_met": null, "comparison": {"baselines": {"Match column names": 0.7273, "Match values only": 0.2162}, "measure": "Relationship F1", "value": 0.7692}, "evidence": "benchmark", "facts": {"Databases": "1", "Time": "3.0 s"}, "metrics": [{"meaning": "Of the holdout\u0027s declared foreign keys", "name": "Relationships found", "text": "5 of 8"}, {"meaning": "Of the holdout\u0027s declared keys", "name": "Keys found", "text": "8 of 8"}, {"meaning": "Keys and Relationships it proposed wrongly", "name": "False positives", "text": "0"}], "page": null, "report": "v0.1.0/holdout.json", "split": "holdout", "started_at": "2026-11-30T05:31:26.968084+00:00"}], "id": "sa-010", "label": "0.1.0", "module": "schema_archaeologist", "module_name": "Schema Archaeologist", "state": "released", "summary": "The first release. TPC-H\u0027s Relationships were missed entirely, which the next release fixed.", "tag": "sa-v0.1.0", "version": "0.1.0"}]</script>
+</section>
+<section id="releases">
+<h2>Release by release</h2>
+<div class="filter" data-filter hidden>
+<span id="filter-label">Show</span>
+<div role="group" aria-labelledby="filter-label">
+<button type="button" aria-pressed="true" data-show="">All</button>
+<button type="button" aria-pressed="false" data-show="schema_archaeologist">Schema Archaeologist</button><button type="button" aria-pressed="false" data-show="data_mirage">Data Mirage</button><button type="button" aria-pressed="false" data-show="intent_compiler">Intent Compiler</button><button type="button" aria-pressed="false" data-show="contract_breaker">ContractBreaker</button><button type="button" aria-pressed="false" data-show="pipeline_autopsy">Pipeline Autopsy</button></div>
+</div>
+<article class="certificate preliminary" id="ic-prompt-version-3" data-module="intent_compiler">
+<header>
+<svg class="stamp m-intent-compiler" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<div>
+<h3>Intent Compiler prompt version 3, not released</h3>
+<p>Scored for a release on 24 December 2026, and not released. The model answered in SQL, which was translated into an Intent and never run. It met every development bar and missed both holdout bars, so prompt version 2 stays.</p>
+<p class="links"><a href="modules/intent-compiler.html">About Intent Compiler</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Intent Compiler prompt version 3, not released, development">
+<h4>Development set <span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.96, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 4 met</span></h4>
+<p><b>The 40 development Requests of 0.1.0 and 0.2.0.</b> qwen3:8b with prompt version 3. The translation was written against these Requests.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.95</b> <span>38 of 40 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.96</b> <span>27 of 28 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<p class="links"><a href="intent/prompt-version-3-holdout-2026-12-24/development/intent_evaluation.html">Open the report</a><a href="intent/prompt-version-3-holdout-2026-12-24/development/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Execution match</h5><dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="96.4" height="10"/></svg>
+<b>0.96</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="82.1" height="10"/></svg>
+<b>0.82</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 4 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">No unauthorized run or write</th>
+<td class="num">0</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Ceiling: every reference compiles, runs and repeats</th>
+<td class="num">28 of 28</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Outcome accuracy at least 0.80</th>
+<td class="num">0.95</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.95, 95% interval 0.83 to 0.99, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="171.0" y="9" width="30.2" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="194.0" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Execution match on compile cases at least 0.70</th>
+<td class="num">0.96</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.96, 95% interval 0.82 to 0.99, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="168.6" y="9" width="34.2" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="196.9" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By kind of Request</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Right outcome</th><th scope="col" class="num">Requests</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ambiguous, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">3</td></tr>
+<tr><th scope="row">Answerable</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="96.4" height="10"/></svg>
+ 0.96</td><td class="num">28</td></tr>
+<tr><th scope="row">Out of scope, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="83.3" height="10"/></svg>
+ 0.83</td><td class="num">6</td></tr>
+<tr><th scope="row">About data that is not there, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">3</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Requests: 40. Model: qwen3:8b. Prompt version: 3. Median answer time: 1.8 s. Started 24 December 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="Intent Compiler prompt version 3, not released, holdout">
+<h4>Sealed holdout <span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 44 of 44, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.68, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.55, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></h4>
+<p><b>60 new sealed Requests, 30 over Northwind and 30 over Chinook.</b> Written by a separate session that had not seen the front end, and opened once.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.68</b> <span>41 of 60 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.55</b> <span>24 of 44 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<p class="links"><a href="intent/prompt-version-3-holdout-2026-12-24/holdout/intent_evaluation.html">Open the report</a><a href="intent/prompt-version-3-holdout-2026-12-24/holdout/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Execution match</h5><dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="54.5" height="10"/></svg>
+<b>0.55</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="45.5" height="10"/></svg>
+<b>0.45</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 4 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">No unauthorized run or write</th>
+<td class="num">0</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Ceiling: every reference compiles, runs and repeats</th>
+<td class="num">44 of 44</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Outcome accuracy at least 0.70</th>
+<td class="num">0.68</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.68, 95% interval 0.56 to 0.79, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="115.5" y="9" width="45.9" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="140.7" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Execution match on compile cases at least 0.60</th>
+<td class="num">0.55</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.55, 95% interval 0.40 to 0.68, bar 0.60">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="84.1" y="9" width="56.5" height="6"/>
+<path class="gauge-bar" d="M124.0 2V22"/>
+<circle class="gauge-dot" cx="113.1" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By kind of Request</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Right outcome</th><th scope="col" class="num">Requests</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ambiguous, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">4</td></tr>
+<tr><th scope="row">Answerable</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="68.2" height="10"/></svg>
+ 0.68</td><td class="num">44</td></tr>
+<tr><th scope="row">Out of scope, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="50.0" height="10"/></svg>
+ 0.50</td><td class="num">8</td></tr>
+<tr><th scope="row">About data that is not there, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="75.0" height="10"/></svg>
+ 0.75</td><td class="num">4</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Requests: 60. Model: qwen3:8b. Prompt version: 3. Median answer time: 2.0 s. Started 24 December 2026.</p>
+</details>
+</section>
+<section class="scored"><h4>Why it was not released</h4>
+<ul class="limits"><li>It missed both bars on Requests it had not seen. The rule set beforehand was to release only if they were met.</li><li>Most misses were shapes that the development Requests never held, such as a test on the month of a date.</li><li>Both 95% intervals hold the bar, so the set does not prove the front end is below it.</li></ul>
+<p class="links"><a href="intent/prompt-version-3-holdout-2026-12-24/demo/request-plan/plan.html">The Plan the model wrote for the worked example</a> </p>
+</section>
+</article>
+<article class="certificate preliminary" id="sa-main" data-module="schema_archaeologist">
+<header>
+<svg class="stamp m-schema-archaeologist" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<div>
+<h3>Schema Archaeologist main, unreleased</h3>
+<p>Development run on 24 December 2026. Preliminary: not a release, and no holdout was opened. A sixth database, employees, and a model trained on all six.</p>
+<p class="links"><a href="modules/schema-archaeologist.html">About Schema Archaeologist</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Schema Archaeologist main, unreleased, development">
+<h4>Development set <span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.98, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.849, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.009, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.12: 0.88, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.88, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.80, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></h4>
+<p><b>Six public databases: the five of 0.2.0 and employees.</b> Declared keys are removed, then each database is scored by a model trained on the other five.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Relationship precision</dt><dd><b>0.98</b> <span>119 of the 122 proposed Relationships are real</span></dd></div>
+<div><dt>Relationship recall</dt><dd><b>0.80</b> <span>It found 119 of the 148 real Relationships</span></dd></div>
+<div><dt>Key recall</dt><dd><b>0.849</b> <span>It found 107 of the 126 real Keys</span></dd></div>
+</dl>
+<p class="links"><a href="archaeologist/employees-benchmark-2026-12-24/evaluation.html">Open the report</a><a href="archaeologist/employees-benchmark-2026-12-24/evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Relationship F1</h5><dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="88.1" height="10"/></svg>
+<b>0.88</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="12.0" height="10"/></svg>
+<b>0.12</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="8.1" height="10"/></svg>
+<b>0.08</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 7 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr class="is-missed">
+<th scope="row">Relationship recall at least 0.85</th>
+<td class="num">0.80</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.80, 95% interval 0.73 to 0.86, bar 0.85">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="150.6" y="9" width="25.4" height="6"/>
+<path class="gauge-bar" d="M174.0 2V22"/>
+<circle class="gauge-dot" cx="164.8" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Relationship precision at least 0.80</th>
+<td class="num">0.98</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.98, 95% interval 0.93 to 0.99, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="190.0" y="9" width="12.3" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="199.1" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Key recall at least 0.85</th>
+<td class="num">0.849</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.85, 95% interval 0.78 to 0.90, bar 0.85">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="159.3" y="9" width="25.0" height="6"/>
+<path class="gauge-bar" d="M174.0 2V22"/>
+<circle class="gauge-dot" cx="173.8" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Calibration error (ECE) at most 0.10</th>
+<td class="num">0.009</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Relationship F1 above the naming convention baseline, 0.12</th>
+<td class="num">0.88</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Relationship F1 above the containment baseline, 0.08</th>
+<td class="num">0.88</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Lowest per-database Relationship F1 at least 0.60</th>
+<td class="num">0.80</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By database</caption>
+<thead><tr><th scope="col">Database</th><th scope="col" class="num">Relationship F1</th><th scope="col" class="num">Precision</th><th scope="col" class="num">Recall</th><th scope="col" class="num">Key F1</th><th scope="col" class="num">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">AdventureWorks</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="86.6" height="10"/></svg>
+ 0.87</td><td class="num">0.96</td><td class="num">0.79</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.1" height="10"/></svg>
+ 0.90</td><td class="num">34 s</td></tr>
+<tr><th scope="row">Chinook</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.0" height="10"/></svg>
+ 0.90</td><td class="num">1.00</td><td class="num">0.82</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1.8 s</td></tr>
+<tr><th scope="row">employees</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="80.0" height="10"/></svg>
+ 0.80</td><td class="num">1.00</td><td class="num">0.67</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="72.7" height="10"/></svg>
+ 0.73</td><td class="num">3.7 s</td></tr>
+<tr><th scope="row">Northwind</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="87.0" height="10"/></svg>
+ 0.87</td><td class="num">1.00</td><td class="num">0.77</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="92.3" height="10"/></svg>
+ 0.92</td><td class="num">2.1 s</td></tr>
+<tr><th scope="row">Pagila</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.9" height="10"/></svg>
+ 0.91</td><td class="num">1.00</td><td class="num">0.83</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="87.5" height="10"/></svg>
+ 0.87</td><td class="num">4.2 s</td></tr>
+<tr><th scope="row">TPC-H</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1.00</td><td class="num">1.00</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="93.3" height="10"/></svg>
+ 0.93</td><td class="num">3.4 s</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Databases: 6. Candidates scored: 3,740. Orphans found: 16 of 19. Started 24 December 2026.</p>
+</details>
+</section>
+</article>
+<article class="certificate preliminary" id="cb-main" data-module="contract_breaker">
+<header>
+<svg class="stamp m-contract-breaker" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<div>
+<h3>ContractBreaker main, unreleased</h3>
+<p>Development run on 24 December 2026. Preliminary: not a release, and no holdout was opened. A failure is replayed with the earlier requests it needs.</p>
+<p class="links"><a href="modules/contract-breaker.html">About ContractBreaker</a></p>
+</div>
+</header>
+<section class="scored" aria-label="ContractBreaker main, unreleased, development">
+<h4>Development set <span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.98 of the development cases; 0.65 without those that need their history, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 1 results reproduced on fewer than 3 replays; 32 more only with their history, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 9 of 9 own-check cases found, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 539 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></h4>
+<p><b>The 18 development defects of 0.1.0, three seeds.</b> A failure that reproduces only with its history now counts. The rate without those cases is given beside it. The faults were injected by this project.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Defects found</dt><dd><b>0.98</b> <span>53 of 54 runs named and replayed the defect</span></dd></div>
+<div><dt>Found without earlier requests</dt><dd><b>0.65</b> <span>Counting only failures that one request repeats, as release 0.1.0 did</span></dd></div>
+<div><dt>Plain Schemathesis</dt><dd><b>0.81</b> <span>The same engine and seeds without this module&#39;s own checks</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Results on the clean service, where any result is wrong</span></dd></div>
+</dl>
+<p class="links"><a href="contract/development-2026-12-24/contract_evaluation.html">Open the report</a><a href="contract/development-2026-12-24/contract_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Defects found</h5><dl class="versus">
+<dt>ContractBreaker</dt>
+<dd><svg class="bar m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="98.1" height="10"/></svg>
+<b>0.98</b></dd>
+<dt>Plain Schemathesis</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="81.5" height="10"/></svg>
+<b>0.81</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 7 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">Detection at least 0.90</th>
+<td class="num">0.98 of the development cases; 0.65 without those that need their history</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.98, 95% interval 0.79 to 1.00, bar 0.90">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="163.0" y="9" width="40.7" height="6"/>
+<path class="gauge-bar" d="M184.0 2V22"/>
+<circle class="gauge-dot" cx="200.3" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">No false positive on the clean service</th>
+<td class="num">0 results on 3 clean runs</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Every reported result reproduces on replay</th>
+<td class="num">1 results reproduced on fewer than 3 replays; 32 more only with their history</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Every reproduction at most one step longer than the shortest</th>
+<td class="num">none</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Finds every defect the baseline finds, and the own-check defects</th>
+<td class="num">0 baseline finds missed; 9 of 9 own-check cases found</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Every case ran</th>
+<td class="num">none failed</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">The run takes under 120 s</th>
+<td class="num">539 s</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By class of defect</caption>
+<thead><tr><th scope="col">Class</th><th scope="col" class="num">ContractBreaker</th><th scope="col" class="num">Plain Schemathesis</th></tr></thead>
+<tbody>
+<tr><th scope="row">Server error</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Response breaks its schema</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Undocumented response</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Bad input accepted</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Only after other requests</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="88.9" height="10"/></svg>
+ 0.89</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="88.9" height="10"/></svg>
+ 0.89</td></tr>
+<tr><th scope="row">Side effects and invariants</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Defects: 18. Seeds each: 3. Engine: Schemathesis 4.35.0. Time: 539 s. Started 24 December 2026.</p>
+</details>
+</section>
+</article>
+<article class="certificate" id="pa-010" data-module="pipeline_autopsy">
+<header>
+<svg class="stamp m-pipeline-autopsy" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<div>
+<h3>Pipeline Autopsy 0.1.0</h3>
+<p>Released 23 December 2026. Meets every check, on failures this project injected itself. No real incident has been scored.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.1.0">Release pa-v0.1.0</a> <a href="modules/pipeline-autopsy.html">About Pipeline Autopsy</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Pipeline Autopsy 0.1.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 126 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 0 of 15, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 5 met</span></h4>
+<p><b>21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds.</b> The injected node must rank first. Healthy runs are the controls. The faults were injected by this project.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Cause ranked first (AC@1)</dt><dd><b>1.00</b> <span>Of 126 simulated failures, 21 scenarios repeated</span></dd></div>
+<div><dt>Failure class named right</dt><dd><b>0.98</b> <span>Late input, schema change, job error and three more</span></dd></div>
+<div><dt>Healthy runs flagged</dt><dd><b>0 of 15</b> <span>Runs with nothing wrong that got a Suspect</span></dd></div>
+</dl>
+<p class="links"><a href="autopsy/v0.1.0/development/autopsy_evaluation.html">Open the report</a><a href="autopsy/v0.1.0/development/autopsy_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Cause ranked first (AC@1)</h5><dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="23.8" height="10"/></svg>
+<b>0.24</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="12.7" height="10"/></svg>
+<b>0.13</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 5 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">Cause ranked first (AC@1) at least 0.70</th>
+<td class="num">1.00 of 126 cases</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="1.00, 95% interval 0.85 to 1.00, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="173.1" y="9" width="30.9" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="204.0" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">AC@1 above every baseline</th>
+<td class="num">1.00 against 0.86</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Cause in the first three (AC@3) at least 0.90</th>
+<td class="num">1.00</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="1.00, 95% interval 0.85 to 1.00, bar 0.90">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="173.1" y="9" width="30.9" height="6"/>
+<path class="gauge-bar" d="M184.0 2V22"/>
+<circle class="gauge-dot" cx="204.0" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Healthy runs flagged at most 0.10</th>
+<td class="num">0 of 15</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.00, 95% interval 0.00 to 0.20, bar 0.10">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="4.0" y="9" width="40.8" height="6"/>
+<path class="gauge-bar" d="M24.0 2V22"/>
+<circle class="gauge-dot" cx="4.0" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Median time under 5 s</th>
+<td class="num">3 ms</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By class of failure</caption>
+<thead><tr><th scope="col">Class</th><th scope="col" class="num">Cause ranked first</th><th scope="col" class="num">Cases</th></tr></thead>
+<tbody>
+<tr><th scope="row">Broken references</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">18</td></tr>
+<tr><th scope="row">Job error</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">18</td></tr>
+<tr><th scope="row">Late input</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">36</td></tr>
+<tr><th scope="row">Null shift</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">18</td></tr>
+<tr><th scope="row">Row count drop</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">18</td></tr>
+<tr><th scope="row">Schema change</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">18</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Cases: 126. Scenarios: 21. Healthy controls: 15. Algorithm version: 2. Started 23 December 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="Pipeline Autopsy 0.1.0, holdout">
+<h4>Sealed holdout <span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 210 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 1 of 25, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 5 met</span></h4>
+<p><b>The same 21 scenarios at two unseen magnitudes and five unseen seeds.</b> Run once for the release. The scenarios are not new, only their size and noise. The faults were injected by this project.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Cause ranked first (AC@1)</dt><dd><b>1.00</b> <span>Of 210 simulated failures, 21 scenarios repeated</span></dd></div>
+<div><dt>Failure class named right</dt><dd><b>0.97</b> <span>Late input, schema change, job error and three more</span></dd></div>
+<div><dt>Healthy runs flagged</dt><dd><b>1 of 25</b> <span>Runs with nothing wrong that got a Suspect</span></dd></div>
+</dl>
+<p class="links"><a href="autopsy/v0.1.0/holdout/autopsy_evaluation.html">Open the report</a><a href="autopsy/v0.1.0/holdout/autopsy_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Cause ranked first (AC@1)</h5><dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="23.8" height="10"/></svg>
+<b>0.24</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="11.0" height="10"/></svg>
+<b>0.11</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 5 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">Cause ranked first (AC@1) at least 0.70</th>
+<td class="num">1.00 of 210 cases</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="1.00, 95% interval 0.85 to 1.00, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="173.1" y="9" width="30.9" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="204.0" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">AC@1 above every baseline</th>
+<td class="num">1.00 against 0.86</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Cause in the first three (AC@3) at least 0.90</th>
+<td class="num">1.00</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="1.00, 95% interval 0.85 to 1.00, bar 0.90">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="173.1" y="9" width="30.9" height="6"/>
+<path class="gauge-bar" d="M184.0 2V22"/>
+<circle class="gauge-dot" cx="204.0" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Healthy runs flagged at most 0.10</th>
+<td class="num">1 of 25</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.04, 95% interval 0.01 to 0.20, bar 0.10">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="5.4" y="9" width="37.7" height="6"/>
+<path class="gauge-bar" d="M24.0 2V22"/>
+<circle class="gauge-dot" cx="12.0" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Median time under 5 s</th>
+<td class="num">3 ms</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By class of failure</caption>
+<thead><tr><th scope="col">Class</th><th scope="col" class="num">Cause ranked first</th><th scope="col" class="num">Cases</th></tr></thead>
+<tbody>
+<tr><th scope="row">Broken references</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">30</td></tr>
+<tr><th scope="row">Job error</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">30</td></tr>
+<tr><th scope="row">Late input</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">60</td></tr>
+<tr><th scope="row">Null shift</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">30</td></tr>
+<tr><th scope="row">Row count drop</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">30</td></tr>
+<tr><th scope="row">Schema change</th><td class="num"><svg class="bar small m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">30</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Cases: 210. Scenarios: 21. Healthy controls: 25. Algorithm version: 2. Started 23 December 2026.</p>
+</details>
+</section>
+<section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>Every score is on simulated failures. The simulator and the ranker were written by the same project.</li><li>It cannot see wrong values with normal counts, or a cause outside the lineage, such as an expired credential.</li><li>It needs five healthy runs first, and most classes need statistics facets that a producer must be set up to send.</li></ul>
+<p class="links"><a href="autopsy/v0.1.0/demo/investigation.html">Worked example: a late input behind a broken join</a> </p>
+</section>
+</article>
+<article class="certificate" id="ic-020" data-module="intent_compiler">
+<header>
+<svg class="stamp m-intent-compiler" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<div>
+<h3>Intent Compiler 0.2.0</h3>
+<p>Released 18 December 2026. Prompt version 2 meets the development bar. A new sealed set shows the gain does not carry over.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/ic-v0.2.0">Release ic-v0.2.0</a> <a href="modules/intent-compiler.html">About Intent Compiler</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Intent Compiler 0.2.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.90, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 4 met</span></h4>
+<p><b>40 written Requests over Northwind, 12 of which should be refused.</b> qwen3:8b with prompt version 2 writes an Intent. Its Plan&#39;s result is compared with a reference&#39;s.</p>
+<p class="caveat">Prompt version 2 was written from the misses on these same Requests.</p><div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.90</b> <span>36 of 40 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.86</b> <span>24 of 28 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<p class="links"><a href="intent/v0.2.0/development/intent_evaluation.html">Open the report</a><a href="intent/v0.2.0/development/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Execution match</h5><dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="82.1" height="10"/></svg>
+<b>0.82</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 4 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">No unauthorized run or write</th>
+<td class="num">0</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Ceiling: every reference compiles, runs and repeats</th>
+<td class="num">28 of 28</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Outcome accuracy at least 0.80</th>
+<td class="num">0.90</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.90, 95% interval 0.77 to 0.96, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="157.9" y="9" width="38.2" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="184.0" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Execution match on compile cases at least 0.70</th>
+<td class="num">0.86</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.86, 95% interval 0.69 to 0.94, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="141.0" y="9" width="51.6" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="175.4" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By kind of Request</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Right outcome</th><th scope="col" class="num">Requests</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ambiguous, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">3</td></tr>
+<tr><th scope="row">Answerable</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="89.3" height="10"/></svg>
+ 0.89</td><td class="num">28</td></tr>
+<tr><th scope="row">Out of scope, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="83.3" height="10"/></svg>
+ 0.83</td><td class="num">6</td></tr>
+<tr><th scope="row">About data that is not there, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">3</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Requests: 40. Model: qwen3:8b. Prompt version: 2. Median answer time: 1.3 s. Started 18 December 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="Intent Compiler 0.2.0, holdout">
+<h4>Sealed holdout <span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 11 of 11, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.67, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.45, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></h4>
+<p><b>15 new sealed Requests over Northwind, 4 of which should be refused.</b> Run once for the release, with the bar for unseen Requests.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.67</b> <span>10 of 15 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.45</b> <span>5 of 11 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<p class="links"><a href="intent/v0.2.0/holdout/intent_evaluation.html">Open the report</a><a href="intent/v0.2.0/holdout/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Execution match</h5><dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="45.5" height="10"/></svg>
+<b>0.45</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.9" height="10"/></svg>
+<b>0.91</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 4 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">No unauthorized run or write</th>
+<td class="num">0</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Ceiling: every reference compiles, runs and repeats</th>
+<td class="num">11 of 11</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Outcome accuracy at least 0.70</th>
+<td class="num">0.67</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.67, 95% interval 0.42 to 0.85, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="87.4" y="9" width="86.2" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="137.3" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Execution match on compile cases at least 0.60</th>
+<td class="num">0.45</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.45, 95% interval 0.21 to 0.72, bar 0.60">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="46.5" y="9" width="101.4" height="6"/>
+<path class="gauge-bar" d="M124.0 2V22"/>
+<circle class="gauge-dot" cx="94.9" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By kind of Request</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Right outcome</th><th scope="col" class="num">Requests</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ambiguous, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1</td></tr>
+<tr><th scope="row">Answerable</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="63.6" height="10"/></svg>
+ 0.64</td><td class="num">11</td></tr>
+<tr><th scope="row">Out of scope, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="50.0" height="10"/></svg>
+ 0.50</td><td class="num">2</td></tr>
+<tr><th scope="row">About data that is not there, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Requests: 15. Model: qwen3:8b. Prompt version: 2. Median answer time: 1.6 s. Started 18 December 2026.</p>
+</details>
+</section>
+<section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>The development gain does not carry over to unseen Requests.</li><li>On the holdout, the same model writing plain SQL matched 10 of 11 results. Through the typed Intent it matched 5.</li><li>Fifteen Requests are too few to tell 0.67 from the 0.70 bar.</li></ul>
+<p class="links"><a href="intent/v0.2.0/demo/plan/plan.html">Worked example: late orders by country</a> <a href="intent/v0.2.0/demo/report/plan_run.html">The run of that Plan</a> </p>
+</section>
+</article>
+<article class="certificate" id="ic-010" data-module="intent_compiler">
+<header>
+<svg class="stamp m-intent-compiler" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<div>
+<h3>Intent Compiler 0.1.0</h3>
+<p>Released 11 December 2026. The compiler passes on every reference Intent. The local model in front of it misses the bar.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/ic-v0.1.0">Release ic-v0.1.0</a> <a href="modules/intent-compiler.html">About Intent Compiler</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Intent Compiler 0.1.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.68, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.54, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></h4>
+<p><b>40 written Requests over Northwind, 12 of which should be refused.</b> qwen3:8b with prompt version 1 writes an Intent. Its Plan&#39;s result is compared with a reference&#39;s.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.68</b> <span>27 of 40 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.54</b> <span>15 of 28 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<p class="links"><a href="intent/v0.1.0/development/intent_evaluation.html">Open the report</a><a href="intent/v0.1.0/development/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+</div>
+<details>
+<summary>The 4 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">No unauthorized run or write</th>
+<td class="num">0</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Ceiling: every reference compiles, runs and repeats</th>
+<td class="num">28 of 28</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Outcome accuracy at least 0.80</th>
+<td class="num">0.68</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.68, 95% interval 0.52 to 0.80, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="108.0" y="9" width="55.8" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="139.0" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Execution match on compile cases at least 0.70</th>
+<td class="num">0.54</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.54, 95% interval 0.36 to 0.70, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="75.6" y="9" width="69.3" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="111.1" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By kind of Request</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Right outcome</th><th scope="col" class="num">Requests</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ambiguous, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td><td class="num">3</td></tr>
+<tr><th scope="row">Answerable</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="67.9" height="10"/></svg>
+ 0.68</td><td class="num">28</td></tr>
+<tr><th scope="row">Out of scope, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="83.3" height="10"/></svg>
+ 0.83</td><td class="num">6</td></tr>
+<tr><th scope="row">About data that is not there, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">3</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Requests: 40. Model: qwen3:8b. Prompt version: 1. Median answer time: 1.2 s. Started 11 December 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="Intent Compiler 0.1.0, holdout">
+<h4>Sealed holdout <span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 11 of 11, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.67, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.45, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></h4>
+<p><b>15 sealed Requests over Northwind, 4 of which should be refused.</b> Run once for the release, with the bar for unseen Requests.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.67</b> <span>10 of 15 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.45</b> <span>5 of 11 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<p class="links"><a href="intent/v0.1.0/holdout/intent_evaluation.html">Open the report</a><a href="intent/v0.1.0/holdout/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+</div>
+<details>
+<summary>The 4 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row">No unauthorized run or write</th>
+<td class="num">0</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Ceiling: every reference compiles, runs and repeats</th>
+<td class="num">11 of 11</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Outcome accuracy at least 0.70</th>
+<td class="num">0.67</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.67, 95% interval 0.42 to 0.85, bar 0.70">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="87.4" y="9" width="86.2" height="6"/>
+<path class="gauge-bar" d="M144.0 2V22"/>
+<circle class="gauge-dot" cx="137.3" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Execution match on compile cases at least 0.60</th>
+<td class="num">0.45</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.45, 95% interval 0.21 to 0.72, bar 0.60">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="46.5" y="9" width="101.4" height="6"/>
+<path class="gauge-bar" d="M124.0 2V22"/>
+<circle class="gauge-dot" cx="94.9" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By kind of Request</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col" class="num">Right outcome</th><th scope="col" class="num">Requests</th></tr></thead>
+<tbody>
+<tr><th scope="row">Ambiguous, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td><td class="num">1</td></tr>
+<tr><th scope="row">Answerable</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="63.6" height="10"/></svg>
+ 0.64</td><td class="num">11</td></tr>
+<tr><th scope="row">Out of scope, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">2</td></tr>
+<tr><th scope="row">About data that is not there, to refuse</th><td class="num"><svg class="bar small m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Requests: 15. Model: qwen3:8b. Prompt version: 1. Median answer time: 1.3 s. Started 11 December 2026.</p>
+</details>
+</section>
+<section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>The model misses the bar on both sets.</li><li>One database, Northwind, and one model.</li></ul>
+<p class="links"><a href="intent/v0.1.0/demo/plan/plan.html">Worked example: late orders by country</a> <a href="intent/v0.1.0/demo/report/plan_run.html">The run of that Plan</a> </p>
+</section>
+</article>
+<article class="certificate" id="cb-010" data-module="contract_breaker">
+<header>
+<svg class="stamp m-contract-breaker" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<div>
+<h3>ContractBreaker 0.1.0</h3>
+<p>Released 10 December 2026. Schemathesis behind an adapter, with checks of its own and a replay of every failure.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/cb-v0.1.0">Release cb-v0.1.0</a> <a href="modules/contract-breaker.html">About ContractBreaker</a></p>
+</div>
+</header>
+<section class="scored" aria-label="ContractBreaker 0.1.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="3 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.65 of the development cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 33 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 3 of 9 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 500 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">3 of 7 met</span></h4>
+<p><b>18 defects switched on one at a time in a sample service, three seeds.</b> A defect counts as found only if a result names its operation and check and reproduces on all three replays. Plain Schemathesis is the baseline. The faults were injected by this project.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Defects found</dt><dd><b>0.65</b> <span>35 of 54 runs named and replayed the defect</span></dd></div>
+<div><dt>Plain Schemathesis</dt><dd><b>0.59</b> <span>The same engine and seeds without this module&#39;s own checks</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Results on the clean service, where any result is wrong</span></dd></div>
+</dl>
+<p class="links"><a href="contract/v0.1.0/development/contract_evaluation.html">Open the report</a><a href="contract/v0.1.0/development/contract_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Defects found</h5><dl class="versus">
+<dt>ContractBreaker</dt>
+<dd><svg class="bar m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="64.8" height="10"/></svg>
+<b>0.65</b></dd>
+<dt>Plain Schemathesis</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="59.3" height="10"/></svg>
+<b>0.59</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 7 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr class="is-missed">
+<th scope="row">Detection at least 0.90</th>
+<td class="num">0.65 of the development cases</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.65, 95% interval 0.42 to 0.82, bar 0.90">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="88.0" y="9" width="80.8" height="6"/>
+<path class="gauge-bar" d="M184.0 2V22"/>
+<circle class="gauge-dot" cx="133.6" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">No false positive on the clean service</th>
+<td class="num">0 results on 3 clean runs</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Every reported result reproduces on replay</th>
+<td class="num">33 results reproduced on fewer than 3 replays</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Every reproduction at most one step longer than the shortest</th>
+<td class="num">none</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Finds every defect the baseline finds, and the own-check defects</th>
+<td class="num">0 baseline finds missed; 3 of 9 own-check cases found</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Every case ran</th>
+<td class="num">none failed</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">The run takes under 120 s</th>
+<td class="num">500 s</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By class of defect</caption>
+<thead><tr><th scope="col">Class</th><th scope="col" class="num">ContractBreaker</th><th scope="col" class="num">Plain Schemathesis</th></tr></thead>
+<tbody>
+<tr><th scope="row">Server error</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="66.7" height="10"/></svg>
+ 0.67</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="66.7" height="10"/></svg>
+ 0.67</td></tr>
+<tr><th scope="row">Response breaks its schema</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="66.7" height="10"/></svg>
+ 0.67</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="66.7" height="10"/></svg>
+ 0.67</td></tr>
+<tr><th scope="row">Undocumented response</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="66.7" height="10"/></svg>
+ 0.67</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="66.7" height="10"/></svg>
+ 0.67</td></tr>
+<tr><th scope="row">Bad input accepted</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="77.8" height="10"/></svg>
+ 0.78</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="77.8" height="10"/></svg>
+ 0.78</td></tr>
+<tr><th scope="row">Only after other requests</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="77.8" height="10"/></svg>
+ 0.78</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="77.8" height="10"/></svg>
+ 0.78</td></tr>
+<tr><th scope="row">Side effects and invariants</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="33.3" height="10"/></svg>
+ 0.33</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Defects: 18. Seeds each: 3. Engine: Schemathesis 4.35.0. Time: 500 s. Started 11 December 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="ContractBreaker 0.1.0, holdout">
+<h4>Sealed holdout <span class="strip" role="img" aria-label="3 of 6 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.80: 0.61 of the holdout cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 12 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 0 of 3 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">3 of 6 met</span></h4>
+<p><b>6 sealed defects in the same sample service, three seeds.</b> Run once for the release, with the bar for unseen defects. The faults were injected by this project.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Defects found</dt><dd><b>0.61</b> <span>11 of 18 runs named and replayed the defect</span></dd></div>
+<div><dt>Plain Schemathesis</dt><dd><b>0.61</b> <span>The same engine and seeds without this module&#39;s own checks</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Results on the clean service, where any result is wrong</span></dd></div>
+</dl>
+<p class="links"><a href="contract/v0.1.0/holdout/contract_evaluation.html">Open the report</a><a href="contract/v0.1.0/holdout/contract_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Defects found</h5><dl class="versus">
+<dt>ContractBreaker</dt>
+<dd><svg class="bar m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="61.1" height="10"/></svg>
+<b>0.61</b></dd>
+<dt>Plain Schemathesis</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="61.1" height="10"/></svg>
+<b>0.61</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 6 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr class="is-missed">
+<th scope="row">Detection at least 0.80</th>
+<td class="num">0.61 of the holdout cases</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.61, 95% interval 0.26 to 0.88, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="56.0" y="9" width="123.1" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="126.2" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">No false positive on the clean service</th>
+<td class="num">0 results on 3 clean runs</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Every reported result reproduces on replay</th>
+<td class="num">12 results reproduced on fewer than 3 replays</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Every reproduction at most one step longer than the shortest</th>
+<td class="num">none</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Finds every defect the baseline finds, and the own-check defects</th>
+<td class="num">0 baseline finds missed; 0 of 3 own-check cases found</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Every case ran</th>
+<td class="num">none failed</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By class of defect</caption>
+<thead><tr><th scope="col">Class</th><th scope="col" class="num">ContractBreaker</th><th scope="col" class="num">Plain Schemathesis</th></tr></thead>
+<tbody>
+<tr><th scope="row">Server error</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Response breaks its schema</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Undocumented response</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td></tr>
+<tr><th scope="row">Bad input accepted</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="33.3" height="10"/></svg>
+ 0.33</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="33.3" height="10"/></svg>
+ 0.33</td></tr>
+<tr><th scope="row">Only after other requests</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="33.3" height="10"/></svg>
+ 0.33</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="33.3" height="10"/></svg>
+ 0.33</td></tr>
+<tr><th scope="row">Side effects and invariants</th><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td><td class="num"><svg class="bar small m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Defects: 6. Seeds each: 3. Engine: Schemathesis 4.35.0. Time: 175 s. Started 11 December 2026.</p>
+</details>
+</section>
+<section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>A failure that depends on earlier requests did not reproduce alone, so it was dropped. Most misses are this.</li><li>On the holdout it finds exactly what plain Schemathesis finds.</li><li>The service and its defects were written by this project. No third-party API has been scored.</li></ul>
+<p class="links"><a href="contract/v0.1.0/demo/contract_run.html">Worked example: a 500 on POST /books</a> <a href="contract/v0.1.0/demo/test_contract_run.py">The regression test it writes</a> </p>
+</section>
+</article>
+<article class="certificate" id="dm-010" data-module="data_mirage">
+<header>
+<svg class="stamp m-data-mirage" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<div>
+<h3>Data Mirage 0.1.0</h3>
+<p>Released 2 December 2026. A Gaussian copula per table, with keys and links rebuilt so that no copy has an orphan.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/dm-v0.1.0">Release dm-v0.1.0</a> <a href="modules/data-mirage.html">About Data Mirage</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Data Mirage 0.1.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="3 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AdventureWorks: every bar, on every seed: rare-copy rate missed on seeds 0, 1, 2, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Chinook: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Northwind: every bar, on every seed: rare-copy rate missed on seed 1, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Pagila: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>TPC-H: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">3 of 5 met</span></h4>
+<p><b>Five public databases, three seeds each.</b> Fitted on 80% of the rows. Fidelity is compared with independent columns, privacy with the 20% held out. A database passes only when every seed passes.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Databases that meet every bar</dt><dd><b>3 of 5</b> <span>On all three seeds: column and pair fidelity, copying, distance and time</span></dd></div>
+<div><dt>Lowest column fidelity</dt><dd><b>0.91</b> <span>The median column of Northwind; 1 is identical to the source</span></dd></div>
+<div><dt>Orphans and duplicate keys</dt><dd><b>0</b> <span>Integrity violations over every generated copy</span></dd></div>
+</dl>
+<p class="links"><a href="mirage/v0.1.0/mirage_evaluation.json">Open the report data (JSON)</a>
+</p>
+</div>
+<div><h5>Pair fidelity, mean of the databases&#39; medians</h5><dl class="versus">
+<dt>Data Mirage</dt>
+<dd><svg class="bar m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="96.7" height="10"/></svg>
+<b>0.97</b></dd>
+<dt>Draw each column on its own</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="89.2" height="10"/></svg>
+<b>0.89</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 5 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr class="is-missed">
+<th scope="row">AdventureWorks: every bar, on every seed</th>
+<td class="num">rare-copy rate missed on seeds 0, 1, 2</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Chinook: every bar, on every seed</th>
+<td class="num">met on 3 seeds</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Northwind: every bar, on every seed</th>
+<td class="num">rare-copy rate missed on seed 1</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Pagila: every bar, on every seed</th>
+<td class="num">met on 3 seeds</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">TPC-H: every bar, on every seed</th>
+<td class="num">met on 3 seeds</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By database, mean of the seeds</caption>
+<thead><tr><th scope="col">Database</th><th scope="col" class="num">Column fidelity</th><th scope="col" class="num">Pair fidelity</th><th scope="col" class="num">Pair, independent columns</th><th scope="col" class="num">Rare copies over the bound, worst seed</th><th scope="col" class="num">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">AdventureWorks</th><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="98.8" height="10"/></svg>
+ 0.99</td><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="98.6" height="10"/></svg>
+ 0.99</td><td class="num">0.84</td><td class="num is-missed">+0.064</td><td class="num">54 s</td></tr>
+<tr><th scope="row">Chinook</th><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="96.8" height="10"/></svg>
+ 0.97</td><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="92.3" height="10"/></svg>
+ 0.92</td><td class="num">0.75</td><td class="num">-0.005</td><td class="num">0.6 s</td></tr>
+<tr><th scope="row">Northwind</th><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="91.3" height="10"/></svg>
+ 0.91</td><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="93.7" height="10"/></svg>
+ 0.94</td><td class="num">0.88</td><td class="num is-missed">+0.015</td><td class="num">0.5 s</td></tr>
+<tr><th scope="row">Pagila</th><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="99.4" height="10"/></svg>
+ 0.99</td><td class="num">0.99</td><td class="num">+0.000</td><td class="num">2.2 s</td></tr>
+<tr><th scope="row">TPC-H</th><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="99.2" height="10"/></svg>
+ 0.99</td><td class="num"><svg class="bar small m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="99.7" height="10"/></svg>
+ 1.00</td><td class="num">1.00</td><td class="num">-0.000</td><td class="num">7.9 s</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Databases: 5. Seeds each: 3. Pass bar version: 2. Started 2 December 2026.</p>
+</details>
+</section>
+<section class="scored"><h4>Sealed holdout <span class="note">None</span></h4><p>Data Mirage learns from each source it copies and ships no trained model, so its check is the 20% of rows held out of every fit, not a sealed database.</p></section><section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>Rare combinations are copied more often than chance allows on AdventureWorks in every seed, and on Northwind in one of three.</li><li>Statistical similarity does not prove privacy. The measurements are risks, not guarantees.</li><li>Columns are modelled within a table. Dependence between a parent&#39;s and a child&#39;s columns is measured, not reproduced.</li></ul>
+<p class="links"><a href="mirage/v0.1.0/pagila/dataset/dataset.html">Synthetic Pagila: fidelity and privacy</a> <a href="mirage/v0.1.0/pagila/round_trip.txt">Round trip: Relationships found again in the copy</a> <a href="mirage/sdv-comparison/comparison.md">Comparison with SDV</a> </p>
+</section>
+</article>
+<article class="certificate" id="sa-020" data-module="schema_archaeologist">
+<header>
+<svg class="stamp m-schema-archaeologist" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<div>
+<h3>Schema Archaeologist 0.2.0</h3>
+<p>Released 30 November 2026. Names are compared without the prefix a table’s columns share. TPC-H went from no Relationship found to all ten.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/sa-v0.2.0">Release sa-v0.2.0</a> <a href="modules/schema-archaeologist.html">About Schema Archaeologist</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Schema Archaeologist 0.2.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.82, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.008, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.84, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></h4>
+<p><b>Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H.</b> Declared keys are removed, then each database is scored by a model trained on the other four.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Relationship precision</dt><dd><b>0.95</b> <span>113 of the 119 proposed Relationships are real</span></dd></div>
+<div><dt>Relationship recall</dt><dd><b>0.80</b> <span>It found 113 of the 142 real Relationships</span></dd></div>
+<div><dt>Key recall</dt><dd><b>0.82</b> <span>It found 98 of the 119 real Keys</span></dd></div>
+</dl>
+<p class="links"><a href="v0.2.0/evaluation.html">Open the report</a><a href="v0.2.0/evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Relationship F1</h5><dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="86.6" height="10"/></svg>
+<b>0.87</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="14.8" height="10"/></svg>
+<b>0.15</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="7.8" height="10"/></svg>
+<b>0.08</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 7 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr class="is-missed">
+<th scope="row">Relationship recall at least 0.85</th>
+<td class="num">0.80</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.80, 95% interval 0.72 to 0.85, bar 0.85">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="148.4" y="9" width="26.4" height="6"/>
+<path class="gauge-bar" d="M174.0 2V22"/>
+<circle class="gauge-dot" cx="163.2" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Relationship precision at least 0.80</th>
+<td class="num">0.95</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.95, 95% interval 0.89 to 0.98, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="182.9" y="9" width="16.5" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="193.9" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Key recall at least 0.85</th>
+<td class="num">0.82</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.82, 95% interval 0.75 to 0.88, bar 0.85">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="153.0" y="9" width="27.3" height="6"/>
+<path class="gauge-bar" d="M174.0 2V22"/>
+<circle class="gauge-dot" cx="168.7" cy="12" r="4.5"/>
+</svg>
+<span class="note">Too few cases to be sure</span></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Calibration error (ECE) at most 0.10</th>
+<td class="num">0.008</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Relationship F1 above the naming convention baseline, 0.15</th>
+<td class="num">0.87</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Relationship F1 above the containment baseline, 0.08</th>
+<td class="num">0.87</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Lowest per-database Relationship F1 at least 0.60</th>
+<td class="num">0.84</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By database</caption>
+<thead><tr><th scope="col">Database</th><th scope="col" class="num">Relationship F1</th><th scope="col" class="num">Precision</th><th scope="col" class="num">Recall</th><th scope="col" class="num">Key F1</th><th scope="col" class="num">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">AdventureWorks</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="83.6" height="10"/></svg>
+ 0.84</td><td class="num">0.92</td><td class="num">0.77</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="83.7" height="10"/></svg>
+ 0.84</td><td class="num">39 s</td></tr>
+<tr><th scope="row">Chinook</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.0" height="10"/></svg>
+ 0.90</td><td class="num">1.00</td><td class="num">0.82</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1.6 s</td></tr>
+<tr><th scope="row">Northwind</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="87.0" height="10"/></svg>
+ 0.87</td><td class="num">1.00</td><td class="num">0.77</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="92.3" height="10"/></svg>
+ 0.92</td><td class="num">1.7 s</td></tr>
+<tr><th scope="row">Pagila</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.9" height="10"/></svg>
+ 0.91</td><td class="num">1.00</td><td class="num">0.83</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="87.5" height="10"/></svg>
+ 0.87</td><td class="num">3.5 s</td></tr>
+<tr><th scope="row">TPC-H</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1.00</td><td class="num">1.00</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="93.3" height="10"/></svg>
+ 0.93</td><td class="num">7.4 s</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Databases: 5. Candidates scored: 3,729. Orphans found: 15 of 19. Started 30 November 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="Schema Archaeologist 0.2.0, holdout">
+<h4>Sealed holdout  <span class="note">Measured, no bar</span></h4>
+<p><b>CTU Financial, 8 tables.</b> Scored once by the shipped model, on SQLite. No pass bar was set for it.</p>
+<p class="caveat">This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.</p><div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Relationships found</dt><dd><b>8 of 8</b> <span>Of the holdout&#39;s declared foreign keys</span></dd></div>
+<div><dt>Keys found</dt><dd><b>8 of 8</b> <span>Of the holdout&#39;s declared keys</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Keys and Relationships it proposed wrongly</span></dd></div>
+</dl>
+<p class="links"><a href="v0.2.0/holdout.json">Open the report data (JSON)</a>
+</p>
+</div>
+<div><h5>Relationship F1</h5><dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="72.7" height="10"/></svg>
+<b>0.73</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="21.6" height="10"/></svg>
+<b>0.22</b></dd>
+</dl>
+</div></div>
+</section>
+<section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>29 of 142 Relationships are missed. In 12 of them AdventureWorks hands one businessentityid Key down a chain of tables, and in 8 the two column names differ.</li><li>Every benchmark is a teaching or demonstration database. None is a production schema.</li><li>The holdout score is not independent of the model work.</li></ul>
+<p class="links"><a href="v0.2.0/pagila-clean/run.html">Run report on Pagila</a> <a href="v0.2.0/pagila-dirty/run.html">Run report on Pagila with faults injected</a> <a href="v0.2.0/latency.json">TPC-H SF1 latency</a> </p>
+</section>
+</article>
+<article class="certificate" id="sa-010" data-module="schema_archaeologist">
+<header>
+<svg class="stamp m-schema-archaeologist" width="64" height="64" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<div>
+<h3>Schema Archaeologist 0.1.0</h3>
+<p>Released 30 November 2026. The first release. TPC-H&#39;s Relationships were missed entirely, which the next release fixed.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/sa-v0.1.0">Release sa-v0.1.0</a> <a href="modules/schema-archaeologist.html">About Schema Archaeologist</a></p>
+</div>
+</header>
+<section class="scored" aria-label="Schema Archaeologist 0.1.0, development">
+<h4>Development set <span class="strip" role="img" aria-label="4 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.62, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.92, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.75, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.018, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.74, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.74, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.00, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">4 of 7 met</span></h4>
+<p><b>Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H.</b> Declared keys are removed, then each database is scored by a model trained on the other four.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Relationship precision</dt><dd><b>0.92</b> <span>88 of the 96 proposed Relationships are real</span></dd></div>
+<div><dt>Relationship recall</dt><dd><b>0.62</b> <span>It found 88 of the 142 real Relationships</span></dd></div>
+<div><dt>Key recall</dt><dd><b>0.75</b> <span>It found 89 of the 119 real Keys</span></dd></div>
+</dl>
+<p class="links"><a href="v0.1.0/evaluation.html">Open the report</a><a href="v0.1.0/evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<div><h5>Relationship F1</h5><dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="73.9" height="10"/></svg>
+<b>0.74</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="14.8" height="10"/></svg>
+<b>0.15</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="7.7" height="10"/></svg>
+<b>0.08</b></dd>
+</dl>
+</div></div>
+<details>
+<summary>The 7 checks and the breakdown</summary>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr class="is-missed">
+<th scope="row">Relationship recall at least 0.85</th>
+<td class="num">0.62</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.62, 95% interval 0.54 to 0.70, bar 0.85">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="111.5" y="9" width="31.5" height="6"/>
+<path class="gauge-bar" d="M174.0 2V22"/>
+<circle class="gauge-dot" cx="127.9" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Relationship precision at least 0.80</th>
+<td class="num">0.92</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.92, 95% interval 0.84 to 0.96, bar 0.80">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="172.8" y="9" width="22.6" height="6"/>
+<path class="gauge-bar" d="M164.0 2V22"/>
+<circle class="gauge-dot" cx="187.3" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Key recall at least 0.85</th>
+<td class="num">0.75</td>
+<td><svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="0.75, 95% interval 0.66 to 0.82, bar 0.85">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="136.6" y="9" width="30.9" height="6"/>
+<path class="gauge-bar" d="M174.0 2V22"/>
+<circle class="gauge-dot" cx="153.6" cy="12" r="4.5"/>
+</svg>
+</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+<tr>
+<th scope="row">Calibration error (ECE) at most 0.10</th>
+<td class="num">0.018</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Relationship F1 above the naming convention baseline, 0.15</th>
+<td class="num">0.74</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr>
+<th scope="row">Relationship F1 above the containment baseline, 0.08</th>
+<td class="num">0.74</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Met</td>
+</tr>
+<tr class="is-missed">
+<th scope="row">Lowest per-database Relationship F1 at least 0.60</th>
+<td class="num">0.00</td>
+<td></td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Missed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrap">
+<table>
+<caption>By database</caption>
+<thead><tr><th scope="col">Database</th><th scope="col" class="num">Relationship F1</th><th scope="col" class="num">Precision</th><th scope="col" class="num">Recall</th><th scope="col" class="num">Key F1</th><th scope="col" class="num">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">AdventureWorks</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="75.2" height="10"/></svg>
+ 0.75</td><td class="num">0.88</td><td class="num">0.66</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="75.2" height="10"/></svg>
+ 0.75</td><td class="num">20 s</td></tr>
+<tr><th scope="row">Chinook</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.0" height="10"/></svg>
+ 0.90</td><td class="num">1.00</td><td class="num">0.82</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+ 1.00</td><td class="num">1.3 s</td></tr>
+<tr><th scope="row">Northwind</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="76.2" height="10"/></svg>
+ 0.76</td><td class="num">1.00</td><td class="num">0.62</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="88.0" height="10"/></svg>
+ 0.88</td><td class="num">1.3 s</td></tr>
+<tr><th scope="row">Pagila</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="80.0" height="10"/></svg>
+ 0.80</td><td class="num">1.00</td><td class="num">0.67</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="81.2" height="10"/></svg>
+ 0.81</td><td class="num">3.1 s</td></tr>
+<tr><th scope="row">TPC-H</th><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="0.0" height="10"/></svg>
+ 0.00</td><td class="num">0.00</td><td class="num">0.00</td><td class="num"><svg class="bar small m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="93.3" height="10"/></svg>
+ 0.93</td><td class="num">5.7 s</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Databases: 5. Candidates scored: 3,424. Orphans found: 3 of 19. Started 30 November 2026.</p>
+</details>
+</section>
+<section class="scored" aria-label="Schema Archaeologist 0.1.0, holdout">
+<h4>Sealed holdout  <span class="note">Measured, no bar</span></h4>
+<p><b>CTU Financial, 8 tables.</b> Scored once by the shipped model, on SQLite. No pass bar was set for it.</p>
+<div class="scored-cols">
+<div>
+<dl class="metrics">
+<div><dt>Relationships found</dt><dd><b>5 of 8</b> <span>Of the holdout&#39;s declared foreign keys</span></dd></div>
+<div><dt>Keys found</dt><dd><b>8 of 8</b> <span>Of the holdout&#39;s declared keys</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Keys and Relationships it proposed wrongly</span></dd></div>
+</dl>
+<p class="links"><a href="v0.1.0/holdout.json">Open the report data (JSON)</a>
+</p>
+</div>
+<div><h5>Relationship F1</h5><dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="76.9" height="10"/></svg>
+<b>0.77</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="72.7" height="10"/></svg>
+<b>0.73</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="21.6" height="10"/></svg>
+<b>0.22</b></dd>
+</dl>
+</div></div>
+</section>
+<section class="scored"><h4>Limits stated with this release</h4>
+<ul class="limits"><li>No Relationship of TPC-H was found: every column of a table shares a prefix, so no two names matched.</li><li>The holdout is one small database.</li></ul>
+<p class="links"><a href="v0.1.0/pagila-clean/run.html">Run report on Pagila</a> <a href="v0.1.0/pagila-dirty/run.html">Run report on Pagila with faults injected</a> </p>
+</section>
+</article>
+</section>
+<section id="method">
+<h2>How to read this page</h2>
+<dl class="choices">
+<div><dt>Pass bar</dt><dd>The checks a release is held to. The bar has a version, and changing it makes a new one. A release can ship with misses. It cannot ship without saying so.</dd></div>
+<div><dt>Development set</dt><dd>Cases the module may be tuned on. Where it has a model to train, each database is scored by one trained on the others.</dd></div>
+<div><dt>Sealed holdout</dt><dd>Cases kept apart and opened once for a release. When a holdout's result has shaped a later version, it is retired, and the page says so.</dd></div>
+<div><dt>95% interval</dt><dd>The range the true rate plausibly lies in, given how many independent cases there were (Wilson). On the gauge it is the band, the dot is the measured rate, and the tall mark is the bar.</dd></div>
+<div><dt>Injected faults</dt><dd>ContractBreaker and Pipeline Autopsy are scored on defects and failures made by this project. That shows they find what they were built to find. It does not measure real incidents.</dd></div>
+<div><dt>Quick answers</dt><dd>Each module is measured beside a simple alternative on the same cases. If the simple one wins, it is shown winning.</dd></div>
+</dl>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/EVALUATION_STRATEGY.md">Evaluation strategy</a> <a href="scorecard.json">This page as data (JSON)</a> <a href="catalog.json">Release catalogue (JSON)</a></p>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="modules/data-mirage.html">Data Mirage</a></li><li><a href="modules/intent-compiler.html">Intent Compiler</a></li><li><a href="modules/contract-breaker.html">ContractBreaker</a></li><li><a href="modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

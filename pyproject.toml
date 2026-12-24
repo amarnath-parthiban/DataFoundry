@@ -7,6 +7,7 @@ required-version = ">=0.13.10,<0.14"
 members = [
     "apps/api",
     "apps/cli",
+    "apps/site",
     "modules/contract_breaker",
     "modules/data_mirage",
     "modules/intent_compiler",
@@ -27,6 +28,7 @@ datafoundry-intent-compiler = { workspace = true }
 datafoundry-pipeline-autopsy = { workspace = true }
 datafoundry-report-kit = { workspace = true }
 datafoundry-schema-archaeologist = { workspace = true }
+datafoundry-site = { workspace = true }
 datafoundry-source-access = { workspace = true }
 
 [project]
@@ -43,6 +45,7 @@ dependencies = [
     "datafoundry-pipeline-autopsy",
     "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
+    "datafoundry-site",
     "datafoundry-source-access",
 ]
 
@@ -83,7 +86,7 @@ ignore = ["S101"]
 "modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/simulator.py" = ["S608"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
+known-first-party = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli", "datafoundry_site"]
 
 [tool.mypy]
 strict = true
@@ -93,6 +96,7 @@ explicit_package_bases = true
 mypy_path = [
     "apps/api/src",
     "apps/cli/src",
+    "apps/site/src",
     "modules/contract_breaker/src",
     "modules/data_mirage/src",
     "modules/intent_compiler/src",
@@ -129,6 +133,7 @@ testpaths = [
     ".claude/hooks",
     "apps/api/tests",
     "apps/cli/tests",
+    "apps/site/tests",
     "modules/contract_breaker/tests",
     "modules/data_mirage/tests",
     "modules/intent_compiler/tests",
@@ -147,7 +152,7 @@ markers = [
 ]
 
 [tool.importlinter]
-root_packages = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli"]
+root_packages = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli", "datafoundry_site"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
@@ -200,6 +205,23 @@ forbidden_modules = [
     "intent_compiler.evaluation",
 ]
 allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+# The site reads what the modules wrote to reports/, never the modules (ADR 0023).
+name = "The website reads report files, not modules"
+type = "forbidden"
+source_modules = ["datafoundry_site"]
+forbidden_modules = [
+    "ai",
+    "contract_breaker",
+    "data_mirage",
+    "datafoundry_api",
+    "datafoundry_cli",
+    "intent_compiler",
+    "pipeline_autopsy",
+    "schema_archaeologist",
+    "source_access",
+]
 
 [[tool.importlinter.contracts]]
 name = "Data Mirage layers"

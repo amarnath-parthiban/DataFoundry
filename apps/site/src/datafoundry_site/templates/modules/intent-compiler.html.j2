@@ -1,0 +1,78 @@
+{% extends "module.html.j2" %}
+{% set module_id = "intent_compiler" %}
+
+{% block problem %}
+<p>A language model can write SQL from a question, and it is right often enough to be trusted too early. When it is wrong, the query still runs. A join on the wrong column or an average over multiplied rows gives a table of plausible numbers.</p>
+<p>Giving the model a database connection adds a second problem: whatever it writes, happens.</p>
+{% endblock %}
+
+{% block how %}
+<ol class="flow">
+<li><h3>Say it in types</h3><p>An Intent is a short list of Steps from 13 operations: read, filter, join, aggregate, check, export and so on. A person writes it, or a local model proposes it.</p></li>
+<li><h3>Check it</h3><p>Five passes test it against the source's snapshot before any data is read: names, types, meaning, permission. Each refusal has a rule name.</p></li>
+<li><h3>Compile it</h3><p>Each Step becomes one SQL statement built from a syntax tree, not from strings. The same Intent always gives the same Plan and the same hash.</p></li>
+<li><h3>Approve it</h3><p>A Plan that came from a question or writes a file waits for a person. The Approval names the hash, so a changed Plan needs a new one.</p></li>
+<li><h3>Run it</h3><p>DuckDB runs the Plan with the source attached read-only, under memory, time and row limits. Files appear only when every Step succeeded.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>It is a conventional compiler: parser, typed representation, validation passes, optimizer, code generator, runtime. The model is one optional front end to it.</p></div>
+<div><h3>What the model may do</h3><p>Propose, and nothing else. It answers in the typed form, or refuses, and its Plan always waits for a person. A version that answered in SQL, translated and never run, <a href="../scorecard.html#ic-prompt-version-3">missed its sealed test</a> and was taken out.</p></div>
+</div>
+{% endblock %}
+
+{% block example_title %}Worked example: late orders by country{% endblock %}
+{% block example %}
+<p class="lede">The release's own example on the Northwind database: which countries get late shipments, and how late? Follow each Step from its typed form to the SQL it became and the rows it gave.</p>
+<div data-tabs="Steps of the Plan" data-numbered>
+{% for step in plan.steps %}
+{% call parts.panel(step.name, "step-" ~ step.name) %}
+<div class="split even">
+<div><h3>Typed Step</h3>{{ parts.code(step.typed, wrap=true) }}</div>
+<div><h3>Compiled SQL</h3>{{ parts.code(step.sql, wrap=true) }}</div>
+</div>
+<p class="after">{% if step.rows is not none %}Gave <b>{{ "{:,}".format(step.rows) }} rows</b>.{% else %}Found no row that breaks the rule, so the Plan went on.{% endif %}</p>
+{% endcall %}
+{% endfor %}
+</div>
+<p>The run {{ plan.outcome }} with {{ plan.result_rows }} rows. The report keeps the result's hash and not its rows. <a href="../intent/v0.2.0/demo/plan/plan.html">The Plan</a> and <a href="../intent/v0.2.0/demo/report/plan_run.html">its run</a> have the rest.</p>
+
+<h3>When a model writes the Intent</h3>
+<p class="lede">Every question in the 0.2.0 evaluation. The top row is what the module did with the model's proposal. The bottom row is the same model writing plain SQL, scored where there is an answer to compare.</p>
+{% macro outcomes(cases, title) %}
+<figure class="outcomes">
+<figcaption><b>{{ title }}</b></figcaption>
+<div class="scroll-x" tabindex="0" role="region" aria-label="{{ title }}">
+<svg viewBox="0 0 {{ 122 + 20 * cases | length }} 62" width="{{ 122 + 20 * cases | length }}" height="62" role="img" aria-label="{{ cases | selectattr("met") | list | length }} of {{ cases | length }} questions gave the right rows or a right refusal through an Intent. Plain SQL matched {{ cases | selectattr("baseline") | list | length }} of the {{ cases | rejectattr("refuse") | list | length }} that have an answer.">
+<text class="axis" x="0" y="17">Through an Intent</text><text class="axis" x="0" y="47">Plain SQL</text>
+{% for case in cases %}{% set x = 122 + 20 * loop.index0 %}
+<g transform="translate({{ x }} 5)"><title>{{ case.id }}: {{ "should be refused, " if case.refuse }}{{ "right" if case.met else case.miss }}</title>{{ parts.mark_shape(case.met) }}</g>
+<g transform="translate({{ x }} 35)">{% if case.baseline is none %}<title>{{ case.id }}: not scored</title><path class="none" d="M3 7H11"/>{% else %}<title>{{ case.id }}: {{ "same rows as the reference" if case.baseline else "wrong rows or an error" }}</title>{{ parts.mark_shape(case.baseline) }}{% endif %}</g>
+{% endfor %}
+</svg>
+</div>
+</figure>
+{% endmacro %}
+{{ outcomes(requests.development, "Development, 40 questions") }}
+{{ outcomes(requests.holdout, "Sealed holdout, 15 questions") }}
+<p class="note">A solid square gave the reference's rows, or rightly refused a question that should be refused. An open one did not. Plain SQL is not scored on the questions to refuse, shown as a dash.</p>
+{% endblock %}
+
+{% block place %}
+<div class="io">
+<div><h3>Takes</h3><p>An Intent in YAML, or a question in English and a local Ollama model. The source is registered and snapshotted by Schema Archaeologist.</p></div>
+<div><h3>Gives</h3><p>A Plan with its SQL and hash, then a run with its result, CSV or Parquet exports, and a file of OpenLineage events.</p></div>
+<div><h3>Hands on to</h3><p>Pipeline Autopsy can ingest those events and investigate a failed run. A join that follows no known Relationship is flagged from the SchemaGraph.</p></div>
+</div>
+{% endblock %}
+
+{% block use %}
+<p>Write the Intent yourself for a Plan that runs without a model. With <code>--request</code>, a local model proposes it, and it always waits for your approval.</p>
+{% endblock %}
+{% block records %}<li><a href="{{ docs }}/docs/adr/0018-intent-compiler-compiles-a-typed-ir.md">Decision: compile a typed form</a></li><li><a href="{{ docs }}/docs/AI_ENGINEERING.md">How model output is checked</a></li>{% endblock %}
+{% block commands %}
+{{ parts.code('uv run datafoundry intent compile --source northwind --file late_orders.yaml
+uv run datafoundry intent compile --source northwind --request "late orders per ship country"
+uv run datafoundry intent approve <plan-id>
+uv run datafoundry intent run <plan-id> --out ~/exports
+uv run datafoundry intent report <run-id>') }}
+{% endblock %}

@@ -13,6 +13,7 @@ members = [
     "datafoundry-pipeline-autopsy",
     "datafoundry-report-kit",
     "datafoundry-schema-archaeologist",
+    "datafoundry-site",
     "datafoundry-source-access",
     "datafoundry-workspace",
 ]
@@ -556,6 +557,23 @@ requires-dist = [
 ]
 
 [[package]]
+name = "datafoundry-site"
+version = "0.1.0"
+source = { editable = "apps/site" }
+dependencies = [
+    { name = "datafoundry-report-kit" },
+    { name = "jinja2" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "datafoundry-report-kit", editable = "packages/report_kit" },
+    { name = "jinja2", specifier = ">=3.1" },
+    { name = "pydantic", specifier = ">=2.11" },
+]
+
+[[package]]
 name = "datafoundry-source-access"
 version = "0.1.0"
 source = { editable = "packages/source_access" }
@@ -584,6 +602,7 @@ dependencies = [
     { name = "datafoundry-pipeline-autopsy" },
     { name = "datafoundry-report-kit" },
     { name = "datafoundry-schema-archaeologist" },
+    { name = "datafoundry-site" },
     { name = "datafoundry-source-access" },
 ]
 
@@ -621,6 +640,7 @@ requires-dist = [
     { name = "datafoundry-pipeline-autopsy", editable = "modules/pipeline_autopsy" },
     { name = "datafoundry-report-kit", editable = "packages/report_kit" },
     { name = "datafoundry-schema-archaeologist", editable = "modules/schema_archaeologist" },
+    { name = "datafoundry-site", editable = "apps/site" },
     { name = "datafoundry-source-access", editable = "packages/source_access" },
 ]
 provides-extras = ["sdv"]

@@ -1,0 +1,124 @@
+{# Shared drawing parts. Import with context: links need `root`. #}
+
+{# Each module's hallmark: its own outline and glyph, so color is never the only cue. #}
+{% macro stamp(slug, size=40) %}
+<svg class="stamp m-{{ slug }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+{{ stamp_shape(slug) }}
+</svg>
+{% endmacro %}
+
+{% macro stamp_shape(slug) %}
+{% if slug == "schema-archaeologist" %}
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+{% elif slug == "data-mirage" %}
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+{% elif slug == "intent-compiler" %}
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+{% elif slug == "contract-breaker" %}
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+{% elif slug == "pipeline-autopsy" %}
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+{% endif %}
+{% endmacro %}
+
+{# The check strip: a solid square is a check met, an open struck one a check missed. #}
+{% macro strip(result) %}
+{% if result and result.checks %}
+<span class="strip" role="img" aria-label="{{ result.met }} of {{ result.checks | length }} checks met">
+{% for check in result.checks %}
+<svg width="14" height="14" viewBox="0 0 14 14"><title>{{ check.text }}: {{ check.measured }}, {{ "met" if check.passed else "missed" }}</title>{{ mark_shape(check.passed) }}</svg>
+{% endfor %}
+</span>
+{% endif %}
+{% endmacro %}
+
+{% macro mark_shape(passed) %}
+{% if passed %}<path class="met" d="M1 1H13V13H1Z"/>{% else %}<path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/>{% endif %}
+{% endmacro %}
+
+{% macro tally(result) %}
+{% if result is none %}No sealed set{% elif result.checks %}{{ result.met }} of {{ result.checks | length }} met{% else %}Measured, no bar{% endif %}
+{% endmacro %}
+
+{# The gauge rule: the bar as a notch, the measured rate as a dot, its 95% interval as a band. #}
+{% macro gauge(rate) %}
+<svg class="gauge" viewBox="0 0 208 24" role="img" aria-label="{{ rate.rate | two }}, 95% interval {{ rate.low | two }} to {{ rate.high | two }}, bar {{ rate.bar | two }}">
+<path class="gauge-track" d="M4 12H204M4 8V16M54 10V14M104 8V16M154 10V14M204 8V16"/>
+<rect class="gauge-band" x="{{ (4 + 200 * rate.low) | round(1) }}" y="9" width="{{ (200 * (rate.high - rate.low)) | round(1) }}" height="6"/>
+<path class="gauge-bar" d="M{{ (4 + 200 * rate.bar) | round(1) }} 2V22"/>
+<circle class="gauge-dot" cx="{{ (4 + 200 * rate.rate) | round(1) }}" cy="12" r="4.5"/>
+</svg>
+{% endmacro %}
+
+{# One measure, DataFoundry first and each quick answer under it, on one 0 to 1 scale. #}
+{% macro versus(comparison, slug, ours) %}
+<dl class="versus">
+<dt>{{ ours }}</dt>
+<dd>{{ bar(comparison.ours, "m-" ~ slug) }}<b>{{ comparison.ours | two }}</b></dd>
+{% for name, value in comparison.baselines %}
+<dt>{{ name }}</dt>
+<dd>{{ bar(value, "plain") }}<b>{{ value | two }}</b></dd>
+{% endfor %}
+</dl>
+{% endmacro %}
+
+{% macro bar(share, kind) %}
+<svg class="bar {{ kind }}" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="{{ (100 * share) | round(1) }}" height="10"/></svg>
+{% endmacro %}
+
+{% macro report_links(evaluation) %}
+{% if evaluation.report.page %}<a href="{{ root }}{{ evaluation.report.page }}">Open the report</a>{% endif %}
+<a href="{{ root }}{{ evaluation.report.data }}">{{ "Its data" if evaluation.report.page else "Open the report data" }} (JSON)</a>
+{% endmacro %}
+
+{% macro metrics(result) %}
+<dl class="metrics">
+{% for metric in result.metrics %}
+<div><dt>{{ metric.name }}</dt><dd><b>{{ metric.text }}</b> <span>{{ metric.meaning }}</span></dd></div>
+{% endfor %}
+</dl>
+{% endmacro %}
+
+{% macro checks(result) %}
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col" class="num">Measured</th><th scope="col">Rate, 95% interval and bar</th><th scope="col">Result</th></tr></thead>
+<tbody>
+{% for check in result.checks %}
+<tr{% if not check.passed %} class="is-missed"{% endif %}>
+<th scope="row">{{ check.text }}</th>
+<td class="num">{{ check.measured }}</td>
+<td>{% if check.rate %}{{ gauge(check.rate) }}{% if check.rate.decision == "undecided" %}<span class="note">Too few cases to be sure</span>{% endif %}{% endif %}</td>
+<td class="verdict"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">{{ mark_shape(check.passed) }}</svg> {{ "Met" if check.passed else "Missed" }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro breakdown(result, slug) %}
+<div class="table-wrap">
+<table>
+<caption>{{ result.breakdown.title }}</caption>
+<thead><tr>{% for column in result.breakdown.columns %}<th scope="col"{% if not loop.first %} class="num"{% endif %}>{{ column }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in result.breakdown.rows %}
+<tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell.text }}</th>{% else %}<td class="num{{ " is-missed" if cell.missed }}">{% if cell.share is not none %}{{ bar(cell.share, "small m-" ~ slug) }} {% endif %}{{ cell.text }}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}
+
+{# A row of panels. The script turns it into tabs; without it every panel is shown in order. #}
+{% macro panel(label, name) %}
+<section class="panel" data-panel="{{ label }}" id="{{ name }}">
+<h3 class="panel-title">{{ label }}</h3>
+{{ caller() }}
+</section>
+{% endmacro %}
+
+{% macro code(text, wrap=false) %}
+<pre class="code{{ " wraps" if wrap }}" tabindex="0"><code>{{ text }}</code></pre>
+{% endmacro %}

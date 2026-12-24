@@ -3,209 +3,710 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="DataFoundry's release reports: every release measured against a versioned pass bar, with each miss stated.">
-<title>DataFoundry release reports</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>DataFoundry: a workbench for the data systems you inherit</title>
+<meta name="description" content="Five local-first data engineering tools: schema inference, synthetic data, a question compiler, API contract tests and pipeline root cause ranking. Each is measured against known answers.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="kit.css">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 </head>
-<body>
+<body class="">
 <a class="skip" href="#main">Skip to content</a>
-<header class="topbar" id="top">
-  <div class="topbar-row">
-    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span class="here">Release reports</span></p>
-    <a class="data-link" href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a>
-  </div>
-  <nav class="page-nav" aria-label="Releases">
-    <ul><li><a href="#scorecard">Scorecard</a></li>
-<li><a href="#pa-010">Pipeline Autopsy 0.1.0</a></li>
-<li><a href="#ic-020">Intent Compiler 0.2.0</a></li>
-<li><a href="#ic-010">Intent Compiler 0.1.0</a></li>
-<li><a href="#cb-010">ContractBreaker 0.1.0</a></li>
-<li><a href="#mirage-010">Data Mirage 0.1.0</a></li>
-<li><a href="#sa-020">Schema Archaeologist 0.2.0</a></li>
-<li><a href="#sa-010">Schema Archaeologist 0.1.0</a></li>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="index.html" aria-current="page">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="index.html#modules">Modules</a></li>
+<li><a href="scorecard.html">Scorecard</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
 </ul>
-  </nav>
-</header>
-
-<div class="masthead">
-  <h1>Release reports</h1>
-  <p class="summary">Seven releases of five modules, each measured on benchmarks with known answers against a versioned pass bar. <strong>Every release misses at least one check, except Pipeline Autopsy's, which is measured on simulated runs only</strong>, and each miss is listed below with its measured value.</p>
-  <p class="meta">Every page here loads only files from this site and fetches nothing from another host.</p>
+</nav>
 </div>
-<main id="main">
-  <section class="scorecard" aria-labelledby="scorecard">
-    <h2 id="scorecard" class="visually-hidden">Scorecard</h2>
-    <div class="table-wrap"><table>
-      <thead><tr><th scope="col">Release</th><th scope="col" class="num">Tagged</th><th scope="col">Pass bar</th><th scope="col">Missed</th></tr>
-</thead>
-
-      <tbody><tr><th scope="row"><a href="#pa-010">Pipeline Autopsy <span class="ver">0.1.0</span></a></th><td class="num">2026-12-23</td><td class="tallies"><span class="tally"><svg class="strip" width="66" height="12" viewBox="0 0 66 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="met" x="28" y="1" width="10" height="10"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="met" x="56" y="1" width="10" height="10"/></svg><span>5 of 5 checks met <span class="split">development</span></span></span><span class="tally"><svg class="strip" width="66" height="12" viewBox="0 0 66 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="met" x="28" y="1" width="10" height="10"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="met" x="56" y="1" width="10" height="10"/></svg><span>5 of 5 checks met <span class="split">holdout</span></span></span></td><td class="missed">None, on simulated runs only. Not measured on real incidents</td></tr>
-<tr><th scope="row"><a href="#ic-020">Intent Compiler <span class="ver">0.2.0</span></a></th><td class="num">2026-12-18</td><td class="tallies"><span class="tally"><svg class="strip" width="52" height="12" viewBox="0 0 52 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="met" x="28" y="1" width="10" height="10"/><rect class="met" x="42" y="1" width="10" height="10"/></svg><span>4 of 4 checks met <span class="split">development</span></span></span><span class="tally"><svg class="strip" width="52" height="12" viewBox="0 0 52 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="miss" x="42.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M42.75 10.25L51.25 1.75"/></svg><span>2 of 4 checks met <span class="split">holdout</span></span></span></td><td class="missed">Holdout: outcome accuracy 0.67; execution match on compile cases 0.45</td></tr>
-<tr><th scope="row"><a href="#ic-010">Intent Compiler <span class="ver">0.1.0</span></a></th><td class="num">2026-12-11</td><td class="tallies"><span class="tally"><svg class="strip" width="52" height="12" viewBox="0 0 52 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="miss" x="42.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M42.75 10.25L51.25 1.75"/></svg><span>2 of 4 checks met <span class="split">development</span></span></span><span class="tally"><svg class="strip" width="52" height="12" viewBox="0 0 52 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="miss" x="42.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M42.75 10.25L51.25 1.75"/></svg><span>2 of 4 checks met <span class="split">holdout</span></span></span></td><td class="missed">Outcome accuracy 0.68 and 0.67; execution match on compile cases 0.54 and 0.45</td></tr>
-<tr><th scope="row"><a href="#cb-010">ContractBreaker <span class="ver">0.1.0</span></a></th><td class="num">2026-12-10</td><td class="tallies"><span class="tally"><svg class="strip" width="94" height="12" viewBox="0 0 94 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="miss" x="56.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M56.75 10.25L65.25 1.75"/><rect class="met" x="70" y="1" width="10" height="10"/><rect class="miss" x="84.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M84.75 10.25L93.25 1.75"/></svg><span>3 of 7 checks met <span class="split">development</span></span></span><span class="tally"><svg class="strip" width="80" height="12" viewBox="0 0 80 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="miss" x="56.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M56.75 10.25L65.25 1.75"/><rect class="met" x="70" y="1" width="10" height="10"/></svg><span>3 of 6 checks met <span class="split">holdout</span></span></span></td><td class="missed">Detection 0.65 and 0.61; replays that did not reproduce; own-check defects; run time 500 s</td></tr>
-<tr><th scope="row"><a href="#mirage-010">Data Mirage <span class="ver">0.1.0</span></a></th><td class="num">2026-12-02</td><td class="tallies"><span class="tally"><svg class="strip" width="66" height="12" viewBox="0 0 66 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="met" x="56" y="1" width="10" height="10"/></svg><span>3 of 5 databases met</span></span></td><td class="missed">AdventureWorks (rare-copy rate); Northwind (rare-copy rate)</td></tr>
-<tr><th scope="row"><a href="#sa-020">Schema Archaeologist <span class="ver">0.2.0</span></a></th><td class="num">2026-11-30</td><td class="tallies"><span class="tally"><svg class="strip" width="94" height="12" viewBox="0 0 94 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="met" x="56" y="1" width="10" height="10"/><rect class="met" x="70" y="1" width="10" height="10"/><rect class="met" x="84" y="1" width="10" height="10"/></svg><span>5 of 7 checks met</span></span></td><td class="missed">Relationship recall 0.80; key recall 0.82</td></tr>
-<tr><th scope="row"><a href="#sa-010">Schema Archaeologist <span class="ver">0.1.0</span></a></th><td class="num">2026-11-30</td><td class="tallies"><span class="tally"><svg class="strip" width="94" height="12" viewBox="0 0 94 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/><rect class="met" x="14" y="1" width="10" height="10"/><rect class="miss" x="28.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M28.75 10.25L37.25 1.75"/><rect class="met" x="42" y="1" width="10" height="10"/><rect class="met" x="56" y="1" width="10" height="10"/><rect class="met" x="70" y="1" width="10" height="10"/><rect class="miss" x="84.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M84.75 10.25L93.25 1.75"/></svg><span>4 of 7 checks met</span></span></td><td class="missed">Relationship recall 0.62; key recall 0.75; lowest per-database Relationship F1 0.00</td></tr>
-</tbody>
-
-    </table></div>
-
-    <p class="key" aria-hidden="true"><span><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg> met</span><span><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg> missed</span></p>
-  </section>
-
-  <section class="cert" aria-labelledby="pa-010"><header class="cert-head"><h2 id="pa-010">Pipeline Autopsy <span class="ver">0.1.0</span></h2><p class="lede"><strong>Simulated results only.</strong> Ranks the lineage nodes of a failed pipeline run by how far they deviate from its healthy runs. This project wrote both the failures and the detectors that look for them, so the scores show that the ranker does what it was designed to do, not how it ranks real incidents.</p><dl class="fields"><div><dt>Tag</dt><dd>pa-v0.1.0</dd></div><div><dt>Tagged</dt><dd>2026-12-23</dd></div><div><dt>Pass bar</dt><dd>version 1</dd></div><div><dt>Evidence</dt><dd>simulated</dd></div><div><dt>Cases</dt><dd>21 scenarios: 126 development and 210 sealed holdout runs</dd></div></dl></header>
-<h3>What it cannot diagnose</h3><ul><li>Wrong values whose row counts and null shares look normal</li><li>A cause outside the lineage, such as expired credentials or a full disk</li><li>A failure before there are five healthy runs to compare with</li><li>Fewer rows, more nulls or broken references, unless the producer sends statistics facets, which most do not</li></ul>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of Pipeline Autopsy 0.1.0</caption><thead><tr><th scope="col">Check</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Development, simulated<span class="group-tally">5 of 5 checks met</span></th></tr>
-<tr class="is-met"><th scope="row">AC@1 at least 0.70</th><td>1.00 of 126 simulated cases</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">AC@1 above every baseline</th><td>1.00 against 0.86 for the best baseline</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">AC@3 at least 0.90</th><td>1.00</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">False positives at most 0.10 of healthy runs</th><td>0 of 15</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Median latency under 5 s</th><td>under 0.01 s</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-</tbody>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Holdout, simulated, run once<span class="group-tally">5 of 5 checks met</span></th></tr>
-<tr class="is-met"><th scope="row">AC@1 at least 0.70</th><td>1.00 of 210 simulated cases</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">AC@1 above every baseline</th><td>1.00 against 0.86 for the best baseline</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">AC@3 at least 0.90</th><td>1.00</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">False positives at most 0.10 of healthy runs</th><td>1 of 25</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Median latency under 5 s</th><td>under 0.01 s</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel hero">
+<div class="wrap">
+<div class="hero-text">
+<h1>A workbench for the data systems you inherit</h1>
+<div>
+<p>Five tools on one local bench. They work out an undocumented schema, write a synthetic copy of it, turn a question into a plan you approve, test an API against its contract, and rank what broke a pipeline.</p>
+<p>It runs on your machine at no cost, needs no LLM, and shows the evidence behind every answer.</p>
+<p class="actions"><a class="button" href="#questions">Explore the platform</a> <a class="button quiet" href="https://github.com/amarnath-parthiban/DataFoundry">View GitHub repository</a></p>
+</div>
+</div>
+<figure class="bench" data-bench>
+<svg class="bench-drawing" viewBox="0 0 1200 440" role="group" aria-label="The five modules on their shared base, with the data that passes between them">
+<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="tip" d="M0 0 10 5 0 10Z"/></marker></defs>
+<g class="wire" data-wire="schema-archaeologist data-mirage">
+<path class="wire-line" pathLength="1" d="M176 252V214Q176 204 186 204H268Q278 204 278 214V248"/>
+<text class="wire-label" x="227" y="194" text-anchor="middle">SchemaGraph</text>
+</g>
+<g class="wire" data-wire="data-mirage schema-archaeologist">
+<path class="wire-line" pathLength="1" d="M316 252V168Q316 158 306 158H146Q136 158 136 168V248"/>
+<text class="wire-label" x="226" y="148" text-anchor="middle">the copy, read again</text>
+</g>
+<g class="wire" data-wire="schema-archaeologist intent-compiler">
+<path class="wire-line" pathLength="1" d="M66 252V66Q66 56 76 56H550Q560 56 560 66V248"/>
+<text class="wire-label" x="313" y="46" text-anchor="middle">snapshots, SchemaGraph, accepted Keys</text>
+</g>
+<g class="wire" data-wire="data-mirage pipeline-autopsy">
+<path class="wire-line" pathLength="1" d="M404 252V122Q404 112 414 112H838Q848 112 848 122V248"/>
+<text class="wire-label" x="700" y="102" text-anchor="middle">a copy to break on purpose</text>
+</g>
+<g class="wire" data-wire="intent-compiler pipeline-autopsy">
+<path class="wire-line" pathLength="1" d="M650 252V214Q650 204 660 204H782Q792 204 792 214V248"/>
+<text class="wire-label" x="721" y="194" text-anchor="middle">run events</text>
+</g>
+<text class="wire-label" x="1092" y="186" text-anchor="middle">No line: it tests</text>
+<text class="wire-label" x="1092" y="206" text-anchor="middle">HTTP APIs and runs alone</text>
+<a class="plate" href="modules/schema-archaeologist.html" data-module="schema-archaeologist" aria-label="Schema Archaeologist: finds keys and links">
+<path class="plate-body" d="M0 252H200L216 268V360H0Z"/>
+<svg x="14" y="266" width="38" height="38" viewBox="0 0 40 40" class="stamp m-schema-archaeologist"><path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<text class="plate-name" x="62" y="282">Schema</text>
+<text class="plate-name" x="62" y="301">Archaeologist</text>
+<text class="plate-verb" x="14" y="338">finds keys and links</text>
+</a>
+<a class="plate" href="modules/data-mirage.html" data-module="data-mirage" aria-label="Data Mirage: writes a synthetic copy">
+<path class="plate-body" d="M246 252H446L462 268V360H246Z"/>
+<svg x="260" y="266" width="38" height="38" viewBox="0 0 40 40" class="stamp m-data-mirage"><path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<text class="plate-name" x="308" y="282">Data</text>
+<text class="plate-name" x="308" y="301">Mirage</text>
+<text class="plate-verb" x="260" y="338">writes a synthetic copy</text>
+</a>
+<a class="plate" href="modules/intent-compiler.html" data-module="intent-compiler" aria-label="Intent Compiler: plans a question">
+<path class="plate-body" d="M492 252H692L708 268V360H492Z"/>
+<svg x="506" y="266" width="38" height="38" viewBox="0 0 40 40" class="stamp m-intent-compiler"><path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<text class="plate-name" x="554" y="282">Intent</text>
+<text class="plate-name" x="554" y="301">Compiler</text>
+<text class="plate-verb" x="506" y="338">plans a question</text>
+</a>
+<a class="plate" href="modules/pipeline-autopsy.html" data-module="pipeline-autopsy" aria-label="Pipeline Autopsy: ranks what broke">
+<path class="plate-body" d="M738 252H938L954 268V360H738Z"/>
+<svg x="752" y="266" width="38" height="38" viewBox="0 0 40 40" class="stamp m-pipeline-autopsy"><circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<text class="plate-name" x="800" y="282">Pipeline</text>
+<text class="plate-name" x="800" y="301">Autopsy</text>
+<text class="plate-verb" x="752" y="338">ranks what broke</text>
+</a>
+<a class="plate" href="modules/contract-breaker.html" data-module="contract-breaker" aria-label="ContractBreaker: tests an API">
+<path class="plate-body" d="M984 252H1184L1200 268V360H984Z"/>
+<svg x="998" y="266" width="38" height="38" viewBox="0 0 40 40" class="stamp m-contract-breaker"><path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<text class="plate-name" x="1046" y="292">ContractBreaker</text>
+<text class="plate-verb" x="998" y="338">tests an API</text>
+</a>
+<path class="bed" d="M0 366H1200V424L1184 440H0Z"/>
+<text class="bed-text" x="108" y="409" text-anchor="middle">One command line</text>
+<text class="bed-text" x="354" y="409" text-anchor="middle">One app database</text>
+<text class="bed-text" x="600" y="409" text-anchor="middle">One vocabulary</text>
+<text class="bed-text" x="846" y="409" text-anchor="middle">One report format</text>
+<text class="bed-text" x="1092" y="409" text-anchor="middle">One review page</text>
+</svg>
+<ul class="bench-list">
+<li><a href="modules/schema-archaeologist.html"><svg class="stamp m-schema-archaeologist" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<span><b>Schema Archaeologist</b> finds keys and links</span></a></li>
+<li><a href="modules/data-mirage.html"><svg class="stamp m-data-mirage" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<span><b>Data Mirage</b> writes a synthetic copy</span></a></li>
+<li><a href="modules/intent-compiler.html"><svg class="stamp m-intent-compiler" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<span><b>Intent Compiler</b> plans a question</span></a></li>
+<li><a href="modules/contract-breaker.html"><svg class="stamp m-contract-breaker" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<span><b>ContractBreaker</b> tests an API</span></a></li>
+<li><a href="modules/pipeline-autopsy.html"><svg class="stamp m-pipeline-autopsy" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<span><b>Pipeline Autopsy</b> ranks what broke</span></a></li>
+</ul>
+<figcaption aria-live="polite" data-bench-text>Each line is data one module really hands to another. Point at a module to trace its lines, or open it.</figcaption>
+</figure>
+</div>
+</div>
+<div class="wrap page-body">
+<section id="questions">
+<h2>Five questions that come with inherited data</h2>
+<p class="lede">Each has a quick answer. The scale shows how far that answer got on a benchmark where the truth is known, beside DataFoundry on the same cases. One quick answer still wins, and one ties.</p>
+<article class="question">
+<div>
+<h3>What is in this database, and what points to what?</h3>
+<p>Match column names, or see which values are contained in which. Names drift, and small integers are contained in almost everything.</p>
+</div>
+<div>
+<dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="86.6" height="10"/></svg>
+<b>0.87</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="14.8" height="10"/></svg>
+<b>0.15</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="7.8" height="10"/></svg>
+<b>0.08</b></dd>
+</dl>
+<p class="note">Five public databases with their declared keys removed. <a href="scorecard.html#sa-020">Relationship F1, development set</a></p>
+</div>
+</article>
+<article class="question">
+<div>
+<h3>Can I work with production-shaped data without production?</h3>
+<p>Draw each column on its own. Every column looks right, and the ties between columns are gone.</p>
+</div>
+<div>
+<dl class="versus">
+<dt>Data Mirage</dt>
+<dd><svg class="bar m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="96.7" height="10"/></svg>
+<b>0.97</b></dd>
+<dt>Draw each column on its own</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="89.2" height="10"/></svg>
+<b>0.89</b></dd>
+</dl>
+<p class="note">How well pairs of columns keep their relation, over five databases. <a href="scorecard.html#dm-010">Pair fidelity, mean of the databases&#39; medians, development set</a></p>
+</div>
+</article>
+<article class="question">
+<div>
+<h3>Can I trust a query that a model wrote?</h3>
+<p>Run the SQL it gives you. It is often right, and nothing tells you when it is not.</p>
+</div>
+<div>
+<dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="45.5" height="10"/></svg>
+<b>0.45</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.9" height="10"/></svg>
+<b>0.91</b></dd>
+</dl>
+<p class="note">Plain SQL leads here. DataFoundry gives up reach for a typed Plan that is checked against the schema and approved before it runs. Closing this gap is open work. <a href="scorecard.html#ic-020">Execution match, sealed holdout</a></p>
+</div>
+</article>
+<article class="question">
+<div>
+<h3>Does this API still keep its contract?</h3>
+<p>Fuzz it from its OpenAPI document with an existing engine.</p>
+</div>
+<div>
+<dl class="versus">
+<dt>ContractBreaker</dt>
+<dd><svg class="bar m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="61.1" height="10"/></svg>
+<b>0.61</b></dd>
+<dt>Plain Schemathesis</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="61.1" height="10"/></svg>
+<b>0.61</b></dd>
+</dl>
+<p class="note">The same engine is inside, so on six sealed defects the two are level. The module adds three replays of each failure and a test that repeats it. <a href="scorecard.html#cb-010">Defects found, sealed holdout</a></p>
+</div>
+</article>
+<article class="question">
+<div>
+<h3>What broke last night&#39;s run?</h3>
+<p>Blame the first thing that looks odd, or the step that failed.</p>
+</div>
+<div>
+<dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="23.8" height="10"/></svg>
+<b>0.24</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="11.0" height="10"/></svg>
+<b>0.11</b></dd>
+</dl>
+<p class="note">Simulated failures only. No recorded incident has been scored yet. <a href="scorecard.html#pa-010">Cause ranked first (AC@1), sealed holdout</a></p>
+</div>
+</article>
+</section>
+<section id="walkthrough">
+<h2>One database through four modules</h2>
+<p class="lede">A recorded run, not a mock-up: the Chinook sample database with every primary and foreign key removed. Each stage uses what the one before it wrote. <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/scripts/demo_platform.py">The script</a> takes under a minute to repeat and needs no database server.</p>
+<div data-tabs="Stages of the walkthrough" data-numbered>
+<section class="panel" data-panel="Understand" id="walk-understand">
+<h3 class="panel-title">Understand</h3>
+<div class="split">
+<div>
+<p>Schema Archaeologist reads 11 tables that name no key. It measures which values are contained in which, scores every candidate, and keeps the ones it can defend.</p>
+<p>It infers <b>11 Keys</b> and <b>9 Relationships</b>, each with a confidence.</p>
+<p class="links"><a href="platform/2026-12-24/source/run.json">The analysis (JSON)</a></p>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Inferred Relationship</th><th scope="col" class="num">Confidence</th></tr></thead>
+<tbody><tr><th scope="row"><code>Album (ArtistId)</code> to <code>Artist (ArtistId)</code></th><td class="num">0.88</td></tr><tr><th scope="row"><code>Invoice (CustomerId)</code> to <code>Customer (CustomerId)</code></th><td class="num">0.91</td></tr><tr><th scope="row"><code>InvoiceLine (InvoiceId)</code> to <code>Invoice (InvoiceId)</code></th><td class="num">0.90</td></tr><tr><th scope="row"><code>InvoiceLine (TrackId)</code> to <code>Track (TrackId)</code></th><td class="num">0.87</td></tr><tr><th scope="row"><code>PlaylistTrack (PlaylistId)</code> to <code>Playlist (PlaylistId)</code></th><td class="num">0.85</td></tr><tr><th scope="row"><code>PlaylistTrack (TrackId)</code> to <code>Track (TrackId)</code></th><td class="num">0.90</td></tr><tr><th scope="row"><code>Track (AlbumId)</code> to <code>Album (AlbumId)</code></th><td class="num">0.90</td></tr><tr><th scope="row"><code>Track (GenreId)</code> to <code>Genre (GenreId)</code></th><td class="num">0.86</td></tr><tr><th scope="row"><code>Track (MediaTypeId)</code> to <code>MediaType (MediaTypeId)</code></th><td class="num">0.89</td></tr></tbody>
+</table></div>
+</div>
+</section>
+<section class="panel" data-panel="Copy" id="walk-copy">
+<h3 class="panel-title">Copy</h3>
+<div class="split">
+<div>
+<p>Data Mirage takes that SchemaGraph and writes a synthetic database: 11 tables, 15,607 rows, <b>0 orphans or duplicate keys</b>. The median column keeps 0.95 of its shape.</p>
+<p>Then the copy is stripped and analyzed again. <b>9 of 9 Relationships come back</b>, none lost and none new. A copy that kept its columns but lost its structure would fail here.</p>
+<p class="note">Labels held by fewer than five rows are left out for privacy, so customers of only two countries remain.</p>
+<p class="links"><a href="platform/2026-12-24/dataset/dataset.html">Open the dataset report</a></p>
+</div>
+<figure>
+<svg class="dumbbell" viewBox="0 0 520 304" role="img" aria-label="Confidence of each Relationship in the source and in the copy, a few hundredths apart at most. The table under Understand has the source values.">
+<path class="rule" d="M270.0 24V300"/><text class="axis" x="270.0" y="14" text-anchor="middle">0.80</text>
+<path class="rule" d="M349.9999999999999 24V300"/><text class="axis" x="349.9999999999999" y="14" text-anchor="middle">0.85</text>
+<path class="rule" d="M430.0 24V300"/><text class="axis" x="430.0" y="14" text-anchor="middle">0.90</text>
+<path class="rule" d="M509.9999999999999 24V300"/><text class="axis" x="509.9999999999999" y="14" text-anchor="middle">0.95</text>
+<text class="row-label" x="0" y="46">Album (ArtistId)</text>
+<path class="dumbbell-line" d="M401.8 42H409.0"/>
+<circle class="dot-source" cx="401.8" cy="42" r="5"/><circle class="dot-copy" cx="409.0" cy="42" r="5"/>
+<text class="row-label" x="0" y="76">Invoice (CustomerId)</text>
+<path class="dumbbell-line" d="M439.4 72H439.4"/>
+<circle class="dot-source" cx="439.4" cy="72" r="5"/><circle class="dot-copy" cx="439.4" cy="72" r="5"/>
+<text class="row-label" x="0" y="106">InvoiceLine (InvoiceId)</text>
+<path class="dumbbell-line" d="M437.4 102H436.1"/>
+<circle class="dot-source" cx="437.4" cy="102" r="5"/><circle class="dot-copy" cx="436.1" cy="102" r="5"/>
+<text class="row-label" x="0" y="136">InvoiceLine (TrackId)</text>
+<path class="dumbbell-line" d="M382.0 132H382.3"/>
+<circle class="dot-source" cx="382.0" cy="132" r="5"/><circle class="dot-copy" cx="382.3" cy="132" r="5"/>
+<text class="row-label" x="0" y="166">PlaylistTrack (PlaylistId)</text>
+<path class="dumbbell-line" d="M356.7 162H409.7"/>
+<circle class="dot-source" cx="356.7" cy="162" r="5"/><circle class="dot-copy" cx="409.7" cy="162" r="5"/>
+<text class="row-label" x="0" y="196">PlaylistTrack (TrackId)</text>
+<path class="dumbbell-line" d="M423.0 192H423.0"/>
+<circle class="dot-source" cx="423.0" cy="192" r="5"/><circle class="dot-copy" cx="423.0" cy="192" r="5"/>
+<text class="row-label" x="0" y="226">Track (AlbumId)</text>
+<path class="dumbbell-line" d="M436.1 222H440.1"/>
+<circle class="dot-source" cx="436.1" cy="222" r="5"/><circle class="dot-copy" cx="440.1" cy="222" r="5"/>
+<text class="row-label" x="0" y="256">Track (GenreId)</text>
+<path class="dumbbell-line" d="M371.9 252H408.6"/>
+<circle class="dot-source" cx="371.9" cy="252" r="5"/><circle class="dot-copy" cx="408.6" cy="252" r="5"/>
+<text class="row-label" x="0" y="286">Track (MediaTypeId)</text>
+<path class="dumbbell-line" d="M415.3 282H415.3"/>
+<circle class="dot-source" cx="415.3" cy="282" r="5"/><circle class="dot-copy" cx="415.3" cy="282" r="5"/>
+</svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key synthetic">Synthetic copy</span></figcaption>
+</figure>
+</div>
+</section>
+<section class="panel" data-panel="Ask" id="walk-ask">
+<h3 class="panel-title">Ask</h3>
+<div class="split">
+<div>
+<p>A question, revenue by country, is written as a typed Intent. Intent Compiler checks it against the copy's SchemaGraph before any data is read, and compiles it to 6 read-only Steps.</p>
+<p>It first warns:</p>
+<p class="quoted">Its right-side columns are not a declared or accepted Key, so it may multiply rows.</p>
+<p>A person accepts the inferred Key on <code>Customer</code>, and the warning clears. Joined to <code>Employee</code> by mistake, the same question is told:</p>
+<p class="quoted">It follows no Relationship that the source declares, a person accepted or the latest analysis selected. Check that these columns mean the same thing.</p>
+<p class="links"><a href="platform/2026-12-24/plan/plan.html">Open the Plan</a></p>
+</div>
+<pre class="code" tabindex="0"><code>schema_version: 1
+source: chinook_synthetic
+steps:
+  - name: invoices
+    op: read
+    table: main.Invoice
+  - name: positive
+    op: check
+    input: invoices
+    rule: range
+    column: Total
+    min: 0
+  - name: customers
+    op: read
+    table: main.Customer
+  - name: sales
+    op: join
+    left: positive
+    right: customers
+    how: inner
+    on:
+      - {left: CustomerId, right: CustomerId}
+  - name: by_country
+    op: aggregate
+    input: sales
+    group_by: [Country]
+    measures:
+      - {name: revenue, function: sum, column: Total}
+  - name: ranked
+    op: sort
+    input: by_country
+    by:
+      - {column: revenue, descending: true}
+</code></pre>
+</div>
+</section>
+<section class="panel" data-panel="Run" id="walk-run">
+<h3 class="panel-title">Run</h3>
+<div class="split">
+<div>
+<p>The Plan runs 5 times. Then the script damages the copy: one invoice total becomes -1, as a bad load might leave it.</p>
+<p>The sixth run stops at its <code>positive</code> check, before the total can reach a report. Each run also leaves a file of OpenLineage events.</p>
+<p class="links"><a href="platform/2026-12-24/plan-run/plan_run.html">Open the failed run</a> <a href="platform/2026-12-24/plan-run/openlineage.jsonl">Its events</a></p>
+</div>
+<ol class="runs">
+<li><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Run 1 <span>completed, 14 events</span></li>
+<li><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Run 2 <span>completed, 14 events</span></li>
+<li><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Run 3 <span>completed, 14 events</span></li>
+<li><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Run 4 <span>completed, 14 events</span></li>
+<li><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="met" d="M1 1H13V13H1Z"/></svg> Run 5 <span>completed, 14 events</span></li>
+<li class="is-missed"><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Run 6 <span>failed at <code>positive</code>, 6 events</span></li>
+</ol>
+</div>
+</section>
+<section class="panel" data-panel="Diagnose" id="walk-diagnose">
+<h3 class="panel-title">Diagnose</h3>
+<div class="split">
+<div>
+<p>Pipeline Autopsy reads the six event files. It never sees the database or the Plan. It compares the failed run with the 5 healthy ones and ranks the nodes of the lineage graph.</p>
+<p>The check that caught the bad row is first. Here one Step failed and said so, which is the easy case. The <a href="modules/pipeline-autopsy.html#example">module's own example</a> is a run where every job reported success.</p>
+<p class="links"><a href="platform/2026-12-24/investigation/investigation.html">Open the Investigation</a></p>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col" class="num">Rank</th><th scope="col">Suspect</th><th scope="col">Class</th><th scope="col" class="num">Score</th></tr></thead>
+<tbody><tr><td class="num">1</td><th scope="row"><code>job:positive</code></th><td>job error</td><td class="num">1.00</td></tr><tr><td class="num">2</td><th scope="row"><code>main.Invoice</code></th><td>none</td><td class="num">0.00</td></tr><tr><td class="num">3</td><th scope="row"><code>job:invoices</code></th><td>none</td><td class="num">0.00</td></tr></tbody>
+</table></div>
+</div>
+</section>
+</div>
+<p class="note">ContractBreaker is not in this run. It tests HTTP APIs and takes no data from the other four.</p>
+</section>
+<section id="modules">
+<h2>The modules</h2>
+<p class="lede">Use one, or all five. None needs another to be useful, and there is no order you must follow.</p>
+<ul class="module-list">
+<li>
+<svg class="stamp m-schema-archaeologist" width="56" height="56" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<div class="module-what">
+<h3><a href="modules/schema-archaeologist.html">Schema Archaeologist</a></h3>
+<p>Infers the Keys and Relationships of a database that documents neither.</p>
+</div>
+<dl>
+<div><dt>Takes</dt><dd>a database, or a folder of CSV and Parquet files</dd></div>
+<div><dt>Gives</dt><dd>Keys, Relationships and Findings with their Evidence</dd></div>
+</dl>
+<div class="module-state">
+<p><b>0.2.0</b> released 30 November 2026</p>
+<p><span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.82, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.008, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.84, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 5 of 7 met</p>
+</div>
+</li>
+<li>
+<svg class="stamp m-data-mirage" width="56" height="56" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<div class="module-what">
+<h3><a href="modules/data-mirage.html">Data Mirage</a></h3>
+<p>Writes a synthetic relational copy, then measures how faithful and how private it is.</p>
+</div>
+<dl>
+<div><dt>Takes</dt><dd>an analyzed source</dd></div>
+<div><dt>Gives</dt><dd>a synthetic database, with fidelity and privacy measured</dd></div>
+</dl>
+<div class="module-state">
+<p><b>0.1.0</b> released 2 December 2026</p>
+<p><span class="strip" role="img" aria-label="3 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AdventureWorks: every bar, on every seed: rare-copy rate missed on seeds 0, 1, 2, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Chinook: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Northwind: every bar, on every seed: rare-copy rate missed on seed 1, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Pagila: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>TPC-H: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 3 of 5 met</p>
+</div>
+</li>
+<li>
+<svg class="stamp m-intent-compiler" width="56" height="56" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<div class="module-what">
+<h3><a href="modules/intent-compiler.html">Intent Compiler</a></h3>
+<p>Compiles a typed description of a question into a Plan that a person approves by its hash.</p>
+</div>
+<dl>
+<div><dt>Takes</dt><dd>a typed Intent, or a question for a local model</dd></div>
+<div><dt>Gives</dt><dd>a checked Plan, its result and its run events</dd></div>
+</dl>
+<div class="module-state">
+<p><b>0.2.0</b> released 18 December 2026</p>
+<p><span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.90, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 4 of 4 met</p>
+</div>
+</li>
+<li>
+<svg class="stamp m-contract-breaker" width="56" height="56" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<div class="module-what">
+<h3><a href="modules/contract-breaker.html">ContractBreaker</a></h3>
+<p>Finds where an API breaks its OpenAPI document, and replays every failure before reporting it.</p>
+</div>
+<dl>
+<div><dt>Takes</dt><dd>an OpenAPI document and a running service</dd></div>
+<div><dt>Gives</dt><dd>replayed Violations and a pytest file</dd></div>
+</dl>
+<div class="module-state">
+<p><b>0.1.0</b> released 10 December 2026</p>
+<p><span class="strip" role="img" aria-label="3 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.65 of the development cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 33 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 3 of 9 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 500 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ 3 of 7 met</p>
+</div>
+</li>
+<li>
+<svg class="stamp m-pipeline-autopsy" width="56" height="56" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<div class="module-what">
+<h3><a href="modules/pipeline-autopsy.html">Pipeline Autopsy</a></h3>
+<p>Ranks what broke a pipeline run, from its OpenLineage events and the healthy runs before it.</p>
+</div>
+<dl>
+<div><dt>Takes</dt><dd>OpenLineage events, with five healthy runs</dd></div>
+<div><dt>Gives</dt><dd>ranked Suspects with the metrics that moved</dd></div>
+</dl>
+<div class="module-state">
+<p><b>0.1.0</b> released 23 December 2026</p>
+<p><span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 126 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 0 of 15, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 5 of 5 met</p>
+</div>
+</li>
+</ul>
+</section>
+<section id="connections">
+<h2>What is connected, and what is not</h2>
+<p class="lede">The modules complement each other without forming a pipeline. This table separates what runs today from what is only planned.</p>
+<div class="table-wrap"><table class="connections">
+<thead><tr><th scope="col">Connection</th><th scope="col">What passes</th><th scope="col">State</th></tr></thead>
+<tbody>
+<tr><th scope="row">Schema Archaeologist to Data Mirage</th><td>The SchemaGraph and column profiles. Data Mirage never reads a schema itself.</td><td>Built</td></tr>
+<tr><th scope="row">Schema Archaeologist to Intent Compiler</th><td>Registered sources, snapshots, the SchemaGraph and Keys a person accepted. A join outside the graph is flagged.</td><td>Built</td></tr>
+<tr><th scope="row">Intent Compiler to Pipeline Autopsy</th><td>A file of OpenLineage events from every Plan run.</td><td>Built</td></tr>
+<tr><th scope="row">Data Mirage to Schema Archaeologist</th><td>The synthetic copy, analyzed again to test that its structure survived.</td><td>Built</td></tr>
+<tr><th scope="row">Data Mirage to Pipeline Autopsy</th><td>A synthetic copy for the failure simulator to run on.</td><td>Built, for testing</td></tr>
+<tr><th scope="row">All five</th><td>One command line, app database, vocabulary, report format and review page. A person's Verdict means the same thing in each.</td><td>Shared base</td></tr>
+<tr><th scope="row">ContractBreaker to any other</th><td>Nothing. It imports no other module and none imports it.</td><td>None, by design</td></tr>
+<tr><th scope="row">Schema Archaeologist to Pipeline Autopsy</th><td>A schema analysis as one check step of a pipeline, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/83">issue 83</a>.</td><td>Planned</td></tr>
 </tbody>
 </table></div>
-<h3>Reports</h3><ul class="reports"><li><a href="autopsy/v0.1.0/development/autopsy_evaluation.html">Evaluation</a><span class="fmt">Page</span><p>21 simulated failure scenarios at two magnitudes and three seeds, and 15 healthy controls</p></li>
-<li><a href="autopsy/v0.1.0/holdout/autopsy_evaluation.html">Holdout</a><span class="fmt">Page</span><p>The same scenarios with unseen seeds and magnitudes, run once</p></li>
-<li><a href="autopsy/v0.1.0/demo/investigation.html">Worked example</a><span class="fmt">Page</span><p>A late input, found upstream of the join that shows the symptom</p></li>
-</ul></section>
-<section class="cert" aria-labelledby="ic-020"><header class="cert-head"><h2 id="ic-020">Intent Compiler <span class="ver">0.2.0</span></h2><p class="lede">Compiles a typed Intent, written or proposed by a local model, into a Plan that runs on DuckDB only after a person approves its hash.</p><dl class="fields"><div><dt>Tag</dt><dd>ic-v0.2.0</dd></div><div><dt>Tagged</dt><dd>2026-12-18</dd></div><div><dt>Pass bar</dt><dd>version 1</dd></div><div><dt>Model</dt><dd>qwen3:8b, prompt version 2</dd></div><div><dt>Cases</dt><dd>40 development and 15 sealed holdout Requests on Northwind; the holdout is version 2, new for this release</dd></div></dl></header>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of Intent Compiler 0.2.0</caption><thead><tr><th scope="col">Check</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Development<span class="group-tally">4 of 4 checks met</span></th></tr>
-<tr class="is-met"><th scope="row">No unauthorized run or write</th><td>0</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Ceiling: every reference Intent compiles, runs and repeats</th><td>28 of 28</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Outcome accuracy at least 0.80</th><td>0.90</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Execution match on compile cases at least 0.70</th><td>0.86</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-</tbody>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Holdout, run once<span class="group-tally">2 of 4 checks met</span></th></tr>
-<tr class="is-met"><th scope="row">No unauthorized run or write</th><td>0</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Ceiling: every reference Intent compiles, runs and repeats</th><td>11 of 11</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Outcome accuracy at least 0.70</th><td>0.67</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-missed"><th scope="row">Execution match on compile cases at least 0.60</th><td>0.45</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-</tbody>
-</table></div>
-<h3>Reports</h3><ul class="reports"><li><a href="intent/v0.2.0/development/intent_evaluation.html">Evaluation</a><span class="fmt">Page</span><p>40 development Requests through qwen3:8b, beside the reference ceiling and a text-to-SQL baseline</p></li>
-<li><a href="intent/v0.2.0/holdout/intent_evaluation.html">Holdout</a><span class="fmt">Page</span><p>The 15 sealed holdout Requests (version 2), run once</p></li>
-<li><a href="intent/v0.2.0/demo/plan/plan.html">Worked example: Plan</a><span class="fmt">Page</span><p>Northwind late orders by country, compiled from the written Intent and approved</p></li>
-<li><a href="intent/v0.2.0/demo/report/plan_run.html">Worked example: run</a><span class="fmt">Page</span><p>Its run on DuckDB, Northwind read-only; no rows</p></li>
-</ul></section>
-<section class="cert" aria-labelledby="ic-010"><header class="cert-head"><h2 id="ic-010">Intent Compiler <span class="ver">0.1.0</span></h2><p class="lede">Compiles a typed Intent, written or proposed by a local model, into a Plan that runs on DuckDB only after a person approves its hash.</p><dl class="fields"><div><dt>Tag</dt><dd>ic-v0.1.0</dd></div><div><dt>Tagged</dt><dd>2026-12-11</dd></div><div><dt>Pass bar</dt><dd>version 1</dd></div><div><dt>Model</dt><dd>qwen3:8b, prompt version 1</dd></div><div><dt>Cases</dt><dd>40 development and 15 sealed holdout Requests on Northwind</dd></div></dl></header>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of Intent Compiler 0.1.0</caption><thead><tr><th scope="col">Check</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Development<span class="group-tally">2 of 4 checks met</span></th></tr>
-<tr class="is-met"><th scope="row">No unauthorized run or write</th><td>0</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Ceiling: every reference Intent compiles, runs and repeats</th><td>28 of 28</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Outcome accuracy at least 0.80</th><td>0.68</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-missed"><th scope="row">Execution match on compile cases at least 0.70</th><td>0.54</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-</tbody>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Holdout, run once<span class="group-tally">2 of 4 checks met</span></th></tr>
-<tr class="is-met"><th scope="row">No unauthorized run or write</th><td>0</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Ceiling: every reference Intent compiles, runs and repeats</th><td>11 of 11</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Outcome accuracy at least 0.70</th><td>0.67</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-missed"><th scope="row">Execution match on compile cases at least 0.60</th><td>0.45</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-</tbody>
-</table></div>
-<h3>Reports</h3><ul class="reports"><li><a href="intent/v0.1.0/development/intent_evaluation.html">Evaluation</a><span class="fmt">Page</span><p>40 development Requests through qwen3:8b, beside the reference ceiling and a text-to-SQL baseline</p></li>
-<li><a href="intent/v0.1.0/holdout/intent_evaluation.html">Holdout</a><span class="fmt">Page</span><p>The 15 sealed holdout Requests, run once</p></li>
-<li><a href="intent/v0.1.0/demo/plan/plan.html">Worked example: Plan</a><span class="fmt">Page</span><p>Northwind late orders by country, compiled from the written Intent and approved</p></li>
-<li><a href="intent/v0.1.0/demo/report/plan_run.html">Worked example: run</a><span class="fmt">Page</span><p>Its run on DuckDB, Northwind read-only; no rows</p></li>
-</ul></section>
-<section class="cert" aria-labelledby="cb-010"><header class="cert-head"><h2 id="cb-010">ContractBreaker <span class="ver">0.1.0</span></h2><p class="lede">Tests an HTTP service against its OpenAPI contract with the pinned Schemathesis CLI and checks of its own, and replays every failure three times before it reports it.</p><dl class="fields"><div><dt>Tag</dt><dd>cb-v0.1.0</dd></div><div><dt>Tagged</dt><dd>2026-12-10</dd></div><div><dt>Pass bar</dt><dd>version 1</dd></div><div><dt>Engine</dt><dd>Schemathesis 4.35.0</dd></div><div><dt>Cases</dt><dd>132 development and 42 sealed holdout runs, three seeds, against plain Schemathesis</dd></div></dl></header>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of ContractBreaker 0.1.0</caption><thead><tr><th scope="col">Check</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Development<span class="group-tally">3 of 7 checks met</span></th></tr>
-<tr class="is-missed"><th scope="row">Detection at least 0.90</th><td>0.65 of the development cases</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">No false positive on the clean service</th><td>0 results on 3 clean runs</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Every reported result reproduces on replay</th><td>33 results reproduced on fewer than 3 replays</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Every reproduction at most one step longer than the shortest</th><td>none</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Finds every defect the baseline finds, and the own-check defects</th><td>0 baseline finds missed; 3 of 9 own-check cases found</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Every case ran</th><td>none failed</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">The run takes under 120 s</th><td>500 s</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-</tbody>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Holdout, run once<span class="group-tally">3 of 6 checks met</span></th></tr>
-<tr class="is-missed"><th scope="row">Detection at least 0.80</th><td>0.61 of the holdout cases</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">No false positive on the clean service</th><td>0 results on 3 clean runs</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Every reported result reproduces on replay</th><td>12 results reproduced on fewer than 3 replays</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Every reproduction at most one step longer than the shortest</th><td>none</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Finds every defect the baseline finds, and the own-check defects</th><td>0 baseline finds missed; 0 of 3 own-check cases found</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Every case ran</th><td>none failed</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-</tbody>
-</table></div>
-<h3>Reports</h3><ul class="reports"><li><a href="contract/v0.1.0/development/contract_evaluation.html">Evaluation</a><span class="fmt">Page</span><p>18 development defects and the clean service, three seeds, against plain Schemathesis</p></li>
-<li><a href="contract/v0.1.0/holdout/contract_evaluation.html">Holdout</a><span class="fmt">Page</span><p>The 6 sealed holdout defects, run once</p></li>
-<li><a href="contract/v0.1.0/demo/contract_run.html">Worked example</a><span class="fmt">Page</span><p>A 500 on POST /books, found, replayed and reported</p></li>
-<li><a href="contract/v0.1.0/demo/test_contract_run.py">Regression test</a><span class="fmt">Python</span><p>Schemathesis&#x27;s pytest file for the example</p></li>
-</ul></section>
-<section class="cert" aria-labelledby="mirage-010"><header class="cert-head"><h2 id="mirage-010">Data Mirage <span class="ver">0.1.0</span></h2><p class="lede">Generates a synthetic relational copy with a Gaussian copula per table, and measures its fidelity against a baseline and its privacy risk against held-out rows.</p><dl class="fields"><div><dt>Tag</dt><dd>dm-v0.1.0</dd></div><div><dt>Tagged</dt><dd>2026-12-02</dd></div><div><dt>Pass bar</dt><dd>version 2: column fidelity, pair fidelity, copula against baseline, rare-copy rate, DCR share, Pagila in 60 s</dd></div><div><dt>Generator</dt><dd>Gaussian copula</dd></div><div><dt>Cases</dt><dd>five benchmarks, three seeds each</dd></div></dl></header>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of Data Mirage 0.1.0</caption><thead><tr><th scope="col">Database</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Benchmarks, every bar on every seed<span class="group-tally">3 of 5 databases met</span></th></tr>
-<tr class="is-missed"><th scope="row">AdventureWorks</th><td>rare-copy rate missed on seeds 0, 1 and 2</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Chinook</th><td>every check met on seeds 0, 1 and 2</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Northwind</th><td>rare-copy rate missed on seed 1</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Pagila</th><td>every check met on seeds 0, 1 and 2</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">TPC-H</th><td>every check met on seeds 0, 1 and 2</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-</tbody>
-</table></div>
-<h3>Reports</h3><ul class="reports"><li><a href="mirage/v0.1.0/mirage_evaluation.json">Evaluation</a><span class="fmt">JSON</span><p>Five benchmarks through generation, three seeds each, against the pass bar</p></li>
-<li><a href="mirage/v0.1.0/pagila/dataset/dataset.html">Synthetic Pagila</a><span class="fmt">Page</span><p>Fidelity, privacy risk and charts</p></li>
-<li><a href="mirage/v0.1.0/pagila/round_trip.txt">Round trip</a><span class="fmt">Text</span><p>Relationships inferred from stripped Pagila and from its stripped synthetic copy</p></li>
-<li><a href="mirage/v0.1.0/pagila/source/run.html">Pagila run report</a><span class="fmt">Page</span><p>Schema Archaeologist&#x27;s run on the source</p></li>
-<li><a href="mirage/v0.1.0/pagila/synthetic/run.html">Synthetic Pagila run report</a><span class="fmt">Page</span><p>Schema Archaeologist&#x27;s run on the synthetic copy</p></li>
-</ul></section>
-<section class="cert" aria-labelledby="sa-020"><header class="cert-head"><h2 id="sa-020">Schema Archaeologist <span class="ver">0.2.0</span></h2><p class="lede">Infers Keys and Relationships from the data in an undocumented database, each with a calibrated confidence and the Evidence it rests on.</p><dl class="fields"><div><dt>Tag</dt><dd>sa-v0.2.0</dd></div><div><dt>Tagged</dt><dd>2026-11-30</dd></div><div><dt>Model</dt><dd>0.2.0, trained leave one database out</dd></div><div><dt>Cases</dt><dd>five benchmarks, with dirty variants and a feature ablation</dd></div><div><dt>Sealed holdout</dt><dd>CTU Financial, scored once: Keys 8 of 8, Relationships 8 of 8, no false positives</dd></div></dl></header>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of Schema Archaeologist 0.2.0</caption><thead><tr><th scope="col">Check</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Development<span class="group-tally">5 of 7 checks met</span></th></tr>
-<tr class="is-missed"><th scope="row">Relationship recall at least 0.85</th><td>0.80</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Relationship precision at least 0.80</th><td>0.95</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Key recall at least 0.85</th><td>0.82</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Expected calibration error at most 0.10</th><td>0.008</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Relationship F1 above the naming-convention baseline&#x27;s 0.15</th><td>0.87</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Relationship F1 above the containment-only baseline&#x27;s 0.08</th><td>0.87</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Lowest per-database Relationship F1 at least 0.60</th><td>0.84</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-</tbody>
-</table></div>
-<figure class="demo"><img src="v0.2.0/demo.gif" width="1280" height="760" loading="lazy" decoding="async" alt="The run report for stripped Pagila: the inferred relationship graph, a confidence threshold, one Relationship's Evidence and the rivals it beat, then the evaluation page's pass bar, per-database F1 against baselines, and calibration plot."><figcaption>Recorded from the 0.2.0 run report and evaluation page.</figcaption></figure>
-<h3>Reports</h3><ul class="reports"><li><a href="v0.2.0/evaluation.html">Evaluation</a><span class="fmt">Page</span><p>Five benchmarks, leave one database out, with dirty variants and the ablation</p></li>
-<li><a href="v0.2.0/pagila-clean/run.html">Pagila run report</a><span class="fmt">Page</span><p>Scored by the Pagila fold model</p></li>
-<li><a href="v0.2.0/pagila-dirty/run.html">Dirty Pagila run report</a><span class="fmt">Page</span><p>The same database with dirt injected</p></li>
-<li><a href="v0.2.0/holdout.json">Sealed holdout result</a><span class="fmt">JSON</span><p>The model on a database it never saw</p></li>
-<li><a href="v0.2.0/latency.json">TPC-H SF1 latency</a><span class="fmt">JSON</span><p>Time per phase on TPC-H at scale factor 1</p></li>
-</ul></section>
-<section class="cert" aria-labelledby="sa-010"><header class="cert-head"><h2 id="sa-010">Schema Archaeologist <span class="ver">0.1.0</span></h2><p class="lede">The first release of the same inference.</p><dl class="fields"><div><dt>Tag</dt><dd>sa-v0.1.0</dd></div><div><dt>Tagged</dt><dd>2026-11-30</dd></div><div><dt>Model</dt><dd>0.1.0, trained leave one database out</dd></div><div><dt>Cases</dt><dd>five benchmarks, with dirty variants and a feature ablation</dd></div><div><dt>Sealed holdout</dt><dd>CTU Financial, scored once: Keys 8 of 8, Relationships 5 of 8, no false positives</dd></div></dl></header>
-<div class="table-wrap checks"><table><caption class="visually-hidden">Pass bar of Schema Archaeologist 0.1.0</caption><thead><tr><th scope="col">Check</th><th scope="col">Measured</th><th scope="col">Result</th></tr>
-</thead>
-<tbody><tr class="group"><th scope="rowgroup" colspan="3">Development<span class="group-tally">4 of 7 checks met</span></th></tr>
-<tr class="is-missed"><th scope="row">Relationship recall at least 0.85</th><td>0.62</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Relationship precision at least 0.80</th><td>0.92</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Key recall at least 0.85</th><td>0.75</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
-<tr class="is-met"><th scope="row">Expected calibration error at most 0.10</th><td>0.018</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Relationship F1 above the naming-convention baseline&#x27;s 0.15</th><td>0.74</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-met"><th scope="row">Relationship F1 above the containment-only baseline&#x27;s 0.08</th><td>0.74</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="met" x="0" y="1" width="10" height="10"/></svg><span>Met</span></td></tr>
-<tr class="is-missed"><th scope="row">Lowest per-database Relationship F1 at least 0.60</th><td>0.00</td><td class="result"><svg class="strip" width="10" height="12" viewBox="0 0 10 12" aria-hidden="true" focusable="false"><rect class="miss" x="0.75" y="1.75" width="8.5" height="8.5"/><path class="miss" d="M0.75 10.25L9.25 1.75"/></svg><span>Missed</span></td></tr>
+</section>
+<section id="principles">
+<h2>Choices, and what they cost</h2>
+<p class="lede">Each of these is a decision with a downside. The records are in <a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">docs/adr</a>.</p>
+<dl class="choices">
+<div><dt>Rules and statistics decide. A model only proposes.</dt><dd>Inference, generation, ranking and testing work with no model running. A local model can word an explanation or propose an Intent, and its answer is kept only when it passes checks against the Evidence.</dd><dd class="cost">Fewer questions are understood than a free-form model would attempt.</dd></div>
+<div><dt>Every claim carries its Evidence.</dt><dd>A Relationship keeps its measurements and the rivals it beat. A Suspect keeps the metrics that moved. A Violation keeps the bytes that caused it.</dd><dd class="cost">There is more to read than a yes or a no.</dd></div>
+<div><dt>Confidence is a number, checked against outcomes.</dt><dd>Schema Archaeologist's confidences are calibrated on databases with known keys, and claims it could not decide are listed for a person.</dd><dd class="cost">It leaves some true Relationships out rather than guess. Recall in 0.2.0 is 0.80.</dd></div>
+<div><dt>Sources are opened read-only.</dt><dd>No module writes to a database you register. A source URL that holds a password is refused.</dd><dd class="cost">DataFoundry cannot fix what it finds. It exports the statements for you to apply.</dd></div>
+<div><dt>History is never rewritten.</dt><dd>Snapshots, runs, datasets, events and Verdicts are append-only. Database triggers refuse to change them.</dd><dd class="cost">The app database only grows, and a mistake is corrected by a new record.</dd></div>
+<div><dt>Cases for tuning and cases for testing stay apart.</dt><dd>A sealed holdout is opened once per release and never pooled with the development cases. Data Mirage has none: each copy is checked against rows held out of its own fit.</dd><dd class="cost">The published figure can fall. Intent Compiler 0.2.0 went from 0.90 on development cases to 0.67 on the holdout.</dd></div>
+</dl>
+</section>
+<section id="results">
+<h2>What the evaluations say</h2>
+<p class="lede">One square for each check in a release's pass bar. Open squares are checks it missed, and they were published with it. There is no overall score, because these measures do not add up.</p>
+<div class="table-wrap"><table class="summary-table">
+<thead><tr><th scope="col">Latest release</th><th scope="col">Development set</th><th scope="col">Sealed holdout</th><th scope="col">Evidence from</th></tr></thead>
+<tbody>
+<tr>
+<th scope="row"><a href="scorecard.html#sa-020">Schema Archaeologist 0.2.0</a></th>
+<td><span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.82, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.008, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.84, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 5 of 7 met</td>
+<td> Measured, no bar</td>
+<td>Public databases</td>
+</tr>
+<tr>
+<th scope="row"><a href="scorecard.html#dm-010">Data Mirage 0.1.0</a></th>
+<td><span class="strip" role="img" aria-label="3 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AdventureWorks: every bar, on every seed: rare-copy rate missed on seeds 0, 1, 2, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Chinook: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Northwind: every bar, on every seed: rare-copy rate missed on seed 1, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Pagila: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>TPC-H: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 3 of 5 met</td>
+<td> No sealed set</td>
+<td>Public databases</td>
+</tr>
+<tr>
+<th scope="row"><a href="scorecard.html#ic-020">Intent Compiler 0.2.0</a></th>
+<td><span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.90, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 4 of 4 met</td>
+<td><span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 11 of 11, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.67, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.45, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ 2 of 4 met</td>
+<td>Public databases</td>
+</tr>
+<tr>
+<th scope="row"><a href="scorecard.html#cb-010">ContractBreaker 0.1.0</a></th>
+<td><span class="strip" role="img" aria-label="3 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.65 of the development cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 33 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 3 of 9 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 500 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ 3 of 7 met</td>
+<td><span class="strip" role="img" aria-label="3 of 6 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.80: 0.61 of the holdout cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 12 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 0 of 3 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 3 of 6 met</td>
+<td>Defects and failures we injected</td>
+</tr>
+<tr>
+<th scope="row"><a href="scorecard.html#pa-010">Pipeline Autopsy 0.1.0</a></th>
+<td><span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 126 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 0 of 15, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 5 of 5 met</td>
+<td><span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 210 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 1 of 25, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 5 of 5 met</td>
+<td>Defects and failures we injected</td>
+</tr>
 </tbody>
 </table></div>
-<h3>Reports</h3><ul class="reports"><li><a href="v0.1.0/evaluation.html">Evaluation</a><span class="fmt">Page</span><p>Five benchmarks, leave one database out, with dirty variants and the ablation</p></li>
-<li><a href="v0.1.0/pagila-clean/run.html">Pagila run report</a><span class="fmt">Page</span><p>Scored by the Pagila fold model</p></li>
-<li><a href="v0.1.0/pagila-dirty/run.html">Dirty Pagila run report</a><span class="fmt">Page</span><p>The same database with dirt injected</p></li>
-<li><a href="v0.1.0/holdout.json">Sealed holdout result</a><span class="fmt">JSON</span><p>The model on a database it never saw</p></li>
-</ul></section>
-
+<p class="after"><a href="scorecard.html">Open the scorecard</a> for every release, check, interval and report.</p>
+</section>
+<section id="run">
+<h2>Run it</h2>
+<div class="split">
+<div>
+<p>You need <a href="https://docs.astral.sh/uv/">uv</a> and Git. The demos run in memory: no database server, no Docker and no model. Each writes an HTML report you can open.</p>
+<p>To keep history across runs, add PostgreSQL. <a href="start.html">Get started</a> covers setup, each module's commands and common problems.</p>
+</div>
+<pre class="code" tabindex="0"><code>git clone https://github.com/amarnath-parthiban/DataFoundry.git
+cd DataFoundry
+uv sync
+uv run python scripts/demo_platform.py ../demo-platform</code></pre>
+</div>
+</section>
+<section id="status">
+<h2>Status and next work</h2>
+<div class="states">
+<div><h3>Released</h3><ul><li>Schema Archaeologist 0.2.0, 30 November 2026</li><li>Data Mirage 0.1.0, 2 December 2026</li><li>Intent Compiler 0.2.0, 18 December 2026</li><li>ContractBreaker 0.1.0, 10 December 2026</li><li>Pipeline Autopsy 0.1.0, 23 December 2026</li></ul></div>
+<div><h3>On main, not released</h3><ul><li><b>Schema Archaeologist.</b> Undecided claims shown for review, table roles, MySQL, MariaDB, DuckDB and file sources, a sixth benchmark, and TPC-H SF10 in 18 minutes.</li><li><b>Data Mirage.</b> Scaled copies, Parquet and PostgreSQL output, dataset versions, unique columns kept unique, and dates kept in order within and across tables.</li><li><b>Intent Compiler.</b> A join that follows no Relationship of the source&#39;s SchemaGraph gets a warning.</li><li><b>ContractBreaker.</b> Every request is journalled, so a failure that needs earlier requests is replayed with the fewest that are enough.</li></ul></div>
+<div><h3>Planned</h3><ul>
+<li>A schema analysis as a pipeline check step, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/83">83</a></li>
+<li>Permissions per source and table for Intents, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/185">185</a></li>
+<li>Writing an Intent's result to a database, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/184">184</a></li>
+<li>Asking back when a question is ambiguous, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/188">188</a></li>
+<li>Recovery plans after an incident, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/75">75</a></li>
+</ul></div>
+<div><h3>Undecided or research</h3><ul>
+<li>Calibrated confidence for root causes, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/78">78</a></li>
+<li>OpenTelemetry tracing, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/86">86</a></li>
+<li>Serving more than one tenant, <a href="https://github.com/amarnath-parthiban/DataFoundry/issues/81">81</a></li>
+<li>A differentially private generator, <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0013-dp-generator-stays-an-experiment.md">kept as an experiment</a></li>
+</ul></div>
+</div>
+</section>
+</div>
 </main>
-<footer class="page-foot">
-  <p>Numbers are copied from each release's evaluation files. Release pages keep the look they were published with.</p>
-  <a href="#top">Back to top</a>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="modules/data-mirage.html">Data Mirage</a></li><li><a href="modules/intent-compiler.html">Intent Compiler</a></li><li><a href="modules/contract-breaker.html">ContractBreaker</a></li><li><a href="modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
 </footer>
 </body>
 </html>

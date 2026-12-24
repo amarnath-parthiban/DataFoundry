@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "investigation": {
+    "id": "d956ab3d-ae4b-4bd1-80b7-c956f7199e4a",
+    "workflow_run_id": "7df1c8a5-db09-46d6-b154-728b76f9d940",
+    "healthy_run_ids": [
+      "5f637b7f-4b55-46ca-a1f7-9f96232e038c",
+      "a70f9044-2343-4707-88e7-29eba832cb86",
+      "68f80da4-f500-408f-99d7-b4857b672d02",
+      "5620ed2e-6eeb-47af-9a50-daae2fb29b07",
+      "0f79cd48-c338-4b91-b6ae-b1ff13ab55c0"
+    ],
+    "created_at": "2026-12-24T19:54:44.537689Z",
+    "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+    "algorithm_version": "2",
+    "code_commit": "037771057f4cd26b152be3facc76a2d92ff5b276",
+    "config": {
+      "min_healthy_runs": 5,
+      "threshold": 0.3,
+      "discount": 0.2,
+      "z_cap": 10.0,
+      "min_spread": {
+        "count": 1.0,
+        "rate": 0.01,
+        "seconds": 300.0,
+        "value": 0.01
+      }
+    },
+    "suspects": [
+      {
+        "rank": 1,
+        "node": "job:positive",
+        "failure_class": "job_error",
+        "score": 1.0,
+        "raw_score": 1.0,
+        "first_seen": "2026-12-24T19:54:44.344714Z",
+        "evidence": {
+          "event_ids": [
+            "f2aea6ba-ed27-5496-9884-dbfd07e814e4",
+            "297beb71-62c9-5be0-9bb5-24b5c0586fd5"
+          ],
+          "observations": [
+            {
+              "detector": "job_error",
+              "metric": "state",
+              "subject": "job:positive",
+              "observed": null,
+              "healthy_mean": null,
+              "healthy_median": null,
+              "healthy_spread": null,
+              "deviation": null,
+              "score": 1.0,
+              "detail": "FAIL event with errorMessage",
+              "event_ids": [
+                "297beb71-62c9-5be0-9bb5-24b5c0586fd5"
+              ],
+              "observed_at": "2026-12-24T19:54:44.344714Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-12-24T19:54:44.261396Z",
+          "upstream": [
+            {
+              "node": "job:invoices",
+              "state": "COMPLETE",
+              "ended_at": "2026-12-24T19:54:44.261396Z"
+            }
+          ],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 2,
+        "node": "dataset:sqlite://chinook_synthetic/main.Invoice",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "42b26fbf-1fcf-5032-8e80-65e686d52c10"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      },
+      {
+        "rank": 3,
+        "node": "job:invoices",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "42b26fbf-1fcf-5032-8e80-65e686d52c10",
+            "1896e0e8-2b7c-5051-b87a-7d71ef56b50a"
+          ],
+          "observations": [],
+          "started_at": "2026-12-24T19:54:44.259396Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    ],
+    "blind": [
+      "broken_references",
+      "null_shift"
+    ]
+  },
+  "workflow_run": {
+    "id": "7df1c8a5-db09-46d6-b154-728b76f9d940",
+    "namespace": "datafoundry.intent.cfc934a29313d4ee",
+    "openlineage_run_id": "328be25b-fd15-40e2-a685-ae4bbb9bf0bc",
+    "state": "FAIL",
+    "started_at": "2026-12-24T19:54:44.259396Z",
+    "sha256": "75d4ac46e821505cb406c9a854dce18d9c66a56834737a7452b7bd5aecc80d27",
+    "duplicates": 0,
+    "event_count": 6,
+    "ingested_at": "2026-12-24T19:54:44.360576Z",
+    "trace_id": "4163d409ca8648e9a688e3b81900fac6"
+  },
+  "nodes": [
+    {
+      "id": "dataset:sqlite://chinook_synthetic/main.Invoice",
+      "kind": "dataset",
+      "state": null,
+      "suspect": {
+        "rank": 2,
+        "node": "dataset:sqlite://chinook_synthetic/main.Invoice",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "42b26fbf-1fcf-5032-8e80-65e686d52c10"
+          ],
+          "observations": [],
+          "started_at": null,
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "job:invoices",
+      "kind": "job",
+      "state": "COMPLETE",
+      "suspect": {
+        "rank": 3,
+        "node": "job:invoices",
+        "failure_class": null,
+        "score": 0.0,
+        "raw_score": 0.0,
+        "first_seen": null,
+        "evidence": {
+          "event_ids": [
+            "42b26fbf-1fcf-5032-8e80-65e686d52c10",
+            "1896e0e8-2b7c-5051-b87a-7d71ef56b50a"
+          ],
+          "observations": [],
+          "started_at": "2026-12-24T19:54:44.259396Z",
+          "upstream": [],
+          "explained_by": []
+        }
+      }
+    },
+    {
+      "id": "dataset:duckdb://plan_run/invoices",
+      "kind": "dataset",
+      "state": null,
+      "suspect": null
+    },
+    {
+      "id": "job:positive",
+      "kind": "job",
+      "state": "FAIL",
+      "suspect": {
+        "rank": 1,
+        "node": "job:positive",
+        "failure_class": "job_error",
+        "score": 1.0,
+        "raw_score": 1.0,
+        "first_seen": "2026-12-24T19:54:44.344714Z",
+        "evidence": {
+          "event_ids": [
+            "f2aea6ba-ed27-5496-9884-dbfd07e814e4",
+            "297beb71-62c9-5be0-9bb5-24b5c0586fd5"
+          ],
+          "observations": [
+            {
+              "detector": "job_error",
+              "metric": "state",
+              "subject": "job:positive",
+              "observed": null,
+              "healthy_mean": null,
+              "healthy_median": null,
+              "healthy_spread": null,
+              "deviation": null,
+              "score": 1.0,
+              "detail": "FAIL event with errorMessage",
+              "event_ids": [
+                "297beb71-62c9-5be0-9bb5-24b5c0586fd5"
+              ],
+              "observed_at": "2026-12-24T19:54:44.344714Z",
+              "began_at": null
+            }
+          ],
+          "started_at": "2026-12-24T19:54:44.261396Z",
+          "upstream": [
+            {
+              "node": "job:invoices",
+              "state": "COMPLETE",
+              "ended_at": "2026-12-24T19:54:44.261396Z"
+            }
+          ],
+          "explained_by": []
+        }
+      }
+    }
+  ],
+  "edges": [
+    [
+      "dataset:duckdb://plan_run/invoices",
+      "job:positive"
+    ],
+    [
+      "dataset:sqlite://chinook_synthetic/main.Invoice",
+      "job:invoices"
+    ],
+    [
+      "job:invoices",
+      "dataset:duckdb://plan_run/invoices"
+    ]
+  ],
+  "verdicts": [],
+  "history": []
+}

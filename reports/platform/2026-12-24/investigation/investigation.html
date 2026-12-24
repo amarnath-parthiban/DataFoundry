@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Pipeline Autopsy">
+<title>Investigation d956ab3d-ae4b-4bd1-80b7-c956f7199e4a</title>
+<style>
+/* DataFoundry report kit (ADR 0012): the tokens, chrome and tables every offline report page
+   shares. A page's own stylesheet comes after it and adds only what that page draws.
+   Colors are roles; the dark values are their own steps. Text tokens hold 4.5:1 on --page,
+   --surface and --raised. */
+:root {
+  color-scheme: light;
+  --page: #f1f3f5;
+  --surface: #fcfcfb;
+  --raised: #e8ebee;
+  --ink: #1d2733;
+  --ink-2: #4f5b67;
+  --muted: #5f6a75;
+  --hair: #dde1e5;
+  --baseline: #c3c8cd;
+  --accent: #2a78d6;
+  --link: #1f62b3;
+  --good: #006300;
+  --critical: #b8322f;
+  --serious: #ec835a;
+  --focus: #c2410c;
+  --wash: rgba(42, 120, 214, 0.08);
+  --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --code: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --width: 1320px;
+  --gutter: clamp(16px, 4vw, 48px);
+  --bar-h: 100px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #101214;
+    --surface: #1a1a19;
+    --raised: #222321;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #9a988f;
+    --hair: #2c2c2a;
+    --baseline: #383835;
+    --accent: #3987e5;
+    --link: #7fb0f0;
+    --good: #0ca30c;
+    --critical: #e66767;
+    --serious: #ec835a;
+    --focus: #ec835a;
+    --wash: rgba(57, 135, 229, 0.14);
+  }
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--page); color: var(--ink);
+  /* Anchors and focused controls land below the sticky top bar, not under it. */
+  scroll-padding-top: calc(var(--bar-h) + 12px);
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; font: 15px/1.5 var(--ui); -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: var(--code); font-size: 0.92em; }
+h2 { font: 600 23px/1.25 var(--display); letter-spacing: -0.01em; margin: 0 0 4px; }
+h3 { font: 600 17px/1.3 var(--display); margin: 28px 0 8px; }
+.lede { margin: 0 0 16px; color: var(--ink-2); max-width: 72ch; }
+a { color: var(--link); text-underline-offset: 0.18em; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.skip {
+  position: absolute; left: 16px; top: -120px; z-index: 40;
+  padding: 10px 14px; border: 1px solid var(--hair); border-radius: 6px;
+  background: var(--surface); color: var(--ink);
+}
+.skip:focus { top: 12px; }
+
+/* The top bar: where this page sits, the way to its data, and its sections. */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--hair); }
+.topbar-row {
+  max-width: var(--width); margin: 0 auto; padding: 6px var(--gutter);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px;
+  min-height: 52px;
+}
+.crumbs { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 14px; color: var(--ink-2); }
+.brand { font: 650 15px/1.2 var(--display); letter-spacing: -0.01em; color: var(--ink); }
+.sep { color: var(--muted); }
+.here { color: var(--ink); font-weight: 600; }
+.data-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 12px;
+  border: 1px solid var(--baseline); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+}
+.data-link .mono { color: var(--ink-2); }
+.data-link:hover { background: var(--wash); }
+.page-nav { border-top: 1px solid var(--hair); }
+.page-nav ul {
+  list-style: none; margin: 0 auto; max-width: var(--width);
+  padding: 0 calc(var(--gutter) - 10px);
+  display: flex; overflow-x: auto; scrollbar-width: thin;
+}
+.page-nav a {
+  display: block; padding: 12px 10px 10px; white-space: nowrap; font-size: 14px;
+  color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent;
+}
+.page-nav a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.page-nav a:focus-visible { outline-offset: -2px; }
+
+.masthead { max-width: var(--width); margin: 0 auto; padding: 32px var(--gutter) 8px; }
+.masthead h1 {
+  font: 650 clamp(30px, 4.2vw, 48px)/1.08 var(--display);
+  letter-spacing: -0.025em; margin: 0 0 12px; overflow-wrap: anywhere;
+}
+.summary { margin: 0; font-size: 17px; max-width: 72ch; color: var(--ink-2); }
+.summary strong { color: var(--ink); font-weight: 600; }
+.meta { margin: 8px 0 0; max-width: 100ch; color: var(--ink-2); font-size: 14px; }
+
+main { max-width: var(--width); margin: 0 auto; padding: 0 var(--gutter) 48px; }
+main > section { margin-top: 48px; }
+
+/* Tables: long ones scroll inside their frame with the header row kept in view. */
+.table-wrap {
+  overflow: auto; max-height: min(72vh, 760px);
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+}
+.table-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table-wrap th, .table-wrap td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--hair); vertical-align: top; }
+.table-wrap thead th {
+  position: sticky; top: 0; z-index: 1; border-top: 0; vertical-align: bottom;
+  background: var(--surface); box-shadow: inset 0 -1px 0 var(--hair);
+  color: var(--ink-2); font-weight: 600; font-size: 13px;
+}
+.table-wrap tbody th { font-weight: 600; }
+.table-wrap tbody tr:hover { background: var(--wash); }
+.table-wrap .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-foot {
+  max-width: var(--width); margin: 0 auto; padding: 20px var(--gutter) 40px;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  color: var(--ink-2); font-size: 13px;
+}
+.page-foot p { margin: 0; }
+
+/* On a phone the bar wraps and would cover too much of the screen: it scrolls away instead. */
+@media (max-width: 640px) {
+  .crumbs > :nth-child(2), .crumbs > :nth-child(3) { display: none; }
+  .topbar { position: static; }
+  html { scroll-padding-top: 12px; }
+}
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #fff; --surface: #fff; --raised: #f1f3f5; --ink: #000; --ink-2: #333; --muted: #444; --hair: #ccc;
+  }
+  html { scroll-padding-top: 0; }
+  .skip, .page-nav, .data-link, .page-foot a { display: none; }
+  .topbar { position: static; border: 0; }
+  .table-wrap { max-height: none; overflow: visible; }
+  .table-wrap thead th { position: static; }
+  tr, figure { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  main > section { margin-top: 28px; }
+}
+
+/* The lineage graph: a Suspect at or above the threshold is hot, one with some deviation warm. */
+:root { --hot: #b3261e; --hot-bg: #fde7e4; --warm-bg: #fff4d6; --edge-line: #8a93a5; }
+@media (prefers-color-scheme: dark) { :root { --hot: #ff8a80; --hot-bg: #4a1f1c; --warm-bg: #3d3420; --edge-line: #6b7487; } }
+.graph { overflow-x: auto; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); }
+svg text { font: 12px var(--ui); fill: var(--ink); }
+svg .edge { fill: none; stroke: var(--edge-line); stroke-width: 1.5; }
+svg .box { stroke: var(--hair); stroke-width: 1; fill: var(--raised); }
+svg .box.warm { fill: var(--warm-bg); }
+svg .box.hot { fill: var(--hot-bg); stroke: var(--hot); stroke-width: 2; }
+svg .sub { fill: var(--muted); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 10px; color: var(--ink-2); font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--hair); background: var(--raised); }
+.legend i.hot { background: var(--hot-bg); border: 2px solid var(--hot); }
+.legend i.warm { background: var(--warm-bg); }
+.evidence-meta { margin: 0 0 10px; color: var(--ink-2); max-width: 100ch; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar" id="top">
+  <div class="topbar-row">
+    <p class="crumbs"><span class="brand">DataFoundry</span><span class="sep" aria-hidden="true">/</span><span>Pipeline Autopsy</span><span class="sep" aria-hidden="true">/</span><span class="here">Investigation</span></p>
+    <a class="data-link" href="investigation.json" type="application/json">Open the data <span class="mono">investigation.json</span></a>
+  </div>
+  <nav class="page-nav" aria-label="On this page">
+    <ul>
+      <li><a href="#graph-title">Lineage</a></li>
+      <li><a href="#suspects-title">Suspects (3)</a></li>
+      <li><a href="#evidence-title">Evidence</a></li>
+    </ul>
+  </nav>
+</header>
+<div class="masthead">
+  <h1>job:positive ranks first</h1>
+  <p class="meta">WorkflowRun <span class="mono">7df1c8a5-db09-46d6-b154-728b76f9d940</span> of <span class="mono">datafoundry.intent.cfc934a29313d4ee</span>, FAIL, started 2026-12-24 19:54 UTC. Compared with 5 healthy runs. Investigation <span class="mono">d956ab3d-ae4b-4bd1-80b7-c956f7199e4a</span>, algorithm v2, created 2026-12-24 19:54 UTC.</p>
+  
+  <p class="meta">No input to compare for: broken references, null shift. These failure classes could not be found in this run, so its ranking is thinner than it looks.</p>
+  <p class="meta">Code commit <span class="mono">037771057f4cd26b152be3facc76a2d92ff5b276</span>.</p>
+</div>
+<main id="main">
+  <section aria-labelledby="graph-title">
+    <h2 id="graph-title">Lineage</h2>
+    <p class="legend"><span>Upstream on the left.</span><span><i class="hot"></i>Suspect at or above the threshold (0.3)</span><span><i class="warm"></i>Some deviation below it</span><span><i></i>No deviation</span></p>
+    <div class="graph">
+      <svg xmlns="http://www.w3.org/2000/svg" width="964" height="68" viewBox="0 0 964 68" role="img" aria-label="Lineage graph of the WorkflowRun">
+        <path class="edge" d="M702,34 C732,34 732,34 762,34"/>
+        <path class="edge" d="M202,34 C232,34 232,34 262,34"/>
+        <path class="edge" d="M452,34 C482,34 482,34 512,34"/>
+        <g>
+          <title>dataset:sqlite://chinook_synthetic/main.Invoice: score 0.00</title>
+          <rect class="box " x="12" y="12" width="190" height="44" rx="5"/>
+          <text x="20" y="30">main.Invoice</text>
+          <text class="sub" x="20" y="46">dataset · 0.00</text>
+        </g>
+        <g>
+          <title>job:invoices: score 0.00</title>
+          <rect class="box " x="262" y="12" width="190" height="44" rx="5"/>
+          <text x="270" y="30">invoices</text>
+          <text class="sub" x="270" y="46">job · COMPLETE · 0.00</text>
+        </g>
+        <g>
+          <title>dataset:duckdb://plan_run/invoices</title>
+          <rect class="box " x="512" y="12" width="190" height="44" rx="5"/>
+          <text x="520" y="30">invoices</text>
+          <text class="sub" x="520" y="46">dataset</text>
+        </g>
+        <g>
+          <title>job:positive: score 1.00</title>
+          <rect class="box hot" x="762" y="12" width="190" height="44" rx="5"/>
+          <text x="770" y="30">#1 positive</text>
+          <text class="sub" x="770" y="46">job · FAIL · 1.00</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section aria-labelledby="suspects-title">
+    <h2 id="suspects-title">Suspects</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col" class="num">Rank</th><th scope="col">Node</th><th scope="col">Failure class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Before discount</th><th scope="col">Explained by</th><th scope="col">Verdict</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td class="mono">job:positive</td><td>job error</td><td class="num">1.00</td><td class="num">1.00</td><td class="mono"></td><td></td></tr>
+        <tr><td class="num">2</td><td class="mono">dataset:sqlite://chinook_synthetic/main.Invoice</td><td></td><td class="num">0.00</td><td class="num">0.00</td><td class="mono"></td><td></td></tr>
+        <tr><td class="num">3</td><td class="mono">job:invoices</td><td></td><td class="num">0.00</td><td class="num">0.00</td><td class="mono"></td><td></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="evidence-title">
+    <h2 id="evidence-title">Evidence</h2>
+    <h3>#1 <span class="mono">job:positive</span></h3>
+    <p class="evidence-meta">Started 2026-12-24 19:54:44 UTC. Upstream: <span class="mono">job:invoices</span> COMPLETE at 19:54:44. Cites 2 ExecutionEvents.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Detector</th><th scope="col">Metric</th><th scope="col">Subject</th><th scope="col" class="num">Observed</th><th scope="col" class="num">Healthy median</th><th scope="col" class="num">Spread (MAD)</th><th scope="col" class="num">z</th><th scope="col" class="num">Score</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+        <tr><td>job error</td><td class="mono">state</td><td class="mono">job:positive</td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num">1.00</td><td>FAIL event with errorMessage</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+<footer class="page-foot">
+  <p>Written by DataFoundry Pipeline Autopsy. The page is one self-contained file and loads nothing from the network.</p>
+  <a href="#top">Back to top</a>
+</footer>
+</body>
+</html>

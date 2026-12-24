@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Pipeline Autopsy: diagnose | DataFoundry</title>
+<meta name="description" content="Ranks what broke a pipeline run, from its OpenLineage events and the healthy runs before it.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="module-page m-pipeline-autopsy">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="../index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="../index.html#modules" aria-current="true">Modules</a></li>
+<li><a href="../scorecard.html">Scorecard</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel module-hero">
+<div class="wrap">
+<nav class="switcher" aria-label="Switch module">
+<ul><li><a href="schema-archaeologist.html"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+Schema Archaeologist</a></li><li><a href="data-mirage.html"><svg class="stamp m-data-mirage" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+Data Mirage</a></li><li><a href="intent-compiler.html"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+Intent Compiler</a></li><li><a href="contract-breaker.html"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+ContractBreaker</a></li><li><a href="pipeline-autopsy.html" aria-current="page"><svg class="stamp m-pipeline-autopsy" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+Pipeline Autopsy</a></li></ul>
+</nav>
+<div class="module-title">
+<svg class="stamp m-pipeline-autopsy" width="104" height="104" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<div>
+<h1>Pipeline Autopsy</h1>
+<p>Ranks what broke a pipeline run, from its OpenLineage events and the healthy runs before it.</p>
+<p class="actions"><a class="button" href="#example">See it work</a> <a class="button quiet" href="#results">See its results</a></p>
+</div>
+</div>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page">
+<ul>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#how">How it works</a></li>
+<li><a href="#example">Worked example</a></li>
+<li><a href="#place">Inputs, outputs and place</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#use">Use it</a></li>
+</ul>
+</nav>
+<section id="problem">
+<h2>The problem</h2>
+<div class="prose"><p>The revenue report is wrong this morning. Every job in the pipeline says it succeeded. Somewhere upstream one input was short, a join turned the gap into nulls, and the numbers went out.</p>
+<p>By the time you look, half the graph seems odd. The step that looks worst is often where the damage shows, not where it began.</p>
+</div>
+</section>
+<section id="how">
+<h2>How it works</h2>
+<ol class="flow">
+<li><h3>Collect events</h3><p>Orchestrators and tools can emit OpenLineage events: what ran, what it read and wrote, and counts. The module reads them from a file, exactly once each.</p></li>
+<li><h3>Rebuild the run</h3><p>The events become a graph of jobs and datasets, with the times and measurements of each.</p></li>
+<li><h3>Compare with healthy runs</h3><p>One detector per class of failure compares each measurement with at least five healthy runs, by their median and spread.</p></li>
+<li><h3>Rank</h3><p>Nodes are scored by their strongest deviation. A node whose trouble is explained by a suspect upstream is marked down.</p></li>
+<li><h3>Show the case</h3><p>The Investigation lists each Suspect with the metrics that moved, what they were before, and the events they came from.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The ranking is arithmetic over the lineage graph. The same events and settings always give the same order, and the settings are stored with the result.</p></div>
+<div><h3>Where a model fits in</h3><p>After the ranking. <code>autopsy narrate</code> can word the top three for a reader. It cannot change them, and wording with a number that is not in the Evidence is dropped.</p></div>
+</div>
+</section>
+<section id="example">
+<h2>Worked example: every job said it succeeded</h2>
+<p class="lede">A simulated run of a small sales pipeline, compared with 7 healthy ones. Only 1 of 4 invoice files had arrived. The run ended with the state COMPLETE.</p>
+<div class="lineage-demo">
+<fieldset class="switch">
+<legend>Score each node</legend>
+<label><input type="radio" name="score" value="raw" id="score-raw"> on its own measurements</label>
+<label><input type="radio" name="score" value="ranked" id="score-ranked" checked> and mark down what an upstream node explains</label>
+</fieldset>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Lineage graph of the run">
+<svg class="lineage" viewBox="0 0 1154 300" role="img" aria-label="The pipeline as a graph. ingest_invoices scores 1.00. join_sales scores 1.00 on its own and 0.20 once ingest_invoices explains it.">
+<path class="edge" d="M482 266C542 266 778 188 838 188"/>
+<path class="edge" d="M482 110C494 110 494 110 506 110"/>
+<path class="edge" d="M482 32C494 32 494 110 506 110"/>
+<path class="edge" d="M482 188C494 188 494 110 506 110"/>
+<path class="edge" d="M814 110C826 110 826 188 838 188"/>
+<path class="edge" d="M150 266C162 266 162 266 174 266"/>
+<path class="edge" d="M150 110C162 110 162 110 174 110"/>
+<path class="edge" d="M150 32C162 32 162 32 174 32"/>
+<path class="edge" d="M150 188C162 188 162 188 174 188"/>
+<path class="edge" d="M980 188C992 188 992 188 1004 188"/>
+<path class="edge" d="M316 266C328 266 328 266 340 266"/>
+<path class="edge" d="M316 110C328 110 328 110 340 110"/>
+<path class="edge" d="M316 32C328 32 328 32 340 32"/>
+<path class="edge" d="M316 188C328 188 328 188 340 188"/>
+<path class="edge" d="M648 110C660 110 660 110 672 110"/>
+<g class="node dataset">
+<rect x="8" y="10" width="142" height="44" rx="22"/>
+<text x="79.0" y="37" text-anchor="middle">invoices</text>
+</g>
+<g class="node dataset">
+<rect x="8" y="88" width="142" height="44" rx="22"/>
+<text x="79.0" y="115" text-anchor="middle">invoice_lines</text>
+</g>
+<g class="node dataset">
+<rect x="8" y="166" width="142" height="44" rx="22"/>
+<text x="79.0" y="193" text-anchor="middle">tracks</text>
+</g>
+<g class="node dataset">
+<rect x="8" y="244" width="142" height="44" rx="22"/>
+<text x="79.0" y="271" text-anchor="middle">customers</text>
+</g>
+<g class="node job">
+<rect x="174" y="10" width="142" height="44"/>
+<rect class="heat raw" x="174" y="48" width="142.0" height="6"/>
+<rect class="heat ranked" x="174" y="48" width="142.0" height="6"/>
+<text x="182" y="27">ingest_invoices</text>
+<text class="score raw" x="182" y="43">1.00</text>
+<text class="score ranked" x="182" y="43">1.00</text>
+</g>
+<g class="node job">
+<rect x="174" y="88" width="142" height="44"/>
+<rect class="heat raw" x="174" y="126" width="5.9" height="6"/>
+<rect class="heat ranked" x="174" y="126" width="5.9" height="6"/>
+<text x="182" y="105">ingest_lines</text>
+<text class="score raw" x="182" y="121">0.04</text>
+<text class="score ranked" x="182" y="121">0.04</text>
+</g>
+<g class="node job">
+<rect x="174" y="166" width="142" height="44"/>
+<rect class="heat raw" x="174" y="204" width="2.1" height="6"/>
+<rect class="heat ranked" x="174" y="204" width="2.1" height="6"/>
+<text x="182" y="183">ingest_tracks</text>
+<text class="score raw" x="182" y="199">0.01</text>
+<text class="score ranked" x="182" y="199">0.01</text>
+</g>
+<g class="node job">
+<rect x="174" y="244" width="142" height="44"/>
+<rect class="heat raw" x="174" y="282" width="1.1" height="6"/>
+<rect class="heat ranked" x="174" y="282" width="1.1" height="6"/>
+<text x="182" y="261">ingest_customers</text>
+<text class="score raw" x="182" y="277">0.01</text>
+<text class="score ranked" x="182" y="277">0.01</text>
+</g>
+<g class="node dataset">
+<rect x="340" y="10" width="142" height="44" rx="22"/>
+<text x="411.0" y="37" text-anchor="middle">invoices</text>
+</g>
+<g class="node dataset">
+<rect x="340" y="88" width="142" height="44" rx="22"/>
+<text x="411.0" y="115" text-anchor="middle">invoice_lines</text>
+</g>
+<g class="node dataset">
+<rect x="340" y="166" width="142" height="44" rx="22"/>
+<text x="411.0" y="193" text-anchor="middle">tracks</text>
+</g>
+<g class="node dataset">
+<rect x="340" y="244" width="142" height="44" rx="22"/>
+<text x="411.0" y="271" text-anchor="middle">customers</text>
+</g>
+<g class="node job">
+<rect x="506" y="88" width="142" height="44"/>
+<rect class="heat raw" x="506" y="126" width="142.0" height="6"/>
+<rect class="heat ranked" x="506" y="126" width="28.4" height="6"/>
+<text x="514" y="105">join_sales</text>
+<text class="score raw" x="514" y="121">1.00</text>
+<text class="score ranked" x="514" y="121">0.20</text>
+</g>
+<g class="node dataset">
+<rect x="672" y="88" width="142" height="44" rx="22"/>
+<text x="743.0" y="115" text-anchor="middle">sales</text>
+</g>
+<g class="node job">
+<rect x="838" y="166" width="142" height="44"/>
+<rect class="heat raw" x="838" y="204" width="7.2" height="6"/>
+<rect class="heat ranked" x="838" y="204" width="1.4" height="6"/>
+<text x="846" y="183">revenue_report</text>
+<text class="score raw" x="846" y="199">0.05</text>
+<text class="score ranked" x="846" y="199">0.01</text>
+</g>
+<g class="node dataset">
+<rect x="1004" y="166" width="142" height="44" rx="22"/>
+<text x="1075.0" y="193" text-anchor="middle">revenue_by_country</text>
+</g>
+</svg>
+</div>
+<p class="legend"><span class="key job">Job, with its score from 0 to 1</span> <span class="key data">Dataset</span></p>
+<p class="when raw">Two jobs tie at the top. <code>join_sales</code> has more alarms than <code>ingest_invoices</code>, and it is where most people would start.</p>
+<p class="when ranked"><code>ingest_invoices</code> stands alone. The trouble in <code>join_sales</code> is explained by it, so its score is multiplied by 0.2.</p>
+</div>
+<div class="split even suspects">
+<div>
+<h3>1. <code>ingest_invoices</code></h3>
+<p>Class: late input. Score 1.00.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Metric</th><th scope="col" class="num">This run</th><th scope="col" class="num">Healthy median</th></tr></thead>
+<tbody><tr><th scope="row">fileCount<br><code>invoices</code></th><td class="num">1</td><td class="num">4</td></tr><tr><th scope="row">rowCount<br><code>staging.invoices</code></th><td class="num">94</td><td class="num">393</td></tr><tr><th scope="row">distinctRatio CustomerId<br><code>staging.invoices</code></th><td class="num">0.521</td><td class="num">0.150</td></tr><tr><th scope="row">distinctRatio Total<br><code>staging.invoices</code></th><td class="num">0.117</td><td class="num">0.058</td></tr></tbody>
+</table></div>
+</div>
+<div>
+<h3>2. <code>join_sales</code></h3>
+<p>Class: null shift. Score 0.20, down from 1.00 because <code>ingest_invoices</code> explains it.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Metric</th><th scope="col" class="num">This run</th><th scope="col" class="num">Healthy median</th></tr></thead>
+<tbody><tr><th scope="row">nullRate CustomerId<br><code>warehouse.sales</code></th><td class="num">0.744</td><td class="num">0</td></tr><tr><th scope="row">nullRate InvoiceDate<br><code>warehouse.sales</code></th><td class="num">0.744</td><td class="num">0</td></tr><tr><th scope="row">distinctRatio InvoiceDate<br><code>warehouse.sales</code></th><td class="num">0.040</td><td class="num">0.160</td></tr><tr><th scope="row">orphanCount InvoiceId<br><code>warehouse.sales</code></th><td class="num">1,555</td><td class="num">0</td></tr></tbody>
+</table></div>
+</div>
+</div>
+<p class="note">Simulated: this project made both the pipeline and the failure. From <a href="../autopsy/v0.1.0/demo/investigation.html">the Investigation report</a>.</p>
+</section>
+<section id="place">
+<h2>Inputs, outputs and place</h2>
+<div class="io">
+<div><h3>Takes</h3><p>OpenLineage events in a JSON lines file, one failed run and at least five healthy ones. It works best when jobs send row counts and column statistics.</p></div>
+<div><h3>Gives</h3><p>An Investigation with ranked Suspects and their Evidence, and incidents that group repeated failures by their likely cause.</p></div>
+<div><h3>Hands on to</h3><p>A person. It reads the events every Intent Compiler run leaves, and its simulator can break a Data Mirage copy on purpose. It needs neither: any OpenLineage producer will do.</p></div>
+</div>
+</section>
+<section id="results">
+<h2>Results of 0.1.0</h2>
+<p class="lede">Released 23 December 2026. Meets every check, on failures this project injected itself. No real incident has been scored.</p>
+<div class="evaluations">
+<article class="evaluation">
+<h3>Development set <span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 126 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 0 of 15, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 5 met</span></h3>
+<p>21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds</p>
+<dl class="metrics">
+<div><dt>Cause ranked first (AC@1)</dt><dd><b>1.00</b> <span>Of 126 simulated failures, 21 scenarios repeated</span></dd></div>
+<div><dt>Failure class named right</dt><dd><b>0.98</b> <span>Late input, schema change, job error and three more</span></dd></div>
+<div><dt>Healthy runs flagged</dt><dd><b>0 of 15</b> <span>Runs with nothing wrong that got a Suspect</span></dd></div>
+</dl>
+<h4>Cause ranked first (AC@1)</h4>
+<dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="23.8" height="10"/></svg>
+<b>0.24</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="12.7" height="10"/></svg>
+<b>0.13</b></dd>
+</dl>
+<p class="links"><a href="../autopsy/v0.1.0/development/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.1.0/development/autopsy_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+<article class="evaluation">
+<h3>Sealed holdout <span class="strip" role="img" aria-label="5 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 210 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 1 of 25, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 5 met</span></h3>
+<p>The same 21 scenarios at two unseen magnitudes and five unseen seeds</p>
+<dl class="metrics">
+<div><dt>Cause ranked first (AC@1)</dt><dd><b>1.00</b> <span>Of 210 simulated failures, 21 scenarios repeated</span></dd></div>
+<div><dt>Failure class named right</dt><dd><b>0.97</b> <span>Late input, schema change, job error and three more</span></dd></div>
+<div><dt>Healthy runs flagged</dt><dd><b>1 of 25</b> <span>Runs with nothing wrong that got a Suspect</span></dd></div>
+</dl>
+<h4>Cause ranked first (AC@1)</h4>
+<dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="23.8" height="10"/></svg>
+<b>0.24</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="11.0" height="10"/></svg>
+<b>0.11</b></dd>
+</dl>
+<p class="links"><a href="../autopsy/v0.1.0/holdout/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.1.0/holdout/autopsy_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+</div>
+<p class="links"><a href="../scorecard.html#pa-010">Every check, interval and earlier release on the scorecard</a></p>
+</section>
+<section id="limits">
+<h2>Limits</h2>
+<ul class="limits">
+<li>Every score is on simulated failures. The simulator and the ranker were written by the same project.</li><li>It cannot see wrong values with normal counts, or a cause outside the lineage, such as an expired credential.</li><li>It needs five healthy runs first, and most classes need statistics facets that a producer must be set up to send.</li></ul>
+</section>
+<section id="use">
+<h2>Use it</h2>
+<div class="split">
+<div>
+<p>Simulate a failure to see the whole path, or ingest your own event files. Accepting or rejecting a Suspect records your judgement and never reorders the list.</p>
+<p class="links"><a href="../start.html">Set up DataFoundry</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/pipeline_autopsy">Source</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.1.0">Release pa-v0.1.0</a></p>
+<h3>Reports and records</h3>
+<ul>
+<li><a href="../autopsy/v0.1.0/demo/investigation.html">Worked example: a late input behind a broken join</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0009-pipeline-autopsy-deterministic-ranker.md">Decision: a deterministic ranker</a></li></ul>
+</div>
+<pre class="code" tabindex="0"><code>uv run datafoundry autopsy simulate --scenario late-input-invoices \
+  --out ~/autopsy/runs
+uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl
+uv run datafoundry autopsy investigate &lt;workflow-run-id&gt;
+uv run datafoundry autopsy report &lt;investigation-id&gt;
+uv run datafoundry autopsy incidents datafoundry.autopsy.chinook</code></pre>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="../modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="../modules/data-mirage.html">Data Mirage</a></li><li><a href="../modules/intent-compiler.html">Intent Compiler</a></li><li><a href="../modules/contract-breaker.html">ContractBreaker</a></li><li><a href="../modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="../scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="../scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

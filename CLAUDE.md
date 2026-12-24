@@ -20,6 +20,7 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
 - `npm ci`, `npm run dev` and `npm run build` (type check and bundle) in `apps/web` — the page over `uv run datafoundry serve`; CI builds it.
+- `uv run datafoundry-site` — rebuild the public website, `reports/scorecard.json` and the README's results after a change to `reports/catalog.json`, a report or `apps/site` (ADR 0023). `--check` only compares; a test does the same. Never edit the generated pages by hand.
 - `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
 - mutmut needs `fork`: run `uv sync --group mutation`, then `uv run --no-sync mutmut run` from `modules/schema_archaeologist` or `modules/data_mirage` in WSL2 or Linux only; CI runs it weekly (`mutation.yml`) and fails under the minimum score in `docs/VERIFICATION.md`. Release reports in `reports/` are published to GitHub Pages on each tag (`pages.yml`).
 
@@ -40,7 +41,7 @@ An AI-assisted data engineering and operational intelligence platform: one modul
 - Modular monolith with independently executable workers. Do not split into microservices.
 - Stack: Python, Pydantic v2, SQLAlchemy 2, Alembic; Typer CLI (`datafoundry`) plus static HTML reports; a local FastAPI app and a React + TypeScript page (Vite) over it, read-only plus Verdicts (`.wayfinder/019-local-http-api.md`); PostgreSQL for app state, DuckDB for analytics; Ollama for local LLM inference; OpenLineage for pipeline events (Dagster and OpenTelemetry stay deferred until a module needs them, `.wayfinder/006-phase1-stack.md`). Everything runs locally at $0.
 - Layout (create directories as needed, not all at once):
-  - `apps/` — `cli` (composition root for `datafoundry`), `api` (the HTTP API `datafoundry serve` runs), `web` (its page), later `worker`
+  - `apps/` — `cli` (composition root for `datafoundry`), `api` (the HTTP API `datafoundry serve` runs), `web` (its page), `site` (generates the public website in `reports/`), later `worker`
   - `packages/` — code two or more modules share: `ai`, `report_kit`, `source_access`
   - `modules/` — one folder per module. Most use `domain/ application/ infrastructure/ evaluation/`. `intent_compiler` swaps `domain/` for `parser/ ir/ validation/ compiler/ runtime/`; `pipeline_autopsy` swaps it for `ingestion/ reconstruction/ anomaly_detection/ root_cause/`.
   - Each app, package and module keeps its tests in its own `tests/`; repo-level `docs/`, `scripts/`, `reports/`.
@@ -65,6 +66,6 @@ An AI-assisted data engineering and operational intelligence platform: one modul
 ## Docs and Claude Code setup
 
 - Keep this file concise. Put detailed procedures in `docs/` and `.claude/skills/`.
-- `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, `docs/RELEASE.md` and `docs/AI_ENGINEERING.md` exist: keep them current. The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
+- `docs/ARCHITECTURE.md`, `docs/THREAT_MODEL.md`, `docs/RELEASE.md`, `docs/AI_ENGINEERING.md` and `docs/USAGE.md` (every command, by module) exist: keep them current. The rest of the blueprint's planned docs were dropped; see `.wayfinder/014-repo-skeleton.md`.
 - Subagents in `.claude/agents/`: `security-reviewer` (read-only; reviews a change against `docs/THREAT_MODEL.md` before a pull request or release) and `qa-engineer` (checks definition-of-done item 4, writes missing tests, edits test files only). Add another only when a flow uses it. Prefer skills, hooks, and subagents over adding MCP integrations.
 - Hooks in `.claude/hooks/` (tested by `test_hooks.py`): `ruff_fix.py` formats each edited Python file. `guard.py` refuses a `gh pr merge` without `--squash --match-head-commit`, any command that could print `.env` or expand `POSTGRES_PASSWORD`, and heredoc scripts; it blocks `gh pr create` until `ruff check`, `ruff format --check` and `lint-imports` pass. `pr_created.py` asks Claude to turn on Auto-fix for each new pull request.

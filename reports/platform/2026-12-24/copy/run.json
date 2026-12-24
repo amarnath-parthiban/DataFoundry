@@ -1,0 +1,2717 @@
+{
+  "schema_version": 1,
+  "source_name": "chinook_synthetic",
+  "run": {
+    "id": "0aa64881-4732-4521-b4e8-1802bd885346",
+    "snapshot_id": "891b4ab8-4032-4244-874c-963e156338c4",
+    "status": "completed",
+    "started_at": "2026-12-24T19:54:41.140235Z",
+    "finished_at": "2026-12-24T19:54:42.558272Z",
+    "algorithm_version": "0.3.0.dev0",
+    "config": {
+      "schema_version": 1,
+      "max_key_width": 3,
+      "max_composite_key_checks": 200,
+      "max_composite_pairings": 50,
+      "min_containment": 0.9,
+      "min_key_confidence": 0.5,
+      "min_relationship_confidence": 0.5,
+      "model": {
+        "schema_version": 1,
+        "version": "0.3.0.dev0-without-chinook",
+        "kind": "trained",
+        "trained_on": [
+          {
+            "database": "adventureworks",
+            "sha256": "9609daa61c8e878696d63e9afdc92b7afe649707eb2ca1366d57116ae0d6a601"
+          },
+          {
+            "database": "employees",
+            "sha256": "89c7ea904b7bd7b8729908fae6dba526def952d9491bc6d8d23354aa9ad3ecb0"
+          },
+          {
+            "database": "northwind",
+            "sha256": "402223964f09144be0b8746fcd431f0adf51213448dafedb55fc2e3e88aaa5cc"
+          },
+          {
+            "database": "pagila",
+            "sha256": "5284082ebd6873d956435ee80654bd38316cce4238e8e0b0be7f926db7a6b406"
+          },
+          {
+            "database": "tpch",
+            "sha256": "dbd1e5f759a0462096ef5e2cf4a6fd2ce91d740aa06fc0f808210f01b2f61992"
+          }
+        ],
+        "notes": "",
+        "keys": {
+          "intercept": -4.556654403262654,
+          "weights": {
+            "width": -0.7454376279974018,
+            "key_name": 1.0596410834770775,
+            "first_position": 1.6492272841091304,
+            "leading": 2.743553818709119,
+            "redundant": -3.1078306844702626,
+            "integer_type": 0.3897577657040017,
+            "short_values": 1.7145081588669457,
+            "references": 0.9167704680428878,
+            "association": 1.5218384046398734,
+            "inside_association": -3.5787737534371495
+          }
+        },
+        "relationships": {
+          "intercept": -8.45778281604415,
+          "weights": {
+            "containment": 0.4666618413564749,
+            "name_similarity": 3.6802377666587627,
+            "names_referenced_table": 3.2207446338653964,
+            "key_coverage": -0.008852152772387469,
+            "range_fit": 0.7512065161240284,
+            "length_difference": -1.1823467171390274,
+            "table_size_ratio": -0.39073127910827304,
+            "dependent_uniqueness": -0.6719422325139388,
+            "exact_type_match": 0.5793590682770753,
+            "dependent_is_key": -1.0906991820757588,
+            "self_reference": -0.4241573413719634,
+            "most_specific": 2.2390807927089176
+          }
+        }
+      },
+      "model_sha256": "9882aa551f2d510bdb480c9167a12e5871ca0287d17b2b0feb86d7522d364862",
+      "verdict_ids": []
+    },
+    "metadata": {
+      "schema_version": 1,
+      "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+      "code_commit": "037771057f4cd26b152be3facc76a2d92ff5b276",
+      "phases": [
+        {
+          "name": "read structure",
+          "duration_ms": 24,
+          "count_in": 11,
+          "count_out": 11
+        },
+        {
+          "name": "profile",
+          "duration_ms": 196,
+          "count_in": 11,
+          "count_out": 64
+        },
+        {
+          "name": "generate candidates",
+          "duration_ms": 121,
+          "count_in": 11,
+          "count_out": 1697
+        },
+        {
+          "name": "prune",
+          "duration_ms": 4,
+          "count_in": 1697,
+          "count_out": 673
+        },
+        {
+          "name": "probe containment",
+          "duration_ms": 788,
+          "count_in": 673,
+          "count_out": 120
+        },
+        {
+          "name": "score",
+          "duration_ms": 7,
+          "count_in": 182,
+          "count_out": 182
+        },
+        {
+          "name": "select",
+          "duration_ms": 1,
+          "count_in": 182,
+          "count_out": 20
+        },
+        {
+          "name": "reconcile",
+          "duration_ms": 0,
+          "count_in": 0,
+          "count_out": 0
+        },
+        {
+          "name": "derive Findings",
+          "duration_ms": 104,
+          "count_in": 20,
+          "count_out": 4
+        },
+        {
+          "name": "label roles",
+          "duration_ms": 0,
+          "count_in": 11,
+          "count_out": 11
+        }
+      ],
+      "row_counts": {
+        "main.Album": 347,
+        "main.Artist": 275,
+        "main.Customer": 59,
+        "main.Employee": 8,
+        "main.Genre": 25,
+        "main.Invoice": 412,
+        "main.InvoiceLine": 2240,
+        "main.MediaType": 5,
+        "main.Playlist": 18,
+        "main.PlaylistTrack": 8715,
+        "main.Track": 3503
+      },
+      "narration": null,
+      "checks": {
+        "composite_key": {
+          "checked": 52,
+          "capped": 0,
+          "failed": {}
+        },
+        "relationship": {
+          "checked": 1697,
+          "capped": 480,
+          "failed": {}
+        },
+        "attribute_agreement": {
+          "checked": 59,
+          "capped": 5,
+          "failed": {}
+        },
+        "history": {
+          "checked": 0,
+          "capped": 0,
+          "failed": {}
+        },
+        "dependency": {
+          "checked": 23,
+          "capped": 0,
+          "failed": {}
+        }
+      },
+      "undecided": {
+        "min_confidence": 0.2,
+        "kept": 0,
+        "below": 162
+      }
+    },
+    "error_class": null,
+    "error_message": null
+  },
+  "profiles": [
+    {
+      "schema_version": 1,
+      "asset": "main.Album",
+      "column": "AlbumId",
+      "null_count": 0,
+      "distinct_count": 347,
+      "min_value": 1,
+      "max_value": 347,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.6887608069164264
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Album",
+      "column": "ArtistId",
+      "null_count": 0,
+      "distinct_count": 204,
+      "min_value": 1,
+      "max_value": 275,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.6195965417867435
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Album",
+      "column": "Title",
+      "null_count": 0,
+      "distinct_count": 345,
+      "min_value": "Ad in sunt dolore duis vol",
+      "max_value": "Voluptate mollit duis",
+      "min_length": 2,
+      "max_length": 86,
+      "mean_length": 44.22478386167147
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Artist",
+      "column": "ArtistId",
+      "null_count": 0,
+      "distinct_count": 275,
+      "min_value": 1,
+      "max_value": 275,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.6072727272727274
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Artist",
+      "column": "Name",
+      "null_count": 0,
+      "distinct_count": 273,
+      "min_value": "Ad dolore sint non ad aliquip d",
+      "max_value": "Voluptate in dolore laborum ",
+      "min_length": 2,
+      "max_length": 85,
+      "mean_length": 41.22181818181818
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "Address",
+      "null_count": 0,
+      "distinct_count": 59,
+      "min_value": "Adipiscing o",
+      "max_value": "Voluptate in velit i",
+      "min_length": 11,
+      "max_length": 40,
+      "mean_length": 25.593220338983052
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "City",
+      "null_count": 0,
+      "distinct_count": 58,
+      "min_value": "Ad nulla a",
+      "max_value": "Veniam i",
+      "min_length": 4,
+      "max_length": 19,
+      "mean_length": 10.745762711864407
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "Company",
+      "null_count": 52,
+      "distinct_count": 7,
+      "min_value": "Aute ipsum ex ipsum ",
+      "max_value": "Ullamco excepteur duis sunt excepteur aute lo",
+      "min_length": 10,
+      "max_length": 46,
+      "mean_length": 29.142857142857142
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "Country",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": "Canada",
+      "max_value": "USA",
+      "min_length": 3,
+      "max_length": 6,
+      "mean_length": 4.677966101694915
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "CustomerId",
+      "null_count": 0,
+      "distinct_count": 59,
+      "min_value": 1,
+      "max_value": 59,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.847457627118644
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "Email",
+      "null_count": 0,
+      "distinct_count": 59,
+      "min_value": "ada.castillo841@example.com",
+      "max_value": "zane.ivanova609@example.com",
+      "min_length": 22,
+      "max_length": 31,
+      "mean_length": 26.372881355932204
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "Fax",
+      "null_count": 53,
+      "distinct_count": 6,
+      "min_value": "+0 (952) 774-4462",
+      "max_value": "+9 (227) 695-8354",
+      "min_length": 17,
+      "max_length": 17,
+      "mean_length": 17.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "FirstName",
+      "null_count": 0,
+      "distinct_count": 53,
+      "min_value": "Aliq",
+      "max_value": "Volupta",
+      "min_length": 3,
+      "max_length": 9,
+      "mean_length": 6.101694915254237
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "LastName",
+      "null_count": 0,
+      "distinct_count": 56,
+      "min_value": "Ad duis cons",
+      "max_value": "Volupta",
+      "min_length": 4,
+      "max_length": 12,
+      "mean_length": 7.47457627118644
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "Phone",
+      "null_count": 0,
+      "distinct_count": 59,
+      "min_value": "+0 (370) 354-5551",
+      "max_value": "+9 (408) 774-2741",
+      "min_length": 17,
+      "max_length": 17,
+      "mean_length": 17.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "PostalCode",
+      "null_count": 4,
+      "distinct_count": 55,
+      "min_value": "0552",
+      "max_value": "X7C 7B8",
+      "min_length": 4,
+      "max_length": 9,
+      "mean_length": 5.636363636363637
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "State",
+      "null_count": 29,
+      "distinct_count": 26,
+      "min_value": "Amet",
+      "max_value": "Volu",
+      "min_length": 2,
+      "max_length": 6,
+      "mean_length": 3.8333333333333335
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Customer",
+      "column": "SupportRepId",
+      "null_count": 0,
+      "distinct_count": 3,
+      "min_value": 3,
+      "max_value": 5,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "Address",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "Consectetur proident",
+      "max_value": "Sed officia ad aute volupta",
+      "min_length": 12,
+      "max_length": 27,
+      "mean_length": 18.375
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "BirthDate",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "1961-01-29 06:21:47.081109",
+      "max_value": "1973-07-12 12:33:36.166614",
+      "min_length": 26,
+      "max_length": 26,
+      "mean_length": 26.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "City",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "Calgary",
+      "max_value": "Calgary",
+      "min_length": 7,
+      "max_length": 7,
+      "mean_length": 7.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "Country",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "Canada",
+      "max_value": "Canada",
+      "min_length": 6,
+      "max_length": 6,
+      "mean_length": 6.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "Email",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "alan.quispe370@example.com",
+      "max_value": "yara.castillo958@example.com",
+      "min_length": 25,
+      "max_length": 28,
+      "mean_length": 26.25
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "EmployeeId",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": 1,
+      "max_value": 8,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "Fax",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "+1 (327) 606-7964",
+      "max_value": "+8 (131) 755-9422",
+      "min_length": 17,
+      "max_length": 17,
+      "mean_length": 17.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "FirstName",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "Dolor",
+      "max_value": "Ut sint ",
+      "min_length": 5,
+      "max_length": 8,
+      "mean_length": 6.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "HireDate",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "2002-04-16 04:21:46.921272",
+      "max_value": "2003-12-04 13:11:37.754284",
+      "min_length": 19,
+      "max_length": 26,
+      "mean_length": 25.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "LastName",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "Consecte",
+      "max_value": "Sed occa",
+      "min_length": 5,
+      "max_length": 8,
+      "mean_length": 6.375
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "Phone",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "+0 (737) 915-4075",
+      "max_value": "+9 (013) 031-3428",
+      "min_length": 17,
+      "max_length": 17,
+      "mean_length": 17.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "PostalCode",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "B8H 6O4",
+      "max_value": "Y2L 8H6",
+      "min_length": 7,
+      "max_length": 7,
+      "mean_length": 7.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "ReportsTo",
+      "null_count": 1,
+      "distinct_count": 4,
+      "min_value": 1,
+      "max_value": 4,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "State",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": "AB",
+      "max_value": "AB",
+      "min_length": 2,
+      "max_length": 2,
+      "mean_length": 2.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Employee",
+      "column": "Title",
+      "null_count": 0,
+      "distinct_count": 8,
+      "min_value": "Adipiscin",
+      "max_value": "Officia fugiat ",
+      "min_length": 8,
+      "max_length": 17,
+      "mean_length": 12.875
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Genre",
+      "column": "GenreId",
+      "null_count": 0,
+      "distinct_count": 25,
+      "min_value": 1,
+      "max_value": 25,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.64
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Genre",
+      "column": "Name",
+      "null_count": 0,
+      "distinct_count": 25,
+      "min_value": "Ad aliqua sunt i",
+      "max_value": "Volupt",
+      "min_length": 3,
+      "max_length": 17,
+      "mean_length": 10.44
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "BillingAddress",
+      "null_count": 0,
+      "distinct_count": 410,
+      "min_value": "Ad aliquip inci",
+      "max_value": "Voluptate labore enim sit ma",
+      "min_length": 11,
+      "max_length": 40,
+      "mean_length": 25.405339805825243
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "BillingCity",
+      "null_count": 0,
+      "distinct_count": 387,
+      "min_value": "Ad exercitation a",
+      "max_value": "Voluptate irure ull",
+      "min_length": 4,
+      "max_length": 19,
+      "mean_length": 11.672330097087379
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "BillingCountry",
+      "null_count": 0,
+      "distinct_count": 23,
+      "min_value": "Argentina",
+      "max_value": "United Kingdom",
+      "min_length": 3,
+      "max_length": 14,
+      "mean_length": 6.199029126213592
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "BillingPostalCode",
+      "null_count": 31,
+      "distinct_count": 381,
+      "min_value": "00287",
+      "max_value": "ZU7V 6IJ",
+      "min_length": 4,
+      "max_length": 10,
+      "mean_length": 5.908136482939632
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "BillingState",
+      "null_count": 210,
+      "distinct_count": 24,
+      "min_value": "AB",
+      "max_value": "WI",
+      "min_length": 2,
+      "max_length": 6,
+      "mean_length": 2.212871287128713
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "CustomerId",
+      "null_count": 0,
+      "distinct_count": 59,
+      "min_value": 1,
+      "max_value": 59,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.8470873786407767
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "InvoiceDate",
+      "null_count": 0,
+      "distinct_count": 388,
+      "min_value": "2009-01-12 15:54:54.091783",
+      "max_value": "2013-12-20 21:25:33.639507",
+      "min_length": 19,
+      "max_length": 26,
+      "mean_length": 25.02912621359223
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "InvoiceId",
+      "null_count": 0,
+      "distinct_count": 412,
+      "min_value": 1,
+      "max_value": 412,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.737864077669903
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Invoice",
+      "column": "Total",
+      "null_count": 0,
+      "distinct_count": 34,
+      "min_value": 0.99,
+      "max_value": 24.72816328736063,
+      "min_length": 4,
+      "max_length": 18,
+      "mean_length": 4.922330097087379
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.InvoiceLine",
+      "column": "InvoiceId",
+      "null_count": 0,
+      "distinct_count": 412,
+      "min_value": 1,
+      "max_value": 412,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.7638392857142855
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.InvoiceLine",
+      "column": "InvoiceLineId",
+      "null_count": 0,
+      "distinct_count": 2240,
+      "min_value": 1,
+      "max_value": 2240,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 3.5058035714285714
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.InvoiceLine",
+      "column": "Quantity",
+      "null_count": 0,
+      "distinct_count": 1,
+      "min_value": 1,
+      "max_value": 1,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.InvoiceLine",
+      "column": "TrackId",
+      "null_count": 0,
+      "distinct_count": 1984,
+      "min_value": 1,
+      "max_value": 3502,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 3.690625
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.InvoiceLine",
+      "column": "UnitPrice",
+      "null_count": 0,
+      "distinct_count": 2,
+      "min_value": 0.99,
+      "max_value": 1.99,
+      "min_length": 4,
+      "max_length": 4,
+      "mean_length": 4.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.MediaType",
+      "column": "MediaTypeId",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": 1,
+      "max_value": 5,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.MediaType",
+      "column": "Name",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": "Do irure ex incididunt a",
+      "max_value": "Sed irure consectetur non ",
+      "min_length": 14,
+      "max_length": 26,
+      "mean_length": 19.6
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Playlist",
+      "column": "Name",
+      "null_count": 0,
+      "distinct_count": 18,
+      "min_value": "Aliqui",
+      "max_value": "Qui occaecat ",
+      "min_length": 6,
+      "max_length": 26,
+      "mean_length": 17.38888888888889
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Playlist",
+      "column": "PlaylistId",
+      "null_count": 0,
+      "distinct_count": 18,
+      "min_value": 1,
+      "max_value": 18,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.5
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.PlaylistTrack",
+      "column": "PlaylistId",
+      "null_count": 0,
+      "distinct_count": 14,
+      "min_value": 1,
+      "max_value": 18,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.425473321858864
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.PlaylistTrack",
+      "column": "TrackId",
+      "null_count": 0,
+      "distinct_count": 3503,
+      "min_value": 1,
+      "max_value": 3503,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 3.6836488812392427
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "AlbumId",
+      "null_count": 0,
+      "distinct_count": 347,
+      "min_value": 1,
+      "max_value": 347,
+      "min_length": 1,
+      "max_length": 3,
+      "mean_length": 2.697973165857836
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "Bytes",
+      "null_count": 0,
+      "distinct_count": 3503,
+      "min_value": 234293,
+      "max_value": 1057577230,
+      "min_length": 6,
+      "max_length": 10,
+      "mean_length": 7.317442192406508
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "Composer",
+      "null_count": 979,
+      "distinct_count": 2516,
+      "min_value": "Ad",
+      "max_value": "Voluptate voluptat",
+      "min_length": 2,
+      "max_length": 188,
+      "mean_length": 94.17115689381933
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "GenreId",
+      "null_count": 0,
+      "distinct_count": 25,
+      "min_value": 1,
+      "max_value": 25,
+      "min_length": 1,
+      "max_length": 2,
+      "mean_length": 1.4596060519554668
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "MediaTypeId",
+      "null_count": 0,
+      "distinct_count": 5,
+      "min_value": 1,
+      "max_value": 5,
+      "min_length": 1,
+      "max_length": 1,
+      "mean_length": 1.0
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "Milliseconds",
+      "null_count": 0,
+      "distinct_count": 3314,
+      "min_value": 6018,
+      "max_value": 4648989,
+      "min_length": 4,
+      "max_length": 7,
+      "mean_length": 6.042249500428205
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "Name",
+      "null_count": 0,
+      "distinct_count": 3454,
+      "min_value": "Ad",
+      "max_value": "Voluptate voluptate ipsum incididun",
+      "min_length": 2,
+      "max_length": 123,
+      "mean_length": 62.74364830145589
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "TrackId",
+      "null_count": 0,
+      "distinct_count": 3503,
+      "min_value": 1,
+      "max_value": 3503,
+      "min_length": 1,
+      "max_length": 4,
+      "mean_length": 3.6839851555809306
+    },
+    {
+      "schema_version": 1,
+      "asset": "main.Track",
+      "column": "UnitPrice",
+      "null_count": 0,
+      "distinct_count": 4,
+      "min_value": 0.99,
+      "max_value": 1.99,
+      "min_length": 4,
+      "max_length": 18,
+      "mean_length": 4.0079931487296605
+    }
+  ],
+  "claims": [
+    {
+      "kind": "finding",
+      "id": "d1c469f6-51d6-4e21-bab7-aaf187a58b07",
+      "finding": "dead_column",
+      "asset": "main.Employee",
+      "columns": [
+        "City"
+      ],
+      "referenced_asset": null,
+      "referenced_columns": [],
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {},
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 8.0,
+          "null_count": 0.0,
+          "distinct_count": 1.0
+        }
+      },
+      "message": "main.Employee (City) holds one value in all 8 rows."
+    },
+    {
+      "kind": "finding",
+      "id": "4651f137-17c8-428c-a7f0-401205eca254",
+      "finding": "dead_column",
+      "asset": "main.Employee",
+      "columns": [
+        "Country"
+      ],
+      "referenced_asset": null,
+      "referenced_columns": [],
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {},
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 8.0,
+          "null_count": 0.0,
+          "distinct_count": 1.0
+        }
+      },
+      "message": "main.Employee (Country) holds one value in all 8 rows."
+    },
+    {
+      "kind": "finding",
+      "id": "3bc3ef64-86ab-41ed-9c74-2cc142ce5449",
+      "finding": "dead_column",
+      "asset": "main.Employee",
+      "columns": [
+        "State"
+      ],
+      "referenced_asset": null,
+      "referenced_columns": [],
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {},
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 8.0,
+          "null_count": 0.0,
+          "distinct_count": 1.0
+        }
+      },
+      "message": "main.Employee (State) holds one value in all 8 rows."
+    },
+    {
+      "kind": "finding",
+      "id": "c695cef2-7819-4a1f-972b-6eb5092373c2",
+      "finding": "dead_column",
+      "asset": "main.InvoiceLine",
+      "columns": [
+        "Quantity"
+      ],
+      "referenced_asset": null,
+      "referenced_columns": [],
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {},
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 2240.0,
+          "null_count": 0.0,
+          "distinct_count": 1.0
+        }
+      },
+      "message": "main.InvoiceLine (Quantity) holds one value in all 2240 rows."
+    },
+    {
+      "kind": "key",
+      "id": "035762f1-7c50-4f57-aa34-5fd844e41f03",
+      "asset": "main.Album",
+      "columns": [
+        "AlbumId"
+      ],
+      "confidence": 0.9569698930862949,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.9241962407465937,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.8472758201927321,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Album (AlbumId, Title)",
+            "confidence": 0.017329224089377322,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Album (AlbumId, Title, ArtistId)",
+            "confidence": 0.00885079483195946,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Album (Title, ArtistId)",
+            "confidence": 0.0037295153272441507,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "5c67f26d-b0b7-4880-bdbc-efd7dac60a07",
+      "asset": "main.Artist",
+      "columns": [
+        "ArtistId"
+      ],
+      "confidence": 0.9552578810719867,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.8796857765384195,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.806469941087798,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Artist (ArtistId, Name)",
+            "confidence": 0.017329224089377322,
+            "lost_on": "redundant",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "2468b572-e6df-4ab2-a070-cc1fe0c8cbfe",
+      "asset": "main.Customer",
+      "columns": [
+        "CustomerId"
+      ],
+      "confidence": 0.9532007828100767,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.8283022165960001,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.7593630107896764,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Customer (CustomerId, FirstName)",
+            "confidence": 0.08920573896606913,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Customer (CustomerId, FirstName, LastName)",
+            "confidence": 0.03521694987439177,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Customer (Phone)",
+            "confidence": 0.026920338486773995,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Customer (City, SupportRepId)",
+            "confidence": 0.020367593008810008,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Customer (FirstName, LastName)",
+            "confidence": 0.012957715210003289,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "47b7bae1-616e-4e6a-9da5-18dcada0a33e",
+      "asset": "main.Employee",
+      "columns": [
+        "EmployeeId"
+      ],
+      "confidence": 0.9427913634761388,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.5972531564093516,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.5475440557414933,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Employee (EmployeeId, LastName)",
+            "confidence": 0.08920573896606913,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Employee (PostalCode)",
+            "confidence": 0.044883489197079386,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Employee (EmployeeId, LastName, FirstName)",
+            "confidence": 0.03521694987439177,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Employee (LastName)",
+            "confidence": 0.026920338486773995,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Employee (FirstName)",
+            "confidence": 0.026920338486773995,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "892401c4-beb5-4066-8d8d-b90748456e93",
+      "asset": "main.Genre",
+      "columns": [
+        "GenreId"
+      ],
+      "confidence": 0.9506516524053236,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.7675283643313486,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.7036473378042426,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Genre (GenreId, Name)",
+            "confidence": 0.08920573896606913,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Genre (Name)",
+            "confidence": 0.026920338486773995,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "8c967e38-d521-492d-9614-6752ad5014e9",
+      "asset": "main.Invoice",
+      "columns": [
+        "InvoiceId"
+      ],
+      "confidence": 0.958427906664829,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.9634572526320548,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.8832691564348036,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Invoice (InvoiceId, CustomerId)",
+            "confidence": 0.13428602817726393,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId, BillingCity)",
+            "confidence": 0.020367593008810008,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (InvoiceId, CustomerId, InvoiceDate)",
+            "confidence": 0.00885079483195946,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId, InvoiceDate)",
+            "confidence": 0.0037295153272441507,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId, BillingAddress)",
+            "confidence": 0.0037295153272441507,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "b6589f8e-c085-4fdb-a9a4-f7f8008183a9",
+      "asset": "main.InvoiceLine",
+      "columns": [
+        "InvoiceLineId"
+      ],
+      "confidence": 0.9590812596096372,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.9814796597221468,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.8997915670180467,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.InvoiceLine (InvoiceLineId, InvoiceId)",
+            "confidence": 0.16816727045387367,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.InvoiceLine (InvoiceLineId, InvoiceId, TrackId)",
+            "confidence": 0.07441856293575791,
+            "lost_on": "redundant",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "8f804492-bfb7-45dc-9d54-ef93ef767d6a",
+      "asset": "main.MediaType",
+      "columns": [
+        "MediaTypeId"
+      ],
+      "confidence": 0.9397110989773317,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.5364793041447001,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.49182838275605945,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.MediaType (MediaTypeId, Name)",
+            "confidence": 0.017329224089377322,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.MediaType (Name)",
+            "confidence": 0.004956473254420774,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "cfc2065f-d4e4-4dcb-9687-3e9894ea6004",
+      "asset": "main.Playlist",
+      "columns": [
+        "PlaylistId"
+      ],
+      "confidence": 0.9473525222848491,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.6931471805599453,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.635456865144549,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Playlist (PlaylistId, Name)",
+            "confidence": 0.017329224089377322,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Playlist (Name)",
+            "confidence": 0.004956473254420774,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "5e65ffbb-4a0c-4d3c-bd76-3c10e60428e2",
+      "asset": "main.PlaylistTrack",
+      "columns": [
+        "PlaylistId",
+        "TrackId"
+      ],
+      "confidence": 0.9539549795704381,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 2.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 0.0,
+          "association": 1.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -1.4908752559948035,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.0,
+          "association": 1.5218384046398734,
+          "inside_association": -0.0
+        },
+        "rivals": [],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "key",
+      "id": "cd4bdfbe-d058-4775-8e88-4fcd6bcfdca6",
+      "asset": "main.Track",
+      "columns": [
+        "TrackId"
+      ],
+      "confidence": 0.9597424169401445,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "width": 1.0,
+          "key_name": 1.0,
+          "first_position": 1.0,
+          "leading": 1.0,
+          "redundant": 0.0,
+          "integer_type": 1.0,
+          "short_values": 1.0,
+          "references": 1.0,
+          "association": 0.0,
+          "inside_association": 0.0
+        },
+        "contributions": {
+          "width": -0.7454376279974018,
+          "key_name": 1.0596410834770775,
+          "first_position": 1.6492272841091304,
+          "leading": 2.743553818709119,
+          "redundant": -0.0,
+          "integer_type": 0.3897577657040017,
+          "short_values": 1.7145081588669457,
+          "references": 0.9167704680428878,
+          "association": 0.0,
+          "inside_association": -0.0
+        },
+        "rivals": [
+          {
+            "subject": "main.Track (Bytes)",
+            "confidence": 0.03924761225255182,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (AlbumId, Milliseconds)",
+            "confidence": 0.024641971520527925,
+            "lost_on": "leading",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (TrackId, Name)",
+            "confidence": 0.017329224089377322,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (TrackId, Name, AlbumId)",
+            "confidence": 0.00885079483195946,
+            "lost_on": "redundant",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (Name, AlbumId)",
+            "confidence": 0.0037295153272441507,
+            "lost_on": "leading",
+            "original_confidence": null
+          }
+        ],
+        "observations": {}
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "6546d4c2-e0ff-4a12-900a-9134737e78ba",
+      "dependent_asset": "main.Album",
+      "dependent_columns": [
+        "ArtistId"
+      ],
+      "referenced_asset": "main.Artist",
+      "referenced_columns": [
+        "ArtistId"
+      ],
+      "confidence": 0.8868731572058326,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.7418181818181818,
+          "range_fit": 1.0,
+          "length_difference": 0.004704470447044648,
+          "table_size_ratio": 0.03366559365353702,
+          "dependent_uniqueness": 0.5878962536023055,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.00656668787478925,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.005562315188940813,
+          "table_size_ratio": -0.013154200470185878,
+          "dependent_uniqueness": -0.3950323211321139,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.Album (ArtistId) -> main.Invoice (InvoiceId)",
+            "confidence": 0.00183635994996684,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Album (ArtistId) -> main.Track (TrackId)",
+            "confidence": 0.0015318159616133902,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Album (ArtistId) -> main.InvoiceLine (InvoiceLineId)",
+            "confidence": 0.00122621839505601,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Album (ArtistId) -> main.Album (AlbumId)",
+            "confidence": 0.0011484353020736909,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 204.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "b0eacdd2-efd6-475d-9a21-c301d389351d",
+      "dependent_asset": "main.Invoice",
+      "dependent_columns": [
+        "CustomerId"
+      ],
+      "referenced_asset": "main.Customer",
+      "referenced_columns": [
+        "CustomerId"
+      ],
+      "confidence": 0.9058736951846845,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.00020040972655206496,
+          "table_size_ratio": 0.28134840146366347,
+          "dependent_uniqueness": 0.14320388349514562,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.00023695378227156418,
+          "table_size_ratio": -0.10993162077896515,
+          "dependent_uniqueness": -0.09622473718039415,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.Invoice (CustomerId) -> main.Artist (ArtistId)",
+            "confidence": 0.0016937466620056893,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId) -> main.Album (AlbumId)",
+            "confidence": 0.0016738487519943309,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId) -> main.Track (TrackId)",
+            "confidence": 0.0015966698561971169,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId) -> main.InvoiceLine (InvoiceLineId)",
+            "confidence": 0.0012624261970198753,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Invoice (CustomerId) -> main.Invoice (InvoiceId)",
+            "confidence": 0.001153631349001193,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 59.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "1ac5024e-2831-4e46-ba03-4a14dc898cdf",
+      "dependent_asset": "main.InvoiceLine",
+      "dependent_columns": [
+        "InvoiceId"
+      ],
+      "referenced_asset": "main.Invoice",
+      "referenced_columns": [
+        "InvoiceId"
+      ],
+      "confidence": 0.9038000618860658,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.009398233891038077,
+          "table_size_ratio": 0.24511693410034274,
+          "dependent_uniqueness": 0.18392857142857144,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.011111970987973618,
+          "table_size_ratio": -0.09577485319212518,
+          "dependent_uniqueness": -0.12358937490881375,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.InvoiceLine (InvoiceId) -> main.InvoiceLine (InvoiceLineId)",
+            "confidence": 0.004336381024645174,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.InvoiceLine (InvoiceId) -> main.Track (TrackId)",
+            "confidence": 0.0020140573002905516,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 412.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "ac4da104-b5f5-42f7-a56c-ee0590e29b60",
+      "dependent_asset": "main.InvoiceLine",
+      "dependent_columns": [
+        "TrackId"
+      ],
+      "referenced_asset": "main.Track",
+      "referenced_columns": [
+        "TrackId"
+      ],
+      "confidence": 0.8701754007330461,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.5663716814159292,
+          "range_fit": 1.0,
+          "length_difference": 0.0017991111042355088,
+          "table_size_ratio": -0.06473070632784318,
+          "dependent_uniqueness": 0.8857142857142857,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.0050136086498477695,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.0021271731078612243,
+          "table_size_ratio": 0.02529231168106015,
+          "dependent_uniqueness": -0.5951488345123458,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [],
+        "observations": {
+          "dependent_distinct": 1984.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "8d587afa-b0ca-4b4e-b1b2-69601add4e81",
+      "dependent_asset": "main.PlaylistTrack",
+      "dependent_columns": [
+        "PlaylistId"
+      ],
+      "referenced_asset": "main.Playlist",
+      "referenced_columns": [
+        "PlaylistId"
+      ],
+      "confidence": 0.8872641524423691,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 0.7777777777777778,
+          "range_fit": 1.0,
+          "length_difference": 0.04968445209409067,
+          "table_size_ratio": 0.8949982954475687,
+          "dependent_uniqueness": 0.001606425702811245,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.00688500771185692,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.058744248826299375,
+          "table_size_ratio": -0.3497038287799526,
+          "dependent_uniqueness": -0.0010794252731147612,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.PlaylistTrack (PlaylistId) -> main.Genre (GenreId)",
+            "confidence": 0.0016861925682081958,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.PlaylistTrack (PlaylistId) -> main.Customer (CustomerId)",
+            "confidence": 0.0015818598613063066,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.PlaylistTrack (PlaylistId) -> main.Invoice (InvoiceId)",
+            "confidence": 0.0013955525299526375,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.PlaylistTrack (PlaylistId) -> main.Artist (ArtistId)",
+            "confidence": 0.0013254005082588935,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.PlaylistTrack (PlaylistId) -> main.Track (TrackId)",
+            "confidence": 0.001322544208607779,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 14.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "1d984f8d-47b0-488b-800d-319db09e8f97",
+      "dependent_asset": "main.PlaylistTrack",
+      "dependent_columns": [
+        "TrackId"
+      ],
+      "referenced_asset": "main.Track",
+      "referenced_columns": [
+        "TrackId"
+      ],
+      "confidence": 0.8955665091950266,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.00009128004796069764,
+          "table_size_ratio": 0.1319424180427732,
+          "dependent_uniqueness": 0.4019506597819851,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.00010792466504662382,
+          "table_size_ratio": -0.05155402977049126,
+          "dependent_uniqueness": -0.27008762369435774,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [],
+        "observations": {
+          "dependent_distinct": 3503.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "582b4995-6c56-484b-a042-35b1fa0b5cec",
+      "dependent_asset": "main.Track",
+      "dependent_columns": [
+        "AlbumId"
+      ],
+      "referenced_asset": "main.Album",
+      "referenced_columns": [
+        "AlbumId"
+      ],
+      "confidence": 0.906300502266292,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0034145480236756104,
+          "table_size_ratio": 0.33470355417560627,
+          "dependent_uniqueness": 0.09905795032829004,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.004037179646306412,
+          "table_size_ratio": -0.1307791478451198,
+          "dependent_uniqueness": -0.06656122029184607,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.Track (AlbumId) -> main.Invoice (InvoiceId)",
+            "confidence": 0.002306613715843285,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (AlbumId) -> main.InvoiceLine (InvoiceLineId)",
+            "confidence": 0.0015329400460337064,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (AlbumId) -> main.Track (TrackId)",
+            "confidence": 0.0012523995651271891,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 347.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "2c2f155c-1f91-42fc-b190-beb9e7fe5b63",
+      "dependent_asset": "main.Track",
+      "dependent_columns": [
+        "GenreId"
+      ],
+      "referenced_asset": "main.Genre",
+      "referenced_columns": [
+        "GenreId"
+      ],
+      "confidence": 0.886576433142427,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.10999630978325191,
+          "table_size_ratio": 0.7155000428818848,
+          "dependent_uniqueness": 0.007136739937196689,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.13005377576963537,
+          "table_size_ratio": -0.27956824695726307,
+          "dependent_uniqueness": -0.00479547696627133,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.Track (GenreId) -> main.Customer (CustomerId)",
+            "confidence": 0.0016568768864484533,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (GenreId) -> main.Invoice (InvoiceId)",
+            "confidence": 0.0014485101219980448,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (GenreId) -> main.Artist (ArtistId)",
+            "confidence": 0.0013812617749105142,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (GenreId) -> main.Album (AlbumId)",
+            "confidence": 0.0013719974001734513,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (GenreId) -> main.InvoiceLine (InvoiceLineId)",
+            "confidence": 0.0010757725742738715,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 25.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "relationship",
+      "id": "d07c8189-08cd-4d2a-ac23-bb589991cc66",
+      "dependent_asset": "main.Track",
+      "dependent_columns": [
+        "MediaTypeId"
+      ],
+      "referenced_asset": "main.MediaType",
+      "referenced_columns": [
+        "MediaTypeId"
+      ],
+      "confidence": 0.8908148778114985,
+      "matches_declared": false,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "containment": 1.0,
+          "name_similarity": 1.0,
+          "names_referenced_table": 1.0,
+          "key_coverage": 1.0,
+          "range_fit": 1.0,
+          "length_difference": 0.0,
+          "table_size_ratio": 0.9484900443272245,
+          "dependent_uniqueness": 0.0014273479874393378,
+          "exact_type_match": 1.0,
+          "dependent_is_key": 0.0,
+          "self_reference": 0.0,
+          "most_specific": 1.0
+        },
+        "contributions": {
+          "containment": 0.4666618413564749,
+          "name_similarity": 3.6802377666587627,
+          "names_referenced_table": 3.2207446338653964,
+          "key_coverage": -0.008852152772387469,
+          "range_fit": 0.7512065161240284,
+          "length_difference": -0.0,
+          "table_size_ratio": -0.37060472824143903,
+          "dependent_uniqueness": -0.0009590953932542662,
+          "exact_type_match": 0.5793590682770753,
+          "dependent_is_key": -0.0,
+          "self_reference": -0.0,
+          "most_specific": 2.2390807927089176
+        },
+        "rivals": [
+          {
+            "subject": "main.Track (MediaTypeId) -> main.Employee (EmployeeId)",
+            "confidence": 0.0015155227956724286,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (MediaTypeId) -> main.Playlist (PlaylistId)",
+            "confidence": 0.0011003643710788896,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (MediaTypeId) -> main.Genre (GenreId)",
+            "confidence": 0.0010374030348276795,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (MediaTypeId) -> main.Customer (CustomerId)",
+            "confidence": 0.0010053994965599077,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          },
+          {
+            "subject": "main.Track (MediaTypeId) -> main.Invoice (InvoiceId)",
+            "confidence": 0.000937954992184492,
+            "lost_on": "names_referenced_table",
+            "original_confidence": null
+          }
+        ],
+        "observations": {
+          "dependent_distinct": 5.0,
+          "missing_distinct": 0.0
+        }
+      },
+      "tier": "selected",
+      "reason": null
+    },
+    {
+      "kind": "role",
+      "id": "ddb94a9d-b30d-4c4b-a5be-6e8282b24c6c",
+      "asset": "main.Album",
+      "role": "entity",
+      "confidence": 0.5,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 1.0,
+          "in_degree": 1.0,
+          "larger_than_references": 1.0,
+          "relative_size": -1.3999379166551382,
+          "column_count": 3.0,
+          "measure_columns": 0.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 347.0
+        }
+      },
+      "message": "No rule for another role matched: an entity."
+    },
+    {
+      "kind": "role",
+      "id": "5582c636-1346-4543-acc3-e26387266619",
+      "asset": "main.Artist",
+      "role": "entity",
+      "confidence": 0.5,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 0.0,
+          "in_degree": 1.0,
+          "larger_than_references": 0.0,
+          "relative_size": -1.5009346976157494,
+          "column_count": 2.0,
+          "measure_columns": 0.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 275.0
+        }
+      },
+      "message": "No rule for another role matched: an entity."
+    },
+    {
+      "kind": "role",
+      "id": "d5633afb-9213-4c57-adbe-57a83ae9401f",
+      "asset": "main.Customer",
+      "role": "entity",
+      "confidence": 0.5,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 0.0,
+          "in_degree": 1.0,
+          "larger_than_references": 0.0,
+          "relative_size": -2.169415379803868,
+          "column_count": 13.0,
+          "measure_columns": 1.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 59.0
+        }
+      },
+      "message": "No rule for another role matched: an entity."
+    },
+    {
+      "kind": "role",
+      "id": "713066a9-912a-40e2-b24a-7998609567ac",
+      "asset": "main.Employee",
+      "role": "entity",
+      "confidence": 0.5,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 0.0,
+          "in_degree": 0.0,
+          "larger_than_references": 0.0,
+          "relative_size": -3.0371774044540683,
+          "column_count": 15.0,
+          "measure_columns": 1.0,
+          "event_dates": 2.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 8.0
+        }
+      },
+      "message": "No rule for another role matched: an entity."
+    },
+    {
+      "kind": "role",
+      "id": "101efeeb-b2cb-4522-8c0c-a5c92937ed48",
+      "asset": "main.Track",
+      "role": "entity",
+      "confidence": 0.5,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 3.0,
+          "in_degree": 2.0,
+          "larger_than_references": 1.0,
+          "relative_size": -0.3958272541283196,
+          "column_count": 9.0,
+          "measure_columns": 3.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 3503.0
+        }
+      },
+      "message": "No rule for another role matched: an entity."
+    },
+    {
+      "kind": "role",
+      "id": "c1662aaf-e401-4ad6-a5a9-dbc933d09f86",
+      "asset": "main.Invoice",
+      "role": "fact",
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 1.0,
+          "in_degree": 1.0,
+          "larger_than_references": 1.0,
+          "relative_size": -1.3253701754128773,
+          "column_count": 9.0,
+          "measure_columns": 1.0,
+          "event_dates": 1.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 412.0
+        }
+      },
+      "message": "It has more rows than every table it references, and 1 date columns that are not audit timestamps: each row is an event."
+    },
+    {
+      "kind": "role",
+      "id": "050a3be6-db3c-4ca5-b75a-363c119390dc",
+      "asset": "main.InvoiceLine",
+      "role": "fact",
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 2.0,
+          "in_degree": 0.0,
+          "larger_than_references": 0.0,
+          "relative_size": -0.5900193731118492,
+          "column_count": 5.0,
+          "measure_columns": 2.0,
+          "event_dates": 0.0,
+          "references_fact": 1.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 2240.0
+        }
+      },
+      "message": "It references the fact main.Invoice: its rows are lines."
+    },
+    {
+      "kind": "role",
+      "id": "1e005936-d9c1-42a1-a280-7768855d0611",
+      "asset": "main.PlaylistTrack",
+      "role": "junction",
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 2.0,
+          "key_reference_share": 1.0,
+          "key_referenced_assets": 2.0,
+          "date_in_key": 0.0,
+          "out_degree": 2.0,
+          "in_degree": 0.0,
+          "larger_than_references": 1.0,
+          "relative_size": 0.0,
+          "column_count": 2.0,
+          "measure_columns": 0.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 8715.0
+        }
+      },
+      "message": "Its Key is 2 references to 2 tables: each row pairs them."
+    },
+    {
+      "kind": "role",
+      "id": "ade42ffe-da47-487a-909d-704a666d00aa",
+      "asset": "main.Genre",
+      "role": "lookup",
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 0.0,
+          "in_degree": 1.0,
+          "larger_than_references": 0.0,
+          "relative_size": -2.5423273827739745,
+          "column_count": 2.0,
+          "measure_columns": 0.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 25.0
+        }
+      },
+      "message": "It has 2 columns and at most 1% of the largest table's rows, and references nothing larger: a list of codes."
+    },
+    {
+      "kind": "role",
+      "id": "a16b7a10-a955-4147-b7b6-fb8364ac654b",
+      "asset": "main.MediaType",
+      "role": "lookup",
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 0.0,
+          "in_degree": 1.0,
+          "larger_than_references": 0.0,
+          "relative_size": -3.2412973871099933,
+          "column_count": 2.0,
+          "measure_columns": 0.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 5.0
+        }
+      },
+      "message": "It has 2 columns and at most 1% of the largest table's rows, and references nothing larger: a list of codes."
+    },
+    {
+      "kind": "role",
+      "id": "d89b834b-6615-4a8c-880e-0f0564720b5b",
+      "asset": "main.Playlist",
+      "role": "lookup",
+      "confidence": 1.0,
+      "matches_declared": null,
+      "evidence": {
+        "schema_version": 1,
+        "features": {
+          "key_width": 1.0,
+          "key_reference_share": 0.0,
+          "key_referenced_assets": 0.0,
+          "date_in_key": 0.0,
+          "out_degree": 0.0,
+          "in_degree": 1.0,
+          "larger_than_references": 0.0,
+          "relative_size": -2.684994886342706,
+          "column_count": 2.0,
+          "measure_columns": 0.0,
+          "event_dates": 0.0,
+          "references_fact": 0.0
+        },
+        "contributions": {},
+        "rivals": [],
+        "observations": {
+          "row_count": 18.0
+        }
+      },
+      "message": "It has 2 columns and at most 1% of the largest table's rows, and references nothing larger: a list of codes."
+    }
+  ],
+  "undecided": [],
+  "verdicts": {},
+  "applied_verdicts": {}
+}

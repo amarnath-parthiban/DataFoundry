@@ -1,0 +1,124 @@
+{% extends "base.html.j2" %}
+{% block title %}Architecture: one program, five modules | DataFoundry{% endblock %}
+{% block description %}How DataFoundry is built: a modular monolith with enforced boundaries, append-only history, read-only sources, an optional local model and automated evaluation.{% endblock %}
+{% block hero %}
+<div class="steel page-hero">
+<div class="wrap">
+<h1>One program, five modules, and walls between them</h1>
+<p>DataFoundry is a modular monolith. It runs on one machine as one program, and the boundaries between its parts are enforced by a check in CI, not by a network.</p>
+</div>
+</div>
+{% endblock %}
+{% block main %}
+<nav class="on-page" aria-label="On this page"><ul>
+<li><a href="#layers">Layers</a></li><li><a href="#life">Life of a run</a></li><li><a href="#state">State</a></li><li><a href="#model">The model</a></li><li><a href="#safety">Safety</a></li><li><a href="#proof">Proof</a></li><li><a href="#delivery">Delivery</a></li>
+</ul></nav>
+
+<section id="layers">
+<h2>What may import what</h2>
+<p class="lede">An import may only go down this drawing. Five modules meet each other at one file each, called <code>api</code>. Point at a part for what it holds.</p>
+<figure data-explain>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Layer drawing">
+<svg class="layers" viewBox="0 0 1120 470" role="group" aria-label="Apps on top, five modules under them, three shared packages below, and the outside systems at the bottom">
+{% macro slab(x, y, w, h, title, sub, explain, kind="") %}
+<g class="slab {{ kind }}" tabindex="0" role="img" aria-label="{{ title }}. {{ explain }}" data-explain-text="{{ explain }}"><rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}"/><text class="slab-title" x="{{ x + 14 }}" y="{{ y + 26 }}">{{ title }}</text>{% if sub %}<text class="slab-sub" x="{{ x + 14 }}" y="{{ y + 46 }}">{{ sub }}</text>{% endif %}</g>
+{% endmacro %}
+<text class="layer-name" x="0" y="42">Apps</text>
+{{ slab(120, 8, 240, 62, "Command line", "Typer, apps/cli", "The datafoundry command. It wires everything together and holds no logic of its own.") }}
+{{ slab(372, 8, 240, 62, "Local HTTP API", "FastAPI, apps/api", "Serves 127.0.0.1 only. It calls the same functions as the command line, reads, and records Verdicts.") }}
+{{ slab(624, 8, 240, 62, "Review page", "React, apps/web", "A person reads claims here and accepts or rejects them. It talks only to the local API.") }}
+{{ slab(876, 8, 240, 62, "This website", "Python, apps/site", "Built from committed report files. It may import no module, so it can show only what a report says.") }}
+<text class="layer-name" x="0" y="126">Modules</text>
+{% for module in (modules[0], modules[1], modules[2], modules[4], modules[3]) %}
+{% set x = 120 + 200.8 * loop.index0 %}
+{% set meets = {
+ "schema_archaeologist": "Owns the source registry, snapshots and the SchemaGraph. It imports no other module.",
+ "data_mirage": "Uses Schema Archaeologist, through its api only.",
+ "intent_compiler": "Uses Schema Archaeologist, through its api only. No module imports it.",
+ "pipeline_autopsy": "Uses Schema Archaeologist's api to prepare its test pipeline. It never imports Data Mirage.",
+ "contract_breaker": "Imports no other module, and none imports it."} %}
+<g class="slab module" tabindex="0" role="img" aria-label="{{ module.name }}. {{ meets[module.id] }}" data-explain-text="{{ meets[module.id] }}"><rect x="{{ x }}" y="92" width="192.8" height="168"/>
+<svg x="{{ x + 12 }}" y="102" width="26" height="26" viewBox="0 0 40 40" class="stamp m-{{ module.slug }}">{{ parts.stamp_shape(module.slug) }}</svg>
+<text class="slab-title small" x="{{ x + 46 }}" y="120">{{ module.name.replace("Archaeologist", "Archaeol.") }}</text>
+{% for layer in ("evaluation", "infrastructure", "application", "ir, compiler, runtime" if module.id == "intent_compiler" else "detection, root cause" if module.id == "pipeline_autopsy" else "domain") %}
+<rect class="inner{{ " core" if loop.index > 2 }}" x="{{ x + 10 }}" y="{{ 136 + 29 * loop.index0 }}" width="172.8" height="25"/><text class="slab-sub" x="{{ x + 20 }}" y="{{ 153 + 29 * loop.index0 }}">{{ layer }}</text>
+{% endfor %}</g>
+{% endfor %}
+<text class="layer-name" x="0" y="318">Packages</text>
+{{ slab(120, 284, 324, 62, "source_access", "opens sources read-only", "Attaches PostgreSQL, SQLite, MySQL, DuckDB and file sources to DuckDB, always read-only. Three modules use it.") }}
+{{ slab(456, 284, 324, 62, "ai", "asks a local model, checks its answer", "Talks to Ollama with a model pinned by digest, and refuses numbers that are not in the Evidence.") }}
+{{ slab(792, 284, 324, 62, "report_kit", "one look for every report", "Colors, page frame and tables for every report page, and the 95% intervals behind each evaluation.") }}
+<text class="layer-name" x="0" y="408">Outside</text>
+{{ slab(120, 374, 240, 62, "Your sources", "never written", "Databases and files you register. Every connection is read-only, whatever the login could do.", "outside") }}
+{{ slab(372, 374, 240, 62, "App database", "PostgreSQL, append-only", "Snapshots, runs, claims, Verdicts and events. Triggers refuse to change or delete them.", "outside") }}
+{{ slab(624, 374, 240, 62, "Ollama", "optional", "A model server on this machine. Everything except wording and proposals works without it.", "outside") }}
+{{ slab(876, 374, 240, 62, "Schemathesis", "a separate process", "The API test engine behind ContractBreaker, pinned to one version and run behind an adapter.", "outside") }}
+</svg>
+</div>
+<figcaption data-explain-output aria-live="polite">The shaded inner layers of each module import no web framework, database driver or template engine.</figcaption>
+</figure>
+<p>The rules are contracts in <code>pyproject.toml</code>, checked by import-linter on every pull request. Code moves into a package only when a second module needs it. <a href="{{ docs }}/docs/ARCHITECTURE.md">The architecture document</a> lists each contract.</p>
+</section>
+
+<section id="life">
+<h2>The life of a run</h2>
+<p class="lede">Every module follows the same path, so learning one teaches the rest.</p>
+<ol class="flow">
+<li><h3>Read</h3><p>An adapter opens the input and identifies it by a hash: a snapshot, a contract's text, an event file, an Intent.</p></li>
+<li><h3>Compute</h3><p>Plain Python decides, with no framework and no network. The same input, settings and seed give the same answer.</p></li>
+<li><h3>Record</h3><p>The result, its Evidence and settings are stored in one transaction, under an ID and a trace ID.</p></li>
+<li><h3>Report</h3><p>A page and a JSON file with the same content. The page works offline and fetches nothing.</p></li>
+<li><h3>Judge</h3><p>A person's Verdict is added beside the result. It is a new record, and the result is not edited.</p></li>
+</ol>
+</section>
+
+<section id="state">
+<h2>State that only grows</h2>
+<div class="split even">
+<div><p>Twenty-six tables in PostgreSQL hold what was observed and decided. Snapshots, runs, datasets, events and Verdicts can be added and read. A trigger refuses an update or a delete, so a bug or a hasty fix cannot rewrite what a past run said.</p>
+<p>Whole rows from your sources are never stored there, only structure, statistics and results.</p></div>
+<div><p>The price is that a mistake stays visible, and is corrected by a later record. The database never shrinks.</p>
+<p>Evaluations and demos skip it: every module also has in-memory storage with the same behavior. That is why the walkthrough needs no server.</p>
+<p class="links"><a href="{{ docs }}/docs/adr/0003-hybrid-app-state-with-trigger-immutability.md">Decision: immutability by trigger</a></p></div>
+</div>
+</section>
+
+<section id="model">
+<h2>What a language model may do</h2>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Module</th><th scope="col">The model may</th><th scope="col">It may not</th><th scope="col">Without it</th></tr></thead>
+<tbody>
+<tr><th scope="row">Schema Archaeologist</th><td>Word why a Relationship was chosen</td><td>Choose or change one</td><td>Full function, no wording</td></tr>
+<tr><th scope="row">Data Mirage</th><td>Nothing</td><td></td><td>Full function</td></tr>
+<tr><th scope="row">Intent Compiler</th><td>Propose an Intent for a question</td><td>Run anything, or skip the Approval</td><td>Write the Intent yourself</td></tr>
+<tr><th scope="row">ContractBreaker</th><td>Nothing</td><td></td><td>Full function</td></tr>
+<tr><th scope="row">Pipeline Autopsy</th><td>Word the top three Suspects</td><td>Change the ranking</td><td>Full function, no wording</td></tr>
+</tbody></table></div>
+<p>The model runs in Ollama on the same machine and is pinned by its digest. Each use has its own evaluation. An answer that fails its checks is dropped, and the failure class is kept. <a href="{{ docs }}/docs/AI_ENGINEERING.md">AI engineering</a> has the prompts, the checks and the measurements.</p>
+</section>
+
+<section id="safety">
+<h2>Safety</h2>
+<dl class="choices">
+<div><dt>Sources</dt><dd>Read-only at the connection, for every kind of source. Names and values are treated as hostile text and are always quoted.</dd></div>
+<div><dt>Passwords</dt><dd>A URL that contains one is refused. You name an environment variable, and only its name is stored.</dd></div>
+<div><dt>Network</dt><dd>The API listens on this machine only. ContractBreaker refuses a target that is not on it. Reports make no outside requests.</dd></div>
+<div><dt>Not covered</dt><dd>There is no login, and anyone with your account on the machine can read DataFoundry's files. Do not run it on a shared computer.</dd></div>
+</dl>
+<p class="links"><a href="{{ docs }}/docs/THREAT_MODEL.md">The threat model</a></p>
+</section>
+
+<section id="proof">
+<h2>How it is tested, and how it is measured</h2>
+<div class="split even">
+<div><h3>Tests ask if the code is right</h3><p>Every pull request runs formatting, strict typing, the import contracts, the unit and integration tests against a real PostgreSQL, and the review page and this site in a browser. Mutation testing runs weekly: it breaks the code on purpose and checks that a test notices.</p></div>
+<div><h3>Evaluations ask if the answer is right</h3><p>Every module has cases with known answers, a pass bar and simple alternatives to beat. The code version, settings, model and time are stored with the result. <a href="scorecard.html">The scorecard</a> shows all of it.</p></div>
+</div>
+</section>
+
+<section id="delivery">
+<h2>Delivery</h2>
+<p class="prose">There is nothing to deploy. You clone the repository and run it. Each module has its own version and tag. A release adds its reports to the repository, and GitHub Pages serves that folder as this site. The scorecard is built from those files, and CI fails when the two differ.</p>
+<p class="links"><a href="{{ docs }}/docs/RELEASE.md">Release process</a> <a href="{{ docs }}/docs/DEFINITION_OF_DONE.md">Definition of done</a> <a href="{{ repo }}/tree/main/docs/adr">Decision records</a></p>
+</section>
+{% endblock %}

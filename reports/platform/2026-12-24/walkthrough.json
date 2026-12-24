@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "code_commit": "037771057f4cd26b152be3facc76a2d92ff5b276",
+  "trace_id": "4163d409ca8648e9a688e3b81900fac6",
+  "seed": 0,
+  "source": {
+    "keys": 11,
+    "relationships": [
+      {
+        "from": "main.Album (ArtistId)",
+        "to": "main.Artist (ArtistId)",
+        "confidence": 0.8824
+      },
+      {
+        "from": "main.Invoice (CustomerId)",
+        "to": "main.Customer (CustomerId)",
+        "confidence": 0.9059
+      },
+      {
+        "from": "main.InvoiceLine (InvoiceId)",
+        "to": "main.Invoice (InvoiceId)",
+        "confidence": 0.9046
+      },
+      {
+        "from": "main.InvoiceLine (TrackId)",
+        "to": "main.Track (TrackId)",
+        "confidence": 0.87
+      },
+      {
+        "from": "main.PlaylistTrack (PlaylistId)",
+        "to": "main.Playlist (PlaylistId)",
+        "confidence": 0.8542
+      },
+      {
+        "from": "main.PlaylistTrack (TrackId)",
+        "to": "main.Track (TrackId)",
+        "confidence": 0.8956
+      },
+      {
+        "from": "main.Track (AlbumId)",
+        "to": "main.Album (AlbumId)",
+        "confidence": 0.9038
+      },
+      {
+        "from": "main.Track (GenreId)",
+        "to": "main.Genre (GenreId)",
+        "confidence": 0.8637
+      },
+      {
+        "from": "main.Track (MediaTypeId)",
+        "to": "main.MediaType (MediaTypeId)",
+        "confidence": 0.8908
+      }
+    ]
+  },
+  "copy": {
+    "generator": "gaussian_copula",
+    "tables": 11,
+    "rows": 15607,
+    "integrity_violations": 0,
+    "median_column_fidelity": 0.949029
+  },
+  "recovered": {
+    "keys": 11,
+    "relationships": [
+      {
+        "from": "main.Album (ArtistId)",
+        "to": "main.Artist (ArtistId)",
+        "confidence": 0.8869
+      },
+      {
+        "from": "main.Invoice (CustomerId)",
+        "to": "main.Customer (CustomerId)",
+        "confidence": 0.9059
+      },
+      {
+        "from": "main.InvoiceLine (InvoiceId)",
+        "to": "main.Invoice (InvoiceId)",
+        "confidence": 0.9038
+      },
+      {
+        "from": "main.InvoiceLine (TrackId)",
+        "to": "main.Track (TrackId)",
+        "confidence": 0.8702
+      },
+      {
+        "from": "main.PlaylistTrack (PlaylistId)",
+        "to": "main.Playlist (PlaylistId)",
+        "confidence": 0.8873
+      },
+      {
+        "from": "main.PlaylistTrack (TrackId)",
+        "to": "main.Track (TrackId)",
+        "confidence": 0.8956
+      },
+      {
+        "from": "main.Track (AlbumId)",
+        "to": "main.Album (AlbumId)",
+        "confidence": 0.9063
+      },
+      {
+        "from": "main.Track (GenreId)",
+        "to": "main.Genre (GenreId)",
+        "confidence": 0.8866
+      },
+      {
+        "from": "main.Track (MediaTypeId)",
+        "to": "main.MediaType (MediaTypeId)",
+        "confidence": 0.8908
+      }
+    ],
+    "kept": 9,
+    "lost": [],
+    "gained": []
+  },
+  "intent": {
+    "written": "schema_version: 1\nsource: chinook_synthetic\nsteps:\n  - name: invoices\n    op: read\n    table: main.Invoice\n  - name: positive\n    op: check\n    input: invoices\n    rule: range\n    column: Total\n    min: 0\n  - name: customers\n    op: read\n    table: main.Customer\n  - name: sales\n    op: join\n    left: positive\n    right: customers\n    how: inner\n    on:\n      - {left: CustomerId, right: CustomerId}\n  - name: by_country\n    op: aggregate\n    input: sales\n    group_by: [Country]\n    measures:\n      - {name: revenue, function: sum, column: Total}\n  - name: ranked\n    op: sort\n    input: by_country\n    by:\n      - {column: revenue, descending: true}\n",
+    "plan_hash": "9e2cfef325fd16ad94e5f02cd15defdeb56d65d8a8546f6110051ed18bf30401",
+    "steps": [
+      {
+        "name": "invoices",
+        "op": "read",
+        "sql": "SELECT \"InvoiceId\", \"CustomerId\", \"InvoiceDate\", \"BillingAddress\", \"BillingCity\", \"BillingState\", \"BillingCountry\", \"BillingPostalCode\", \"Total\" FROM src.\"main\".\"Invoice\""
+      },
+      {
+        "name": "positive",
+        "op": "check",
+        "sql": "SELECT COUNT(*) > 0, COUNT(*) FROM \"invoices\" WHERE \"Total\" < 0"
+      },
+      {
+        "name": "customers",
+        "op": "read",
+        "sql": "SELECT \"CustomerId\", \"FirstName\", \"LastName\", \"Company\", \"Address\", \"City\", \"State\", \"Country\", \"PostalCode\", \"Phone\", \"Fax\", \"Email\", \"SupportRepId\" FROM src.\"main\".\"Customer\""
+      },
+      {
+        "name": "sales",
+        "op": "join",
+        "sql": "SELECT \"l\".\"InvoiceId\", \"l\".\"CustomerId\", \"l\".\"InvoiceDate\", \"l\".\"BillingAddress\", \"l\".\"BillingCity\", \"l\".\"BillingState\", \"l\".\"BillingCountry\", \"l\".\"BillingPostalCode\", \"l\".\"Total\", \"r\".\"FirstName\", \"r\".\"LastName\", \"r\".\"Company\", \"r\".\"Address\", \"r\".\"City\", \"r\".\"State\", \"r\".\"Country\", \"r\".\"PostalCode\", \"r\".\"Phone\", \"r\".\"Fax\", \"r\".\"Email\", \"r\".\"SupportRepId\" FROM \"positive\" AS \"l\" INNER JOIN \"customers\" AS \"r\" ON \"l\".\"CustomerId\" = \"r\".\"CustomerId\""
+      },
+      {
+        "name": "by_country",
+        "op": "aggregate",
+        "sql": "SELECT \"Country\", SUM(\"Total\") AS \"revenue\" FROM \"sales\" GROUP BY \"Country\""
+      },
+      {
+        "name": "ranked",
+        "op": "sort",
+        "sql": "SELECT * FROM \"by_country\" ORDER BY \"revenue\" DESC, \"Country\" ASC"
+      }
+    ],
+    "warnings_before_verdict": [
+      "[join_may_multiply] sales.on: Its right-side columns are not a declared or accepted Key, so it may multiply rows."
+    ],
+    "warnings": [],
+    "wrong_join_warnings": [
+      "[join_may_multiply] sales.on: Its right-side columns are not a declared or accepted Key, so it may multiply rows.",
+      "[join_not_in_graph] sales.on: It follows no Relationship that the source declares, a person accepted or the latest analysis selected. Check that these columns mean the same thing.",
+      "[finding] customers.table: main.Employee: main.Employee (City) holds one value in all 8 rows.",
+      "[finding] customers.table: main.Employee: main.Employee (Country) holds one value in all 8 rows.",
+      "[finding] customers.table: main.Employee: main.Employee (State) holds one value in all 8 rows."
+    ],
+    "result_columns": [
+      "Country",
+      "revenue"
+    ],
+    "first_rows": [
+      [
+        "Canada",
+        "1220.0172444141442"
+      ],
+      [
+        "USA",
+        "1056.6377556002963"
+      ]
+    ]
+  },
+  "runs": [
+    {
+      "succeeded": true,
+      "failed_step": null,
+      "failure_class": null,
+      "events": 14
+    },
+    {
+      "succeeded": true,
+      "failed_step": null,
+      "failure_class": null,
+      "events": 14
+    },
+    {
+      "succeeded": true,
+      "failed_step": null,
+      "failure_class": null,
+      "events": 14
+    },
+    {
+      "succeeded": true,
+      "failed_step": null,
+      "failure_class": null,
+      "events": 14
+    },
+    {
+      "succeeded": true,
+      "failed_step": null,
+      "failure_class": null,
+      "events": 14
+    },
+    {
+      "succeeded": false,
+      "failed_step": "positive",
+      "failure_class": "check_failed",
+      "events": 6
+    }
+  ],
+  "investigation": {
+    "compared_with": 5,
+    "suspects": [
+      {
+        "rank": 1,
+        "node": "job:positive",
+        "failure_class": "job_error",
+        "score": 1.0
+      },
+      {
+        "rank": 2,
+        "node": "dataset:sqlite://chinook_synthetic/main.Invoice",
+        "failure_class": null,
+        "score": 0.0
+      },
+      {
+        "rank": 3,
+        "node": "job:invoices",
+        "failure_class": null,
+        "score": 0.0
+      }
+    ]
+  }
+}

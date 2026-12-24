@@ -31,13 +31,14 @@ Every module is measured against a pass bar set before its results, on benchmark
 
 ## Operating Context
 
-- Release reports are static, self-contained pages on GitHub Pages, published from `reports/` by `pages.yml` on each tag. They load only files from this site and fetch nothing from another host.
+- The public website explains the platform and its results: a front page, one page per module, a scorecard, the architecture and how to start. `apps/site` generates it from the release reports (ADR 0023).
+- Release reports are static, self-contained pages beside it, published from `reports/` by `pages.yml` on each tag. They load only files from this site and fetch nothing from another host.
 - The local page runs on 127.0.0.1 under a strict Content Security Policy: no inline script or style, no external fonts or CDNs.
 
 ## Capabilities and Constraints
 
 - Released report pages keep the look they were published with (ADR 0012). They inline the shared report kit (`packages/report_kit`, copied to `reports/kit.css`).
-- The landing page's CSP allows only same-origin styles, plus anything it adds explicitly.
+- The website's CSP allows only same-origin styles, scripts and images. Every page is complete without the script.
 - The local API is read-only, except for Verdicts that carry the page's CSRF token. Names in the data come from untrusted sources, so they are shown as text and never as HTML.
 - No downloads without the maintainer's OK, which includes web fonts.
 
@@ -46,7 +47,8 @@ Every module is measured against a pass bar set before its results, on benchmark
 - Name: DataFoundry.
 - Voice: plain, precise, evidence-first. It states misses as plainly as passes.
 - Use the vocabulary of `GLOSSARY.md`: Key, Relationship, Finding, Evidence, Verdict, Suspect, Violation, Plan.
-- Visual: the report kit's tokens, light and dark, system faces, and tables (ADR 0012).
+- Visual: the report kit's tokens, light and dark, system faces, and tables (ADR 0012). The website adds its own layer, described in `DESIGN.md`: a stamp and a temper color for each module.
+- The five modules are a workbench, not a pipeline. Name a connection only if it is built, and mark a planned one as planned.
 
 ## Evidence on Hand
 

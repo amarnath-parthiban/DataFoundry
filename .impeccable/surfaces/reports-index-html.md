@@ -1,36 +1,26 @@
 ---
-version: 1
+version: 2
 slug: "reports-index-html"
-primary_target: "reports/index.html"
-related_targets: ["reports/site.css"]
+primary_target: "apps/site/src/datafoundry_site/templates/index.html.j2"
+related_targets: ["apps/site/src/datafoundry_site/static/site.css", "apps/site/src/datafoundry_site/templates/scorecard.html.j2", "reports/index.html"]
 ---
 
 ## Mode
 
-Read. The visitor is a reviewer who came to learn how each release did, and to open its evidence.
+Read. The visitor is an engineer, or somebody deciding whether to hire or work with one. They came to learn what DataFoundry is, and then to check whether its claims hold.
+
+Version 1 made this page a scorecard of the releases. That scorecard is now `scorecard.html`, and this page introduces the platform (ADR 0023).
 
 ## Direction contract
 
-- **THESIS:** The release index is a scorecard. Every release's pass-bar checks are shown with their bars and measured values, and every miss sits where the reader looks for the result. It refuses the category default: a link directory with a sentence of caveats above each table.
-- **OWN-WORLD:** The world is the report kit's established world (ADR 0012), so the reader moves to the release pages without a seam. It has:
-  - cool paper and white surfaces, ink text and hairline rules;
-  - system faces with tabular figures;
-  - sticky table headers;
-  - light and dark modes.
-
-  The component language is the inspection certificate. Each release has a header of plain fields (tag, date, bar version, benchmark) and a checks table, and the result column is marked. The signature move is the check strip: one square per check. A met check is an ink square. A missed check is an open square in the critical red with a diagonal. The squares are in the checks table's order, and they appear in two places: the scorecard and each result cell.
-- **STORY:** In the first viewport the reader sees that five releases of four modules each missed at least one check, and which ones. They believe the numbers, because the bars and values come straight from the release JSON. Then they open an evaluation page or a worked example.
-- **FIRST VIEWPORT:** From top to bottom:
-  - The kit top bar: the brand crumbs and a "Source on GitHub" link.
-  - The masthead: the h1 "Release reports" and two sentences of thesis.
-  - The scorecard table. Each release is one row: the release, the date it was tagged, its check strips with "n of m met", and its misses named in words.
-
-  At 1280×800 the whole scorecard is visible. Each release name links to its certificate below.
-- **FORM:** A scorecard index with drill-down certificates. The lead is position 6 on my grounded list of seven: "scorecard index + drill". It is fused with position 2, "certificate per release", as the drill targets. seed:3d8905bd73f09472
-- **FINISH:** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+- **THESIS:** Five tools on one bench, for data systems somebody else left. The page shows real connections and real results, the lost comparisons included. It refuses the category default: a claim, three feature cards and a row of large numbers.
+- **OWN-WORLD:** A foundry's assay bench. Each module has a maker's stamp with an outline of its own and one temper color. Test results are check squares, solid when met and open when missed. `DESIGN.md` has the tokens.
+- **STORY:** The questions that come with inherited data, how far a quick answer gets on each, one database taken through four modules, the modules, what is connected and what is not, the choices and their costs, the results, and how to run it.
+- **FIRST VIEWPORT:** The headline, two sentences, two actions and the bench: five plates on one base, with a line for each kind of data one module hands to another.
+- **FINISH:** Checked in light and dark at 360, 768 and 1280 px, with the keyboard, without the script, and by an axe scan, all in `apps/site/tests`.
 
 ## Constraints
 
-- CSP meta: `default-src 'none'; style-src 'self'; img-src 'self'`. No script and no inline style, so the strip is inline SVG with presentation attributes only.
-- Released pages, `kit.css` and its package copy stay unchanged. The page's own rules go in `reports/site.css`, linked after the kit.
-- Every number comes from `reports/**/{evaluation,holdout,mirage_evaluation,contract_evaluation,intent_evaluation}.json` as published.
+- CSP meta: `default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'`. No inline style or script. Bars and strips are inline SVG with presentation attributes only.
+- Released pages, `kit.css` and its package copy stay unchanged. The site's own rules go in `site.css`, linked after the kit.
+- Every number comes from a report file through `results.py` or `demos.py`. Type none by hand.

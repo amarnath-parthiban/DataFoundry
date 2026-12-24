@@ -1,0 +1,73 @@
+{% extends "module.html.j2" %}
+{% set module_id = "data_mirage" %}
+
+{% block problem %}
+<p>Tests, demos and vendors need data that behaves like production. Copying production spreads personal data. Hand-made fixtures are safe and nothing like it: every customer has one order, and no date is odd.</p>
+<p>Random rows drawn column by column look right in a histogram and fall apart on the first join. And a copy that is too faithful can repeat real rows, so "synthetic" alone does not mean private.</p>
+{% endblock %}
+
+{% block how %}
+<ol class="flow">
+<li><h3>Take the structure</h3><p>Keys and Relationships come from a Schema Archaeologist run, so this works on a database that declares none.</p></li>
+<li><h3>Hold rows back</h3><p>A fifth of the rows are kept out of the fit. They are used later to tell a lucky match from a copied row.</p></li>
+<li><h3>Fit each table</h3><p>A Gaussian copula learns each column's distribution and how columns move together. Labels held by fewer than five rows are left out.</p></li>
+<li><h3>Generate</h3><p>Parents first, then children with a realistic number of rows each. New keys are made, never copied. The same seed gives the same file.</p></li>
+<li><h3>Audit</h3><p>Every key and reference is checked, each column and pair is compared with the source, and rare combinations are tested for copying.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The generators are numpy and scipy, written here because the usual library, SDV, has a business source license. SDV can still be installed as an optional generator and scored on the same bar.</p></div>
+<div><h3>What it does not promise</h3><p>Statistical likeness does not prove privacy. The report gives measured risk for known attacks, not a guarantee. A differentially private generator exists and stays marked as an experiment.</p></div>
+</div>
+{% endblock %}
+
+{% block example_title %}Worked example: Pagila beside its copy{% endblock %}
+{% block example %}
+<p class="lede">Shares of rows in the source and in the copy, from release 0.1.0 with seed {{ data.seed }}. All {{ data.checks }} key and reference checks on the {{ data.tables }} tables found {{ data.violations }} violations.</p>
+<div data-tabs="Column">
+{% for column in data.columns %}
+{% call parts.panel(column.name, "column-" ~ loop.index) %}
+{% set count = column.bins | length %}{% set step = 720 / count %}
+<figure class="histogram">
+<svg viewBox="0 0 760 270" role="img" aria-label="{{ column.name }}: source and synthetic shares in {{ count }} bins. The table under the chart has the values.">
+<path class="rule" d="M20 230H740"/>
+{% for bin in column.bins %}{% set x = 20 + loop.index0 * step %}{% set w = [step / 2 - 2, 30] | min %}{% set mid = x + step / 2 %}
+<g><title>{{ bin.label }}: source {{ "%.1f" | format(100 * bin.source) }}%, synthetic {{ "%.1f" | format(100 * bin.synthetic) }}%</title>
+<rect class="hit" x="{{ x | round(1) }}" y="10" width="{{ step | round(1) }}" height="220"/>
+<rect class="fill-source" x="{{ (mid - w - 1) | round(1) }}" y="{{ (230 - 2 * bin.source_height) | round(1) }}" width="{{ w | round(1) }}" height="{{ (2 * bin.source_height) | round(1) }}"/>
+<rect class="fill-copy" x="{{ (mid + 1) | round(1) }}" y="{{ (230 - 2 * bin.synthetic_height) | round(1) }}" width="{{ w | round(1) }}" height="{{ (2 * bin.synthetic_height) | round(1) }}"/>
+{% if count <= 6 %}<text class="axis" x="{{ mid | round(1) }}" y="250" text-anchor="middle">{{ bin.label }}</text>{% endif %}
+</g>
+{% endfor %}
+{% if count > 6 %}<text class="axis" x="20" y="250">{{ column.first }}</text><text class="axis" x="740" y="250" text-anchor="end">{{ column.last }}</text>{% endif %}
+</svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key copy">Synthetic copy</span> <span>Column fidelity <b>{{ column.score | two }}</b>, where 1 is the same distribution</span></figcaption>
+</figure>
+<details><summary>The values</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">{{ column.name }}</th><th scope="col" class="num">Source</th><th scope="col" class="num">Synthetic</th></tr></thead>
+<tbody>{% for bin in column.bins %}<tr><th scope="row">{{ bin.label }}</th><td class="num">{{ "%.1f" | format(100 * bin.source) }}%</td><td class="num">{{ "%.1f" | format(100 * bin.synthetic) }}%</td></tr>{% endfor %}</tbody></table></div>
+</details>
+{% endcall %}
+{% endfor %}
+</div>
+<p class="note">From <a href="../mirage/v0.1.0/pagila/dataset/dataset.html">the dataset report</a>, which also has the privacy audit.</p>
+{% endblock %}
+
+{% block place %}
+<div class="io">
+<div><h3>Takes</h3><p>A finished Schema Archaeologist run and read access to its source. It never infers a schema itself.</p></div>
+<div><h3>Gives</h3><p>A SQLite file, a Parquet folder or a new PostgreSQL database, at the source's size or scaled, with a report of fidelity and privacy risk.</p></div>
+<div><h3>Hands on to</h3><p>Schema Archaeologist, which can analyze the copy to test that its structure survived, and Pipeline Autopsy's simulator, which can run its failures on one.</p></div>
+</div>
+{% endblock %}
+
+{% block use %}
+<p>Start from an AnalysisRun. Add <code>--scale 10</code> for ten times the rows, or <code>--out-format parquet</code>. An existing file or database is never overwritten.</p>
+{% endblock %}
+{% block records %}<li><a href="{{ docs }}/docs/adr/0007-own-generators-no-sdv.md">Decision: own generators</a></li><li><a href="{{ docs }}/docs/THREAT_MODEL.md">Threat model</a></li>{% endblock %}
+{% block commands %}
+{{ parts.code("uv run datafoundry analyze pagila
+uv run datafoundry generate <run-id> --seed 1
+uv run datafoundry dataset report <dataset-id>
+uv run datafoundry dataset diff <old-id> <new-id>
+uv run datafoundry dataset eval") }}
+{% endblock %}

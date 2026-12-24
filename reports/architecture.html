@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Architecture: one program, five modules | DataFoundry</title>
+<meta name="description" content="How DataFoundry is built: a modular monolith with enforced boundaries, append-only history, read-only sources, an optional local model and automated evaluation.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="index.html#modules">Modules</a></li>
+<li><a href="scorecard.html">Scorecard</a></li>
+<li><a href="architecture.html" aria-current="page">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel page-hero">
+<div class="wrap">
+<h1>One program, five modules, and walls between them</h1>
+<p>DataFoundry is a modular monolith. It runs on one machine as one program, and the boundaries between its parts are enforced by a check in CI, not by a network.</p>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page"><ul>
+<li><a href="#layers">Layers</a></li><li><a href="#life">Life of a run</a></li><li><a href="#state">State</a></li><li><a href="#model">The model</a></li><li><a href="#safety">Safety</a></li><li><a href="#proof">Proof</a></li><li><a href="#delivery">Delivery</a></li>
+</ul></nav>
+<section id="layers">
+<h2>What may import what</h2>
+<p class="lede">An import may only go down this drawing. Five modules meet each other at one file each, called <code>api</code>. Point at a part for what it holds.</p>
+<figure data-explain>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Layer drawing">
+<svg class="layers" viewBox="0 0 1120 470" role="group" aria-label="Apps on top, five modules under them, three shared packages below, and the outside systems at the bottom">
+<text class="layer-name" x="0" y="42">Apps</text>
+<g class="slab " tabindex="0" role="img" aria-label="Command line. The datafoundry command. It wires everything together and holds no logic of its own." data-explain-text="The datafoundry command. It wires everything together and holds no logic of its own."><rect x="120" y="8" width="240" height="62"/><text class="slab-title" x="134" y="34">Command line</text><text class="slab-sub" x="134" y="54">Typer, apps/cli</text></g>
+<g class="slab " tabindex="0" role="img" aria-label="Local HTTP API. Serves 127.0.0.1 only. It calls the same functions as the command line, reads, and records Verdicts." data-explain-text="Serves 127.0.0.1 only. It calls the same functions as the command line, reads, and records Verdicts."><rect x="372" y="8" width="240" height="62"/><text class="slab-title" x="386" y="34">Local HTTP API</text><text class="slab-sub" x="386" y="54">FastAPI, apps/api</text></g>
+<g class="slab " tabindex="0" role="img" aria-label="Review page. A person reads claims here and accepts or rejects them. It talks only to the local API." data-explain-text="A person reads claims here and accepts or rejects them. It talks only to the local API."><rect x="624" y="8" width="240" height="62"/><text class="slab-title" x="638" y="34">Review page</text><text class="slab-sub" x="638" y="54">React, apps/web</text></g>
+<g class="slab " tabindex="0" role="img" aria-label="This website. Built from committed report files. It may import no module, so it can show only what a report says." data-explain-text="Built from committed report files. It may import no module, so it can show only what a report says."><rect x="876" y="8" width="240" height="62"/><text class="slab-title" x="890" y="34">This website</text><text class="slab-sub" x="890" y="54">Python, apps/site</text></g>
+<text class="layer-name" x="0" y="126">Modules</text>
+<g class="slab module" tabindex="0" role="img" aria-label="Schema Archaeologist. Owns the source registry, snapshots and the SchemaGraph. It imports no other module." data-explain-text="Owns the source registry, snapshots and the SchemaGraph. It imports no other module."><rect x="120.0" y="92" width="192.8" height="168"/>
+<svg x="132.0" y="102" width="26" height="26" viewBox="0 0 40 40" class="stamp m-schema-archaeologist"><path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<text class="slab-title small" x="166.0" y="120">Schema Archaeol.</text>
+<rect class="inner" x="130.0" y="136" width="172.8" height="25"/><text class="slab-sub" x="140.0" y="153">evaluation</text>
+<rect class="inner" x="130.0" y="165" width="172.8" height="25"/><text class="slab-sub" x="140.0" y="182">infrastructure</text>
+<rect class="inner core" x="130.0" y="194" width="172.8" height="25"/><text class="slab-sub" x="140.0" y="211">application</text>
+<rect class="inner core" x="130.0" y="223" width="172.8" height="25"/><text class="slab-sub" x="140.0" y="240">domain</text>
+</g>
+<g class="slab module" tabindex="0" role="img" aria-label="Data Mirage. Uses Schema Archaeologist, through its api only." data-explain-text="Uses Schema Archaeologist, through its api only."><rect x="320.8" y="92" width="192.8" height="168"/>
+<svg x="332.8" y="102" width="26" height="26" viewBox="0 0 40 40" class="stamp m-data-mirage"><path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<text class="slab-title small" x="366.8" y="120">Data Mirage</text>
+<rect class="inner" x="330.8" y="136" width="172.8" height="25"/><text class="slab-sub" x="340.8" y="153">evaluation</text>
+<rect class="inner" x="330.8" y="165" width="172.8" height="25"/><text class="slab-sub" x="340.8" y="182">infrastructure</text>
+<rect class="inner core" x="330.8" y="194" width="172.8" height="25"/><text class="slab-sub" x="340.8" y="211">application</text>
+<rect class="inner core" x="330.8" y="223" width="172.8" height="25"/><text class="slab-sub" x="340.8" y="240">domain</text>
+</g>
+<g class="slab module" tabindex="0" role="img" aria-label="Intent Compiler. Uses Schema Archaeologist, through its api only. No module imports it." data-explain-text="Uses Schema Archaeologist, through its api only. No module imports it."><rect x="521.6" y="92" width="192.8" height="168"/>
+<svg x="533.6" y="102" width="26" height="26" viewBox="0 0 40 40" class="stamp m-intent-compiler"><path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<text class="slab-title small" x="567.6" y="120">Intent Compiler</text>
+<rect class="inner" x="531.6" y="136" width="172.8" height="25"/><text class="slab-sub" x="541.6" y="153">evaluation</text>
+<rect class="inner" x="531.6" y="165" width="172.8" height="25"/><text class="slab-sub" x="541.6" y="182">infrastructure</text>
+<rect class="inner core" x="531.6" y="194" width="172.8" height="25"/><text class="slab-sub" x="541.6" y="211">application</text>
+<rect class="inner core" x="531.6" y="223" width="172.8" height="25"/><text class="slab-sub" x="541.6" y="240">ir, compiler, runtime</text>
+</g>
+<g class="slab module" tabindex="0" role="img" aria-label="Pipeline Autopsy. Uses Schema Archaeologist&#39;s api to prepare its test pipeline. It never imports Data Mirage." data-explain-text="Uses Schema Archaeologist&#39;s api to prepare its test pipeline. It never imports Data Mirage."><rect x="722.4000000000001" y="92" width="192.8" height="168"/>
+<svg x="734.4000000000001" y="102" width="26" height="26" viewBox="0 0 40 40" class="stamp m-pipeline-autopsy"><circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+<text class="slab-title small" x="768.4000000000001" y="120">Pipeline Autopsy</text>
+<rect class="inner" x="732.4000000000001" y="136" width="172.8" height="25"/><text class="slab-sub" x="742.4000000000001" y="153">evaluation</text>
+<rect class="inner" x="732.4000000000001" y="165" width="172.8" height="25"/><text class="slab-sub" x="742.4000000000001" y="182">infrastructure</text>
+<rect class="inner core" x="732.4000000000001" y="194" width="172.8" height="25"/><text class="slab-sub" x="742.4000000000001" y="211">application</text>
+<rect class="inner core" x="732.4000000000001" y="223" width="172.8" height="25"/><text class="slab-sub" x="742.4000000000001" y="240">detection, root cause</text>
+</g>
+<g class="slab module" tabindex="0" role="img" aria-label="ContractBreaker. Imports no other module, and none imports it." data-explain-text="Imports no other module, and none imports it."><rect x="923.2" y="92" width="192.8" height="168"/>
+<svg x="935.2" y="102" width="26" height="26" viewBox="0 0 40 40" class="stamp m-contract-breaker"><path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<text class="slab-title small" x="969.2" y="120">ContractBreaker</text>
+<rect class="inner" x="933.2" y="136" width="172.8" height="25"/><text class="slab-sub" x="943.2" y="153">evaluation</text>
+<rect class="inner" x="933.2" y="165" width="172.8" height="25"/><text class="slab-sub" x="943.2" y="182">infrastructure</text>
+<rect class="inner core" x="933.2" y="194" width="172.8" height="25"/><text class="slab-sub" x="943.2" y="211">application</text>
+<rect class="inner core" x="933.2" y="223" width="172.8" height="25"/><text class="slab-sub" x="943.2" y="240">domain</text>
+</g>
+<text class="layer-name" x="0" y="318">Packages</text>
+<g class="slab " tabindex="0" role="img" aria-label="source_access. Attaches PostgreSQL, SQLite, MySQL, DuckDB and file sources to DuckDB, always read-only. Three modules use it." data-explain-text="Attaches PostgreSQL, SQLite, MySQL, DuckDB and file sources to DuckDB, always read-only. Three modules use it."><rect x="120" y="284" width="324" height="62"/><text class="slab-title" x="134" y="310">source_access</text><text class="slab-sub" x="134" y="330">opens sources read-only</text></g>
+<g class="slab " tabindex="0" role="img" aria-label="ai. Talks to Ollama with a model pinned by digest, and refuses numbers that are not in the Evidence." data-explain-text="Talks to Ollama with a model pinned by digest, and refuses numbers that are not in the Evidence."><rect x="456" y="284" width="324" height="62"/><text class="slab-title" x="470" y="310">ai</text><text class="slab-sub" x="470" y="330">asks a local model, checks its answer</text></g>
+<g class="slab " tabindex="0" role="img" aria-label="report_kit. Colors, page frame and tables for every report page, and the 95% intervals behind each evaluation." data-explain-text="Colors, page frame and tables for every report page, and the 95% intervals behind each evaluation."><rect x="792" y="284" width="324" height="62"/><text class="slab-title" x="806" y="310">report_kit</text><text class="slab-sub" x="806" y="330">one look for every report</text></g>
+<text class="layer-name" x="0" y="408">Outside</text>
+<g class="slab outside" tabindex="0" role="img" aria-label="Your sources. Databases and files you register. Every connection is read-only, whatever the login could do." data-explain-text="Databases and files you register. Every connection is read-only, whatever the login could do."><rect x="120" y="374" width="240" height="62"/><text class="slab-title" x="134" y="400">Your sources</text><text class="slab-sub" x="134" y="420">never written</text></g>
+<g class="slab outside" tabindex="0" role="img" aria-label="App database. Snapshots, runs, claims, Verdicts and events. Triggers refuse to change or delete them." data-explain-text="Snapshots, runs, claims, Verdicts and events. Triggers refuse to change or delete them."><rect x="372" y="374" width="240" height="62"/><text class="slab-title" x="386" y="400">App database</text><text class="slab-sub" x="386" y="420">PostgreSQL, append-only</text></g>
+<g class="slab outside" tabindex="0" role="img" aria-label="Ollama. A model server on this machine. Everything except wording and proposals works without it." data-explain-text="A model server on this machine. Everything except wording and proposals works without it."><rect x="624" y="374" width="240" height="62"/><text class="slab-title" x="638" y="400">Ollama</text><text class="slab-sub" x="638" y="420">optional</text></g>
+<g class="slab outside" tabindex="0" role="img" aria-label="Schemathesis. The API test engine behind ContractBreaker, pinned to one version and run behind an adapter." data-explain-text="The API test engine behind ContractBreaker, pinned to one version and run behind an adapter."><rect x="876" y="374" width="240" height="62"/><text class="slab-title" x="890" y="400">Schemathesis</text><text class="slab-sub" x="890" y="420">a separate process</text></g>
+</svg>
+</div>
+<figcaption data-explain-output aria-live="polite">The shaded inner layers of each module import no web framework, database driver or template engine.</figcaption>
+</figure>
+<p>The rules are contracts in <code>pyproject.toml</code>, checked by import-linter on every pull request. Code moves into a package only when a second module needs it. <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/ARCHITECTURE.md">The architecture document</a> lists each contract.</p>
+</section>
+<section id="life">
+<h2>The life of a run</h2>
+<p class="lede">Every module follows the same path, so learning one teaches the rest.</p>
+<ol class="flow">
+<li><h3>Read</h3><p>An adapter opens the input and identifies it by a hash: a snapshot, a contract's text, an event file, an Intent.</p></li>
+<li><h3>Compute</h3><p>Plain Python decides, with no framework and no network. The same input, settings and seed give the same answer.</p></li>
+<li><h3>Record</h3><p>The result, its Evidence and settings are stored in one transaction, under an ID and a trace ID.</p></li>
+<li><h3>Report</h3><p>A page and a JSON file with the same content. The page works offline and fetches nothing.</p></li>
+<li><h3>Judge</h3><p>A person's Verdict is added beside the result. It is a new record, and the result is not edited.</p></li>
+</ol>
+</section>
+<section id="state">
+<h2>State that only grows</h2>
+<div class="split even">
+<div><p>Twenty-six tables in PostgreSQL hold what was observed and decided. Snapshots, runs, datasets, events and Verdicts can be added and read. A trigger refuses an update or a delete, so a bug or a hasty fix cannot rewrite what a past run said.</p>
+<p>Whole rows from your sources are never stored there, only structure, statistics and results.</p></div>
+<div><p>The price is that a mistake stays visible, and is corrected by a later record. The database never shrinks.</p>
+<p>Evaluations and demos skip it: every module also has in-memory storage with the same behavior. That is why the walkthrough needs no server.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0003-hybrid-app-state-with-trigger-immutability.md">Decision: immutability by trigger</a></p></div>
+</div>
+</section>
+<section id="model">
+<h2>What a language model may do</h2>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Module</th><th scope="col">The model may</th><th scope="col">It may not</th><th scope="col">Without it</th></tr></thead>
+<tbody>
+<tr><th scope="row">Schema Archaeologist</th><td>Word why a Relationship was chosen</td><td>Choose or change one</td><td>Full function, no wording</td></tr>
+<tr><th scope="row">Data Mirage</th><td>Nothing</td><td></td><td>Full function</td></tr>
+<tr><th scope="row">Intent Compiler</th><td>Propose an Intent for a question</td><td>Run anything, or skip the Approval</td><td>Write the Intent yourself</td></tr>
+<tr><th scope="row">ContractBreaker</th><td>Nothing</td><td></td><td>Full function</td></tr>
+<tr><th scope="row">Pipeline Autopsy</th><td>Word the top three Suspects</td><td>Change the ranking</td><td>Full function, no wording</td></tr>
+</tbody></table></div>
+<p>The model runs in Ollama on the same machine and is pinned by its digest. Each use has its own evaluation. An answer that fails its checks is dropped, and the failure class is kept. <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/AI_ENGINEERING.md">AI engineering</a> has the prompts, the checks and the measurements.</p>
+</section>
+<section id="safety">
+<h2>Safety</h2>
+<dl class="choices">
+<div><dt>Sources</dt><dd>Read-only at the connection, for every kind of source. Names and values are treated as hostile text and are always quoted.</dd></div>
+<div><dt>Passwords</dt><dd>A URL that contains one is refused. You name an environment variable, and only its name is stored.</dd></div>
+<div><dt>Network</dt><dd>The API listens on this machine only. ContractBreaker refuses a target that is not on it. Reports make no outside requests.</dd></div>
+<div><dt>Not covered</dt><dd>There is no login, and anyone with your account on the machine can read DataFoundry's files. Do not run it on a shared computer.</dd></div>
+</dl>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/THREAT_MODEL.md">The threat model</a></p>
+</section>
+<section id="proof">
+<h2>How it is tested, and how it is measured</h2>
+<div class="split even">
+<div><h3>Tests ask if the code is right</h3><p>Every pull request runs formatting, strict typing, the import contracts, the unit and integration tests against a real PostgreSQL, and the review page and this site in a browser. Mutation testing runs weekly: it breaks the code on purpose and checks that a test notices.</p></div>
+<div><h3>Evaluations ask if the answer is right</h3><p>Every module has cases with known answers, a pass bar and simple alternatives to beat. The code version, settings, model and time are stored with the result. <a href="scorecard.html">The scorecard</a> shows all of it.</p></div>
+</div>
+</section>
+<section id="delivery">
+<h2>Delivery</h2>
+<p class="prose">There is nothing to deploy. You clone the repository and run it. Each module has its own version and tag. A release adds its reports to the repository, and GitHub Pages serves that folder as this site. The scorecard is built from those files, and CI fails when the two differ.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/RELEASE.md">Release process</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/DEFINITION_OF_DONE.md">Definition of done</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></p>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="modules/data-mirage.html">Data Mirage</a></li><li><a href="modules/intent-compiler.html">Intent Compiler</a></li><li><a href="modules/contract-breaker.html">ContractBreaker</a></li><li><a href="modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

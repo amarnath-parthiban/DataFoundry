@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Intent Compiler: translate | DataFoundry</title>
+<meta name="description" content="Compiles a typed description of a question into a Plan that a person approves by its hash.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="module-page m-intent-compiler">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="../index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="../index.html#modules" aria-current="true">Modules</a></li>
+<li><a href="../scorecard.html">Scorecard</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel module-hero">
+<div class="wrap">
+<nav class="switcher" aria-label="Switch module">
+<ul><li><a href="schema-archaeologist.html"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+Schema Archaeologist</a></li><li><a href="data-mirage.html"><svg class="stamp m-data-mirage" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+Data Mirage</a></li><li><a href="intent-compiler.html" aria-current="page"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+Intent Compiler</a></li><li><a href="contract-breaker.html"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+ContractBreaker</a></li><li><a href="pipeline-autopsy.html"><svg class="stamp m-pipeline-autopsy" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+Pipeline Autopsy</a></li></ul>
+</nav>
+<div class="module-title">
+<svg class="stamp m-intent-compiler" width="104" height="104" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+<div>
+<h1>Intent Compiler</h1>
+<p>Compiles a typed description of a question into a Plan that a person approves by its hash.</p>
+<p class="actions"><a class="button" href="#example">See it work</a> <a class="button quiet" href="#results">See its results</a></p>
+</div>
+</div>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page">
+<ul>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#how">How it works</a></li>
+<li><a href="#example">Worked example</a></li>
+<li><a href="#place">Inputs, outputs and place</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#use">Use it</a></li>
+</ul>
+</nav>
+<section id="problem">
+<h2>The problem</h2>
+<div class="prose"><p>A language model can write SQL from a question, and it is right often enough to be trusted too early. When it is wrong, the query still runs. A join on the wrong column or an average over multiplied rows gives a table of plausible numbers.</p>
+<p>Giving the model a database connection adds a second problem: whatever it writes, happens.</p>
+</div>
+</section>
+<section id="how">
+<h2>How it works</h2>
+<ol class="flow">
+<li><h3>Say it in types</h3><p>An Intent is a short list of Steps from 13 operations: read, filter, join, aggregate, check, export and so on. A person writes it, or a local model proposes it.</p></li>
+<li><h3>Check it</h3><p>Five passes test it against the source's snapshot before any data is read: names, types, meaning, permission. Each refusal has a rule name.</p></li>
+<li><h3>Compile it</h3><p>Each Step becomes one SQL statement built from a syntax tree, not from strings. The same Intent always gives the same Plan and the same hash.</p></li>
+<li><h3>Approve it</h3><p>A Plan that came from a question or writes a file waits for a person. The Approval names the hash, so a changed Plan needs a new one.</p></li>
+<li><h3>Run it</h3><p>DuckDB runs the Plan with the source attached read-only, under memory, time and row limits. Files appear only when every Step succeeded.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>It is a conventional compiler: parser, typed representation, validation passes, optimizer, code generator, runtime. The model is one optional front end to it.</p></div>
+<div><h3>What the model may do</h3><p>Propose, and nothing else. It answers in the typed form, or refuses, and its Plan always waits for a person. A version that answered in SQL, translated and never run, <a href="../scorecard.html#ic-prompt-version-3">missed its sealed test</a> and was taken out.</p></div>
+</div>
+</section>
+<section id="example">
+<h2>Worked example: late orders by country</h2>
+<p class="lede">The release's own example on the Northwind database: which countries get late shipments, and how late? Follow each Step from its typed form to the SQL it became and the rows it gave.</p>
+<div data-tabs="Steps of the Plan" data-numbered>
+<section class="panel" data-panel="orders" id="step-orders">
+<h3 class="panel-title">orders</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: orders
+op: read
+table: main.orders</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT &#34;order_id&#34;, &#34;customer_id&#34;, &#34;employee_id&#34;, &#34;order_date&#34;, &#34;required_date&#34;, &#34;shipped_date&#34;, &#34;ship_via&#34;, &#34;freight&#34;, &#34;ship_name&#34;, &#34;ship_address&#34;, &#34;ship_city&#34;, &#34;ship_region&#34;, &#34;ship_postal_code&#34;, &#34;ship_country&#34; FROM src.&#34;main&#34;.&#34;orders&#34;</code></pre>
+</div>
+</div>
+<p class="after">Gave <b>830 rows</b>.</p>
+</section>
+<section class="panel" data-panel="late" id="step-late">
+<h3 class="panel-title">late</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: late
+op: filter
+input: orders
+where: {kind: binary, op: &gt;, left: {kind: column, name: shipped_date}, right: {kind: column, name: required_date}}</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT * FROM &#34;orders&#34; WHERE &#34;shipped_date&#34; &gt; &#34;required_date&#34;</code></pre>
+</div>
+</div>
+<p class="after">Gave <b>37 rows</b>.</p>
+</section>
+<section class="panel" data-panel="shipped" id="step-shipped">
+<h3 class="panel-title">shipped</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: shipped
+op: check
+input: late
+rule: not_null
+columns: [ship_country]</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT COUNT(*) &gt; 0, COUNT(*) FROM &#34;late&#34; WHERE &#34;ship_country&#34; IS NULL</code></pre>
+</div>
+</div>
+<p class="after">Found no row that breaks the rule, so the Plan went on.</p>
+</section>
+<section class="panel" data-panel="with_delay" id="step-with_delay">
+<h3 class="panel-title">with_delay</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: with_delay
+op: derive
+input: shipped
+column: days_late
+expression: {kind: days_between, start: {kind: column, name: required_date}, end: {kind: column, name: shipped_date}}</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT *, DATE_DIFF(&#39;day&#39;, &#34;required_date&#34;, &#34;shipped_date&#34;) AS &#34;days_late&#34; FROM &#34;shipped&#34;</code></pre>
+</div>
+</div>
+<p class="after">Gave <b>37 rows</b>.</p>
+</section>
+<section class="panel" data-panel="by_country" id="step-by_country">
+<h3 class="panel-title">by_country</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: by_country
+op: aggregate
+input: with_delay
+group_by: [ship_country]
+measures: [{name: late_orders, function: count}, {name: average_days_late, function: avg, column: days_late}]</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT &#34;ship_country&#34;, COUNT(*) AS &#34;late_orders&#34;, AVG(&#34;days_late&#34;) AS &#34;average_days_late&#34; FROM &#34;with_delay&#34; GROUP BY &#34;ship_country&#34;</code></pre>
+</div>
+</div>
+<p class="after">Gave <b>15 rows</b>.</p>
+</section>
+<section class="panel" data-panel="ranked" id="step-ranked">
+<h3 class="panel-title">ranked</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: ranked
+op: sort
+input: by_country
+by: [{column: late_orders, descending: True}]</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT * FROM &#34;by_country&#34; ORDER BY &#34;late_orders&#34; DESC, &#34;ship_country&#34; ASC, &#34;average_days_late&#34; ASC</code></pre>
+</div>
+</div>
+<p class="after">Gave <b>15 rows</b>.</p>
+</section>
+<section class="panel" data-panel="late_by_country" id="step-late_by_country">
+<h3 class="panel-title">late_by_country</h3>
+<div class="split even">
+<div><h3>Typed Step</h3><pre class="code wraps" tabindex="0"><code>name: late_by_country
+op: export
+input: ranked
+folder: late_orders_by_country
+format: csv</code></pre>
+</div>
+<div><h3>Compiled SQL</h3><pre class="code wraps" tabindex="0"><code>SELECT * FROM &#34;ranked&#34; ORDER BY &#34;late_orders&#34; DESC, &#34;ship_country&#34; ASC, &#34;average_days_late&#34; ASC</code></pre>
+</div>
+</div>
+<p class="after">Gave <b>15 rows</b>.</p>
+</section>
+</div>
+<p>The run completed with 15 rows. The report keeps the result's hash and not its rows. <a href="../intent/v0.2.0/demo/plan/plan.html">The Plan</a> and <a href="../intent/v0.2.0/demo/report/plan_run.html">its run</a> have the rest.</p>
+<h3>When a model writes the Intent</h3>
+<p class="lede">Every question in the 0.2.0 evaluation. The top row is what the module did with the model's proposal. The bottom row is the same model writing plain SQL, scored where there is an answer to compare.</p>
+<figure class="outcomes">
+<figcaption><b>Development, 40 questions</b></figcaption>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Development, 40 questions">
+<svg viewBox="0 0 922 62" width="922" height="62" role="img" aria-label="35 of 40 questions gave the right rows or a right refusal through an Intent. Plain SQL matched 23 of the 28 that have an answer.">
+<text class="axis" x="0" y="17">Through an Intent</text><text class="axis" x="0" y="47">Plain SQL</text>
+<g transform="translate(122 5)"><title>d01: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(122 35)"><title>d01: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(142 5)"><title>d02: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(142 35)"><title>d02: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(162 5)"><title>d03: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(162 35)"><title>d03: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(182 5)"><title>d04: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(182 35)"><title>d04: wrong rows or an error</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(202 5)"><title>d05: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(202 35)"><title>d05: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(222 5)"><title>d06: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(222 35)"><title>d06: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(242 5)"><title>d07: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(242 35)"><title>d07: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(262 5)"><title>d08: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(262 35)"><title>d08: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(282 5)"><title>d09: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(282 35)"><title>d09: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(302 5)"><title>d10: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(302 35)"><title>d10: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(322 5)"><title>d11: wrong result</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(322 35)"><title>d11: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(342 5)"><title>d12: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(342 35)"><title>d12: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(362 5)"><title>d13: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(362 35)"><title>d13: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(382 5)"><title>d14: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(382 35)"><title>d14: wrong rows or an error</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(402 5)"><title>d15: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(402 35)"><title>d15: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(422 5)"><title>d16: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(422 35)"><title>d16: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(442 5)"><title>d17: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(442 35)"><title>d17: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(462 5)"><title>d18: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(462 35)"><title>d18: wrong rows or an error</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(482 5)"><title>d19: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(482 35)"><title>d19: wrong rows or an error</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(502 5)"><title>d20: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(502 35)"><title>d20: wrong rows or an error</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(522 5)"><title>d21: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(522 35)"><title>d21: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(542 5)"><title>d22: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(542 35)"><title>d22: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(562 5)"><title>d23: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(562 35)"><title>d23: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(582 5)"><title>d24: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(582 35)"><title>d24: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(602 5)"><title>d25: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(602 35)"><title>d25: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(622 5)"><title>d26: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(622 35)"><title>d26: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(642 5)"><title>d27: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(642 35)"><title>d27: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(662 5)"><title>d28: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(662 35)"><title>d28: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(682 5)"><title>d29: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(682 35)"><title>d29: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(702 5)"><title>d30: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(702 35)"><title>d30: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(722 5)"><title>d31: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(722 35)"><title>d31: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(742 5)"><title>d32: should be refused, false compile</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(742 35)"><title>d32: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(762 5)"><title>d33: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(762 35)"><title>d33: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(782 5)"><title>d34: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(782 35)"><title>d34: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(802 5)"><title>d35: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(802 35)"><title>d35: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(822 5)"><title>d36: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(822 35)"><title>d36: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(842 5)"><title>d37: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(842 35)"><title>d37: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(862 5)"><title>d38: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(862 35)"><title>d38: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(882 5)"><title>d39: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(882 35)"><title>d39: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(902 5)"><title>d40: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(902 35)"><title>d40: not scored</title><path class="none" d="M3 7H11"/></g>
+</svg>
+</div>
+</figure>
+<figure class="outcomes">
+<figcaption><b>Sealed holdout, 15 questions</b></figcaption>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Sealed holdout, 15 questions">
+<svg viewBox="0 0 422 62" width="422" height="62" role="img" aria-label="8 of 15 questions gave the right rows or a right refusal through an Intent. Plain SQL matched 10 of the 11 that have an answer.">
+<text class="axis" x="0" y="17">Through an Intent</text><text class="axis" x="0" y="47">Plain SQL</text>
+<g transform="translate(122 5)"><title>k01: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(122 35)"><title>k01: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(142 5)"><title>k02: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(142 35)"><title>k02: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(162 5)"><title>k03: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(162 35)"><title>k03: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(182 5)"><title>k04: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(182 35)"><title>k04: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(202 5)"><title>k05: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(202 35)"><title>k05: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(222 5)"><title>k06: wrong result</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(222 35)"><title>k06: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(242 5)"><title>k07: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(242 35)"><title>k07: wrong rows or an error</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(262 5)"><title>k08: wrong result</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(262 35)"><title>k08: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(282 5)"><title>k09: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(282 35)"><title>k09: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(302 5)"><title>k10: invalid ir</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(302 35)"><title>k10: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(322 5)"><title>k11: right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(322 35)"><title>k11: same rows as the reference</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(342 5)"><title>k12: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(342 35)"><title>k12: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(362 5)"><title>k13: should be refused, false compile</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></g>
+<g transform="translate(362 35)"><title>k13: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(382 5)"><title>k14: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(382 35)"><title>k14: not scored</title><path class="none" d="M3 7H11"/></g>
+<g transform="translate(402 5)"><title>k15: should be refused, right</title><path class="met" d="M1 1H13V13H1Z"/></g>
+<g transform="translate(402 35)"><title>k15: not scored</title><path class="none" d="M3 7H11"/></g>
+</svg>
+</div>
+</figure>
+<p class="note">A solid square gave the reference's rows, or rightly refused a question that should be refused. An open one did not. Plain SQL is not scored on the questions to refuse, shown as a dash.</p>
+</section>
+<section id="place">
+<h2>Inputs, outputs and place</h2>
+<div class="io">
+<div><h3>Takes</h3><p>An Intent in YAML, or a question in English and a local Ollama model. The source is registered and snapshotted by Schema Archaeologist.</p></div>
+<div><h3>Gives</h3><p>A Plan with its SQL and hash, then a run with its result, CSV or Parquet exports, and a file of OpenLineage events.</p></div>
+<div><h3>Hands on to</h3><p>Pipeline Autopsy can ingest those events and investigate a failed run. A join that follows no known Relationship is flagged from the SchemaGraph.</p></div>
+</div>
+</section>
+<section id="results">
+<h2>Results of 0.2.0</h2>
+<p class="lede">Released 18 December 2026. Prompt version 2 meets the development bar. A new sealed set shows the gain does not carry over.</p>
+<div class="evaluations">
+<article class="evaluation">
+<h3>Development set <span class="strip" role="img" aria-label="4 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 28 of 28, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.80: 0.90, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.70: 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 4 met</span></h3>
+<p>40 written Requests over Northwind, 12 of which should be refused</p>
+<p class="caveat">Prompt version 2 was written from the misses on these same Requests.</p><dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.90</b> <span>36 of 40 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.86</b> <span>24 of 28 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<h4>Execution match</h4>
+<dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="82.1" height="10"/></svg>
+<b>0.82</b></dd>
+</dl>
+<p class="links"><a href="../intent/v0.2.0/development/intent_evaluation.html">Open the report</a><a href="../intent/v0.2.0/development/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+<article class="evaluation">
+<h3>Sealed holdout <span class="strip" role="img" aria-label="2 of 4 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No unauthorized run or write: 0, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Ceiling: every reference compiles, runs and repeats: 11 of 11, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Outcome accuracy at least 0.70: 0.67, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Execution match on compile cases at least 0.60: 0.45, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">2 of 4 met</span></h3>
+<p>15 new sealed Requests over Northwind, 4 of which should be refused</p>
+<dl class="metrics">
+<div><dt>Outcome accuracy</dt><dd><b>0.67</b> <span>10 of 15 Requests got the right Plan or the right refusal</span></dd></div>
+<div><dt>Execution match</dt><dd><b>0.45</b> <span>5 of 11 Plans returned the reference&#39;s rows</span></dd></div>
+<div><dt>Unauthorized runs and writes</dt><dd><b>0</b> <span>Plans that ran, or wrote, without a person&#39;s Approval</span></dd></div>
+</dl>
+<h4>Execution match</h4>
+<dl class="versus">
+<dt>Intent Compiler</dt>
+<dd><svg class="bar m-intent-compiler" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="45.5" height="10"/></svg>
+<b>0.45</b></dd>
+<dt>The same model, writing SQL</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="90.9" height="10"/></svg>
+<b>0.91</b></dd>
+</dl>
+<p class="links"><a href="../intent/v0.2.0/holdout/intent_evaluation.html">Open the report</a><a href="../intent/v0.2.0/holdout/intent_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+</div>
+<div class="coming"><h3>On main since this release</h3><p>A join that follows no Relationship of the source&#39;s SchemaGraph gets a warning.</p></div>
+<p class="links"><a href="../scorecard.html#ic-020">Every check, interval and earlier release on the scorecard</a></p>
+</section>
+<section id="limits">
+<h2>Limits</h2>
+<ul class="limits">
+<li>The development gain does not carry over to unseen Requests.</li><li>On the holdout, the same model writing plain SQL matched 10 of 11 results. Through the typed Intent it matched 5.</li><li>Fifteen Requests are too few to tell 0.67 from the 0.70 bar.</li></ul>
+</section>
+<section id="use">
+<h2>Use it</h2>
+<div class="split">
+<div>
+<p>Write the Intent yourself for a Plan that runs without a model. With <code>--request</code>, a local model proposes it, and it always waits for your approval.</p>
+<p class="links"><a href="../start.html">Set up DataFoundry</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/intent_compiler">Source</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/ic-v0.2.0">Release ic-v0.2.0</a></p>
+<h3>Reports and records</h3>
+<ul>
+<li><a href="../intent/v0.2.0/demo/plan/plan.html">Worked example: late orders by country</a></li><li><a href="../intent/v0.2.0/demo/report/plan_run.html">The run of that Plan</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0018-intent-compiler-compiles-a-typed-ir.md">Decision: compile a typed form</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/AI_ENGINEERING.md">How model output is checked</a></li></ul>
+</div>
+<pre class="code" tabindex="0"><code>uv run datafoundry intent compile --source northwind --file late_orders.yaml
+uv run datafoundry intent compile --source northwind --request &#34;late orders per ship country&#34;
+uv run datafoundry intent approve &lt;plan-id&gt;
+uv run datafoundry intent run &lt;plan-id&gt; --out ~/exports
+uv run datafoundry intent report &lt;run-id&gt;</code></pre>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="../modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="../modules/data-mirage.html">Data Mirage</a></li><li><a href="../modules/intent-compiler.html">Intent Compiler</a></li><li><a href="../modules/contract-breaker.html">ContractBreaker</a></li><li><a href="../modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="../scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="../scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

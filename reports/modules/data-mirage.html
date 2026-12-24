@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Data Mirage: create | DataFoundry</title>
+<meta name="description" content="Writes a synthetic relational copy, then measures how faithful and how private it is.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="module-page m-data-mirage">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="../index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="../index.html#modules" aria-current="true">Modules</a></li>
+<li><a href="../scorecard.html">Scorecard</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel module-hero">
+<div class="wrap">
+<nav class="switcher" aria-label="Switch module">
+<ul><li><a href="schema-archaeologist.html"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+Schema Archaeologist</a></li><li><a href="data-mirage.html" aria-current="page"><svg class="stamp m-data-mirage" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+Data Mirage</a></li><li><a href="intent-compiler.html"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+Intent Compiler</a></li><li><a href="contract-breaker.html"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+ContractBreaker</a></li><li><a href="pipeline-autopsy.html"><svg class="stamp m-pipeline-autopsy" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+Pipeline Autopsy</a></li></ul>
+</nav>
+<div class="module-title">
+<svg class="stamp m-data-mirage" width="104" height="104" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+<div>
+<h1>Data Mirage</h1>
+<p>Writes a synthetic relational copy, then measures how faithful and how private it is.</p>
+<p class="actions"><a class="button" href="#example">See it work</a> <a class="button quiet" href="#results">See its results</a></p>
+</div>
+</div>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page">
+<ul>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#how">How it works</a></li>
+<li><a href="#example">Worked example</a></li>
+<li><a href="#place">Inputs, outputs and place</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#use">Use it</a></li>
+</ul>
+</nav>
+<section id="problem">
+<h2>The problem</h2>
+<div class="prose"><p>Tests, demos and vendors need data that behaves like production. Copying production spreads personal data. Hand-made fixtures are safe and nothing like it: every customer has one order, and no date is odd.</p>
+<p>Random rows drawn column by column look right in a histogram and fall apart on the first join. And a copy that is too faithful can repeat real rows, so "synthetic" alone does not mean private.</p>
+</div>
+</section>
+<section id="how">
+<h2>How it works</h2>
+<ol class="flow">
+<li><h3>Take the structure</h3><p>Keys and Relationships come from a Schema Archaeologist run, so this works on a database that declares none.</p></li>
+<li><h3>Hold rows back</h3><p>A fifth of the rows are kept out of the fit. They are used later to tell a lucky match from a copied row.</p></li>
+<li><h3>Fit each table</h3><p>A Gaussian copula learns each column's distribution and how columns move together. Labels held by fewer than five rows are left out.</p></li>
+<li><h3>Generate</h3><p>Parents first, then children with a realistic number of rows each. New keys are made, never copied. The same seed gives the same file.</p></li>
+<li><h3>Audit</h3><p>Every key and reference is checked, each column and pair is compared with the source, and rare combinations are tested for copying.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The generators are numpy and scipy, written here because the usual library, SDV, has a business source license. SDV can still be installed as an optional generator and scored on the same bar.</p></div>
+<div><h3>What it does not promise</h3><p>Statistical likeness does not prove privacy. The report gives measured risk for known attacks, not a guarantee. A differentially private generator exists and stays marked as an experiment.</p></div>
+</div>
+</section>
+<section id="example">
+<h2>Worked example: Pagila beside its copy</h2>
+<p class="lede">Shares of rows in the source and in the copy, from release 0.1.0 with seed 0. All 33 key and reference checks on the 15 tables found 0 violations.</p>
+<div data-tabs="Column">
+<section class="panel" data-panel="payment.amount" id="column-1">
+<h3 class="panel-title">payment.amount</h3>
+<figure class="histogram">
+<svg viewBox="0 0 760 270" role="img" aria-label="payment.amount: source and synthetic shares in 12 bins. The table under the chart has the values.">
+<path class="rule" d="M20 230H740"/>
+<g><title>0 to 1: source 18.7%, synthetic 18.3%</title>
+<rect class="hit" x="20.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="21.0" y="71.4" width="28.0" height="158.6"/>
+<rect class="fill-copy" x="51.0" y="74.8" width="28.0" height="155.2"/>
+</g>
+<g><title>1 to 2: source 4.0%, synthetic 4.3%</title>
+<rect class="hit" x="80.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="81.0" y="196.2" width="28.0" height="33.8"/>
+<rect class="fill-copy" x="111.0" y="193.2" width="28.0" height="36.8"/>
+</g>
+<g><title>2 to 3: source 22.1%, synthetic 21.9%</title>
+<rect class="hit" x="140.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="141.0" y="43.0" width="28.0" height="187.0"/>
+<rect class="fill-copy" x="171.0" y="44.2" width="28.0" height="185.8"/>
+</g>
+<g><title>3 to 4: source 7.0%, synthetic 7.0%</title>
+<rect class="hit" x="200.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="201.0" y="171.0" width="28.0" height="59.0"/>
+<rect class="fill-copy" x="231.0" y="170.6" width="28.0" height="59.4"/>
+</g>
+<g><title>4 to 5: source 23.6%, synthetic 23.3%</title>
+<rect class="hit" x="260.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="261.0" y="30.0" width="28.0" height="200.0"/>
+<rect class="fill-copy" x="291.0" y="32.6" width="28.0" height="197.4"/>
+</g>
+<g><title>5 to 6: source 8.1%, synthetic 8.4%</title>
+<rect class="hit" x="320.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="321.0" y="161.0" width="28.0" height="69.0"/>
+<rect class="fill-copy" x="351.0" y="159.0" width="28.0" height="71.0"/>
+</g>
+<g><title>6 to 7: source 7.0%, synthetic 6.6%</title>
+<rect class="hit" x="380.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="381.0" y="171.0" width="28.0" height="59.0"/>
+<rect class="fill-copy" x="411.0" y="173.6" width="28.0" height="56.4"/>
+</g>
+<g><title>7 to 8: source 4.2%, synthetic 4.4%</title>
+<rect class="hit" x="440.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="441.0" y="194.4" width="28.0" height="35.6"/>
+<rect class="fill-copy" x="471.0" y="192.8" width="28.0" height="37.2"/>
+</g>
+<g><title>8 to 9: source 3.0%, synthetic 3.2%</title>
+<rect class="hit" x="500.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="501.0" y="204.4" width="28.0" height="25.6"/>
+<rect class="fill-copy" x="531.0" y="203.2" width="28.0" height="26.8"/>
+</g>
+<g><title>9 to 10: source 1.6%, synthetic 1.8%</title>
+<rect class="hit" x="560.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="561.0" y="216.4" width="28.0" height="13.6"/>
+<rect class="fill-copy" x="591.0" y="215.0" width="28.0" height="15.0"/>
+</g>
+<g><title>10 to 11: source 0.6%, synthetic 0.6%</title>
+<rect class="hit" x="620.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="621.0" y="224.6" width="28.0" height="5.4"/>
+<rect class="fill-copy" x="651.0" y="224.6" width="28.0" height="5.4"/>
+</g>
+<g><title>11 to 12: source 0.1%, synthetic 0.1%</title>
+<rect class="hit" x="680.0" y="10" width="60.0" height="220"/>
+<rect class="fill-source" x="681.0" y="229.4" width="28.0" height="0.6"/>
+<rect class="fill-copy" x="711.0" y="229.2" width="28.0" height="0.8"/>
+</g>
+<text class="axis" x="20" y="250">0</text><text class="axis" x="740" y="250" text-anchor="end">12</text></svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key copy">Synthetic copy</span> <span>Column fidelity <b>0.99</b>, where 1 is the same distribution</span></figcaption>
+</figure>
+<details><summary>The values</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">payment.amount</th><th scope="col" class="num">Source</th><th scope="col" class="num">Synthetic</th></tr></thead>
+<tbody><tr><th scope="row">0 to 1</th><td class="num">18.7%</td><td class="num">18.3%</td></tr><tr><th scope="row">1 to 2</th><td class="num">4.0%</td><td class="num">4.3%</td></tr><tr><th scope="row">2 to 3</th><td class="num">22.1%</td><td class="num">21.9%</td></tr><tr><th scope="row">3 to 4</th><td class="num">7.0%</td><td class="num">7.0%</td></tr><tr><th scope="row">4 to 5</th><td class="num">23.6%</td><td class="num">23.3%</td></tr><tr><th scope="row">5 to 6</th><td class="num">8.1%</td><td class="num">8.4%</td></tr><tr><th scope="row">6 to 7</th><td class="num">7.0%</td><td class="num">6.6%</td></tr><tr><th scope="row">7 to 8</th><td class="num">4.2%</td><td class="num">4.4%</td></tr><tr><th scope="row">8 to 9</th><td class="num">3.0%</td><td class="num">3.2%</td></tr><tr><th scope="row">9 to 10</th><td class="num">1.6%</td><td class="num">1.8%</td></tr><tr><th scope="row">10 to 11</th><td class="num">0.6%</td><td class="num">0.6%</td></tr><tr><th scope="row">11 to 12</th><td class="num">0.1%</td><td class="num">0.1%</td></tr></tbody></table></div>
+</details>
+</section>
+<section class="panel" data-panel="film.length" id="column-2">
+<h3 class="panel-title">film.length</h3>
+<figure class="histogram">
+<svg viewBox="0 0 760 270" role="img" aria-label="film.length: source and synthetic shares in 15 bins. The table under the chart has the values.">
+<path class="rule" d="M20 230H740"/>
+<g><title>40 to 50: source 2.8%, synthetic 2.9%</title>
+<rect class="hit" x="20.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="21.0" y="167.0" width="22.0" height="63.0"/>
+<rect class="fill-copy" x="45.0" y="164.8" width="22.0" height="65.2"/>
+</g>
+<g><title>50 to 60: source 6.8%, synthetic 8.2%</title>
+<rect class="hit" x="68.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="69.0" y="77.2" width="22.0" height="152.8"/>
+<rect class="fill-copy" x="93.0" y="45.8" width="22.0" height="184.2"/>
+</g>
+<g><title>60 to 70: source 7.0%, synthetic 6.3%</title>
+<rect class="hit" x="116.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="117.0" y="72.6" width="22.0" height="157.4"/>
+<rect class="fill-copy" x="141.0" y="88.4" width="22.0" height="141.6"/>
+</g>
+<g><title>70 to 80: source 7.7%, synthetic 8.6%</title>
+<rect class="hit" x="164.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="165.0" y="57.0" width="22.0" height="173.0"/>
+<rect class="fill-copy" x="189.0" y="36.8" width="22.0" height="193.2"/>
+</g>
+<g><title>80 to 90: source 7.7%, synthetic 8.9%</title>
+<rect class="hit" x="212.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="213.0" y="57.0" width="22.0" height="173.0"/>
+<rect class="fill-copy" x="237.0" y="30.0" width="22.0" height="200.0"/>
+</g>
+<g><title>90 to 100: source 5.8%, synthetic 5.0%</title>
+<rect class="hit" x="260.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="261.0" y="99.6" width="22.0" height="130.4"/>
+<rect class="fill-copy" x="285.0" y="117.6" width="22.0" height="112.4"/>
+</g>
+<g><title>100 to 110: source 7.9%, synthetic 8.3%</title>
+<rect class="hit" x="308.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="309.0" y="52.4" width="22.0" height="177.6"/>
+<rect class="fill-copy" x="333.0" y="43.4" width="22.0" height="186.6"/>
+</g>
+<g><title>110 to 120: source 7.7%, synthetic 8.9%</title>
+<rect class="hit" x="356.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="357.0" y="57.0" width="22.0" height="173.0"/>
+<rect class="fill-copy" x="381.0" y="30.0" width="22.0" height="200.0"/>
+</g>
+<g><title>120 to 130: source 7.4%, synthetic 7.3%</title>
+<rect class="hit" x="404.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="405.0" y="63.8" width="22.0" height="166.2"/>
+<rect class="fill-copy" x="429.0" y="66.0" width="22.0" height="164.0"/>
+</g>
+<g><title>130 to 140: source 7.4%, synthetic 7.2%</title>
+<rect class="hit" x="452.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="453.0" y="63.8" width="22.0" height="166.2"/>
+<rect class="fill-copy" x="477.0" y="68.2" width="22.0" height="161.8"/>
+</g>
+<g><title>140 to 150: source 6.8%, synthetic 4.4%</title>
+<rect class="hit" x="500.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="501.0" y="77.2" width="22.0" height="152.8"/>
+<rect class="fill-copy" x="525.0" y="131.2" width="22.0" height="98.8"/>
+</g>
+<g><title>150 to 160: source 6.8%, synthetic 5.8%</title>
+<rect class="hit" x="548.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="549.0" y="77.2" width="22.0" height="152.8"/>
+<rect class="fill-copy" x="573.0" y="99.6" width="22.0" height="130.4"/>
+</g>
+<g><title>160 to 170: source 5.8%, synthetic 6.7%</title>
+<rect class="hit" x="596.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="597.0" y="99.6" width="22.0" height="130.4"/>
+<rect class="fill-copy" x="621.0" y="79.4" width="22.0" height="150.6"/>
+</g>
+<g><title>170 to 180: source 7.8%, synthetic 6.7%</title>
+<rect class="hit" x="644.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="645.0" y="54.8" width="22.0" height="175.2"/>
+<rect class="fill-copy" x="669.0" y="79.4" width="22.0" height="150.6"/>
+</g>
+<g><title>180 to 190: source 4.6%, synthetic 4.8%</title>
+<rect class="hit" x="692.0" y="10" width="48.0" height="220"/>
+<rect class="fill-source" x="693.0" y="126.6" width="22.0" height="103.4"/>
+<rect class="fill-copy" x="717.0" y="122.2" width="22.0" height="107.8"/>
+</g>
+<text class="axis" x="20" y="250">40</text><text class="axis" x="740" y="250" text-anchor="end">190</text></svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key copy">Synthetic copy</span> <span>Column fidelity <b>0.96</b>, where 1 is the same distribution</span></figcaption>
+</figure>
+<details><summary>The values</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">film.length</th><th scope="col" class="num">Source</th><th scope="col" class="num">Synthetic</th></tr></thead>
+<tbody><tr><th scope="row">40 to 50</th><td class="num">2.8%</td><td class="num">2.9%</td></tr><tr><th scope="row">50 to 60</th><td class="num">6.8%</td><td class="num">8.2%</td></tr><tr><th scope="row">60 to 70</th><td class="num">7.0%</td><td class="num">6.3%</td></tr><tr><th scope="row">70 to 80</th><td class="num">7.7%</td><td class="num">8.6%</td></tr><tr><th scope="row">80 to 90</th><td class="num">7.7%</td><td class="num">8.9%</td></tr><tr><th scope="row">90 to 100</th><td class="num">5.8%</td><td class="num">5.0%</td></tr><tr><th scope="row">100 to 110</th><td class="num">7.9%</td><td class="num">8.3%</td></tr><tr><th scope="row">110 to 120</th><td class="num">7.7%</td><td class="num">8.9%</td></tr><tr><th scope="row">120 to 130</th><td class="num">7.4%</td><td class="num">7.3%</td></tr><tr><th scope="row">130 to 140</th><td class="num">7.4%</td><td class="num">7.2%</td></tr><tr><th scope="row">140 to 150</th><td class="num">6.8%</td><td class="num">4.4%</td></tr><tr><th scope="row">150 to 160</th><td class="num">6.8%</td><td class="num">5.8%</td></tr><tr><th scope="row">160 to 170</th><td class="num">5.8%</td><td class="num">6.7%</td></tr><tr><th scope="row">170 to 180</th><td class="num">7.8%</td><td class="num">6.7%</td></tr><tr><th scope="row">180 to 190</th><td class="num">4.6%</td><td class="num">4.8%</td></tr></tbody></table></div>
+</details>
+</section>
+<section class="panel" data-panel="film.rating" id="column-3">
+<h3 class="panel-title">film.rating</h3>
+<figure class="histogram">
+<svg viewBox="0 0 760 270" role="img" aria-label="film.rating: source and synthetic shares in 5 bins. The table under the chart has the values.">
+<path class="rule" d="M20 230H740"/>
+<g><title>PG-13: source 22.3%, synthetic 24.3%</title>
+<rect class="hit" x="20.0" y="10" width="144.0" height="220"/>
+<rect class="fill-source" x="61.0" y="46.4" width="30" height="183.6"/>
+<rect class="fill-copy" x="93.0" y="30.0" width="30" height="200.0"/>
+<text class="axis" x="92.0" y="250" text-anchor="middle">PG-13</text></g>
+<g><title>NC-17: source 21.0%, synthetic 20.8%</title>
+<rect class="hit" x="164.0" y="10" width="144.0" height="220"/>
+<rect class="fill-source" x="205.0" y="57.2" width="30" height="172.8"/>
+<rect class="fill-copy" x="237.0" y="58.8" width="30" height="171.2"/>
+<text class="axis" x="236.0" y="250" text-anchor="middle">NC-17</text></g>
+<g><title>R: source 19.5%, synthetic 18.1%</title>
+<rect class="hit" x="308.0" y="10" width="144.0" height="220"/>
+<rect class="fill-source" x="349.0" y="69.6" width="30" height="160.4"/>
+<rect class="fill-copy" x="381.0" y="81.0" width="30" height="149.0"/>
+<text class="axis" x="380.0" y="250" text-anchor="middle">R</text></g>
+<g><title>PG: source 19.4%, synthetic 17.6%</title>
+<rect class="hit" x="452.0" y="10" width="144.0" height="220"/>
+<rect class="fill-source" x="493.0" y="70.4" width="30" height="159.6"/>
+<rect class="fill-copy" x="525.0" y="85.2" width="30" height="144.8"/>
+<text class="axis" x="524.0" y="250" text-anchor="middle">PG</text></g>
+<g><title>G: source 17.8%, synthetic 19.2%</title>
+<rect class="hit" x="596.0" y="10" width="144.0" height="220"/>
+<rect class="fill-source" x="637.0" y="83.4" width="30" height="146.6"/>
+<rect class="fill-copy" x="669.0" y="72.0" width="30" height="158.0"/>
+<text class="axis" x="668.0" y="250" text-anchor="middle">G</text></g>
+</svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key copy">Synthetic copy</span> <span>Column fidelity <b>0.97</b>, where 1 is the same distribution</span></figcaption>
+</figure>
+<details><summary>The values</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">film.rating</th><th scope="col" class="num">Source</th><th scope="col" class="num">Synthetic</th></tr></thead>
+<tbody><tr><th scope="row">PG-13</th><td class="num">22.3%</td><td class="num">24.3%</td></tr><tr><th scope="row">NC-17</th><td class="num">21.0%</td><td class="num">20.8%</td></tr><tr><th scope="row">R</th><td class="num">19.5%</td><td class="num">18.1%</td></tr><tr><th scope="row">PG</th><td class="num">19.4%</td><td class="num">17.6%</td></tr><tr><th scope="row">G</th><td class="num">17.8%</td><td class="num">19.2%</td></tr></tbody></table></div>
+</details>
+</section>
+<section class="panel" data-panel="rental.rental_date" id="column-4">
+<h3 class="panel-title">rental.rental_date</h3>
+<figure class="histogram">
+<svg viewBox="0 0 760 270" role="img" aria-label="rental.rental_date: source and synthetic shares in 18 bins. The table under the chart has the values.">
+<path class="rule" d="M20 230H740"/>
+<g><title>2022-02-04 18:40:00 to 2022-02-16 08:26:40: source 1.1%, synthetic 1.1%</title>
+<rect class="hit" x="20.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="21.0" y="220.0" width="18.0" height="10.0"/>
+<rect class="fill-copy" x="41.0" y="220.6" width="18.0" height="9.4"/>
+</g>
+<g><title>2022-02-16 08:26:40 to 2022-02-27 22:13:20: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="60.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="61.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="81.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-02-27 22:13:20 to 2022-03-11 12:00:00: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="100.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="101.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="121.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-03-11 12:00:00 to 2022-03-23 01:46:40: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="140.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="141.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="161.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-03-23 01:46:40 to 2022-04-03 15:33:20: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="180.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="181.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="201.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-04-03 15:33:20 to 2022-04-15 05:20:00: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="220.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="221.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="241.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-04-15 05:20:00 to 2022-04-26 19:06:40: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="260.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="261.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="281.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-04-26 19:06:40 to 2022-05-08 08:53:20: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="300.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="301.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="321.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-05-08 08:53:20 to 2022-05-19 22:40:00: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="340.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="341.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="361.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-05-19 22:40:00 to 2022-05-31 12:26:40: source 6.8%, synthetic 7.0%</title>
+<rect class="hit" x="380.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="381.0" y="169.6" width="18.0" height="60.4"/>
+<rect class="fill-copy" x="401.0" y="167.6" width="18.0" height="62.4"/>
+</g>
+<g><title>2022-05-31 12:26:40 to 2022-06-12 02:13:20: source 0.4%, synthetic 0.4%</title>
+<rect class="hit" x="420.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="421.0" y="226.6" width="18.0" height="3.4"/>
+<rect class="fill-copy" x="441.0" y="226.4" width="18.0" height="3.6"/>
+</g>
+<g><title>2022-06-12 02:13:20 to 2022-06-23 16:00:00: source 14.4%, synthetic 14.7%</title>
+<rect class="hit" x="460.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="461.0" y="102.6" width="18.0" height="127.4"/>
+<rect class="fill-copy" x="481.0" y="99.6" width="18.0" height="130.4"/>
+</g>
+<g><title>2022-06-23 16:00:00 to 2022-07-05 05:46:40: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="500.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="501.0" y="230.0" width="18.0" height="0.0"/>
+<rect class="fill-copy" x="521.0" y="230.0" width="18.0" height="0.0"/>
+</g>
+<g><title>2022-07-05 05:46:40 to 2022-07-16 19:33:20: source 21.5%, synthetic 21.1%</title>
+<rect class="hit" x="540.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="541.0" y="39.6" width="18.0" height="190.4"/>
+<rect class="fill-copy" x="561.0" y="43.6" width="18.0" height="186.4"/>
+</g>
+<g><title>2022-07-16 19:33:20 to 2022-07-28 09:20:00: source 5.9%, synthetic 6.2%</title>
+<rect class="hit" x="580.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="581.0" y="177.6" width="18.0" height="52.4"/>
+<rect class="fill-copy" x="601.0" y="175.0" width="18.0" height="55.0"/>
+</g>
+<g><title>2022-07-28 09:20:00 to 2022-08-08 23:06:40: source 22.6%, synthetic 22.6%</title>
+<rect class="hit" x="620.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="621.0" y="30.4" width="18.0" height="199.6"/>
+<rect class="fill-copy" x="641.0" y="30.0" width="18.0" height="200.0"/>
+</g>
+<g><title>2022-08-08 23:06:40 to 2022-08-20 12:53:20: source 13.9%, synthetic 13.9%</title>
+<rect class="hit" x="660.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="661.0" y="106.6" width="18.0" height="123.4"/>
+<rect class="fill-copy" x="681.0" y="107.2" width="18.0" height="122.8"/>
+</g>
+<g><title>2022-08-20 12:53:20 to 2022-09-01 02:40:00: source 13.3%, synthetic 13.0%</title>
+<rect class="hit" x="700.0" y="10" width="40.0" height="220"/>
+<rect class="fill-source" x="701.0" y="112.2" width="18.0" height="117.8"/>
+<rect class="fill-copy" x="721.0" y="115.0" width="18.0" height="115.0"/>
+</g>
+<text class="axis" x="20" y="250">2022-02-04</text><text class="axis" x="740" y="250" text-anchor="end">2022-09-01</text></svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key copy">Synthetic copy</span> <span>Column fidelity <b>0.99</b>, where 1 is the same distribution</span></figcaption>
+</figure>
+<details><summary>The values</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">rental.rental_date</th><th scope="col" class="num">Source</th><th scope="col" class="num">Synthetic</th></tr></thead>
+<tbody><tr><th scope="row">2022-02-04 18:40:00 to 2022-02-16 08:26:40</th><td class="num">1.1%</td><td class="num">1.1%</td></tr><tr><th scope="row">2022-02-16 08:26:40 to 2022-02-27 22:13:20</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-02-27 22:13:20 to 2022-03-11 12:00:00</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-03-11 12:00:00 to 2022-03-23 01:46:40</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-03-23 01:46:40 to 2022-04-03 15:33:20</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-04-03 15:33:20 to 2022-04-15 05:20:00</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-04-15 05:20:00 to 2022-04-26 19:06:40</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-04-26 19:06:40 to 2022-05-08 08:53:20</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-05-08 08:53:20 to 2022-05-19 22:40:00</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-05-19 22:40:00 to 2022-05-31 12:26:40</th><td class="num">6.8%</td><td class="num">7.0%</td></tr><tr><th scope="row">2022-05-31 12:26:40 to 2022-06-12 02:13:20</th><td class="num">0.4%</td><td class="num">0.4%</td></tr><tr><th scope="row">2022-06-12 02:13:20 to 2022-06-23 16:00:00</th><td class="num">14.4%</td><td class="num">14.7%</td></tr><tr><th scope="row">2022-06-23 16:00:00 to 2022-07-05 05:46:40</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2022-07-05 05:46:40 to 2022-07-16 19:33:20</th><td class="num">21.5%</td><td class="num">21.1%</td></tr><tr><th scope="row">2022-07-16 19:33:20 to 2022-07-28 09:20:00</th><td class="num">5.9%</td><td class="num">6.2%</td></tr><tr><th scope="row">2022-07-28 09:20:00 to 2022-08-08 23:06:40</th><td class="num">22.6%</td><td class="num">22.6%</td></tr><tr><th scope="row">2022-08-08 23:06:40 to 2022-08-20 12:53:20</th><td class="num">13.9%</td><td class="num">13.9%</td></tr><tr><th scope="row">2022-08-20 12:53:20 to 2022-09-01 02:40:00</th><td class="num">13.3%</td><td class="num">13.0%</td></tr></tbody></table></div>
+</details>
+</section>
+<section class="panel" data-panel="film.rental_rate" id="column-5">
+<h3 class="panel-title">film.rental_rate</h3>
+<figure class="histogram">
+<svg viewBox="0 0 760 270" role="img" aria-label="film.rental_rate: source and synthetic shares in 21 bins. The table under the chart has the values.">
+<path class="rule" d="M20 230H740"/>
+<g><title>0.8 to 1.0: source 34.1%, synthetic 33.2%</title>
+<rect class="hit" x="20.0" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="21.0" y="34.6" width="15.1" height="195.4"/>
+<rect class="fill-copy" x="38.1" y="39.8" width="15.1" height="190.2"/>
+</g>
+<g><title>1.0 to 1.2: source 0.0%, synthetic 0.1%</title>
+<rect class="hit" x="54.3" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="55.3" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="72.4" y="229.4" width="15.1" height="0.6"/>
+</g>
+<g><title>1.2 to 1.4: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="88.6" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="89.6" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="106.7" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>1.4 to 1.6: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="122.9" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="123.9" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="141.0" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>1.6 to 1.8: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="157.1" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="158.1" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="175.3" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>1.8 to 2.0: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="191.4" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="192.4" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="209.6" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>2.0 to 2.2: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="225.7" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="226.7" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="243.9" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>2.2 to 2.4: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="260.0" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="261.0" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="278.1" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>2.4 to 2.6: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="294.3" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="295.3" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="312.4" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>2.6 to 2.8: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="328.6" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="329.6" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="346.7" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>2.8 to 3.0: source 32.3%, synthetic 31.5%</title>
+<rect class="hit" x="362.9" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="363.9" y="44.8" width="15.1" height="185.2"/>
+<rect class="fill-copy" x="381.0" y="49.4" width="15.1" height="180.6"/>
+</g>
+<g><title>3.0 to 3.2: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="397.1" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="398.1" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="415.3" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>3.2 to 3.4: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="431.4" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="432.4" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="449.6" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>3.4 to 3.6: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="465.7" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="466.7" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="483.9" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>3.6 to 3.8: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="500.0" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="501.0" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="518.1" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>3.8 to 4.0: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="534.3" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="535.3" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="552.4" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>4.0 to 4.2: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="568.6" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="569.6" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="586.7" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>4.2 to 4.4: source 0.0%, synthetic 0.0%</title>
+<rect class="hit" x="602.9" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="603.9" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="621.0" y="230.0" width="15.1" height="0.0"/>
+</g>
+<g><title>4.4 to 4.6: source 0.0%, synthetic 0.1%</title>
+<rect class="hit" x="637.1" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="638.1" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="655.3" y="229.4" width="15.1" height="0.6"/>
+</g>
+<g><title>4.6 to 4.8: source 0.0%, synthetic 0.2%</title>
+<rect class="hit" x="671.4" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="672.4" y="230.0" width="15.1" height="0.0"/>
+<rect class="fill-copy" x="689.6" y="228.8" width="15.1" height="1.2"/>
+</g>
+<g><title>4.8 to 5.0: source 33.6%, synthetic 34.9%</title>
+<rect class="hit" x="705.7" y="10" width="34.3" height="220"/>
+<rect class="fill-source" x="706.7" y="37.4" width="15.1" height="192.6"/>
+<rect class="fill-copy" x="723.9" y="30.0" width="15.1" height="200.0"/>
+</g>
+<text class="axis" x="20" y="250">0.8</text><text class="axis" x="740" y="250" text-anchor="end">5.0</text></svg>
+<figcaption class="legend"><span class="key source">Source</span> <span class="key copy">Synthetic copy</span> <span>Column fidelity <b>0.98</b>, where 1 is the same distribution</span></figcaption>
+</figure>
+<details><summary>The values</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">film.rental_rate</th><th scope="col" class="num">Source</th><th scope="col" class="num">Synthetic</th></tr></thead>
+<tbody><tr><th scope="row">0.8 to 1.0</th><td class="num">34.1%</td><td class="num">33.2%</td></tr><tr><th scope="row">1.0 to 1.2</th><td class="num">0.0%</td><td class="num">0.1%</td></tr><tr><th scope="row">1.2 to 1.4</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">1.4 to 1.6</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">1.6 to 1.8</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">1.8 to 2.0</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2.0 to 2.2</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2.2 to 2.4</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2.4 to 2.6</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2.6 to 2.8</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">2.8 to 3.0</th><td class="num">32.3%</td><td class="num">31.5%</td></tr><tr><th scope="row">3.0 to 3.2</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">3.2 to 3.4</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">3.4 to 3.6</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">3.6 to 3.8</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">3.8 to 4.0</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">4.0 to 4.2</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">4.2 to 4.4</th><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><th scope="row">4.4 to 4.6</th><td class="num">0.0%</td><td class="num">0.1%</td></tr><tr><th scope="row">4.6 to 4.8</th><td class="num">0.0%</td><td class="num">0.2%</td></tr><tr><th scope="row">4.8 to 5.0</th><td class="num">33.6%</td><td class="num">34.9%</td></tr></tbody></table></div>
+</details>
+</section>
+</div>
+<p class="note">From <a href="../mirage/v0.1.0/pagila/dataset/dataset.html">the dataset report</a>, which also has the privacy audit.</p>
+</section>
+<section id="place">
+<h2>Inputs, outputs and place</h2>
+<div class="io">
+<div><h3>Takes</h3><p>A finished Schema Archaeologist run and read access to its source. It never infers a schema itself.</p></div>
+<div><h3>Gives</h3><p>A SQLite file, a Parquet folder or a new PostgreSQL database, at the source's size or scaled, with a report of fidelity and privacy risk.</p></div>
+<div><h3>Hands on to</h3><p>Schema Archaeologist, which can analyze the copy to test that its structure survived, and Pipeline Autopsy's simulator, which can run its failures on one.</p></div>
+</div>
+</section>
+<section id="results">
+<h2>Results of 0.1.0</h2>
+<p class="lede">Released 2 December 2026. A Gaussian copula per table, with keys and links rebuilt so that no copy has an orphan.</p>
+<div class="evaluations">
+<article class="evaluation">
+<h3>Development set <span class="strip" role="img" aria-label="3 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AdventureWorks: every bar, on every seed: rare-copy rate missed on seeds 0, 1, 2, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Chinook: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Northwind: every bar, on every seed: rare-copy rate missed on seed 1, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Pagila: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>TPC-H: every bar, on every seed: met on 3 seeds, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">3 of 5 met</span></h3>
+<p>Five public databases, three seeds each</p>
+<dl class="metrics">
+<div><dt>Databases that meet every bar</dt><dd><b>3 of 5</b> <span>On all three seeds: column and pair fidelity, copying, distance and time</span></dd></div>
+<div><dt>Lowest column fidelity</dt><dd><b>0.91</b> <span>The median column of Northwind; 1 is identical to the source</span></dd></div>
+<div><dt>Orphans and duplicate keys</dt><dd><b>0</b> <span>Integrity violations over every generated copy</span></dd></div>
+</dl>
+<h4>Pair fidelity, mean of the databases&#39; medians</h4>
+<dl class="versus">
+<dt>Data Mirage</dt>
+<dd><svg class="bar m-data-mirage" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="96.7" height="10"/></svg>
+<b>0.97</b></dd>
+<dt>Draw each column on its own</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="89.2" height="10"/></svg>
+<b>0.89</b></dd>
+</dl>
+<p class="links"><a href="../mirage/v0.1.0/mirage_evaluation.json">Open the report data (JSON)</a>
+</p>
+</article>
+<article class="evaluation"><h3>Sealed holdout <span class="note">None</span></h3><p>Data Mirage learns from each source it copies and ships no trained model, so its check is the 20% of rows held out of every fit, not a sealed database.</p></article>
+</div>
+<div class="coming"><h3>On main since this release</h3><p>Scaled copies, Parquet and PostgreSQL output, dataset versions, unique columns kept unique, and dates kept in order within and across tables.</p></div>
+<p class="links"><a href="../scorecard.html#dm-010">Every check, interval and earlier release on the scorecard</a></p>
+</section>
+<section id="limits">
+<h2>Limits</h2>
+<ul class="limits">
+<li>Rare combinations are copied more often than chance allows on AdventureWorks in every seed, and on Northwind in one of three.</li><li>Statistical similarity does not prove privacy. The measurements are risks, not guarantees.</li><li>Columns are modelled within a table. Dependence between a parent&#39;s and a child&#39;s columns is measured, not reproduced.</li></ul>
+</section>
+<section id="use">
+<h2>Use it</h2>
+<div class="split">
+<div>
+<p>Start from an AnalysisRun. Add <code>--scale 10</code> for ten times the rows, or <code>--out-format parquet</code>. An existing file or database is never overwritten.</p>
+<p class="links"><a href="../start.html">Set up DataFoundry</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/data_mirage">Source</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/dm-v0.1.0">Release dm-v0.1.0</a></p>
+<h3>Reports and records</h3>
+<ul>
+<li><a href="../mirage/v0.1.0/pagila/dataset/dataset.html">Synthetic Pagila: fidelity and privacy</a></li><li><a href="../mirage/v0.1.0/pagila/round_trip.txt">Round trip: Relationships found again in the copy</a></li><li><a href="../mirage/sdv-comparison/comparison.md">Comparison with SDV</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0007-own-generators-no-sdv.md">Decision: own generators</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/THREAT_MODEL.md">Threat model</a></li></ul>
+</div>
+<pre class="code" tabindex="0"><code>uv run datafoundry analyze pagila
+uv run datafoundry generate &lt;run-id&gt; --seed 1
+uv run datafoundry dataset report &lt;dataset-id&gt;
+uv run datafoundry dataset diff &lt;old-id&gt; &lt;new-id&gt;
+uv run datafoundry dataset eval</code></pre>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="../modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="../modules/data-mirage.html">Data Mirage</a></li><li><a href="../modules/intent-compiler.html">Intent Compiler</a></li><li><a href="../modules/contract-breaker.html">ContractBreaker</a></li><li><a href="../modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="../scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="../scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

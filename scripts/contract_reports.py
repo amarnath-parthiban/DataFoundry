@@ -18,6 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from local_paths import strip_local_paths
+
 from contract_breaker import api as contract
 from datafoundry_cli.code_commit import code_commit
 
@@ -49,24 +51,8 @@ def main() -> int:
             print(run.stderr, file=sys.stderr)
             return run.returncode
         shutil.copytree(demo / "report", out / "demo")
-    _strip_local_paths(out / "demo")
+    strip_local_paths(out / "demo")
     return 0
-
-
-def _strip_local_paths(directory: Path) -> None:
-    """The reports are published, so this machine's paths (and the user name in them) are not."""
-    root = Path(__file__).resolve().parent.parent
-    places = {str(root): ".", tempfile.gettempdir(): "%TEMP%"}
-    for path in directory.iterdir():
-        text = path.read_text(encoding="utf-8")
-        for local, shown in places.items():
-            text = text.replace(local, shown).replace(local.replace("\\", "\\\\"), shown)
-        path.write_text(text, encoding="utf-8", newline="\n")
-    home = str(Path.home())
-    forms = (home, home.replace("\\", "\\\\"))
-    leaked = [p.name for p in directory.iterdir() if any(f in p.read_text("utf-8") for f in forms)]
-    if leaked:
-        raise SystemExit(f"a local path is left in {leaked}")
 
 
 if __name__ == "__main__":
