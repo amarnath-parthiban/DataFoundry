@@ -2,7 +2,7 @@
 its confidence threshold, and one Relationship's Evidence and rivals, then the evaluation page's
 pass bar, per-database F1 and calibration.
 
-    uv run --with playwright python scripts/demo_gif.py reports/v<version> <path to gifski>
+    uv run python scripts/demo_gif.py reports/v<version> <path to gifski>
 
 Drives the installed Microsoft Edge (Playwright's `msedge` channel, so no browser download),
 takes lossless PNG screenshots, and encodes them with gifski
@@ -16,10 +16,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import ViewportSize, sync_playwright
 
 FPS = 10
-SIZE = {"width": 1280, "height": 760}
+SIZE: ViewportSize = {"width": 1280, "height": 760}
 # The clicked Relationship: two rivals reference the same table and lose on name similarity.
 CLICKED = ("public.customer", "store_id", "public.store")
 CURSOR = (

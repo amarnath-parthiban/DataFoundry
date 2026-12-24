@@ -170,7 +170,6 @@ Breakpoints:
 - **900px** (review page): desk stacks, run list above claims, static, max 40vh.
 - **760px** (index): scorecard rows become two-column blocks, header hidden.
 - **640px** (kit): top bar static, middle crumbs hidden.
-- **600px** (review page): each claim row becomes a block: kind and confidence, claim, then Verdict.
 
 The index is designed so its first viewport at 1280x800 shows the whole scorecard (checked in a browser at 1280x800 in light and dark on 2026-12-17).
 
@@ -193,8 +192,11 @@ A 56px by 6px SVG after the number: a 1px baseline track and a 4px ink fill of w
 ### Segmented filter
 Native radios, visually hidden, drawn as one control: 34px high, shared 1px baseline borders, 6px outer corners. Hover is wash; checked is ink with surface text; keyboard focus is the 2px focus ring with 2px offset, raised above neighbours. Each segment carries a count at 75% opacity.
 
+### Claim block
+One block per claim at every width, in a bordered list with hairlines between: kind, tier and confidence; the claim; its Evidence as terms and text in the facts grid; then the Verdict pair. The pair is never drawn without the Evidence above it. Nothing scrolls sideways, and the page's tabs wrap.
+
 ### Verdict pair (Accept / Reject)
-Buttons joined at the edge, 32px high. Hover is wash. Pressed (`aria-pressed`) Accept fills good, Reject fills critical, text white in light and page colour in dark. Focus is the 2px focus ring. Disabled is 55% opacity with not-allowed cursor. While posting, the row drops to 60% and is `aria-busy`. A "by name" label follows a decided claim, 13px ink 2.
+Buttons joined at the edge, 32px high. Hover is wash. Pressed (`aria-pressed`) Accept fills good, Reject fills critical, text white in light and page colour in dark. Focus is the 2px focus ring. Disabled is 55% opacity with not-allowed cursor. While posting, the block drops to 60% and is `aria-busy`. A "by name" label follows a decided claim, 13px ink 2.
 
 ### Certificate
 Ink 2px top rule, field grid (tag, date, bar version, benchmark) between hairlines, then a checks table with raised group rows and result cells. Missed rows turn the value and result words critical and bold.

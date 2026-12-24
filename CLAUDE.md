@@ -14,8 +14,9 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run ruff check` and `uv run ruff format` — lint and format.
 - `uv run lint-imports` — module boundary contracts (in `pyproject.toml`).
 - `uv run mypy` — strict type check.
-- `uv run pytest` — tests; `benchmark` tests are excluded. `postgres` tests skip unless `DATAFOUNDRY_TEST_DATABASE_URL` is set, and the `mysql` test unless `DATAFOUNDRY_TEST_MYSQL_URL` is (both fail in CI instead).
+- `uv run pytest` — tests; `benchmark` and `browser` tests are excluded. `postgres` tests skip unless `DATAFOUNDRY_TEST_DATABASE_URL` is set, and the `mysql` test unless `DATAFOUNDRY_TEST_MYSQL_URL` is (both fail in CI instead).
 - `uv run pytest -m benchmark` — evaluation runs on benchmark databases. CI runs all five with `eval` and `dataset eval` weekly (`benchmark-full.yml`).
+- `uv run pytest -m browser` — the built page in Chromium, over in-memory state. Needs `npm ci` and `npm run build` in `apps/web`, and once `uv run playwright install chromium`. CI runs it on every pull request.
 - `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
 - `npm ci`, `npm run dev` and `npm run build` (type check and bundle) in `apps/web` — the page over `uv run datafoundry serve`; CI builds it.
