@@ -13,6 +13,8 @@ An AnalysisRun kept a candidate only when it was selected. A true Relationship t
 - **Who sees it:** `RunRepository.claims` returns selected claims unless the caller asks for the undecided ones. The report, the CLI's `report` and SchemaGraph ask for them. Export, `run diff`, Intent Compiler, narration and the web page do not, so they work as before.
 - **What a Verdict does:** a person accepts or rejects an undecided claim with the same command as any other. An accept lets other modules use it through SchemaGraph, in this run and in later ones that find it again. It never makes a run select it, so an accepted undecided claim is still not exported.
 
+**Amendment (2026-12-24, status: accepted by the maintainer on 2026-12-24, roadmap item S1.2):** the web page asks for undecided claims too. Its Review tab shows them with the selected ones, each with its Evidence and the reason it was not selected, and with the least certain claims first. This is where a Verdict helps most: an accept lets other modules use a Relationship that the run nearly selected. Export, `run diff` and narration still leave them out, and what a Verdict does is unchanged.
+
 ## Consequences
 
 - The evaluation reports the recall among shown claims, which are the selected and the undecided ones, next to the recall among selected ones. The pass bars still judge the selected ones only.
