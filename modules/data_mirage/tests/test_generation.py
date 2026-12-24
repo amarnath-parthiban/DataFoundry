@@ -383,6 +383,111 @@ def test_a_composite_link_to_a_junction_wins_over_single_links_on_its_columns(se
     assert [c for c in checks if c.violations] == []
 
 
+def _shared_id_checks(
+    ids: dict[str, list[int]], links: list[tuple[str, str]], seed: int
+) -> list[str]:
+    """The integrity checks that fail for tables whose key `id` also links to other tables."""
+    blueprint = Blueprint(
+        tables=tuple(_table(name, ("id", "integer", False)) for name in ids),
+        keys=tuple(Key(table=name, columns=("id",), primary=True) for name in ids),
+        relationships=tuple(_fk(child, ("id",), parent, ("id",)) for child, parent in links),
+    )
+    source = {name: SourceTable(len(rows), {"id": rows}) for name, rows in ids.items()}
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    tables = {t.name: t for t in generated.tables}
+    checks = check_integrity(tables, generated.keys, generated.relationships)
+    return [c.subject for c in checks if c.violations]
+
+
+@given(
+    names=st.permutations(["s.a", "s.b", "s.c", "s.d"]),
+    sizes=st.lists(st.integers(1, 40), min_size=4, max_size=4),
+    skips=st.sets(st.sampled_from([(2, 0), (3, 0), (3, 1)])),
+    seed=st.integers(0, 2**16),
+)
+@example(names=["s.a", "s.b", "s.c", "s.d"], sizes=[40, 30, 20, 10], skips={(2, 0)}, seed=0)
+def test_links_from_one_column_to_a_chain_of_parents_all_hold(
+    names: list[str], sizes: list[int], skips: set[tuple[int, int]], seed: int
+) -> None:
+    # AdventureWorks' emailaddress -> person -> businessentity, with emailaddress ->
+    # businessentity inferred beside them: whatever the names, each table's ids are some of the
+    # next one's.
+    ids = {
+        name: list(range(1, size + 1))
+        for name, size in zip(names, sorted(sizes, reverse=True), strict=True)
+    }
+    links = [(names[i], names[j]) for i, j in {(1, 0), (2, 1), (3, 2)} | skips]
+    assert _shared_id_checks(ids, links, seed) == []
+
+
+def test_a_nearer_parent_that_links_back_does_not_take_over() -> None:
+    # s.b and s.c hold the same ids and link to each other. Each also links to s.a, which has
+    # to fill both: filled from one another, neither would ever have a value to copy.
+    ids = {"s.a": list(range(1, 31)), "s.b": list(range(1, 31)), "s.c": list(range(1, 31))}
+    links = [("s.b", "s.a"), ("s.c", "s.a"), ("s.b", "s.c"), ("s.c", "s.b")]
+    assert _shared_id_checks(ids, links, seed=0) == []
+
+
+@settings(deadline=None)
+@given(
+    users=st.integers(2, 12),
+    teams=st.integers(2, 12),
+    kept=st.floats(0.05, 1),
+    nulls=st.integers(0, 5),
+    seed=st.integers(0, 2**16),
+)
+@example(users=12, teams=12, kept=1, nulls=0, seed=0)
+def test_a_key_of_two_links_beside_the_primary_one_stays_unique(
+    users: int, teams: int, kept: float, nulls: int, seed: int
+) -> None:
+    # AdventureWorks' salesterritoryhistory: (businessentityid, territoryid) is a Key, but not
+    # the primary one. A null team repeats freely, as in SQL.
+    pairs: list[tuple[int, int | None]] = [(u, t) for u in range(users) for t in range(teams)]
+    pairs = random.Random(seed).sample(pairs, max(1, round(kept * len(pairs))))  # noqa: S311
+    pairs += [(0, None)] * nulls
+    blueprint = Blueprint(
+        tables=(
+            _table(
+                "s.member",
+                ("id", "integer", False),
+                ("u", "integer", False),
+                ("t", "integer", True),
+            ),
+            _table("s.team", ("id", "integer", False)),
+            _table("s.user", ("id", "integer", False)),
+        ),
+        keys=(
+            Key(table="s.member", columns=("id",), primary=True),
+            Key(table="s.member", columns=("t", "u")),
+        ),
+        relationships=(
+            _fk("s.member", ("t",), "s.team", ("id",)),
+            _fk("s.member", ("u",), "s.user", ("id",)),
+        ),
+    )
+    source = {
+        "s.member": SourceTable(
+            len(pairs),
+            {
+                "id": list(range(len(pairs))),
+                "u": [u for u, _ in pairs],
+                "t": [t for _, t in pairs],
+            },
+        ),
+        "s.team": SourceTable(teams, {"id": list(range(teams))}),
+        "s.user": SourceTable(users, {"id": list(range(users))}),
+    }
+    generated = generate(blueprint, source, GenerationConfig(seed=seed))
+    tables = {t.name: t for t in generated.tables}
+    checks = check_integrity(tables, generated.keys, generated.relationships)
+    assert [c.subject for c in checks if c.violations] == []
+    for column in ("t", "u"):  # each parent keeps its children, and the nulls stay
+        real = Counter(source["s.member"].columns[column])
+        made = Counter(tables["s.member"].columns[column])
+        assert made.pop(None, 0) == real.pop(None, 0)
+        assert sorted(made.values()) == sorted(real.values())
+
+
 @pytest.mark.parametrize("seed", range(5))
 def test_a_junction_keeps_each_parents_children_per_parent(seed: int) -> None:
     # Every order has two tags, and tag popularity is skewed: drawn uniformly, it flattens.

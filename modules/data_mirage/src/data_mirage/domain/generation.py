@@ -5,7 +5,8 @@ Every table keeps its source row count, or that count times the scale where its 
 (issue 57). Key columns get fresh surrogate values. A foreign key
 copies the referenced values of a generated parent row: the driving Relationship of each table
 hands out the source's children-per-parent counts, shuffled over the generated parents; every
-other foreign key gets its own counts the same way, shuffled over the rows (issue 56). Every
+other foreign key gets its own counts the same way, shuffled over the rows (issue 56). Of
+several Relationships from the same columns, the one with the nearest parent fills them. Every
 other modelled column has its own empirical distribution, fitted on the rows that are not held
 out, and is read at a uniform position. The copula draws those positions jointly, with the
 correlation of the columns' normal scores; the baseline draws them independently. A number,
@@ -58,6 +59,8 @@ UNIQUE_MIN_ROWS = 2
 # many evenly spaced quantiles read once the draws stop finding unused values.
 _REDRAWS = 16
 _SWEEP = 4
+# Per row, at most this many random trades to make a Key of foreign keys unique.
+_TRADES = 64
 # A date or datetime column never before another of its kind in any fitted row where both have
 # a value, over at least this many rows, is generated after it (ticket 101, issue 62).
 ORDER_MIN_ROWS = 2
@@ -340,6 +343,7 @@ def _plan(table: Table, keys: Sequence[Key], relationships: Sequence[Relationshi
     # The widest drives, the first of equals: a narrower one over its columns would drop it, and
     # a composite link to a junction would then pair values the junction lacks (issue #148).
     driving = max(in_key or outgoing, key=lambda r: len(r.child_columns), default=None)
+    driving = driving and _nearest(driving, relationships)
     others: list[Relationship] = []
     covered = set(driving.child_columns) if driving else set()
     # Widest first; a Relationship over columns already filled is implied or conflicting, and
@@ -349,7 +353,7 @@ def _plan(table: Table, keys: Sequence[Key], relationships: Sequence[Relationshi
         key=lambda r: (-len(r.child_columns), r.child_columns),
     ):
         if covered.isdisjoint(r.child_columns):
-            others.append(r)
+            others.append(_nearest(r, relationships))
             covered |= set(r.child_columns)
     return _Plan(
         primary=primary,
@@ -358,6 +362,36 @@ def _plan(table: Table, keys: Sequence[Key], relationships: Sequence[Relationshi
         others=tuple(others),
         grouped=bool(in_key),
     )
+
+
+def _nearest(link: Relationship, relationships: Sequence[Relationship]) -> Relationship:
+    """`link`, or the Relationship from the same columns whose parent leads on to `link`'s: an
+    email's person before the business entity that person is. Values copied from the nearer
+    parent are in the farther one too, not the other way round. A parent that leads back to
+    `link`'s own columns is passed over, as each would wait for the other's values."""
+    start = (link.child, link.child_columns)
+    nearest, reached = link, _reached(link, relationships)
+    for r in relationships:
+        if (r.child, r.child_columns) == start:
+            further = _reached(r, relationships)
+            if further > reached and start not in further:
+                nearest, reached = r, further
+    return nearest
+
+
+def _reached(
+    link: Relationship, relationships: Sequence[Relationship]
+) -> set[tuple[str, tuple[str, ...]]]:
+    """The columns `link` references, those they reference in turn, and so on."""
+    found: set[tuple[str, tuple[str, ...]]] = set()
+    pending = [link]
+    while pending:
+        r = pending.pop()
+        end = (r.parent, r.parent_columns)
+        if end not in found:
+            found.add(end)
+            pending += [n for n in relationships if (n.child, n.child_columns) == end]
+    return found
 
 
 def _streams(seed: int, table: int) -> Callable[..., np.random.Generator]:
@@ -563,7 +597,8 @@ def _link_others(
 ) -> list[tuple[Relationship, np.ndarray]]:
     """Parents for the non-driving foreign keys, each with the source's children-per-parent
     counts shuffled over the rows. Those inside a grouped primary Key with no column of its own
-    are drawn without replacement per group, so the Key stays unique."""
+    are drawn without replacement per group, so the Key stays unique; repeats in any other Key
+    that foreign keys alone fill are traded away."""
     joint = plan.joint
     links: list[tuple[Relationship, np.ndarray]] = []
     if joint and drive is not None:
@@ -571,7 +606,62 @@ def _link_others(
     for relationship in plan.others:
         if relationship not in joint:
             links.append((relationship, rng.permutation(_drive(relationship, source, rows, rng))))
+    if plan.driving and drive is not None:
+        _unique_links(plan.keys, [(plan.driving, drive), *links], rng)
     return links
+
+
+def _unique_links(
+    keys: Sequence[Key],
+    links: Sequence[tuple[Relationship, np.ndarray]],
+    rng: np.random.Generator,
+) -> None:
+    """Trade away, in place, the repeats in each Key that two or more foreign keys fill alone.
+    A Key without repeats is left as drawn. The first link stays, as the rows are grouped by
+    it, and so does each link of a Key already done, so that Key keeps holding."""
+    settled = {0}
+    for key in sorted(keys, key=lambda k: len(k.columns)):
+        inside = [i for i, (r, _) in enumerate(links) if set(r.child_columns) <= set(key.columns)]
+        free = [i for i in inside if i not in settled]
+        filled = {c for i in inside for c in links[i][0].child_columns}
+        if len(inside) > 1 and free and filled == set(key.columns):
+            settled.update(inside)
+            picks = links[free[-1]][1]
+            rest = zip(*(links[i][1].tolist() for i in inside if i != free[-1]), strict=True)
+            picks[:] = _trade_repeats(picks.tolist(), list(rest), rng)
+
+
+def _trade_repeats(
+    parents: list[int], rest: Sequence[tuple[int, ...]], rng: np.random.Generator
+) -> list[int]:
+    """`parents` with each row that repeats another's parent and `rest` trading its parent with a
+    random row's, so every parent keeps its children and nulls (-1), which never repeat, stay."""
+    used: Counter[tuple[int, ...]] = Counter()
+
+    def count(row: int, by: int) -> None:
+        if parents[row] >= 0 and min(rest[row]) >= 0:
+            used[(parents[row], *rest[row])] += by
+
+    for row in range(len(parents)):
+        count(row, 1)
+    repeats = [row for row in range(len(parents)) if used[(parents[row], *rest[row])] > 1]
+    # shortcut: random trades run out on a Key close to every pair of a large table's parents,
+    # upgrade to an exact assignment if a source needs one; the integrity check reports it.
+    for _ in range(_TRADES * len(parents)):
+        while repeats and used[(parents[repeats[-1]], *rest[repeats[-1]])] < 2:
+            repeats.pop()
+        if not repeats:
+            break
+        row, other = repeats[-1], int(rng.integers(len(parents)))
+        if used[(parents[other], *rest[row])]:
+            continue
+        for r in (row, other):
+            count(r, -1)
+        parents[row], parents[other] = parents[other], parents[row]
+        for r in (row, other):
+            count(r, 1)
+        repeats.append(other)  # it may repeat another row now
+    return parents
 
 
 def _joint_parents(
