@@ -503,6 +503,16 @@ def _days(node: exp.Expr) -> tuple[exp.Expr, exp.Expr] | None:
     return None
 
 
+def output_step(answer: dict[str, Any], steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The Step for the file or page an answer names beside its SQL, which a SELECT cannot say.
+    None for plain rows; the checks of any Intent judge the name."""
+    kind, title = answer.get("output", "rows"), answer.get("title")
+    made: dict[str, Any] = {"name": f"s{len(steps) + 1}", "input": steps[-1]["name"]}
+    if kind in ("csv", "parquet"):
+        return [{**made, "op": "export", "folder": title, "format": kind}]
+    return [{**made, "op": "report", "title": title}] if kind == "page" else []
+
+
 class LiftingModel:
     """The same model, asked for SQL where Intent Compiler asks for an Intent. `answers` holds,
     for each Request it answered in SQL, why the SQL was not lifted; None when it was."""
@@ -530,5 +540,6 @@ class LiftingModel:
         except LiftError as error:
             self.answers[prompt.request] = str(error)
             return replace(reply, text=json.dumps({"answer": "unlifted"}))
+        intent["steps"] += output_step(answer, intent["steps"])
         self.answers[prompt.request] = None
         return replace(reply, text=json.dumps({"answer": "intent", "intent": intent}))
