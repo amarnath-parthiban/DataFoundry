@@ -93,10 +93,12 @@ def run_contract(
     defects: tuple[str, ...] = (),
     sample: bool = False,
     fresh: FreshService | None = None,
+    shorten: bool = True,
 ) -> ContractRun:
     """Test the service at `base_url`, which must be on this machine, and store the run.
     Destructive methods go only to the sample service (rule 9). With `fresh`, a Violation that
-    does not reproduce every time alone is replayed with its history too."""
+    does not reproduce every time alone is replayed with its history too, and its shortest
+    history is searched for unless `shorten` is off."""
     if fresh is not None and not sample:
         raise ValueError("Only the sample service can be started afresh.")
     if settings.destructive and not sample:
@@ -130,7 +132,7 @@ def run_contract(
         requests=report.requests,
         elapsed_s=report.elapsed_s,
         violations=tuple(
-            _replayed(engine, document, pinned, settings, violation, report.journal, fresh)
+            _replayed(engine, document, pinned, settings, violation, report.journal, fresh, shorten)
             for violation in distinct(report.violations)
         ),
         dropped=report.dropped,
@@ -178,6 +180,7 @@ def _replayed(
     violation: Violation,
     journal: Sequence[JournalEntry],
     fresh: FreshService | None,
+    shorten: bool,
 ) -> Violation:
     """Replayed against the same service right after the run (ticket 303). A reproduction
     that needed state other scenarios made and later removed shows as not reproduced, so with
@@ -190,7 +193,7 @@ def _replayed(
     with_history = shortest = None
     if fresh is not None and failed < REPLAYS:
         with_history = history_results(engine, document, settings, violation, journal, fresh)
-        if with_history == ("reproduced",) * REPLAYS:
+        if shorten and with_history == ("reproduced",) * REPLAYS:
             shortest = shortest_history(engine, document, settings, violation, journal, fresh)
     return violation.model_copy(
         update={
