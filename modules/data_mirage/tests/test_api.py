@@ -164,6 +164,49 @@ def test_generates_a_sqlite_copy_with_its_record(
     assert "gold" not in logged
 
 
+def test_a_declared_link_holds_beside_an_inferred_one_to_a_farther_table(tmp_path: Path) -> None:
+    # AdventureWorks with its foreign keys declared: the run also selects emailaddress ->
+    # businessentity, which holds ids that no person has.
+    path = tmp_path / "people.db"
+    people = [i for i in range(1, 61) if i % 4]
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.executescript(
+            "CREATE TABLE businessentity (businessentityid INTEGER PRIMARY KEY);"
+            "CREATE TABLE person (businessentityid INTEGER PRIMARY KEY"
+            " REFERENCES businessentity (businessentityid), lastname TEXT);"
+            "CREATE TABLE emailaddress (businessentityid INTEGER NOT NULL"
+            " REFERENCES person (businessentityid), emailaddressid INTEGER NOT NULL,"
+            " PRIMARY KEY (businessentityid, emailaddressid));"
+        )
+        connection.executemany(
+            "INSERT INTO businessentity VALUES (?)", [(i,) for i in range(1, 61)]
+        )
+        connection.executemany(
+            "INSERT INTO person VALUES (?, ?)", [(i, f"name {i}") for i in people]
+        )
+        connection.executemany(
+            "INSERT INTO emailaddress VALUES (?, ?)", [(i, n) for n, i in enumerate(people)]
+        )
+    adapters, run_id = _analyzed(path)
+    uses = {
+        r.parent_asset: r.use
+        for r in sa.schema_graph(adapters, run_id).relationships
+        if r.child_asset == "main.emailaddress"
+    }
+    assert uses == {"main.person": "declared", "main.businessentity": "selected"}
+
+    made = api.generate(
+        adapters,
+        run_id,
+        datasets=api.in_memory(),
+        password_of=_no_password,
+        trace_id="a" * 32,
+        out=tmp_path / "copy.sqlite",
+    )
+    assert len(made.dataset.relationships) == 3
+    assert [c for c in made.dataset.checks if c.violations] == []
+
+
 def test_generates_a_parquet_folder_with_its_manifest(tmp_path: Path) -> None:
     adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
     out = tmp_path / "shop"
