@@ -152,6 +152,15 @@ def test_the_model_is_asked_for_sql_and_only_an_intent_or_a_refusal_comes_back(
     assert model.answers == {"How many orders?": None}
     assert inner.asked != [prompt]  # another prompt, over the same source
 
+    named = {"answer": "sql", "sql": "SELECT order_id FROM orders", "title": "all_orders"}
+    given, _, _ = answered({**named, "output": "parquet"})
+    export = {"op": "export", "folder": "all_orders", "format": "parquet"}
+    assert given["intent"]["steps"][-1] == {"name": "s3", "input": "s2", **export}
+    assert len(load_document(given["intent"]).steps) == 3
+    given, _, _ = answered({**named, "output": "page"})
+    assert given["intent"]["steps"][-1]["op"] == "report"
+    assert len(answered({**named, "output": "rows"})[0]["intent"]["steps"]) == 2
+
     given, model, _ = answered({"answer": "sql", "sql": "DROP TABLE orders"})
     assert given == {"answer": "unlifted"}
     assert model.answers == {"How many orders?": "a drop"}
