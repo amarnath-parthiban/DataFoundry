@@ -70,6 +70,9 @@ class Violation(BaseModel):
     # The position of its failing request in the run's journal, from 1. None in runs from
     # before the journal, and when a size limit cut the journal before it.
     failed_at: int | None = None
+    # Of REPLAYS more, each on a fresh service after the requests the run had sent before the
+    # reproduction. None when not tried: it reproduced alone, or no fresh service was at hand.
+    replays_failed_with_history: int | None = None
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -130,3 +133,33 @@ def blank(text: str, secrets: Sequence[str]) -> str:
         if secret:
             text = text.replace(secret, FILTERED)
     return text
+
+
+def outcome(violation: Violation) -> str:
+    """How its replays went, as the CLI and the reports print it."""
+    if violation.replays_failed is None:
+        return "not replayable"
+    return counts(violation.replays_failed, violation.replays_failed_with_history)
+
+
+def counts(alone: int, with_history: int | None) -> str:
+    text = f"reproduced {alone}/{REPLAYS}"
+    if with_history is None:
+        return text
+    return f"{text} alone, {with_history}/{REPLAYS} from a clean start with its history"
+
+
+def history(violation: Violation, journal: Sequence[JournalEntry]) -> Sequence[JournalEntry] | None:
+    """The requests of the run before `violation`'s reproduction began; None when the journal
+    does not hold the reproduction."""
+    # shortcut: requests sent between the reproduction's own steps are left out, so a failure
+    # they caused stays lost; send them too once a defect is missed for it.
+    if violation.failed_at is None or violation.failed_at > len(journal):
+        return None
+    start = violation.failed_at - 1
+    for step in reversed(violation.reproduction[:-1]):
+        found = next((at for at in range(start - 1, -1, -1) if journal[at].request == step), None)
+        if found is None:
+            return None
+        start = found
+    return journal[:start]

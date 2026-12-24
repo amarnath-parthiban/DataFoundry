@@ -2,6 +2,7 @@
 
 import hashlib
 from collections.abc import Sequence
+from contextlib import nullcontext
 from uuid import UUID, uuid4
 
 import pytest
@@ -12,11 +13,13 @@ from contract_breaker.application.run import local_settings, run_contract, sampl
 from contract_breaker.domain.target import TargetError, pinned_loopback
 from contract_breaker.domain.violation import (
     REPLAYS,
+    JournalEntry,
     RecordedRequest,
     ResponseSummary,
     Violation,
     distinct,
     headline,
+    history,
     scrub,
     violation_id,
 )
@@ -103,6 +106,7 @@ class FakeEngine:
     def __init__(self, *results: ReplayResult) -> None:
         self.calls: list[tuple[str, str, RunSettings]] = []
         self.replays: list[tuple[str, str]] = []
+        self.histories: list[tuple[JournalEntry, ...]] = []
         self.results = list(results or ("reproduced", "not_reproduced", "reproduced"))
 
     def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
@@ -119,9 +123,15 @@ class FakeEngine:
         )
 
     def replay(
-        self, document: str, base_url: str, settings: RunSettings, engine_replay: str
+        self,
+        document: str,
+        base_url: str,
+        settings: RunSettings,
+        engine_replay: str,
+        history: Sequence[JournalEntry] = (),
     ) -> ReplayResult:
         self.replays.append((document, base_url))
+        self.histories.append(tuple(history))
         return self.results[(len(self.replays) - 1) % len(self.results)]
 
 
@@ -173,6 +183,47 @@ def test_each_violation_is_replayed_three_times_right_after_the_run() -> None:
 
     assert engine.replays == [(DOCUMENT, "http://127.0.0.1:9000")] * REPLAYS
     assert run.violations[0].replays_failed == 2  # reproduced, not, reproduced
+
+
+def _entry(method: str, name: str) -> JournalEntry:
+    return JournalEntry(
+        sent_by="engine",
+        request=RecordedRequest(
+            method=method, url=f"http://127.0.0.1/{name}", headers={}, body=None
+        ),
+        status_code=200,
+        response_sha256="a",
+    )
+
+
+def test_history_is_what_came_before_the_reproduction() -> None:
+    first, made, between, failing = (_entry("GET", name) for name in ("a", "b", "c", "d"))
+    journal = [first, made, between, failing]
+    alone = _violation(1).model_copy(update={"reproduction": (failing.request,), "failed_at": 4})
+    chain = alone.model_copy(update={"reproduction": (made.request, failing.request)})
+
+    assert history(alone, journal) == [first, made, between]
+    assert history(chain, journal) == [first]  # the reproduction sends `made` itself
+    assert history(alone.model_copy(update={"failed_at": 1}), [failing]) == []
+    # Cut short, stored before the journal, or a step it does not hold: no history to send.
+    assert history(alone, journal[:3]) is None
+    assert history(alone.model_copy(update={"failed_at": None}), journal) is None
+    assert history(chain, [first, between, between, failing]) is None
+
+
+def test_only_the_sample_service_is_started_afresh() -> None:
+    with pytest.raises(ValueError, match="sample"):
+        run_contract(
+            FakeEngine(),
+            "spec.json",
+            "http://localhost:9000",
+            local_settings(seed=1),
+            resolve=_loopback,
+            read_spec=lambda _: DOCUMENT,
+            runs=InMemoryContractRunRepository(),
+            trace_id="t-1",
+            fresh=lambda: nullcontext("http://127.0.0.1:1"),
+        )
 
 
 def _stored(engine: FakeEngine | None = None) -> tuple[InMemoryContractRunRepository, UUID]:

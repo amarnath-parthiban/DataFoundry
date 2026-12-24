@@ -261,6 +261,7 @@ def _violation(row: dict[str, Any]) -> Violation:
         "engine_replay",
         "replays_failed",
         "failed_at",
+        "replays_failed_with_history",
     )
     fields = {name: row[name] for name in names}
     response = {"status_code": row["status_code"], "content_type": row["content_type"]}

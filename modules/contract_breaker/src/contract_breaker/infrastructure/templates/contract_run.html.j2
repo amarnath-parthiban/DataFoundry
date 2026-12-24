@@ -43,7 +43,7 @@ dl.settings dd { margin: 0; }
       <thead><tr><th scope="col">Operation</th><th scope="col">Check</th><th scope="col">Code</th><th scope="col" class="num">Status</th><th scope="col">Replays</th><th scope="col">Verdict</th><th scope="col">Violation ID</th></tr></thead>
       <tbody>
       {%- for id, v, verdict in found %}
-        <tr><td class="mono"><a href="#v-{{ id }}">{{ v.method }} {{ v.path }}</a></td><td class="mono">{{ v.check }}</td><td class="mono">{{ v.code }}</td><td class="num">{{ v.response.status_code }}</td><td>{% if v.replays_failed is none %}not replayable{% else %}reproduced {{ v.replays_failed }}/{{ replays }}{% if v.replays_failed == 0 %}, not reproduced{% elif v.replays_failed < replays %}, flaky{% endif %}{% endif %}</td><td>{% if verdict %}{{ "defect" if verdict.decision == "accept" else "rejected" }}{% else %}none yet{% endif %}</td><td class="mono">{{ id }}</td></tr>
+        <tr><td class="mono"><a href="#v-{{ id }}">{{ v.method }} {{ v.path }}</a></td><td class="mono">{{ v.check }}</td><td class="mono">{{ v.code }}</td><td class="num">{{ v.response.status_code }}</td><td>{% if v.replays_failed is none %}not replayable{% else %}reproduced {{ v.replays_failed }}/{{ replays }}{% if v.replays_failed == 0 %}, not reproduced{% elif v.replays_failed < replays %}, flaky{% endif %}{% if v.replays_failed_with_history is not none %}; from a clean start with its history {{ v.replays_failed_with_history }}/{{ replays }}{% endif %}{% endif %}</td><td>{% if verdict %}{{ "defect" if verdict.decision == "accept" else "rejected" }}{% else %}none yet{% endif %}</td><td class="mono">{{ id }}</td></tr>
       {%- endfor %}
       </tbody>
     </table></div>

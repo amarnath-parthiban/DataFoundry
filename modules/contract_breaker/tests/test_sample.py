@@ -7,6 +7,7 @@ from contract_breaker import api
 from contract_breaker.application.ports import EngineReport, RunSettings
 from contract_breaker.application.replay import replay_violation
 from contract_breaker.application.run import local_settings, run_contract, sample_settings
+from contract_breaker.domain.violation import history
 from contract_breaker.evaluation.sample_service import SPEC_PATH, create_app, serve
 from contract_breaker.infrastructure.network import resolve
 from contract_breaker.infrastructure.repositories import InMemoryContractRunRepository
@@ -92,8 +93,35 @@ def test_a_defect_reproduces_on_replay_against_the_same_service(
 
     assert again.results == ("reproduced",) * api.REPLAYS
     # A fresh sample has no author: the stored POST names one the run had made, so there the
-    # same reproduction does not show the defect.
-    assert api.replay(runs, found).reproduced == 0
+    # same reproduction does not show the defect, until the run's earlier requests are sent.
+    replayed = api.replay(runs, found)
+    assert replayed.reproduced == 0
+    assert replayed.history_results == ("reproduced",) * api.REPLAYS
+
+
+def test_a_violation_that_lost_its_state_reproduces_with_its_history() -> None:
+    runs = api.in_memory()
+    defect = "book_put_unknown_author_server_error"
+
+    run = api.run(runs, "sample", trace_id="t", defects=[defect])
+
+    found = next(v for v in run.violations if v.check == "not_a_server_error")
+    assert (found.replays_failed, found.replays_failed_with_history) == (0, api.REPLAYS)
+    assert api.outcome(found) == "reproduced 0/3 alone, 3/3 from a clean start with its history"
+    # The defect is what fails, not the history: with it off, the same requests pass.
+    document = runs.document(run.contract_sha256)
+    before = history(found, runs.journal(run.id))
+    assert document
+    assert before
+    assert found.engine_replay
+    with serve(create_app()) as url:
+        result = SchemathesisCli().replay(document, url, run.settings, found.engine_replay, before)
+    assert result == "not_reproduced"
+    # A service that answers the history otherwise is not in the run's state: undecided.
+    other = [before[0].model_copy(update={"response_sha256": "0" * 64}), *before[1:]]
+    with serve(create_app(frozenset({defect}))) as url:
+        result = SchemathesisCli().replay(document, url, run.settings, found.engine_replay, other)
+    assert result == "inconclusive"
 
 
 def test_the_journal_is_what_the_service_received() -> None:

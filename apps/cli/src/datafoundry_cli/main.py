@@ -1179,16 +1179,11 @@ def contract_run(
     if not found.violations:
         typer.echo("No violation found.", err=True)
     for violation in found.violations:
-        replayed = (
-            "not replayable"
-            if violation.replays_failed is None
-            else f"reproduced {violation.replays_failed}/{contract.REPLAYS}"
-        )
         typer.echo(
             f"{contract.violation_id(found.id, violation)}  "
             f"{violation.method} {violation.path}  {violation.check}  "
             f"[{violation.response.status_code}] {violation.message.splitlines()[0]}  "
-            f"({replayed})",
+            f"({contract.outcome(violation)})",
             err=True,
         )
     typer.echo(found.id)
@@ -1210,7 +1205,8 @@ def contract_replay(
     as_json: AsJson = False,
 ) -> None:
     """Send a stored Violation's reproduction again, three times, and run its check each time.
-    A sample run's Violation goes to a fresh sample service with the run's defects on."""
+    A sample run's Violation goes to a fresh sample service with the run's defects on. If it
+    does not fail every time there, the requests the run had sent before it are sent first."""
     report = contract.replay(
         contract_store(), _uuid(violation_id, "Violation"), allow_local=allow_local
     )
@@ -1218,7 +1214,12 @@ def contract_replay(
         typer.echo(report.model_dump_json(indent=2))
         return
     typer.echo(", ".join(report.results), err=True)
-    typer.echo(f"reproduced {report.reproduced}/{len(report.results)}")
+    history = report.history_results
+    if history is not None:
+        typer.echo(f"With its history: {', '.join(history)}", err=True)
+    typer.echo(
+        contract.counts(report.reproduced, None if history is None else history.count("reproduced"))
+    )
 
 
 @contract_app.command("verdict")

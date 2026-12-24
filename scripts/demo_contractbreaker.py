@@ -54,14 +54,9 @@ def main() -> int:
     print(f"With {DEFECT} on ({api.DEFECTS[DEFECT]}):")
     print(f"  {defective.requests} requests, {len(defective.violations)} Violations.\n")
     for violation in defective.violations:
-        replays = (
-            "not replayable"
-            if violation.replays_failed is None
-            else f"reproduced {violation.replays_failed}/{api.REPLAYS}"
-        )
         print(
             f"{violation.method} {violation.path}  {violation.check}"
-            f"  [{violation.response.status_code}]  {replays}"
+            f"  [{violation.response.status_code}]  {api.outcome(violation)}"
         )
         print("  " + violation.message.replace("\n", "\n  "))
         for request in violation.reproduction:

@@ -192,7 +192,7 @@ def contract_run(store: contract.ContractRunRepository, run_id: uuid.UUID) -> Ro
             # As `contract run` prints them. Without a replay file there is nothing to replay.
             "reproduced": None
             if violation.replays_failed is None
-            else f"{violation.replays_failed}/{contract.REPLAYS}",
+            else contract.outcome(violation).removeprefix("reproduced "),
             "replay": None
             if violation.engine_replay is None
             else f"datafoundry contract replay {id_}{local}",

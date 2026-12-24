@@ -36,6 +36,7 @@ def _run(violations: int) -> api.ContractRun:
             engine_replay='{"case_id": "a", "sequence": [{"b": 1, "a": 2}]}',  # key order kept
             replays_failed=2,
             failed_at=1,
+            replays_failed_with_history=3,
         )
         for check in ("not_a_server_error", "status_code_conformance")[:violations]
     ]

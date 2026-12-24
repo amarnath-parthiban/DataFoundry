@@ -22,7 +22,12 @@ import tempfile
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from xml.sax.saxutils import escape
+
+import requests
+from requests.hooks import default_hooks
+from requests.structures import CaseInsensitiveDict
 
 from contract_breaker.application.ports import (
     EngineReport,
@@ -47,6 +52,7 @@ from contract_breaker.domain.violation import (
 EXCLUDED_METHODS = ("POST", "PUT", "PATCH", "DELETE", "TRACE")
 STDOUT_TAIL = 2000
 REPLAY_TIMEOUT_S = 120
+RESEND_TIMEOUT_S = 30
 HOOKS_ENV = "SCHEMATHESIS_HOOKS"
 # Imported by Schemathesis in its own process, never here: it imports Schemathesis.
 OWN_CHECKS = "contract_breaker.infrastructure.own_checks"
@@ -117,16 +123,24 @@ class SchemathesisCli:
             return report.model_copy(update={"reports": kept_reports(reports, secrets)})
 
     def replay(
-        self, document: str, base_url: str, settings: RunSettings, engine_replay: str
+        self,
+        document: str,
+        base_url: str,
+        settings: RunSettings,
+        engine_replay: str,
+        history: Sequence[JournalEntry] = (),
     ) -> ReplayResult:
         """`st replay` on the one crash file: it exits 0 when every check passes, 1 when one
-        fails again (on any of its up to three attempts), 2 when it could not decide."""
+        fails again (on any of its up to three attempts), 2 when it could not decide. `history`
+        only rebuilds the state; the check that decides is still Schemathesis's."""
         secrets = _secrets(settings)
         crash = json.loads(engine_replay)
-        if not settings.destructive and any(
-            step["method"] not in SAFE_METHODS for step in crash["sequence"]
-        ):
+        methods = [step["method"] for step in crash["sequence"]]
+        methods += [entry.request.method for entry in history]
+        if not settings.destructive and any(method not in SAFE_METHODS for method in methods):
             raise EngineError("Only GET, HEAD and OPTIONS are replayed to a user's service.")
+        if not _resent(base_url, history):
+            return "inconclusive"
         with tempfile.TemporaryDirectory(prefix="contractbreaker-") as tmp:
             work = Path(tmp)
             spec, config = _prepare(work, document, settings)
@@ -149,6 +163,29 @@ class SchemathesisCli:
         if done.returncode == 0:
             return "not_reproduced"
         return "reproduced" if done.returncode == 1 else "inconclusive"
+
+
+def _resent(base_url: str, history: Sequence[JournalEntry]) -> bool:
+    """Send `history` to `base_url` in order; whether every answer was the recorded one."""
+    with requests.Session() as session:
+        session.trust_env = False  # no proxy and no .netrc credential
+        for entry in history:
+            sent = urlsplit(entry.request.url)
+            # As recorded: `Request` would re-encode the URL and add headers of its own.
+            again = requests.PreparedRequest()
+            again.method = entry.request.method
+            again.url = base_url + sent.path + (f"?{sent.query}" if sent.query else "")
+            again.headers = CaseInsensitiveDict(entry.request.headers)
+            again.headers.pop("Host", None)  # the fresh service has another port
+            again.body = entry.request.body
+            again.hooks = default_hooks()
+            response = session.send(again, allow_redirects=False, timeout=RESEND_TIMEOUT_S)
+            if (
+                response.status_code != entry.status_code
+                or hashlib.sha256(response.content).hexdigest() != entry.response_sha256
+            ):
+                return False
+    return True
 
 
 def parse_reports(
