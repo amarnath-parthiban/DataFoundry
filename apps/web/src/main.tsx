@@ -62,6 +62,8 @@ const TABS = [
   { id: "plans", label: "Plans" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+/** What an address can name: a tab, or a PlanRun, which the Plans tab lists. */
+type Place = Tab | "plan-runs";
 
 const FILTERS = [
   { id: "open", label: "No Verdict yet" },
@@ -77,6 +79,8 @@ async function get<T>(path: string): Promise<T> {
   const response = await fetch(path).catch(() => {
     throw new Error("Could not reach datafoundry serve. Check that it is running, then try again.");
   });
+  if (response.status === 404)
+    throw new Error("No such record here. The address may come from another workspace or be cut short.");
   if (!response.ok)
     throw new Error(
       `Could not load ${path}: the server answered ${response.status}. Check that datafoundry serve is running, then try again.`,
@@ -103,20 +107,32 @@ function useLoad<T>(path: string | undefined): [Loaded<T>, () => void] {
   return [state, useCallback(() => setTick((t) => t + 1), [])];
 }
 
-/** The tab and run in the address (`#review/<run-id>`, `#contracts/<run-id>`), so Back and a reload keep the place. */
-function useRoute(): [Tab, string | undefined] {
-  const read = () => {
-    const [tab, run] = window.location.hash.slice(1).split("/");
-    // The fragment is any link's to set: only a UUID reaches a fetch path.
-    return [TABS.some((t) => t.id === tab) ? (tab as Tab) : "review", run && UUID.test(run) ? run : undefined] as const;
-  };
-  const [route, setRoute] = useState(read);
+/** The place and record in the address (`#datasets/<id>`, `#sources/<name>`), so Back, a reload and a copied address keep them. */
+function readRoute(): { place: Place; id?: string } {
+  const [head, ...rest] = window.location.hash.slice(1).split("/");
+  const place = head === "plan-runs" || TABS.some((t) => t.id === head) ? (head as Place) : "review";
+  let id: string | undefined;
+  try {
+    id = decodeURIComponent(rest.join("/"));
+  } catch {
+    // A malformed escape names no record.
+  }
+  // The fragment is any link's to set: only a UUID reaches a fetch path. A source's name is
+  // sent as an encoded query value.
+  return { place, id: id && (place === "sources" || UUID.test(id)) ? id : undefined };
+}
+
+function useRoute() {
+  const [route, setRoute] = useState(readRoute);
   useEffect(() => {
-    const onChange = () => setRoute(read());
+    const onChange = () => {
+      setRoute(readRoute());
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
-  return [route[0], route[1]];
+  return route;
 }
 
 function columns(names?: string[]) {
@@ -175,9 +191,15 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 const ID_COLUMNS = new Set(["id", "run", "snapshot", "plan", "workflow_run"]);
-const LABELS: Record<string, string> = { id: "ID", url: "URL" };
+const LABELS: Record<string, string> = {
+  id: "ID",
+  url: "URL",
+  sql: "SQL",
+  sha256: "SHA-256",
+  dcr_share: "DCR share",
+};
 /** The list columns that hold a timestamp; any other value is shown as it is. */
-const STAMPS = new Set(["created", "compiled", "started"]);
+const STAMPS = new Set(["created", "compiled", "started", "finished", "first_seen", "approved_at", "at"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const stamp = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -195,26 +217,36 @@ function counted(value: Value, noun: string): string {
   return `${shown(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
+function rounded(value: number | null): number | null {
+  return value === null ? null : Math.round(value * 1000) / 1000;
+}
+
 function shown(value: Value): string {
   if (value === null) return "none";
   if (typeof value === "boolean") return value ? "yes" : "no";
   return String(value);
 }
 
-function Records({ path, empty, title }: { path: string; empty: ReactNode; title?: string }) {
-  const [state, retry] = useLoad<Row[]>(path);
-  const body = state.error ? (
-    <Problem text={state.error} retry={retry} />
-  ) : !state.data ? (
-    <Skeleton />
-  ) : state.data.length === 0 ? (
-    <Empty>{empty}</Empty>
+/** Which columns of a list open a record, and where. */
+type Links = Record<string, Place>;
+
+function Cell({ column, value, links }: { column: string; value: Value; links: Links }) {
+  const id = ID_COLUMNS.has(column) && typeof value === "string" && UUID.test(value);
+  const content = id ? <span title={value}>{value.slice(0, 8)}</span> : when(column, value);
+  return links[column] && value !== null ? (
+    <a href={`#${links[column]}/${encodeURIComponent(String(value))}`}>{content}</a>
   ) : (
+    content
+  );
+}
+
+function RowTable({ rows, links = {} }: { rows: Row[]; links?: Links }) {
+  return (
     <div className="table-wrap">
       <table>
         <thead>
           <tr>
-            {Object.keys(state.data[0]).map((c) => (
+            {Object.keys(rows[0]).map((c) => (
               <th key={c} scope="col">
                 {label(c)}
               </th>
@@ -222,11 +254,11 @@ function Records({ path, empty, title }: { path: string; empty: ReactNode; title
           </tr>
         </thead>
         <tbody>
-          {state.data.map((row, i) => (
+          {rows.map((row, i) => (
             <tr key={String(row.id ?? i)}>
               {Object.entries(row).map(([c, v]) => (
                 <td key={c} className={ID_COLUMNS.has(c) ? "mono id" : typeof v === "number" ? "num" : undefined}>
-                  {when(c, v)}
+                  <Cell column={c} value={v} links={links} />
                 </td>
               ))}
             </tr>
@@ -235,11 +267,362 @@ function Records({ path, empty, title }: { path: string; empty: ReactNode; title
       </table>
     </div>
   );
+}
+
+function Records({ path, empty, title, links }: { path: string; empty: ReactNode; title: string; links: Links }) {
+  const [state, retry] = useLoad<Row[]>(path);
   return (
     <section className="records">
-      {title && <h2>{title}</h2>}
-      {body}
+      <h2>{title}</h2>
+      {state.error ? (
+        <Problem text={state.error} retry={retry} />
+      ) : !state.data ? (
+        <Skeleton />
+      ) : state.data.length === 0 ? (
+        <Empty>{empty}</Empty>
+      ) : (
+        <RowTable rows={state.data} links={links} />
+      )}
     </section>
+  );
+}
+
+/** One record: its whole ID, which the CLI takes, its facts and what it holds. */
+function Detail(props: { back: Tab; title: string; id?: string; facts: Row; links?: Links; children?: ReactNode }) {
+  const { back, title, id, facts, links = {}, children } = props;
+  return (
+    <article className="detail">
+      <p className="back">
+        <a href={`#${back}`}>All {TABS.find((t) => t.id === back)?.label}</a>
+      </p>
+      <h2>
+        {title} {id && <span className="mono run-id">{id}</span>}
+      </h2>
+      <dl className="facts">
+        {Object.entries(facts).map(([c, v]) => (
+          <div key={c}>
+            <dt>{label(c)}</dt>
+            <dd>
+              <Cell column={c} value={v} links={links} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {children}
+    </article>
+  );
+}
+
+function Part({ title, rows, none }: { title: string; rows: Row[]; none: string }) {
+  return (
+    <section>
+      <h3>{title}</h3>
+      {rows.length ? <RowTable rows={rows} /> : <p className="none">{none}</p>}
+    </section>
+  );
+}
+
+/** Loads one record's report and draws it; `draw` picks the fields, so nothing else is shown. */
+function Load<T>({ path, draw }: { path: string; draw: (data: T) => ReactNode }) {
+  const [state, retry] = useLoad<T>(path);
+  if (state.error) return <Problem text={state.error} retry={retry} />;
+  return state.data ? draw(state.data) : <Skeleton rows={8} />;
+}
+
+const NOT_RECORDED = "not recorded";
+const list = (names: string[]) => (names.length ? names.join(", ") : null);
+
+const NO_RUNS = (
+  <>
+    No runs yet. Analyze a source with <code>datafoundry analyze &lt;name&gt;</code>.
+  </>
+);
+
+function SourceDetail({ name }: { name: string }) {
+  return (
+    <Load<Row[]>
+      path="/api/sources"
+      draw={(sources) => {
+        const source = sources.find((s) => s.name === name);
+        if (!source) return <Problem text={`No source is named ${name}.`} />;
+        const { name: _, ...facts } = source;
+        return (
+          <Detail back="sources" title={name} facts={facts}>
+            <Records
+              path={`/api/runs?source=${encodeURIComponent(name)}`}
+              title="Analysis runs"
+              links={{ id: "review" }}
+              empty={NO_RUNS}
+            />
+          </Detail>
+        );
+      }}
+    />
+  );
+}
+
+type Dataset = {
+  analysis_run_id: string;
+  data_source: string;
+  created_at: string;
+  code_commit: string | null;
+  series: string | null;
+  sha256: string;
+  config: { seed: number; generator: string };
+  tables: { name: string; rows: number }[];
+  checks: { kind: string; subject: string; violations: number }[];
+  fidelity: { columns: { table: string; column: string; metric: string; score: number; null_score: number }[] };
+  privacy_risk: {
+    tables: { table: string; exact_copy_rate: number; dcr_share: number | null }[];
+    warnings: { kind: string; table: string; column: string | null }[];
+  };
+};
+
+function DatasetDetail({ id }: { id: string }) {
+  return (
+    <Load<Dataset>
+      path={`/api/datasets/${id}`}
+      draw={(d) => (
+        <Detail
+          back="datasets"
+          title={`Synthetic ${d.data_source}`}
+          id={id}
+          links={{ run: "review" }}
+          facts={{
+            run: d.analysis_run_id,
+            created: d.created_at,
+            series: d.series,
+            seed: d.config.seed,
+            generator: d.config.generator,
+            code_commit: d.code_commit ?? NOT_RECORDED,
+            sha256: d.sha256,
+          }}
+        >
+          <Part title="Tables" none="No tables." rows={d.tables.map((t) => ({ table: t.name, rows: t.rows }))} />
+          <Part
+            title="Integrity checks"
+            none="No Key or Relationship to check."
+            rows={d.checks.map((c) => ({ check: c.kind, subject: c.subject, violations: c.violations }))}
+          />
+          <Part
+            title="Privacy warnings"
+            none="No warning. That is a measurement, not a privacy guarantee."
+            rows={d.privacy_risk.warnings.map((w) => ({ warning: w.kind, table: w.table, column: w.column }))}
+          />
+          <Part
+            title="Privacy measurements"
+            none="No table was measured."
+            rows={d.privacy_risk.tables.map((t) => ({
+              table: t.table,
+              exact_copy_rate: rounded(t.exact_copy_rate),
+              dcr_share: rounded(t.dcr_share),
+            }))}
+          />
+          <Part
+            title="Column fidelity (1 is identical)"
+            none="No column was measured."
+            rows={d.fidelity.columns.map((c) => ({
+              table: c.table,
+              column: c.column,
+              metric: c.metric,
+              score: rounded(c.score),
+              null_score: rounded(c.null_score),
+            }))}
+          />
+        </Detail>
+      )}
+    />
+  );
+}
+
+type Observation = {
+  metric: string;
+  observed: number | null;
+  healthy_median: number | null;
+  detail: string | null;
+};
+type Investigation = {
+  investigation: {
+    workflow_run_id: string;
+    healthy_run_ids: string[];
+    created_at: string;
+    algorithm_version: string;
+    code_commit: string | null;
+    config: { threshold: number };
+    suspects: {
+      rank: number;
+      node: string;
+      failure_class: string | null;
+      score: number;
+      first_seen: string | null;
+      evidence: { observations: Observation[] };
+    }[];
+  };
+  workflow_run: { namespace: string; state: string };
+  verdicts: (Verdict & { node: string })[];
+};
+
+function observation({ metric, observed, healthy_median, detail }: Observation): string {
+  const measured = observed === null ? "" : ` ${rounded(observed)}`;
+  const healthy = healthy_median === null ? "" : `, healthy median ${rounded(healthy_median)}`;
+  return `${metric}${measured}${healthy}${detail ? `: ${detail}` : ""}`;
+}
+
+function InvestigationDetail({ id }: { id: string }) {
+  return (
+    <Load<Investigation>
+      path={`/api/investigations/${id}`}
+      draw={({ investigation: i, workflow_run, verdicts }) => {
+        const counted = i.suspects.filter((s) => s.score >= i.config.threshold);
+        const decided = new Map(verdicts.map((v) => [v.node, `${v.decision}, by ${v.decided_by}`]));
+        return (
+          <Detail
+            back="investigations"
+            title={workflow_run.namespace}
+            id={id}
+            facts={{
+              // Whole, as `datafoundry autopsy investigate` takes it; it has no detail of its own.
+              investigated_run: i.workflow_run_id,
+              run_state: workflow_run.state,
+              created: i.created_at,
+              healthy_runs_compared: i.healthy_run_ids.length,
+              algorithm_version: i.algorithm_version,
+              code_commit: i.code_commit ?? NOT_RECORDED,
+            }}
+          >
+            <Part
+              title="Suspects"
+              none="No anomaly found: no Suspect reached the threshold."
+              rows={counted.map((s) => ({
+                rank: s.rank,
+                suspect: s.node,
+                failure_class: s.failure_class,
+                score: rounded(s.score),
+                first_seen: s.first_seen,
+                strongest_evidence: s.evidence.observations.slice(0, 1).map(observation)[0] ?? null,
+                verdict: decided.get(s.node) ?? null,
+              }))}
+            />
+            <p className="none">A score ranks the Suspects; it is not a probability.</p>
+          </Detail>
+        );
+      }}
+    />
+  );
+}
+
+type Issue = { code: string; message: string; step: string | null };
+type PlanReport = {
+  intent: { source: string; origin: string };
+  attempt: {
+    outcome: string;
+    compiled_at: string;
+    issues: Issue[];
+    plan: {
+      approval_needed: boolean;
+      warnings: Issue[];
+      steps: { name: string; op: string; sql: string }[];
+    } | null;
+    plan_hash: string | null;
+  };
+  approvals: { plan_hash: string; approved_by: string; approved_at: string }[];
+};
+
+function PlanDetail({ id }: { id: string }) {
+  return (
+    <Load<PlanReport>
+      path={`/api/plans/${id}`}
+      draw={({ intent, attempt, approvals }) => (
+        <Detail
+          back="plans"
+          title={attempt.plan ? "Plan" : "Refused Intent"}
+          id={id}
+          links={{ source: "sources" }}
+          facts={{
+            source: intent.source,
+            origin: intent.origin,
+            outcome: attempt.outcome,
+            compiled: attempt.compiled_at,
+            approval_needed: attempt.plan?.approval_needed ?? null,
+            plan_hash: attempt.plan_hash,
+          }}
+        >
+          {attempt.plan ? (
+            <>
+              <Part
+                title="Steps"
+                none="No steps."
+                rows={attempt.plan.steps.map((s) => ({ step: s.name, operation: s.op, sql: s.sql }))}
+              />
+              <Part title="Warnings" none="No warnings." rows={attempt.plan.warnings.map(issue)} />
+              <Part
+                title="Approvals"
+                none="No one has approved this Plan."
+                rows={approvals
+                  .filter((a) => a.plan_hash === attempt.plan_hash)
+                  .map((a) => ({ approved_by: a.approved_by, approved_at: a.approved_at }))}
+              />
+            </>
+          ) : (
+            <Part title="Why it was refused" none="No issue was recorded." rows={attempt.issues.map(issue)} />
+          )}
+        </Detail>
+      )}
+    />
+  );
+}
+
+const issue = (i: Issue): Row => ({ step: i.step, issue: i.message, code: i.code });
+
+type PlanRunReport = {
+  plan: PlanReport;
+  run: {
+    plan_id: string;
+    started_at: string;
+    finished_at: string;
+    outcome: string;
+    failed_step: string | null;
+    failure_class: string | null;
+    check_rule: string | null;
+    check_count: number | null;
+    result_rows: number | null;
+    result_columns: string[];
+    exports: string[];
+    code_commit: string | null;
+  };
+  events: { name: string; at: string }[];
+};
+
+function PlanRunDetail({ id }: { id: string }) {
+  return (
+    <Load<PlanRunReport>
+      path={`/api/plan-runs/${id}`}
+      draw={({ plan, run, events }) => (
+        <Detail
+          back="plans"
+          title="Plan run"
+          id={id}
+          links={{ plan: "plans", source: "sources" }}
+          facts={{
+            plan: run.plan_id,
+            source: plan.intent.source,
+            started: run.started_at,
+            finished: run.finished_at,
+            outcome: run.outcome,
+            failed_step: run.failed_step,
+            failure_class: run.failure_class,
+            broken_check: run.check_rule,
+            rows_that_broke_it: run.check_count,
+            result_rows: run.result_rows,
+            result_columns: list(run.result_columns),
+            exports: list(run.exports),
+            code_commit: run.code_commit ?? NOT_RECORDED,
+          }}
+        >
+          <Part title="Events" none="No events." rows={events.map((e) => ({ event: e.name, at: e.at }))} />
+        </Detail>
+      )}
+    />
   );
 }
 
@@ -519,13 +902,23 @@ function Contracts({ runId }: { runId?: string }) {
 }
 
 function App() {
-  const [tab, runId] = useRoute();
+  const { place, id } = useRoute();
+  const tab = place === "plan-runs" ? "plans" : place;
   useEffect(() => {
-    document.title = `${TABS.find((t) => t.id === tab)?.label} · DataFoundry`;
-  }, [tab]);
+    const name = TABS.find((t) => t.id === tab)?.label;
+    document.title = `${id ? `${UUID.test(id) ? id.slice(0, 8) : id} · ` : ""}${name} · DataFoundry`;
+  }, [tab, id]);
   return (
     <>
-      <a className="skip" href="#main">
+      <a
+        className="skip"
+        href="#main"
+        onClick={(e) => {
+          // The fragment holds the place; following the link would lose it.
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+      >
         Skip to content
       </a>
       <header className="topbar">
@@ -557,12 +950,14 @@ function App() {
           </ul>
         </nav>
       </header>
-      <main id="main">
-        {tab === "review" && <Review runId={runId} />}
-        {tab === "sources" && (
+      <main id="main" tabIndex={-1}>
+        {place === "review" && <Review runId={id} />}
+        {place === "sources" && id && <SourceDetail key={id} name={id} />}
+        {place === "sources" && !id && (
           <Records
             path="/api/sources"
             title="Sources"
+            links={{ name: "sources" }}
             empty={
               <>
                 No sources yet. Register one with <code>datafoundry source add &lt;name&gt; &lt;url&gt;</code>.
@@ -570,21 +965,20 @@ function App() {
             }
           />
         )}
-        {tab === "runs" && (
+        {place === "runs" && (
           <Records
             path="/api/runs"
             title="Analysis runs"
-            empty={
-              <>
-                No runs yet. Analyze a source with <code>datafoundry analyze &lt;name&gt;</code>.
-              </>
-            }
+            links={{ id: "review", source: "sources" }}
+            empty={NO_RUNS}
           />
         )}
-        {tab === "datasets" && (
+        {place === "datasets" && id && <DatasetDetail key={id} id={id} />}
+        {place === "datasets" && !id && (
           <Records
             path="/api/datasets"
             title="Synthetic datasets"
+            links={{ id: "datasets", run: "review" }}
             empty={
               <>
                 No datasets yet. Generate one from a run with <code>datafoundry generate &lt;run-id&gt;</code>.
@@ -592,10 +986,12 @@ function App() {
             }
           />
         )}
-        {tab === "investigations" && (
+        {place === "investigations" && id && <InvestigationDetail key={id} id={id} />}
+        {place === "investigations" && !id && (
           <Records
             path="/api/investigations"
             title="Investigations"
+            links={{ id: "investigations" }}
             empty={
               <>
                 No Investigations yet. Ingest a pipeline's events and run{" "}
@@ -604,12 +1000,15 @@ function App() {
             }
           />
         )}
-        {tab === "contracts" && <Contracts runId={runId} />}
-        {tab === "plans" && (
+        {place === "contracts" && <Contracts runId={id} />}
+        {place === "plans" && id && <PlanDetail key={id} id={id} />}
+        {place === "plan-runs" && id && <PlanRunDetail key={id} id={id} />}
+        {tab === "plans" && !id && (
           <>
             <Records
               path="/api/plans"
               title="Plans"
+              links={{ id: "plans", source: "sources" }}
               empty={
                 <>
                   No Plans yet. Compile an Intent with{" "}
@@ -620,6 +1019,7 @@ function App() {
             <Records
               path="/api/plan-runs"
               title="Plan runs"
+              links={{ id: "plan-runs", plan: "plans" }}
               empty={
                 <>
                   No Plan has run yet. Approve one, then <code>datafoundry intent run &lt;plan-id&gt;</code>.
