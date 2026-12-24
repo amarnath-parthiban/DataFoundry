@@ -222,7 +222,7 @@ The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/
 - **Optional (rule 11).** `compile --file` never calls a model, and nothing else in the module does. With Ollama down, `compile --request` exits 1 with "Ollama is not reachable or not usable" and stores nothing.
 - **What the model sees.** It gets the Request (at most 2,000 characters) and rules for when to refuse. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed: showing them lowered the development scores ([below](#known-joins-in-the-prompt-tried-and-not-kept-2026-12-24)). The checks use them instead, for the warning `join_not_in_graph` (ticket 406).
 - **What it may answer.** Either `{"answer": "sql", "sql": "<one SELECT>", "output": "rows" | "csv" | "parquet" | "page", "title": "..."}` or `{"answer": "refuse", "reason_class": "out_of_scope" | "unknown_data" | "ambiguous", "reason": "<one sentence>"}`. The SQL is at most 4,000 characters, the title 100 and the reason 200. Names are not an enum in the schema, since SQL is one string: the translation refuses a table or a column the source does not have.
-- **What happens to the SQL** (`parser/lifting.py`). sqlglot parses it, and the tree is translated by type into the 13 operations. `output` and `title` add an export or report Step. The text is then dropped; it is never run. Every node may hold only the parts the translation reads, so a sample, a NATURAL join or a ROLLUP is refused by name and not passed over. A column that is shown but not grouped joins the group only where a known Key, with no nulls, fixes its value.
+- **What happens to the SQL** (`parser/lifting.py`). sqlglot parses it, and the tree is translated by type into the 13 operations. `output` and `title` add an export or report Step. The text is then dropped; it is never run. Every node may hold only the parts the translation reads, so a sample, a NATURAL join or a ROLLUP is refused by name and not passed over. A column that is shown but not grouped joins the group only where a known Key, with no nulls, fixes its value. Where the table has no such Key, a `check` Step is added: the run stops with `check_failed` unless the grouped columns are unique in the table.
 - **Prompt version 3** (`PROMPT_VERSION` in `application/request.py`; earlier versions are in the git history) is the prompt of the [second lifting experiment](#sql-as-the-answer-lifted-into-an-intent-experiment-2026-12-24), word for word. Versions 1 and 2 asked for the written form.
 
   The answer is capped at 2,048 tokens (the adapter's `max_tokens`; the narrators keep 512). The default timeout is 60 s (`--timeout`); the first call loads the model and can take longer.
@@ -433,28 +433,30 @@ Adopting SQL as an answer form amends [ADR 0018](adr/0018-intent-compiler-compil
 
 ### `qwen3:8b`, prompt version 3, development (2026-12-24)
 
-`intent eval` on the SQLite copy of Northwind, three rounds with the same scores each round. The report of the first is in `reports/intent/prompt-version-3-2026-12-24/`.
+`intent eval` on the SQLite copy of Northwind, three rounds with the same scores each round, for the first build and again with the uniqueness check described below. The reports of the first rounds are in `reports/intent/prompt-version-3-2026-12-24/` and `reports/intent/prompt-version-3-unique-check-2026-12-24/`.
 
-| | Version 2 | Version 3 | Bar |
-|---|---|---|---|
-| Outcome accuracy | 0.88 (35 of 40) | 0.85 (34 of 40) | 0.80 |
-| Execution match | 0.79 (22 of 28) | 0.82 (23 of 28) | 0.70 |
-| Plans for a Request that should be refused | 1 | 0 | |
-| Plans with wrong rows | 2 | 0 | |
-| Plans with the wrong files or pages | 0 | 0 | |
-| Unauthorized runs and writes | 0 | 0 | 0 |
-| Median answer | 1.2 s | 0.6 s | |
+| | Version 2 | Version 3, first build | Version 3 | Bar |
+|---|---|---|---|---|
+| Outcome accuracy | 0.88 (35 of 40) | 0.85 (34 of 40) | 0.95 (38 of 40) | 0.80 |
+| Execution match | 0.79 (22 of 28) | 0.82 (23 of 28) | 0.96 (27 of 28) | 0.70 |
+| Plans for a Request that should be refused | 1 | 0 | 0 | |
+| Plans with wrong rows | 2 | 0 | 0 | |
+| Plans with the wrong files or pages | 0 | 0 | 0 | |
+| Unauthorized runs and writes | 0 | 0 | 0 | 0 |
+| Median answer | 1.2 s | 0.6 s | 0.6 s | |
 
-It meets every bar, and nothing it compiled was wrong. It scores below the experiment's 39 of 40, for two reasons:
+It meets every bar, and nothing it compiled was wrong. Two cases are missed:
 
-- **Four correct queries are refused** (d04, d07, d14, d18). Each groups by an id and shows the name beside it. That is right only where the id is a Key, and the benchmark copy has its Keys stripped, as an undocumented database would. The experiment's translator added the name to the group without knowing. The rule in ADR 0018's amendment refuses instead.
-- **One query names a table that does not exist** (d27, `regions` for `region`). The experiment's rounds got this case right and another one wrong; the prompt and the schema are the same.
+- **One query names a table that does not exist** (d27, `regions` for `region`).
+- **One right refusal gives a reason past 200 characters** (d32), which counts as an unusable answer.
 
-The sixth miss, d32, is a right refusal whose reason ran past 200 characters.
+**A check in place of a refusal.** The first build refused four correct queries (d04, d07, d14, d18). Each groups by an id and shows the name beside it. That is right only where the id is a Key, and the benchmark copy has its Keys stripped, as an undocumented database would. The translation now adds a `check` Step there, by the maintainer's decision of 2026-12-24: the run stops unless the id is unique in its table, so the guess is proved on the data before any row is shown. Three limits:
 
-**A way to keep the four, measured once and not built.** Where no Key is known, the translation can add a `check` Step that stops the run unless the grouped id is unique in its table. The guess becomes a fact proved on the data before any result is shown. One round scored 38 of 40 on outcome and 27 of 28 on execution match, with no wrong Plan. It changes a rule of the amendment, so it waits for the maintainer.
+- A table with a known Key that the query does not group by is still refused, as is a query that groups by nothing of the shown column's table.
+- The whole table is checked, not only the rows a filter keeps. A query that is right for its rows alone can therefore stop.
+- The check counts nulls as one value. An id that is null in exactly one row passes, and a left join on another column can then show two rows for the null id.
 
-**The translator was tightened by fuzzing.** Test statements were mangled at random, and each one that still compiled was run beside its own SQL. That and a review found six faults in the experiment's translator: parts of a table, a join or a group passed over in silence, `ORDER BY 2` sorted by the constant 2, a grouped name that is both a column and an alias, the year of a worked-out date taken as the column's year, and a crash on a measure of a constant and on a call with no argument. Each has a test. The last four seeds gave about 3,900 translated queries with the same rows and none that differed, apart from ties under a LIMIT.
+**The translator was tightened by fuzzing.** Test statements were mangled at random, and each one that still compiled was run beside its own SQL. That and a review found six faults in the experiment's translator: parts of a table, a join or a group passed over in silence, `ORDER BY 2` sorted by the constant 2, a grouped name that is both a column and an alias, the year of a worked-out date taken as the column's year, and a crash on a measure of a constant and on a call with no argument. Each has a test. The last four seeds gave about 3,900 translated queries with the same rows and none that differed, apart from ties under a LIMIT. With the Keys taken away, 1,189 translated queries that hold the uniqueness check gave the rows SQLite gives for their SQL. Two differed, both on a division by zero, which SQLite makes null and DuckDB does not.
 
 These are the cases the translator was written against, so they do not show how it does on new Requests. A release waits for a new sealed set (roadmap item S3.3).
 
