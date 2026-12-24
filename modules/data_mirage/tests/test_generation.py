@@ -18,6 +18,7 @@ from data_mirage.domain.generation import (
     ORDER_MIN_ROWS,
     Generated,
     GenerationError,
+    _deal,
     _Gap,
     _gaps,
     _Marginal,
@@ -919,10 +920,10 @@ def _trips(rows: int = 120) -> dict[str, SourceTable]:
 
 
 def _orders(
-    generator: str, seed: int, source: dict[str, SourceTable]
+    generator: str, seed: int, source: dict[str, SourceTable], blueprint: Blueprint | None = None
 ) -> dict[tuple[str | None, str, str], float | None]:
     config = GenerationConfig.model_validate({"seed": seed, "generator": generator})
-    fidelity = measure(config.generator, source, generate(TRIPS, source, config))
+    fidelity = measure(config.generator, source, generate(blueprint or TRIPS, source, config))
     assert fidelity.date_orders is not None
     return {(o.relationship, *o.columns): o.violation_rate for o in fidelity.date_orders}
 
@@ -948,9 +949,140 @@ def test_dates_ordered_in_every_fitted_row_stay_ordered_in_every_row(seed: int) 
     assert all(orders[o] == 0 for o in WITHIN)
 
 
-def test_the_baseline_and_a_childs_dates_are_measured_not_ordered() -> None:
-    # The baseline stays independent marginals, and a child's dates are not drawn after its
-    # parent's (issue 62): both show in the record as violation rates.
+SHOP = Blueprint(
+    tables=(
+        _table("s.person", ("id", "integer", False), ("born", "temporal", False)),
+        _table(
+            "s.account",
+            ("id", "integer", False),
+            ("person_id", "integer", False),
+            ("opened", "temporal", False),
+        ),
+        _table(
+            "s.payment",
+            ("id", "integer", False),
+            ("account_id", "integer", True),
+            ("sent", "temporal", False),
+            ("settled", "temporal", True),
+            ("amount", "decimal", False),
+        ),
+    ),
+    keys=tuple(
+        Key(table=t, columns=("id",), primary=True) for t in ("s.person", "s.account", "s.payment")
+    ),
+    relationships=(
+        _fk("s.account", ("person_id",), "s.person", ("id",)),
+        _fk("s.payment", ("account_id",), "s.account", ("id",)),
+    ),
+)
+
+
+def _shop(rows: int = 600) -> dict[str, SourceTable]:
+    """People over four years; accounts opened soon after; payments sent soon after that."""
+    rng = np.random.default_rng(3)
+    people, accounts = rows // 6, rows // 3
+
+    def after(starts: list[date], days: int) -> list[date]:
+        return [
+            s + timedelta(days=int(d))
+            for s, d in zip(starts, rng.integers(0, days, len(starts)), strict=True)
+        ]
+
+    born = after([date(2020, 1, 1)] * people, 1400)
+    owner = [i % people for i in range(accounts)]
+    opened = after([born[i] for i in owner], 60)
+    account = [i % accounts for i in range(rows)]
+    sent = after([opened[i] for i in account], 60)
+    settled = after(sent, 10)
+    return {
+        "s.person": SourceTable(people, {"id": list(range(people)), "born": born}),
+        "s.account": SourceTable(
+            accounts, {"id": list(range(accounts)), "person_id": owner, "opened": opened}
+        ),
+        "s.payment": SourceTable(
+            rows,
+            {
+                "id": list(range(rows)),
+                "account_id": [None if i % 50 == 0 else a for i, a in enumerate(account)],
+                "sent": sent,
+                "settled": [None if i % 9 == 0 else s for i, s in enumerate(settled)],
+                "amount": [Decimal(int(v)) for v in rng.integers(1, 900, rows)],
+            },
+        ),
+    }
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_child_rows_are_dealt_to_parents_that_come_before_them(seed: int) -> None:
+    source = _shop()
+    ordered = _orders("gaussian_copula", seed, source, SHOP)
+    baseline = _orders("independent_marginals", seed, source, SHOP)
+    across = [o for o in ordered if o[0] is not None]
+    assert len(across) == 3  # born/opened, opened/sent, opened/settled
+    for order in across:
+        after, before = ordered[order], baseline[order]
+        assert after is not None
+        assert before is not None
+        assert after < before / 3  # some rows can fit nowhere
+    assert ordered[(None, "sent", "settled")] == 0  # rows move whole
+    copy = generate(SHOP, source, GenerationConfig(seed=seed))
+    checks = check_integrity({t.name: t for t in copy.tables}, copy.keys, copy.relationships)
+    assert all(c.violations == 0 for c in checks)
+
+
+def test_held_out_rows_do_not_change_how_rows_are_dealt() -> None:
+    source, config = _shop(), GenerationConfig(seed=1)
+    copy = generate(SHOP, source, config)
+    kept = set(copy.fitted["s.person"])
+    born = source["s.person"].columns["born"]
+    changed = {
+        **source,
+        "s.person": SourceTable(
+            len(born),
+            {
+                **source["s.person"].columns,
+                "born": [b if i in kept else date(2035, 1, 1) for i, b in enumerate(born)],
+            },
+        ),
+    }
+    assert len(kept) < len(born)
+    assert generate(SHOP, changed, config).tables == copy.tables
+
+
+DAYS = st.one_of(st.just(math.nan), st.integers(0, 6).map(float))
+
+
+@given(
+    st.lists(st.tuples(DAYS, DAYS), min_size=1, max_size=7),
+    st.floats(0, 1),
+    st.integers(0, 2**16),
+)
+def test_dealing_moves_every_row_once_and_places_as_many_as_can_be(
+    pairs: list[tuple[float, float]], follow: float, seed: int
+) -> None:
+    start, end = (np.asarray(side) for side in zip(*pairs, strict=True))
+    row_at = _deal(start, end, follow, np.random.default_rng(seed))
+    assert sorted(row_at) == list(range(len(pairs)))
+
+    def fits(place: int, row: int) -> bool:
+        return not start[place] > end[row]  # a missing date fits anywhere
+
+    def place(row: int, seen: set[int]) -> bool:  # an augmenting path: the known best
+        for p in range(len(pairs)):
+            if fits(p, row) and p not in seen:
+                seen.add(p)
+                if p not in holder or place(holder[p], seen):
+                    holder[p] = row
+                    return True
+        return False
+
+    holder: dict[int, int] = {}
+    best = sum(place(row, set()) for row in range(len(pairs)))
+    assert sum(fits(p, r) for p, r in enumerate(row_at)) >= best
+
+
+def test_the_baseline_is_measured_not_ordered() -> None:
+    # The baseline stays independent marginals: it shows in the record as violation rates.
     source = _trips()
     baseline = _orders("independent_marginals", 0, source)
     assert all(baseline[o] is not None for o in WITHIN + ACROSS)

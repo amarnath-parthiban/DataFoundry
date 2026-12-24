@@ -557,6 +557,22 @@ Measured on 2026-12-06 with seeds 0, 1 and 2, without a PostgreSQL server. Chino
 - Northwind's median column is 0.876, 0.902 and 0.929 (first build 0.876, 0.888, 0.929), its lowest month 0.910 to 0.939, and its lowest weekday 0.851 to 0.892: `required_date` on seed 0 falls from 0.854 to 0.851. TPC-H's median column on seed 0 is 0.9927 (first build 0.9917, main 0.9934). Chinook and Pagila do not move.
 - A row that keeps its order can now take a moved row's draw, which is not before its own start. On a 600,000-row table shaped like TPC-H's `lineitem`, the repair takes 3.5 s instead of 1.7 s, and 42 MB instead of 28 MB at its peak.
 
+### Date order across a Relationship (S3.4, ADR 0022)
+
+Measured on 2026-12-24 with seeds 0, 1 and 2 on all five databases, PostgreSQL 18 for Northwind, Pagila and AdventureWorks. "Before" is the same code with the step switched off. A pair is a parent's date and a child's date that keep one order in every fitted source row; its rate is the share of the copy's rows that break it.
+
+| Database | Pairs | Over 5% of rows, before | After | Mean rate, before | After | Worst, before | After |
+|---|---|---|---|---|---|---|---|
+| Chinook | 0 | | | | | | |
+| Northwind | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Pagila | 14 to 16 | 0 | 0 | 0 | 0 | 0 | 0 |
+| TPC-H SF0.01 | 3 | 3 | 0 | 0.473 to 0.481 | 0.002 to 0.010 | 0.475 to 0.483 | 0.002 to 0.010 |
+| AdventureWorks | 117 to 122 | 42 to 45 | 6 or 7 | 0.147 to 0.153 | 0.019 to 0.026 | 0.870 to 0.910 | 0.727 to 0.758 |
+
+- **Other measures:** on Chinook, Northwind and Pagila nothing changes, since no row there breaks an order. On TPC-H and AdventureWorks, two measures move. The median cross-pair fidelity goes from 0.925–0.930 to 0.933–0.936 on AdventureWorks and moves by under 0.001 on TPC-H. TPC-H's largest distance share on seed 0 goes from 0.517 to 0.512. No bar is newly missed; AdventureWorks missed the rare-copy bar before and still does, by the same amount.
+- **What stays broken:** `person.businessentitycontact` (0.72 to 0.74 of 909 rows), `sales.specialofferproduct` (0.49 to 0.76 of 538) and `purchasing.productvendor` against `sellenddate` are the worst. Their children per parent leave too few early parents for the early children. 24 or 25 pairs still break in more than 1% of rows, against 46 to 48.
+- **Time:** the step takes 0.4 s on TPC-H SF0.01 and 5.9 s on AdventureWorks, 4 to 5% of an AdventureWorks run. On TPC-H SF0.1 with `scripts/mirage_latency.py`, one seed, generation takes 19.4 s against the 13.3 s recorded below, and peak memory is 1,152 MB against 1,144 MB. SF1 was not run again; its table below is from before this step.
+
 ### Larger sources (issue 65)
 
 Generation still holds a source's values in memory, with the same algorithms and the same output: decided 2026-12-04, over fitting from DuckDB aggregates and samples, which would change every score. Four changes cut the memory:
