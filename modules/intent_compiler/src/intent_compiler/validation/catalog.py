@@ -49,7 +49,6 @@ class JoinInfo(_Frozen):
     child_columns: tuple[str, ...]
     parent_table: str
     parent_columns: tuple[str, ...]
-    reviewed: bool  # declared or accepted; False when only an analysis selected it
 
 
 class SourceInfo(_Frozen):

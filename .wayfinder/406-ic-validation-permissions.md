@@ -32,6 +32,7 @@ The maintainer chose the permission model and the approval rule on 2026-12-11. T
      - *Errors:* a `check` that can never pass, such as a `row_count` whose minimum is above its maximum, or a `range` with its bounds reversed.
      - *Warnings*, which never block and are shown in the Plan:
        - a `join` whose right-side columns are not a Key of that table (declared, or accepted by a Verdict), so it may multiply rows (ticket 408);
+       - a `join` that follows no Relationship other modules may use, `join_not_in_graph` (roadmap item S3.1, 2026-12-24). The Relationships are the declared, accepted and selected ones of the source's latest completed AnalysisRun, read from its SchemaGraph ([ADR 0020](../docs/adr/0020-schema-graph-contract.md)). A source with no such run gets no warning, and neither do two columns that reference the same parent column, or rows joined back to their own table on the same column;
        - a `filter` that can never be true on declared nullability, such as `is_null` on a non-null column;
        - an `aggregate` with no grouping key, which returns one row;
        - Schema Archaeologist's Findings on a table the Intent reads (ticket 408).

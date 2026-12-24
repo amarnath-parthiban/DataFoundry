@@ -261,7 +261,6 @@ def _known(child: str, parent: str, *columns: tuple[str, str]) -> JoinInfo:
         child_columns=tuple(c for c, _ in columns),
         parent_table=f"public.{parent}",
         parent_columns=tuple(p for _, p in columns),
-        reviewed=True,
     )
 
 

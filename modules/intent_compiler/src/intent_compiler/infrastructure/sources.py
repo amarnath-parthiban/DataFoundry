@@ -89,7 +89,6 @@ class SchemaArchaeologistSources:
                 child_columns=item.child_columns,
                 parent_table=item.parent_asset,
                 parent_columns=item.parent_columns,
-                reviewed=item.use != "selected",
             )
             for item in sa.schema_graph(self._adapters, runs[0].id).relationships
             if item.use
