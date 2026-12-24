@@ -16,7 +16,7 @@
 </ol>
 <div class="split even">
 <div><h3>Under the hood</h3><p>It is a conventional compiler: parser, typed representation, validation passes, optimizer, code generator, runtime. The model is one optional front end to it.</p></div>
-<div><h3>What the model may do</h3><p>Propose, and nothing else. In release 0.2.0 it answers in the typed form. On <code>main</code> it answers in SQL, which is parsed and translated into an Intent, and never run.</p></div>
+<div><h3>What the model may do</h3><p>Propose, and nothing else. It answers in the typed form, or refuses, and its Plan always waits for a person. A version that answered in SQL, translated and never run, <a href="../scorecard.html#ic-prompt-version-3">missed its sealed test</a> and was taken out.</p></div>
 </div>
 {% endblock %}
 

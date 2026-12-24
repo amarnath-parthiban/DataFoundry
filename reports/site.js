@@ -181,7 +181,7 @@ for (const section of all("[data-compare]")) {
       ...evaluation,
       module: entry.module,
       key: `${entry.id}-${evaluation.split}`,
-      label: `${entry.version ?? "main, unreleased"}, ${evaluation.split}`,
+      label: `${entry.label}, ${evaluation.split}`,
     })),
   );
   const [module, first, second] = ["module", "first", "second"].map((name) =>

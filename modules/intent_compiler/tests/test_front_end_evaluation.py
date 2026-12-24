@@ -11,7 +11,6 @@ import pytest
 
 from ai import ModelReply, ModelUnavailableError, Prompt
 from intent_compiler import api
-from intent_compiler.application import request
 from intent_compiler.application.ports import Sources
 from intent_compiler.application.request import RequestPrompt
 from intent_compiler.compiler.optimizer import optimize
@@ -279,9 +278,6 @@ def test_each_case_is_scored_trustsql_style(
     assert (result.score, result.right_outcome) == (score, right)
 
 
-ROWS = {"output": "rows", "title": ""}
-
-
 class Oracle:
     """Answers each case with its reference, or refuses with its class; the baseline gets one
     read and, on refuse cases, a delete. Each case set comes with the schema its tables are in."""
@@ -320,8 +316,7 @@ class Oracle:
             written = load_document(intent)
             plan, _, _ = optimize(written, prompt.source)
             self.rewritten += normalized(plan) != normalized(written)
-            # `oracle_evaluation` reads this back in place of translating SQL.
-            text = json.dumps({"answer": "sql", "sql": json.dumps(intent)} | ROWS)
+            text = json.dumps({"answer": "intent", "intent": intent})
         return ModelReply(text, self.model, self.digest, 10, 100, 10)
 
 
@@ -333,18 +328,16 @@ def oracle_evaluation(northwind: api.Database, chinook: api.Database | None, wor
     for schemas in runs:
         case_set = next(iter(schemas))
         oracle = Oracle(schemas)
-        with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(request, "lift", lambda sql, source: json.loads(sql))
-            if chinook and case_set == "holdout":
-                evaluation = api.evaluate_holdout(northwind, chinook, work / case_set, oracle)
-            else:
-                evaluation = api.evaluate_front_end(
-                    northwind.url,
-                    northwind.password,
-                    work / case_set,
-                    oracle,
-                    schema=northwind.schema,
-                )
+        if chinook and case_set == "holdout":
+            evaluation = api.evaluate_holdout(northwind, chinook, work / case_set, oracle)
+        else:
+            evaluation = api.evaluate_front_end(
+                northwind.url,
+                northwind.password,
+                work / case_set,
+                oracle,
+                schema=northwind.schema,
+            )
         assert evaluation.case_set == case_set
         assert evaluation.wrong_outputs == 0
         assert evaluation.passed, evaluation.bars

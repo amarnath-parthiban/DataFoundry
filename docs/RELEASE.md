@@ -245,8 +245,9 @@ Every module's release does this once its reports are written ([ADR 0023](adr/00
 
 1. Add the release to `reports/catalog.json`, after the module's earlier ones: the version, the tag time you plan, a summary, each evaluation's report files, what it is limited by, and its worked examples. Type no result: they are read from the reports. Give a holdout, or say in `no_holdout` why there is none. A holdout that is not independent evidence gets a `caveat`.
 2. Remove the module's entry from `development_runs` if this release replaces it, and update the module's `since_release`.
-3. Run `uv run datafoundry-site`. It writes the site's pages, `reports/scorecard.json` and the README's results, or stops and names what does not agree.
-4. Read the module's page and the scorecard in a browser. The worked example on a module's page names its files in `apps/site/src/datafoundry_site/demos.py`: move it to the new release only if the text around it still holds.
-5. Commit the generated files with the reports. CI fails when they are out of date.
+3. If the holdout was opened and the release is then not made, add it to `candidates` instead, with the reason in `limitations`. Its result stays on the scorecard.
+4. Run `uv run datafoundry-site`. It writes the site's pages, `reports/scorecard.json` and the README's results, or stops and names what does not agree.
+5. Read the module's page and the scorecard in a browser. The worked example on a module's page names its files in `apps/site/src/datafoundry_site/demos.py`: move it to the new release only if the text around it still holds.
+6. Commit the generated files with the reports. CI fails when they are out of date.
 
 The tag time must match the tag: correct it in the catalogue if the release slips. A documentation change that needs no release can be published by running the Pages workflow by hand, **with the maintainer's OK only**.

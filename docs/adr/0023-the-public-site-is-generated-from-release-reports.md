@@ -4,13 +4,13 @@ Date: 2026-12-24. Status: proposed, for the maintainer to accept with the pull r
 
 ## Context
 
-GitHub Pages serves `reports/` as it is ([ticket 014](../../.wayfinder/014-repo-skeleton.md)). Its front page was one hand-written file, and each release added its numbers to it, to the README and to other documents by hand. Two copies had already drifted: the README called Schema Archaeologist's 0.2.0 holdout result independent after that holdout was retired, and gave Pipeline Autopsy's healthy controls for one set only.
+GitHub Pages serves `reports/` as it is ([ticket 014](../../.wayfinder/014-repo-skeleton.md)). Its front page was one hand-written file, and each release added its numbers to it, to the README and to other documents by hand. Two copies had already drifted: the README still presented Schema Archaeologist's 0.2.0 holdout as sealed after it was retired, and gave Pipeline Autopsy's healthy controls for one set only.
 
 The site also has to grow. It should explain the five modules, show their results side by side, and draw worked examples from recorded runs. That is too much to keep right by hand.
 
 ## Decision
 
-- **One catalogue.** `reports/catalog.json` is the only hand-written record of a release: its tag time, a summary, its limitations, and the report file of each evaluation. It holds no result. Pydantic models check it, and refuse an unknown field, a missing file, a release without a stated limitation, a holdout that is neither given nor explained, and releases out of order.
+- **One catalogue.** `reports/catalog.json` is the only hand-written record of a release: its tag time, a summary, its limitations, and the report file of each evaluation. It holds no result. It also lists development runs of `main`, and versions that were scored on a holdout and then not released, so a failed attempt stays visible. Pydantic models check it, and refuse an unknown field, a missing file, a release without a stated limitation, a holdout that is neither given nor explained, and releases out of order.
 - **Results are read, not typed.** `apps/site` reads each evaluation's own JSON. It refuses a report whose split, evidence or version is not what the catalogue says, or whose verdict contradicts its checks.
 - **The output is committed.** `uv run datafoundry-site` writes the pages, `reports/scorecard.json` and the block of results in the README. `--check` exits 1 when a committed file differs from what the reports give, and a test runs the same comparison in CI. Pages keeps publishing `reports/` with no build step.
 - **Plain files.** The generator uses Jinja2 and the report kit, which the repository already has. The pages use one stylesheet and one script, both served from the site. They work without the script. The Content-Security-Policy allows same-origin files only.

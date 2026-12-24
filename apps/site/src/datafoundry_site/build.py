@@ -22,7 +22,7 @@ from jinja2 import Environment, StrictUndefined
 from pydantic import ValidationError
 
 from datafoundry_site import demos
-from datafoundry_site.catalog import Catalog, Module, Release, before, load
+from datafoundry_site.catalog import Candidate, Catalog, Module, Release, before, load
 from datafoundry_site.results import ReportError, Result, read
 from report_kit import environment, stylesheet
 
@@ -33,21 +33,27 @@ README_BLOCK = re.compile(r"(<!-- scorecard:start[^>]*-->\n).*?(<!-- scorecard:e
 
 @dataclass(frozen=True)
 class Entry:
-    """One line of the scorecard: a release, or a development run of `main` since one."""
+    """One line of the scorecard: a release, a candidate that was not released, or a
+    development run of `main` since the last release."""
 
     module: Module
     release: Release | None
+    candidate: Candidate | None
     on: date
     summary: str
     results: tuple[Result, ...]
 
     @property
     def id(self) -> str:
-        version = self.release.version.replace(".", "") if self.release else "main"
-        return f"{self.module.tag_prefix.removesuffix('-v')}-{version}"
+        name = self.release.version.replace(".", "") if self.release else "main"
+        if self.candidate:
+            name = self.candidate.name.lower().replace(" ", "-")
+        return f"{self.module.tag_prefix.removesuffix('-v')}-{name}"
 
     @property
     def label(self) -> str:
+        if self.candidate:
+            return f"{self.candidate.name}, not released"
         return self.release.version if self.release else "main, unreleased"
 
     @property
@@ -76,12 +82,18 @@ def entries(catalog: Catalog, reports: Path) -> list[Entry]:
         for result in results:
             if not before(result.started, release):
                 raise ReportError(f"{release.key}: an evaluation started after the release")
-        entry = Entry(module, release, release.tagged.date(), release.summary, results)
+        entry = Entry(module, release, None, release.tagged.date(), release.summary, results)
         found.append((release.tagged, entry))
+    for item in catalog.candidates:
+        module = catalog.module(item.module)
+        results = tuple(read(reports, evaluation) for evaluation in item.evaluations)
+        entry = Entry(module, None, item, item.date, item.summary, results)
+        found.append((results[-1].started, entry))
     for run in catalog.development_runs:
         module = catalog.module(run.module)
         result = read(reports, run.evaluation)
-        found.append((result.started, Entry(module, None, run.date, run.summary, (result,))))
+        entry = Entry(module, None, None, run.date, run.summary, (result,))
+        found.append((result.started, entry))
     found.sort(key=lambda item: item[0], reverse=True)
     return [entry for _, entry in found]
 
@@ -95,7 +107,7 @@ def render(root: Path) -> dict[Path, str]:
         module.id: next(e for e in scored if e.release and e.module == module)
         for module in catalog.modules
     }
-    current = {e.module.id: e for e in scored if not e.release}
+    current = {e.module.id: e for e in scored if not (e.release or e.candidate)}
     shared: dict[str, Any] = {
         "catalog": catalog,
         "modules": catalog.modules,
@@ -177,12 +189,17 @@ def _plain(entry: Entry) -> dict[str, Any]:
     """One entry as JSON: the site's own explorer reads it, and so can anything else."""
     return {
         "id": entry.id,
+        "label": entry.label,
         "module": entry.module.id,
         "module_name": entry.module.name,
         "version": entry.release.version if entry.release else None,
         "tag": entry.tag,
         "date": entry.on.isoformat(),
-        "preliminary": entry.release is None,
+        "state": "released"
+        if entry.release
+        else "not released"
+        if entry.candidate
+        else "development",
         "summary": entry.summary,
         "evaluations": [_plain_result(result) for result in entry.results],
     }

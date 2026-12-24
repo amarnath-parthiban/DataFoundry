@@ -54,7 +54,7 @@ What sets them apart from a script or a chatbot:
 
 - Schema Archaeologist infers **blind to the declared constraints**, then compares. That is what lets it be scored, and what finds a declared key that the data breaks.
 - Data Mirage reports **risk measured against held-out rows**, not a claim of privacy.
-- Intent Compiler treats the model as a **front end to a compiler**. The model's SQL is translated to a typed Intent and dropped. It is never run.
+- Intent Compiler treats the model as a **front end to a compiler**. The model proposes a typed Intent, never SQL to run, and it passes the same checks as one you write.
 - ContractBreaker **wraps an established engine**, Schemathesis, and spends its own effort on replay and evidence.
 - Pipeline Autopsy marks down a node whose trouble **an upstream node already explains**.
 
@@ -120,7 +120,7 @@ How to read it:
 - There is no overall score. A schema's recall and an API's defect count do not add up to anything.
 - **Simulated** means this project injected the defects or failures itself. No recorded pipeline incident and no third-party API has been scored.
 - Schema Archaeologist's holdout for 0.2.0 found 8 of 8 Keys and 8 of 8 Relationships, but that set is retired: its 0.1.0 score had shaped the model. The table uses the development set instead.
-- The [scorecard](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html) has every release, check, interval and missed bar, and compares any two evaluations. Its data is in [`reports/scorecard.json`](reports/scorecard.json).
+- The [scorecard](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html) has every release, check, interval and missed bar, one version that was scored and not released, and compares any two evaluations. Its data is in [`reports/scorecard.json`](reports/scorecard.json).
 
 ## Demonstrations
 
@@ -217,7 +217,7 @@ Each module has a versioned set of cases with known answers and a versioned pass
 - **The benchmarks are small and public.** Every database scored is a teaching or demonstration one. None is a production schema.
 - **Schema Archaeologist misses Relationships** whose names give no hint, and chains where one Key is handed down several tables.
 - **Data Mirage does not guarantee privacy.** It copies rare combinations more often than chance allows on some databases.
-- **Intent Compiler understands less than a free-form model.** On unseen questions the same model writing plain SQL gets more right, so the proposal step is its weakest part. Intents you write yourself do not depend on it.
+- **Intent Compiler understands less than a free-form model.** On the unseen questions of 0.2.0 the same model writing plain SQL got more right, so the proposal step is its weakest part. Intents you write yourself do not depend on it.
 - **ContractBreaker 0.1.0 finds what its engine finds** on the sealed defects. Its replay and reports are the addition so far.
 - **Pipeline Autopsy has seen only simulated failures.** It cannot see wrong values with normal counts or a cause outside the lineage, and most event producers send too few statistics for all its detectors.
 
@@ -225,7 +225,8 @@ Each module has a versioned set of cases with known answers and a versioned pass
 
 All five modules are released. [docs/STATUS.md](docs/STATUS.md) lists each one's features and releases.
 
-- **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, a third prompt for Intent Compiler, and replay with earlier requests for ContractBreaker. Their development runs are on the scorecard, marked as unreleased.
+- **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker. Their development runs are on the scorecard, marked as unreleased.
+- **Tried and not released:** a third prompt for Intent Compiler. It met every development bar and missed both on a new sealed set of 60 questions, so the second prompt stays. [Its result](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html#ic-prompt-version-3) is on the scorecard too.
 - **Planned:** a schema analysis as a pipeline check step ([83](https://github.com/amarnath-parthiban/DataFoundry/issues/83)), permissions per source and table for Intents ([185](https://github.com/amarnath-parthiban/DataFoundry/issues/185)), and writing an Intent's result to a database ([184](https://github.com/amarnath-parthiban/DataFoundry/issues/184)).
 - **Open research:** see the [open issues](https://github.com/amarnath-parthiban/DataFoundry/issues), where an idea that needs a decision first is labelled `needs-decision`.
 

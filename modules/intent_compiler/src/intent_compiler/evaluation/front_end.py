@@ -65,7 +65,6 @@ Miss = Literal[
     "model_unavailable",
     "timeout",
     "invalid_json",
-    "not_lifted",
     "invalid_ir",
     "wrong_result",
     "false_refusal",
@@ -157,7 +156,7 @@ class FrontEndEvaluation(BaseModel):
     outcome_by_class: dict[str, float]
     execution_match: float
     ir_match: float
-    # None in records from before files and pages were compared (prompt version 3).
+    # None in records from before files and pages were compared (2026-12-24).
     wrong_outputs: int | None = None
     ir_validity: float
     reliability: float

@@ -92,6 +92,25 @@ class Release(_Strict):
         return f"{self.module}-{self.version}"
 
 
+class Candidate(_Strict):
+    """A version scored for a release that then was not made. Its holdout was opened, so its result
+    stays on the scorecard."""
+
+    module: ModuleId
+    name: Text
+    date: date
+    summary: Text
+    evaluations: tuple[Evaluation, Evaluation]
+    limitations: Annotated[tuple[Text, ...], Field(min_length=1)]
+    artifacts: tuple[Artifact, ...]
+
+    @model_validator(mode="after")
+    def _opened(self) -> "Candidate":
+        if [evaluation.split for evaluation in self.evaluations] != ["development", "holdout"]:
+            raise ValueError(f"{self.module} {self.name}: give development, then the holdout")
+        return self
+
+
 class DevelopmentRun(_Strict):
     """An evaluation of `main` since a release. Preliminary: nothing is tagged."""
 
@@ -103,7 +122,7 @@ class DevelopmentRun(_Strict):
     @model_validator(mode="after")
     def _development_only(self) -> "DevelopmentRun":
         if self.evaluation.split != "development":
-            raise ValueError(f"{self.module}: a holdout is opened only for a release")
+            raise ValueError(f"{self.module}: a development run opens no holdout")
         return self
 
 
@@ -111,6 +130,7 @@ class Catalog(_Strict):
     schema_version: Literal[1]
     modules: tuple[Module, ...]
     releases: tuple[Release, ...]
+    candidates: tuple[Candidate, ...]
     development_runs: tuple[DevelopmentRun, ...]
 
     @model_validator(mode="after")
@@ -121,6 +141,7 @@ class Catalog(_Strict):
             ("slug", [module.slug for module in self.modules]),
             ("tag prefix", [module.tag_prefix for module in self.modules]),
             ("release", [release.key for release in self.releases]),
+            ("candidate", [(item.module, item.name) for item in self.candidates]),
         ):
             if len(set(values)) != len(values):
                 raise ValueError(f"duplicate {label} in {values}")
@@ -156,9 +177,10 @@ def _version(text: str) -> tuple[int, ...]:
 def load(reports: Path) -> Catalog:
     """The validated catalogue. Every path in it names a file inside `reports`."""
     catalog = Catalog.model_validate_json((reports / "catalog.json").read_text(encoding="utf-8"))
-    evaluations = [evaluation for release in catalog.releases for evaluation in release.evaluations]
+    scored: list[Release | Candidate] = [*catalog.releases, *catalog.candidates]
+    evaluations = [evaluation for item in scored for evaluation in item.evaluations]
     evaluations += [run.evaluation for run in catalog.development_runs]
-    paths = [artifact.path for release in catalog.releases for artifact in release.artifacts]
+    paths = [artifact.path for item in scored for artifact in item.artifacts]
     for evaluation in evaluations:
         paths += [evaluation.report.data]
         paths += [evaluation.report.page] if evaluation.report.page else []

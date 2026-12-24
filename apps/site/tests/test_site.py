@@ -88,6 +88,17 @@ def test_two_releases_on_one_day_keep_their_order(repo_root: Path) -> None:
         assert newest.release == [r for r in catalog.releases if r.module == module.id][-1]
 
 
+def test_a_version_that_was_not_released_is_not_shown_as_one(repo_root: Path) -> None:
+    reports = repo_root / "reports"
+    entry = next(e for e in entries(load(reports), reports) if e.candidate)
+    assert entry.label == "prompt version 3, not released"
+    assert entry.tag is None
+    assert entry.holdout is not None
+    assert entry.holdout.met < len(entry.holdout.checks)
+    page = (reports / "modules" / f"{entry.module.slug}.html").read_text(encoding="utf-8")
+    assert "A development run on" not in page
+
+
 def test_no_published_file_names_a_home_folder(repo_root: Path) -> None:
     home = re.compile(r"[A-Za-z]:\\{1,2}Users\\{1,2}\w|/home/\w|/Users/\w|/mnt/c/")
     named = [
@@ -221,6 +232,11 @@ def _newest_first(document: Json) -> None:
     document["releases"].reverse()
 
 
+def _candidate_hides_its_holdout(document: Json) -> None:
+    evaluations = document["candidates"][0]["evaluations"]
+    evaluations[1] = evaluations[0]
+
+
 def _holdout_opened_between_releases(document: Json) -> None:
     document["development_runs"][0]["evaluation"]["split"] = "holdout"
 
@@ -235,7 +251,8 @@ def _holdout_opened_between_releases(document: Json) -> None:
         (_unknown_field, "Extra inputs"),
         (_module_without_release, "released modules"),
         (_newest_first, "oldest first"),
-        (_holdout_opened_between_releases, "opened only for a release"),
+        (_candidate_hides_its_holdout, "then the holdout"),
+        (_holdout_opened_between_releases, "opens no holdout"),
     ],
 )
 def test_a_damaged_catalogue_is_refused(

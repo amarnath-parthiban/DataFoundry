@@ -48,10 +48,10 @@ What each module does today, with the tickets, migrations and releases behind it
 - Intent Compiler warns, with the code `join_not_in_graph`, about a join that follows no Relationship of the source's latest SchemaGraph that may be used (roadmap item S3.1).
 - Listing those Relationships in the prompt was tried on development and not kept: outcome accuracy fell from 35 of 40 to 32 of 40 in each of three runs.
 - Letting the model answer in SQL that is lifted into an Intent was tried inside the evaluation (roadmap item S3.2): with refusal rules and a field for the file or page asked for, execution match rose from 22 to 27 of 28 on development and outcome accuracy from 35 to 39 of 40.
-- The maintainer accepted it as an amendment to ADR 0018, and prompt version 3 asks for SQL: it meets every development bar (38 of 40 and 27 of 28, no wrong Plan).
-- Where no Key is known, a grouped id is proved unique by a `check` Step when the Plan runs.
-- Prompt version 3 is not released; that waits for a new sealed set (S3.3).
-- Intent Compiler has a new sealed holdout, version 3 of its cases, 60 over Northwind and Chinook, written by a separate session and not opened (roadmap item S3.3, ticket 409).
+- The maintainer accepted it as an amendment to ADR 0018, and prompt version 3 asked for SQL: it met every development bar (38 of 40 and 27 of 28, no wrong Plan).
+- Where no Key is known, a grouped id was proved unique by a `check` Step when the Plan ran.
+- It missed both bars on the new sealed set (S3.3: outcome accuracy 0.68 and execution match 0.55 on 60 Requests over Northwind and Chinook), so it was not released, the amendment is recorded as rejected, and version 2 is the front end on `main` again.
+- Intent Compiler has a new sealed holdout, version 3 of its cases, 60 over Northwind and Chinook, written by a separate session and opened once, on 2026-12-24 (roadmap item S3.3, ticket 409).
 
 ## ContractBreaker
 

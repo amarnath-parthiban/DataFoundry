@@ -22,7 +22,7 @@
 {% block main %}
 <section id="overview">
 <h2>All releases, newest first</h2>
-<p class="lede">A solid square is a check met, an open one a check missed. There is no total: a schema's recall and an API's defect count do not add up to anything. Rows marked main are development runs since the last release, and nothing is tagged for them.</p>
+<p class="lede">A solid square is a check met, an open one a check missed. There is no total: a schema's recall and an API's defect count do not add up to anything. Hatched rows are not releases. One marked main is a development run since the last release, and one marked not released was scored on its holdout and held back.</p>
 <div class="table-wrap"><table class="overview-table">
 <thead><tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Development set</th><th scope="col">Sealed holdout</th><th scope="col">Main measure</th></tr></thead>
 <tbody>
@@ -31,7 +31,7 @@
 <th scope="row">{{ parts.stamp(entry.module.slug, 22) }}<a href="#{{ entry.id }}">{{ entry.module.name }} {{ entry.label }}</a></th>
 <td>{{ entry.date }}</td>
 <td>{{ row_mark(entry.development) }}</td>
-<td>{% if entry.release %}{{ row_mark(entry.holdout) }}{% else %}<span class="note">Opened at a release</span>{% endif %}</td>
+<td>{% if entry.release or entry.candidate %}{{ row_mark(entry.holdout) }}{% else %}<span class="note">Opened at a release</span>{% endif %}</td>
 <td>{{ best.metrics[0].name }} <b>{{ best.metrics[0].text }}</b> <span class="note">{{ best.evaluation.split }}</span></td>
 </tr>
 {% endfor %}
@@ -66,7 +66,7 @@
 {{ parts.stamp(entry.module.slug, 64) }}
 <div>
 <h3>{{ entry.module.name }} {{ entry.label }}</h3>
-<p>{% if entry.release %}Released {{ entry.date }}{% else %}Development run on {{ entry.date }}. Preliminary: not a release, and no holdout was opened{% endif %}. {{ entry.summary }}</p>
+<p>{% if entry.release %}Released {{ entry.date }}{% elif entry.candidate %}Scored for a release on {{ entry.date }}, and not released{% else %}Development run on {{ entry.date }}. Preliminary: not a release, and no holdout was opened{% endif %}. {{ entry.summary }}</p>
 <p class="links">{% if entry.release %}<a href="{{ repo }}/releases/tag/{{ entry.tag }}">Release {{ entry.tag }}</a> {% endif %}<a href="modules/{{ entry.module.slug }}.html">About {{ entry.module.name }}</a></p>
 </div>
 </header>
@@ -93,11 +93,12 @@
 {% endif %}
 </section>
 {% endfor %}
-{% if entry.release %}
-{% if entry.release.no_holdout %}<section class="scored"><h4>Sealed holdout <span class="note">None</span></h4><p>{{ entry.release.no_holdout }}</p></section>{% endif %}
-<section class="scored"><h4>Limits stated with this release</h4>
-<ul class="limits">{% for limit in entry.release.limitations %}<li>{{ limit }}</li>{% endfor %}</ul>
-<p class="links">{% for artifact in entry.release.artifacts %}<a href="{{ artifact.path }}">{{ artifact.label }}</a> {% endfor %}</p>
+{% set record = entry.release or entry.candidate %}
+{% if record %}
+{% if entry.release and entry.release.no_holdout %}<section class="scored"><h4>Sealed holdout <span class="note">None</span></h4><p>{{ entry.release.no_holdout }}</p></section>{% endif %}
+<section class="scored"><h4>{{ "Limits stated with this release" if entry.release else "Why it was not released" }}</h4>
+<ul class="limits">{% for limit in record.limitations %}<li>{{ limit }}</li>{% endfor %}</ul>
+<p class="links">{% for artifact in record.artifacts %}<a href="{{ artifact.path }}">{{ artifact.label }}</a> {% endfor %}</p>
 </section>
 {% endif %}
 </article>

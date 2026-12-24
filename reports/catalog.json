@@ -26,7 +26,7 @@
       "tag_prefix": "ic-v",
       "capability": "Translate",
       "purpose": "Compiles a typed description of a question into a Plan that a person approves by its hash.",
-      "since_release": "Joins are checked against the SchemaGraph. The model answers in SQL that is translated into an Intent and never run (prompt version 3)."
+      "since_release": "A join that follows no Relationship of the source's SchemaGraph gets a warning."
     },
     {
       "id": "contract_breaker",
@@ -301,6 +301,46 @@
       ]
     }
   ],
+  "candidates": [
+    {
+      "module": "intent_compiler",
+      "name": "prompt version 3",
+      "date": "2026-12-24",
+      "summary": "The model answered in SQL, which was translated into an Intent and never run. It met every development bar and missed both holdout bars, so prompt version 2 stays.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "The 40 development Requests of 0.1.0 and 0.2.0",
+          "method": "qwen3:8b with prompt version 3. The translation was written against these Requests.",
+          "report": {
+            "format": "intent",
+            "data": "intent/prompt-version-3-holdout-2026-12-24/development/intent_evaluation.json",
+            "page": "intent/prompt-version-3-holdout-2026-12-24/development/intent_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "60 new sealed Requests, 30 over Northwind and 30 over Chinook",
+          "method": "Written by a separate session that had not seen the front end, and opened once.",
+          "report": {
+            "format": "intent",
+            "data": "intent/prompt-version-3-holdout-2026-12-24/holdout/intent_evaluation.json",
+            "page": "intent/prompt-version-3-holdout-2026-12-24/holdout/intent_evaluation.html"
+          }
+        }
+      ],
+      "limitations": [
+        "It missed both bars on Requests it had not seen. The rule set beforehand was to release only if they were met.",
+        "Most misses were shapes that the development Requests never held, such as a test on the month of a date.",
+        "Both 95% intervals hold the bar, so the set does not prove the front end is below it."
+      ],
+      "artifacts": [
+        { "label": "The Plan the model wrote for the worked example", "path": "intent/prompt-version-3-holdout-2026-12-24/demo/request-plan/plan.html" }
+      ]
+    }
+  ],
   "development_runs": [
     {
       "module": "schema_archaeologist",
@@ -331,23 +371,6 @@
           "format": "contract",
           "data": "contract/development-2026-12-24/contract_evaluation.json",
           "page": "contract/development-2026-12-24/contract_evaluation.html"
-        }
-      }
-    },
-    {
-      "module": "intent_compiler",
-      "date": "2026-12-24",
-      "summary": "Prompt version 3: the model answers in SQL, which is translated into an Intent.",
-      "evaluation": {
-        "split": "development",
-        "evidence": "benchmark",
-        "benchmark": "The 40 development Requests of 0.1.0 and 0.2.0",
-        "method": "qwen3:8b with prompt version 3. The SQL is parsed and translated, never run.",
-        "caveat": "Written from development misses, like version 2. A sealed set of 60 Requests over two databases waits for the release.",
-        "report": {
-          "format": "intent",
-          "data": "intent/prompt-version-3-unique-check-2026-12-24/intent_evaluation.json",
-          "page": "intent/prompt-version-3-unique-check-2026-12-24/intent_evaluation.html"
         }
       }
     }
