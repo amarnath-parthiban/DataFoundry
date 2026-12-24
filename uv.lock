@@ -461,7 +461,7 @@ provides-extras = ["sdv"]
 
 [[package]]
 name = "datafoundry-intent-compiler"
-version = "0.3.0.dev0"
+version = "0.3.0"
 source = { editable = "modules/intent_compiler" }
 dependencies = [
     { name = "datafoundry-ai" },
