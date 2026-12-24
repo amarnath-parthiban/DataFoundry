@@ -107,7 +107,14 @@ def test_a_violation_that_lost_its_state_reproduces_with_its_history() -> None:
 
     found = next(v for v in run.violations if v.check == "not_a_server_error")
     assert (found.replays_failed, found.replays_failed_with_history) == (0, api.REPLAYS)
-    assert api.outcome(found) == "reproduced 0/3 alone, 3/3 from a clean start with its history"
+    # The author and the book it puts, and the authors whose IDs come before (2026-12-24: 6).
+    assert found.shortest_history
+    needed = len(found.shortest_history)
+    assert needed < 10
+    assert api.outcome(found) == (
+        "reproduced 0/3 alone, 3/3 from a clean start with its history,"
+        f" {needed} earlier requests needed"
+    )
     # The defect is what fails, not the history: with it off, the same requests pass.
     document = runs.document(run.contract_sha256)
     before = history(found, runs.journal(run.id))

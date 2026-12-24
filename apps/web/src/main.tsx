@@ -32,6 +32,7 @@ type Violation = {
   path: string;
   status_code: number;
   reproduced: string | null;
+  history: string[] | null;
   replay: string | null;
   verdict: Decision | null;
   decided_by: string | null;
@@ -842,6 +843,16 @@ function Violations({ runId }: { runId: string }) {
                 Answered {v.status_code}. {v.reproduced ? `Reproduced ${v.reproduced}` : "Not replayable"}.{" "}
                 {verdictOn(v)}.
               </p>
+              {v.history && v.history.length > 0 && (
+                <>
+                  <p>Earlier requests it needs, sent first to a service started anew:</p>
+                  <ol className="mono">
+                    {v.history.map((request, i) => (
+                      <li key={i}>{request}</li>
+                    ))}
+                  </ol>
+                </>
+              )}
               {/* A read-only input: Tab or a click selects the whole command, ready to copy. */}
               {v.replay && (
                 <input

@@ -129,6 +129,8 @@ class SchemathesisCli:
         settings: RunSettings,
         engine_replay: str,
         history: Sequence[JournalEntry] = (),
+        *,
+        exact: bool = True,
     ) -> ReplayResult:
         """`st replay` on the one crash file: it exits 0 when every check passes, 1 when one
         fails again (on any of its up to three attempts), 2 when it could not decide. `history`
@@ -139,7 +141,7 @@ class SchemathesisCli:
         methods += [entry.request.method for entry in history]
         if not settings.destructive and any(method not in SAFE_METHODS for method in methods):
             raise EngineError("Only GET, HEAD and OPTIONS are replayed to a user's service.")
-        if not _resent(base_url, history):
+        if not _resent(base_url, history) and exact:
             return "inconclusive"
         with tempfile.TemporaryDirectory(prefix="contractbreaker-") as tmp:
             work = Path(tmp)
@@ -166,7 +168,9 @@ class SchemathesisCli:
 
 
 def _resent(base_url: str, history: Sequence[JournalEntry]) -> bool:
-    """Send `history` to `base_url` in order; whether every answer was the recorded one."""
+    """Send all of `history` to `base_url` in order; whether every answer was the recorded
+    one."""
+    same = True
     with requests.Session() as session:
         session.trust_env = False  # no proxy and no .netrc credential
         for entry in history:
@@ -184,8 +188,8 @@ def _resent(base_url: str, history: Sequence[JournalEntry]) -> bool:
                 response.status_code != entry.status_code
                 or hashlib.sha256(response.content).hexdigest() != entry.response_sha256
             ):
-                return False
-    return True
+                same = False
+    return same
 
 
 def parse_reports(

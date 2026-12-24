@@ -76,6 +76,9 @@ contract_violation = Table(
     Column("failed_at", Integer),
     # Of 3 replays on a fresh service after its history; null when not tried (migration 0013).
     Column("replays_failed_with_history", Integer),
+    # Positions in contract_run_request of the earlier requests it needs; null when not
+    # searched for or not found (migration 0014).
+    Column("shortest_history", JSONB(none_as_null=True)),
 )
 
 # The journal: every request of a run in order, credentials filtered. A response body is kept

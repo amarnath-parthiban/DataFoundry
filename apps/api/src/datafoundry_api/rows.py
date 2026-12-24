@@ -2,6 +2,7 @@
 
 import uuid
 from collections import Counter
+from urllib.parse import urlsplit
 
 from contract_breaker import api as contract
 from data_mirage import api as mirage
@@ -193,6 +194,10 @@ def contract_run(store: contract.ContractRunRepository, run_id: uuid.UUID) -> Ro
             "reproduced": None
             if violation.replays_failed is None
             else contract.outcome(violation).removeprefix("reproduced "),
+            # Method and path of each earlier request it needs: no query, header or body.
+            "history": None
+            if (earlier := report.histories.get(id_)) is None
+            else [f"{request.method} {urlsplit(request.url).path}" for request in earlier],
             "replay": None
             if violation.engine_replay is None
             else f"datafoundry contract replay {id_}{local}",

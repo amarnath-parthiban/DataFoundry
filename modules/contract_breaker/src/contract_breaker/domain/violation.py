@@ -73,6 +73,10 @@ class Violation(BaseModel):
     # Of REPLAYS more, each on a fresh service after the requests the run had sent before the
     # reproduction. None when not tried: it reproduced alone, or no fresh service was at hand.
     replays_failed_with_history: int | None = None
+    # Positions in the run's journal, from 1, of the fewest earlier requests found that are
+    # enough: sent alone to a fresh service, the reproduction fails every time after them.
+    # None when not searched for, or not found.
+    shortest_history: tuple[int, ...] | None = None
 
     @property
     def key(self) -> tuple[str, str, str]:
@@ -139,7 +143,11 @@ def outcome(violation: Violation) -> str:
     """How its replays went, as the CLI and the reports print it."""
     if violation.replays_failed is None:
         return "not replayable"
-    return counts(violation.replays_failed, violation.replays_failed_with_history)
+    text = counts(violation.replays_failed, violation.replays_failed_with_history)
+    if violation.shortest_history is None:
+        return text
+    needed = len(violation.shortest_history)
+    return f"{text}, {needed} earlier request{'' if needed == 1 else 's'} needed"
 
 
 def counts(alone: int, with_history: int | None) -> str:

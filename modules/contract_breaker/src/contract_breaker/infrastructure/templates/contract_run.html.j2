@@ -60,6 +60,17 @@ dl.settings dd { margin: 0; }
     <p class="check-message">{{ v.message }}</p>
     <p class="violation-meta">{% if verdict %}{{ "Accepted as a defect" if verdict.decision == "accept" else "Rejected: the Contract or the check is wrong" }}, by {{ verdict.decided_by }} on {{ verdict.decided_at.strftime("%Y-%m-%d %H:%M") }} UTC{% if verdict.note %}: {{ verdict.note }}{% endif %}.{% else %}No Verdict yet: record one with <span class="mono">datafoundry contract verdict {{ id }} accept</span> or <span class="mono">reject</span>.{% endif %}</p>
     <p class="violation-meta">The service answered {{ v.response.status_code }}{% if v.response.content_type %} with <span class="mono">{{ v.response.content_type }}</span>{% endif %}; its body is not kept. {{ v.reproduction | length }} request{{ "s" if v.reproduction | length != 1 }}, the last one failed the check. Send {{ "them" if v.reproduction | length != 1 else "it" }} again with <span class="mono">datafoundry contract replay {{ id }}</span>.</p>
+    {%- set earlier = report.histories.get(id) %}
+    {%- if earlier is not none %}
+    <p class="violation-meta">It fails on a service started anew{% if earlier %} only after {{ earlier | length }} earlier request{{ "s" if earlier | length != 1 }} of the run, sent first in this order{% else %}, with no earlier request{% endif %}.</p>
+    {%- for r in earlier %}
+    <pre class="request">{{ r.method }} {{ r.url }}
+{% for name, value in r.headers.items() %}{{ name }}: {{ value }}
+{% endfor %}{% set body = text(r.body) %}{% if body %}
+{{ body }}{% endif %}</pre>
+    {%- endfor %}
+    <p class="violation-meta">Then the reproduction:</p>
+    {%- endif %}
     {%- for r in v.reproduction %}
     <pre class="request">{{ r.method }} {{ r.url }}
 {% for name, value in r.headers.items() %}{{ name }}: {{ value }}

@@ -17,7 +17,11 @@ from contract_breaker.application.ports import (
     RunSettings,
     SpecReader,
 )
-from contract_breaker.application.replay import history_results, replay_results
+from contract_breaker.application.replay import (
+    history_results,
+    replay_results,
+    shortest_history,
+)
 from contract_breaker.domain.target import TargetError, pinned_loopback
 from contract_breaker.domain.violation import (
     REPLAYS,
@@ -144,6 +148,9 @@ def run_contract(
                 "contract_violation_id": str(recorded),
                 "replays_failed": violation.replays_failed,
                 "replays_failed_with_history": violation.replays_failed_with_history,
+                "shortest_history": None
+                if violation.shortest_history is None
+                else len(violation.shortest_history),
                 **log,
             },
         )
@@ -174,20 +181,24 @@ def _replayed(
 ) -> Violation:
     """Replayed against the same service right after the run (ticket 303). A reproduction
     that needed state other scenarios made and later removed shows as not reproduced, so with
-    `fresh` it is tried again with that state (roadmap item S2.2)."""
+    `fresh` it is tried again with that state (roadmap item S2.2), and when that works
+    every time, the earlier requests it needs are searched for (S2.3)."""
     if violation.engine_replay is None:
         return violation
     results = replay_results(engine, document, base_url, settings, violation)
     failed = results.count("reproduced")
-    with_history = None
+    with_history = shortest = None
     if fresh is not None and failed < REPLAYS:
         with_history = history_results(engine, document, settings, violation, journal, fresh)
+        if with_history == ("reproduced",) * REPLAYS:
+            shortest = shortest_history(engine, document, settings, violation, journal, fresh)
     return violation.model_copy(
         update={
             "replays_failed": failed,
             "replays_failed_with_history": None
             if with_history is None
             else with_history.count("reproduced"),
+            "shortest_history": shortest,
         }
     )
 

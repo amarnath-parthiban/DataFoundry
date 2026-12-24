@@ -159,6 +159,40 @@ def test_the_latest_verdict_on_each_violation_counts(tmp_path: Path) -> None:
     assert f"datafoundry contract verdict {api.violation_id(run.id, run.violations[2])}" in html
 
 
+def test_the_page_lists_the_earlier_requests_a_violation_needs(tmp_path: Path) -> None:
+    runs = api.in_memory()
+    stored = _stored(runs)
+    first, second, _ = stored.violations
+    run = stored.model_copy(
+        update={
+            "id": uuid4(),
+            "violations": (first.model_copy(update={"shortest_history": (2,)}), second),
+        }
+    )
+    journal = [
+        api.JournalEntry(
+            sent_by="engine",
+            request=api.RecordedRequest(
+                method="POST", url=f"http://127.0.0.1:9000/{name}", headers={}, body=None
+            ),
+            status_code=201,
+            response_sha256="a" * 64,
+        )
+        for name in ("unneeded", f"needed{HOSTILE}")
+    ]
+    runs.add(run, '{"openapi": "3.1.0", "paths": {}}', journal)
+
+    report = api.build_report(runs, run.id)
+    json_path, html_path, *_ = api.write_run_report(report, tmp_path)
+
+    assert report.histories == {api.violation_id(run.id, first): (journal[1].request,)}
+    assert api.ContractRunReport.model_validate_json(json_path.read_text("utf-8")).histories
+    page = html_path.read_text("utf-8")
+    assert page.count("only after 1 earlier request of the run, sent first in this order") == 1
+    assert "POST http://127.0.0.1:9000/needed&lt;script&gt;" in page
+    assert "unneeded" not in page
+
+
 def test_a_verdict_needs_a_stored_violation() -> None:
     with pytest.raises(LookupError, match="No Violation"):
         api.record_verdict(api.in_memory(), uuid4(), "accept", decided_by="ana")
