@@ -67,12 +67,14 @@ def generate_dataset(
     code_commit: str | None = None,
     keep: Collection[str] = (),
     series: str | None = None,
+    with_baseline: bool = True,
 ) -> Generation:
     """Generate a SyntheticDataset from an AnalysisRun into new output at `target`, its JSON
     record at `record_path`, and its stored record. The tables `keep` names keep the source's
     row count at any scale; the record's config holds every table's rule (issue 57). With
     `series`, it is that series' next DatasetVersion, whose parent is the series' latest
-    (ticket 110)."""
+    (ticket 110). Without `with_baseline` the same rows are written, and the record's
+    `baseline_fidelity` is None."""
     if series is not None and not re.fullmatch(SERIES_PATTERN, series):
         raise GenerationError(
             "A series name is 1-63 letters, digits, '_', '.' or '-',"
@@ -120,9 +122,13 @@ def generate_dataset(
         # The baseline is always the built-in one (ticket 105), fitted and measured only; its
         # rows are never written (ticket 103). It goes first, so its rows are gone before the
         # copy's are made (issue 65).
-        baseline = config.model_copy(update={"generator": "independent_marginals"})
-        baseline_fidelity = measure(baseline.generator, data, generate(blueprint, data, baseline))
-        lap("baseline")
+        baseline_fidelity = None
+        if with_baseline:
+            baseline = config.model_copy(update={"generator": "independent_marginals"})
+            baseline_fidelity = measure(
+                baseline.generator, data, generate(blueprint, data, baseline)
+            )
+            lap("baseline")
         generated = generator(blueprint, data, config)
         lap("generate")
         fidelity = measure(config.generator, data, generated)

@@ -71,6 +71,7 @@ def generate(
     max_rows: int = MAX_ROWS,
     epsilon: float | None = None,
     series: str | None = None,
+    with_baseline: bool = True,
 ) -> Generation:
     """Generate a synthetic copy of the run's source and store its record.
 
@@ -86,7 +87,10 @@ def generate(
     per table, and only it takes one (ADR 0013).
 
     With `series`, the copy is that series' next DatasetVersion: its parent is the series'
-    latest, and a series holds one source's datasets (ticket 110)."""
+    latest, and a series holds one source's datasets (ticket 110).
+
+    Without `with_baseline`, the independent-marginals baseline is not made or measured:
+    the rows are the same and the run is shorter."""
     if out_format not in _WRITERS:
         raise GenerationError(f"{out_format!r} is not sqlite, parquet or postgresql.")
     if not 0 < scale < math.inf:
@@ -122,6 +126,7 @@ def generate(
         code_commit=code_commit,
         keep=keep,
         series=series,
+        with_baseline=with_baseline,
     )
 
 

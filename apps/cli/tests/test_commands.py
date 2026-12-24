@@ -581,6 +581,21 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert sum(lines[2]["relationships_by_use"].values()) == len(record["relationships"])
     assert lines[3]["privacy_warning_count"] == len(record["privacy_risk"]["warnings"])
     assert record["trace_id"] == lines[0]["trace_id"]
+    assert "baseline" in lines[3]["phase_ms"]
+
+    # Without the baseline, the same rows and the same measurements of them (S3.6).
+    bare = tmp_path / "bare.sqlite"
+    assert main.run(["generate", run_id, "--seed", "4", "--no-baseline", "--out", str(bare)]) == 0
+    short_id = capsys.readouterr().out.strip()
+    short = json.loads(bare.with_suffix(".json").read_text(encoding="utf-8"))
+    assert record["baseline_fidelity"] is not None
+    assert short["baseline_fidelity"] is None
+    for field in ("sha256", "config", "fidelity", "privacy_risk", "charts"):
+        assert short[field] == record[field], field
+    logs = [p.read_text(encoding="utf-8") for p in (tmp_path / "logs").glob("*-generate-*.jsonl")]
+    assert sorted('"baseline":' in text for text in logs) == [False, True]  # the phase ran once
+    assert main.run(["dataset", "report", short_id, "--out", str(tmp_path / "page")]) == 0
+    capsys.readouterr()
     assert main.run(["generate", run_id, "--out", str(out)]) == 1
     assert "never overwritten" in capsys.readouterr().err
     parquet = tmp_path / "parquet"

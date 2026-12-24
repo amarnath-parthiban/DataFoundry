@@ -54,6 +54,7 @@ uv run datafoundry generate <run-id> --out-format parquet --out out/pagila
 uv run datafoundry generate <run-id> --scale 10                     # ten times the rows; lookup tables keep theirs
 PGPASSWORD=... uv run datafoundry generate <run-id> --out-format postgresql \
   --out postgresql+psycopg://datafoundry@127.0.0.1:5432/pagila_synthetic   # creates a new database, never an existing one
+uv run datafoundry generate <run-id> --no-baseline                  # the same copy, in about a third less time
 uv run datafoundry generate <run-id> --series nightly                # the series' next DatasetVersion
 uv run datafoundry dataset report <dataset-id>                       # dataset.json and dataset.html
 uv run datafoundry dataset diff <old-id> <new-id>                    # lineage, config, row counts, fidelity and privacy deltas

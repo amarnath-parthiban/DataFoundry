@@ -268,9 +268,11 @@ def evaluate_source(
     generator: GeneratorName = "gaussian_copula",
     compared_bar: PassBar | None = None,
     epsilon: float | None = None,
+    with_baseline: bool = True,
 ) -> DatabaseResult:
     """Generate `source` once per seed with the given Keys and Relationships, and assess each
-    run against the bar."""
+    run against the bar. Without `with_baseline`, the bar on beating it is not judged: that
+    is for timing a run, never for an evaluation."""
     structure = sa.take_snapshot(sa.in_memory(), source, password).snapshot.structure
     blueprint = Blueprint(
         tables=blueprint_tables(structure), keys=tuple(keys), relationships=tuple(relationships)
@@ -291,6 +293,7 @@ def evaluate_source(
                     generator,
                     compared_bar,
                     epsilon,
+                    with_baseline,
                 )
             )
     measured = (
@@ -337,6 +340,7 @@ def _run(
     generator: GeneratorName,
     compared_bar: PassBar | None,
     epsilon: float | None,
+    with_baseline: bool,
 ) -> SeedResult:
     started = time.perf_counter()
     try:
@@ -353,6 +357,7 @@ def _run(
             target=str(data_path),
             record_path=data_path.with_suffix(".json"),
             trace_id=trace_id,
+            with_baseline=with_baseline,
         )
     except IntegrityError as error:
         return SeedResult(
@@ -393,7 +398,7 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
     copula, baseline = dataset.fidelity, dataset.baseline_fidelity
     column = _median([c.score for c in copula.columns])
     pair = _median([p.score for p in copula.pairs])
-    baseline_pair = _median([p.score for p in baseline.pairs])
+    baseline_pair = _median([p.score for p in baseline.pairs]) if baseline else None
     risk = dataset.privacy_risk.tables
     exact = max((t.exact_copy_rate for t in risk), default=None)
     excesses = [
@@ -465,7 +470,9 @@ def assess(dataset: SyntheticDataset, seconds: float, bar: PassBar, database: st
         median_pair_fidelity=pair,
         baseline_median_pair_fidelity=baseline_pair,
         median_cross_pair_fidelity=_median([p.score for p in copula.cross_pairs]),
-        baseline_median_cross_pair_fidelity=_median([p.score for p in baseline.cross_pairs]),
+        baseline_median_cross_pair_fidelity=(
+            _median([p.score for p in baseline.cross_pairs]) if baseline else None
+        ),
         max_exact_copy_rate=exact,
         max_rare_copy_excess=excess,
         max_assessed_rare_copy_excess=assessed_excess,

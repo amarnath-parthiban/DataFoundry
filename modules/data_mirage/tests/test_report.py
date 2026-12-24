@@ -111,6 +111,7 @@ def test_the_record_and_page_report_unique_columns(
 ) -> None:
     # Every order's total differs, under no Key (issue 53).
     for fidelity in (dataset.fidelity, dataset.baseline_fidelity):
+        assert fidelity is not None
         assert fidelity.unique_columns is not None
         assert [(u.column, u.kept) for u in fidelity.unique_columns] == [("total", True)]
         assert fidelity.uniqueness_preserved == 1

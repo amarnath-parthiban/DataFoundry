@@ -71,6 +71,7 @@ def main() -> int:
     parser.add_argument("out", type=Path, help="the JSON file to write; refused if it exists")
     parser.add_argument("--scale-factor", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--no-baseline", action="store_true", help="as generate --no-baseline")
     args = parser.parse_args()
     if args.out.exists():
         raise SystemExit(f"{args.out} exists: latency results are never overwritten.")
@@ -98,6 +99,7 @@ def main() -> int:
         bar=mirage.PassBar(),
         source_sha256=benchmarks.sha256_of(path),
         engine="sqlite",
+        with_baseline=not args.no_baseline,
     )
     peak = round(peak_memory_mb())
     with closing(sqlite3.connect(path)) as connection:
@@ -113,6 +115,7 @@ def main() -> int:
         "benchmark": "tpch",
         "scale_factor": args.scale_factor,
         "platform": sys.platform,
+        "baseline": not args.no_baseline,
         "rows": rows,
         "memory_limit_mb": MEMORY_LIMIT_MB,
         "peak_memory_mb": peak,

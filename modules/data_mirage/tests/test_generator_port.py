@@ -72,6 +72,7 @@ def test_the_given_generator_makes_the_rows_and_the_baseline_stays_built_in(
 
     made, datasets = _run(tmp_path, adapter)
     assert calls == ["gaussian_copula"]  # once, for the written rows; never for the baseline
+    assert made.dataset.baseline_fidelity is not None
     assert made.dataset.baseline_fidelity.generator == "independent_marginals"
     assert datasets.get(made.dataset.id) == made.dataset
 

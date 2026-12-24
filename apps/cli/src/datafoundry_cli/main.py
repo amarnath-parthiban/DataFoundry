@@ -651,6 +651,15 @@ def generate(
             " the series' latest version.",
         ),
     ] = None,
+    baseline: Annotated[
+        bool,
+        typer.Option(
+            "--baseline/--no-baseline",
+            help="Also measure the independent-marginals baseline, to compare the copy's"
+            " fidelity with. Without it the copy is the same and the run is about a third"
+            " shorter.",
+        ),
+    ] = True,
 ) -> None:
     """Generate a synthetic copy of a run's source. Prints the SyntheticDataset ID.
 
@@ -678,6 +687,7 @@ def generate(
         max_rows=max_rows,
         epsilon=epsilon,
         series=series,
+        with_baseline=baseline,
     )
     typer.echo(generation.dataset.id)
     typer.echo(f"Wrote {generation.target} and {generation.record_path}.", err=True)
