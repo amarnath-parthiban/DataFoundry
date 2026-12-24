@@ -23,6 +23,7 @@ import tempfile
 from pathlib import Path
 
 from demo_intent import demo
+from local_paths import strip_local_paths
 
 from datafoundry_cli.code_commit import code_commit
 from intent_compiler import api as intent
@@ -74,7 +75,7 @@ def main() -> int:
         for part in ("plan", "report", "request-plan"):  # no request-plan if the model refused
             if (example / part).exists():
                 shutil.copytree(example / part, out / "demo" / part)
-        _strip_local_paths(out / "demo")
+        strip_local_paths(out / "demo")
 
         commit = code_commit()
         for split in ("development", "holdout"):
@@ -104,23 +105,6 @@ def main() -> int:
                 state = "pass" if bar.passed else "MISS"
                 print(f"{split}  {state}  {bar.name}: {bar.value} (bar {bar.target})")
     return 0
-
-
-def _strip_local_paths(directory: Path) -> None:
-    """The reports are published, so this machine's paths (and the user name in them) are not."""
-    root = Path(__file__).resolve().parent.parent
-    places = {str(root): ".", tempfile.gettempdir(): "%TEMP%", str(Path.home()): "~"}
-    pages = [path for path in directory.rglob("*") if path.is_file()]
-    for path in pages:
-        text = path.read_text(encoding="utf-8")
-        for local, shown in places.items():
-            for form in (local, local.replace("\\", "\\\\"), Path(local).as_posix()):
-                text = text.replace(form, shown)
-        path.write_text(text, encoding="utf-8", newline="\n")
-    name = Path.home().name
-    leaked = [path.name for path in pages if name in path.read_text("utf-8")]
-    if leaked:
-        raise SystemExit(f"a local path is left in {leaked}")
 
 
 if __name__ == "__main__":

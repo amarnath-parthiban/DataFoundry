@@ -37,6 +37,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+from local_paths import strip_local_paths
+
 from data_mirage import api as mirage
 from datafoundry_cli.code_commit import code_commit
 from intent_compiler import api as intent
@@ -105,6 +107,7 @@ def main() -> int:
     (out / "walkthrough.json").write_text(
         json.dumps(story, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
+    strip_local_paths(out)
     print(json.dumps(story, indent=2, ensure_ascii=False))
     return 0 if _holds(story) else 1
 
