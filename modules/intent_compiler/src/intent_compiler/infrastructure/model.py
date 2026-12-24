@@ -2,7 +2,7 @@
 
 from ai.ollama import DEFAULT_MODEL, DEFAULT_URL, OllamaNarrator
 
-# SQL of MAX_SQL characters runs to well under this many tokens; past the cap it is cut off
+# An answer of MAX_ANSWER_STEPS Steps runs to about 1,000 tokens; past this cap it is cut off
 # and fails to parse, as a runaway answer should.
 MAX_ANSWER_TOKENS = 2048
 TIMEOUT_S = 60.0

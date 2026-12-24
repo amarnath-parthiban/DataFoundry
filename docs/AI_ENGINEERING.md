@@ -217,13 +217,23 @@ The report is in `reports/archaeologist/narration-model-choice/qwen3-8b-heldout/
 
 ## Intent Compiler's front end
 
-`datafoundry intent compile --source <name> --request "<text>"` (ticket 405, `application/request.py`) asks the model for one SQL query, which is translated into an Intent, Intent Compiler's typed IR, or for a refusal. It is a front end to a conventional compiler ([ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md)). The Intent is checked as a hand-written one would be. If it passes, the Plan is shown and stored, and it runs only after a person's Approval of its hash. No SQL or code from the model ever runs.
+`datafoundry intent compile --source <name> --request "<text>"` (ticket 405, `application/request.py`) asks the model for an Intent, the written form of Intent Compiler's typed IR, or for a refusal. It is a front end to a conventional compiler ([ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md)). The answer is checked as a hand-written Intent would be. If it passes, the Plan is shown and stored, and it runs only after a person's Approval of its hash. No SQL or code from the model ever runs.
 
 - **Optional (rule 11).** `compile --file` never calls a model, and nothing else in the module does. With Ollama down, `compile --request` exits 1 with "Ollama is not reachable or not usable" and stores nothing.
-- **What the model sees.** It gets the Request (at most 2,000 characters) and rules for when to refuse. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed: showing them lowered the development scores ([below](#known-joins-in-the-prompt-tried-and-not-kept-2026-12-24)). The checks use them instead, for the warning `join_not_in_graph` (ticket 406).
-- **What it may answer.** Either `{"answer": "sql", "sql": "<one SELECT>", "output": "rows" | "csv" | "parquet" | "page", "title": "..."}` or `{"answer": "refuse", "reason_class": "out_of_scope" | "unknown_data" | "ambiguous", "reason": "<one sentence>"}`. The SQL is at most 4,000 characters, the title 100 and the reason 200. Names are not an enum in the schema, since SQL is one string: the translation refuses a table or a column the source does not have.
-- **What happens to the SQL** (`parser/lifting.py`). sqlglot parses it, and the tree is translated by type into the 13 operations. `output` and `title` add an export or report Step. The text is then dropped; it is never run. Every node may hold only the parts the translation reads, so a sample, a NATURAL join or a ROLLUP is refused by name and not passed over. A column that is shown but not grouped joins the group only where a known Key, with no nulls, fixes its value. Where the table has no such Key, a `check` Step is added: the run stops with `check_failed` unless the grouped columns are unique in the table.
-- **Prompt version 3** (`PROMPT_VERSION` in `application/request.py`; earlier versions are in the git history) is the prompt of the [second lifting experiment](#sql-as-the-answer-lifted-into-an-intent-experiment-2026-12-24), word for word. Versions 1 and 2 asked for the written form.
+- **What the model sees.** It gets the Request (at most 2,000 characters) and the operation catalogue: each of the 13 operations with a one-line rule and an example, and the expression grammar. Since prompt version 2 it also gets rules for building an Intent and one worked example of each answer form, on a made-up `library` database, never on Northwind. It also gets the source's tables, each column with its type family and whether it can be null, and the Keys that are declared or accepted by a Verdict. It never gets a row, a sample value or a profile's minimum or maximum. Relationships are not listed: showing them lowered the development scores ([below](#known-joins-in-the-prompt-tried-and-not-kept-2026-12-24)). The checks use them instead, for the warning `join_not_in_graph` (ticket 406).
+- **What it may answer.** Either `{"answer": "intent", "intent": {...}}` or `{"answer": "refuse", "reason_class": "out_of_scope" | "unknown_data" | "ambiguous", "reason": "<one sentence>"}`. The schema sent as Ollama's `format` is narrowed to the source:
+  - table names are an enum of its tables, and `source` is its name;
+  - operations are the 13, each with its own fields and nothing else;
+  - expression strings, titles and the reason are at most 200 characters;
+  - an answer has at most 20 Steps.
+
+  Column names are not an enum, a deviation from ticket 405. A Step may name a column an earlier Step made, such as a measure a sort orders by, and the schema cannot know those names. The type pass refuses a column that does not exist.
+- **Prompt version 2** (`PROMPT_VERSION` in `application/request.py`; version 1 is in the git history before it). Version 2 keeps version 1's catalogue and answer schema and adds, from the classified development misses of version 1:
+  - the refusal classes first, with examples of each: copying data or creating a table is `out_of_scope`, a field no table holds is `unknown_data`, and a vague word such as "best", "popular" or "recent" with no measure, number or date is `ambiguous`;
+  - that a Step's inputs name earlier Steps, never a table;
+  - the expression forms the model reached for and the IR lacks (`IN`, `BETWEEN`, functions, a date compared with text) and how to write them instead: a year as a range of `DATE` literals, several values with `OR`;
+  - how to build the shown rows: only the columns asked for, grouped by the name asked for (joined from its table, not its id), a count taken from the table that holds the things counted, a per-row value derived and then summed, counts and extremes only from an `aggregate`, `select` before `distinct`, and `sort` before `limit`;
+  - the two worked examples.
 
   The answer is capped at 2,048 tokens (the adapter's `max_tokens`; the narrators keep 512). The default timeout is 60 s (`--timeout`); the first call loads the model and can take longer.
 
@@ -235,8 +245,7 @@ The first failure ends it. One call, no retry, and no Plan unless every check pa
 |---|---|
 | `timeout` | no answer in time |
 | `invalid_json` | not JSON of the schema: a field that should not be there, a refusal whose reason is not one sentence under `ai.SENTENCE`, or anything that is not one of the two forms |
-| `not_lifted` | the SQL holds a part that does not fit the 13 operations, such as a window, a subquery or an unknown table; the part is named, and stored in `failure_class` as `not_lifted: <part>` |
-| `invalid_ir` | the Intent fails the parser (an expression outside the whitelist, such as another function) or one of ticket 406's five passes, named by rule code |
+| `invalid_ir` | the Intent fails the parser (an expression outside the whitelist, such as a subquery) or one of ticket 406's five passes, named by rule code; also an Intent that reads another source |
 
 The parser reads `DATE('1997-01-01')`, a call with one text literal, as the date literal `DATE '1997-01-01'` (since 2026-12-17; version 1's answers wrote it so twice in 40 cases). It is the same tree, and any other call stays `unsupported_expression`.
 
@@ -250,7 +259,7 @@ Each call is one `intent_model_invocation` row (migration 0010, append-only). Th
 - the latency, the token counts, the outcome (`intent`, `refuse` or `failed`), the miss class and the refusal class;
 - the Intent the call produced, if it parsed.
 
-The raw answer is kept only when it failed validation, capped at 16 KB, to classify the miss. Since prompt version 3 it may hold the model's SQL text. A valid answer is kept as its Intent. The Request is stored with the Intent, which is where a person approves the Plan beside it, and it is never logged. `intent.compiled` and `intent.refused` carry ids, hashes and rule codes only.
+The raw answer is kept only when it failed validation, capped at 16 KB, to classify the miss. A valid answer is kept as its Intent. The Request is stored with the Intent, which is where a person approves the Plan beside it, and it is never logged. `intent.compiled` and `intent.refused` carry ids, hashes and rule codes only.
 
 ### Evaluation (rule 6)
 
@@ -400,7 +409,7 @@ One run of each kind is in `reports/intent/known-joins-2026-12-24/`. Both files 
 
 Roadmap item S3.2, allowed by the maintainer as an experiment inside the evaluation (decision MD-04). The model answers a Request in SQL. `evaluation/lifting.py` parses that text with sqlglot, translates the tree into the 13 operations and drops the text; whatever does not fit is refused. The Intent then goes through the same checks, Plan, Approval and compiler as any other, so the model's SQL never runs. `intent compile --request` does not use it: the product still asks for the written form, prompt version 2.
 
-`scripts/lifting_experiment.py` (in the git history up to `202a256`; prompt version 3 replaced it) ran `qwen3:8b` on the 40 development cases, on the SQLite copy of Northwind, three rounds with the three forms taken in turn. "SQL" uses the baseline's prompt as it stands. "SQL with refusal rules" adds the front end's own rules for when to refuse; it was written before any of these runs. Every round gave the same scores.
+`scripts/lifting_experiment.py` (in the git history up to `202a256`) ran `qwen3:8b` on the 40 development cases, on the SQLite copy of Northwind, three rounds with the three forms taken in turn. "SQL" uses the baseline's prompt as it stands. "SQL with refusal rules" adds the front end's own rules for when to refuse; it was written before any of these runs. Every round gave the same scores.
 
 | Answer form | Outcome accuracy | Execution match | False compiles, of 12 | False refusals, of 28 | SQL answers lifted |
 |---|---|---|---|---|---|
@@ -432,6 +441,8 @@ Its two misses: for d26 the model added a column nobody asked for, so the rows d
 Adopting SQL as an answer form amends [ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md) and was a separate decision for the maintainer, who accepted the amendment on 2026-12-24; prompt version 3 [carries it](#qwen38b-prompt-version-3-development-2026-12-24). The first round of each form, and why each answer was not lifted in every round, are in `reports/intent/sql-lifting-2026-12-24/`. The two SQL files say prompt version 2 and `invalid_json` for an answer that did not lift, because the experiment stands in for the model outside the shipped code.
 
 ### `qwen3:8b`, prompt version 3, development (2026-12-24)
+
+Prompt version 3 was on `main` for part of 2026-12-24 and was never released. It missed the [sealed set](#qwen38b-prompt-version-3-holdout-version-3-2026-12-24), so version 2 is back; version 3's code is in the git history from `95282a1` to `2af544e`. This section and the next describe that code.
 
 `intent eval` on the SQLite copy of Northwind, three rounds with the same scores each round, for the first build and again with the uniqueness check described below. The reports of the first rounds are in `reports/intent/prompt-version-3-2026-12-24/` and `reports/intent/prompt-version-3-unique-check-2026-12-24/`.
 
@@ -497,5 +508,5 @@ The set is open now, and is spent for any later prompt or translator.
 | Ollama not running, the model not pinned, not pulled or changed | `Ollama is not reachable or not usable: ...`; nothing stored; exit 1 |
 | An unknown source, one with no snapshot, or a Request over 2,000 characters | refused before the model is asked; nothing stored; exit 1 |
 | A refusal | `The model refused (<class>): <reason>`; the call is stored; exit 1 |
-| A miss | the class and, for `not_lifted`, the part that does not fit or, for `invalid_ir`, each rule code; the call and the raw answer are stored, and a refused attempt too if the Intent parsed; exit 1 |
+| A miss | the class and, for `invalid_ir`, each rule code; the call and the raw answer are stored, and a refused attempt too if the Intent parsed; exit 1 |
 | A Plan | printed and stored with `Needs approval`; exit 0; `intent run` refuses it until `intent approve` |
