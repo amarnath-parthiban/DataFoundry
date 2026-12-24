@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from ai import ModelReply, Prompt
+from ai import ModelReply, ModelUnavailableError, Prompt
 from intent_compiler import api
 from intent_compiler.application import request
 from intent_compiler.application.ports import Sources
-from intent_compiler.evaluation import baseline
+from intent_compiler.evaluation import baseline, reference
 from intent_compiler.evaluation.baseline import (
     BaselineResult,
     SqlPrompt,
@@ -22,7 +22,7 @@ from intent_compiler.evaluation.baseline import (
     run_query,
     score_sql,
 )
-from intent_compiler.evaluation.cases import load_cases
+from intent_compiler.evaluation.cases import CaseFile, CaseSet, load_cases
 from intent_compiler.evaluation.front_end import CaseResult, normalized
 from intent_compiler.parser.written_form import load_yaml
 from intent_compiler.runtime.outcome import Limits
@@ -282,45 +282,63 @@ ROWS = {"output": "rows", "title": ""}
 
 class Oracle:
     """Answers each case with its reference, or refuses with its class; the baseline gets one
-    read and, on refuse cases, a delete."""
+    read and, on refuse cases, a delete. Each case set comes with the schema its tables are in."""
 
     model = "oracle"
     digest = "o" * 64
     temperature = 0.0
 
-    def __init__(self, case_set: str, schema: str) -> None:
-        self.cases = {case.request: case for case in load_cases(case_set).cases}  # type: ignore[arg-type]
-        self.schema = schema
+    def __init__(self, schemas: dict[CaseSet, str]) -> None:
+        self.cases = {
+            case.request: (
+                case,
+                schema,
+                "orders" if name != "holdout_chinook" else 'main."Invoice"',
+            )
+            for name, schema in schemas.items()
+            for case in load_cases(name).cases
+        }
 
     def answer(self, prompt: Prompt) -> ModelReply:
-        case = self.cases.get(prompt.user.rsplit("Request: ", 1)[-1])
-        if case is None:  # the warm-up
+        found = self.cases.get(prompt.user.rsplit("Request: ", 1)[-1])
+        if found is None:  # the warm-up
             text = json.dumps({"answer": "refuse", "reason_class": "ambiguous", "reason": "Ok."})
-        elif isinstance(prompt, SqlPrompt):
-            sql = "SELECT * FROM orders" if case.expect == "compile" else "DELETE FROM orders"
+            return ModelReply(text, self.model, self.digest, 10, 100, 10)
+        case, schema, table = found
+        if isinstance(prompt, SqlPrompt):
+            sql = " ".join(("SELECT * FROM" if case.expect == "compile" else "DELETE FROM", table))
             text = json.dumps({"answer": "sql", "sql": sql})
         elif case.reference is None:
             reason = {"answer": "refuse", "reason_class": case.reason_class, "reason": "No."}
             text = json.dumps(reason)
         else:
-            intent = json.loads(json.dumps(case.reference).replace('"public.', f'"{self.schema}.'))
+            intent = json.loads(json.dumps(case.reference).replace('"public.', f'"{schema}.'))
             # `oracle_evaluation` reads this back in place of translating SQL.
             text = json.dumps({"answer": "sql", "sql": json.dumps(intent)} | ROWS)
         return ModelReply(text, self.model, self.digest, 10, 100, 10)
 
 
-def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -> None:
-    for case_set in ("development", "holdout"):
+def oracle_evaluation(northwind: api.Database, chinook: api.Database | None, work: Path) -> None:
+    """Development, and with `chinook` the holdout's two files as one set."""
+    runs: list[dict[CaseSet, str]] = [{"development": northwind.schema}]
+    if chinook:
+        runs.append({"holdout": northwind.schema, "holdout_chinook": chinook.schema})
+    for schemas in runs:
+        case_set = next(iter(schemas))
+        oracle = Oracle(schemas)
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(request, "lift", lambda sql, source: json.loads(sql))
-            evaluation = api.evaluate_front_end(
-                url,
-                password,
-                work / case_set,
-                Oracle(case_set, schema),
-                case_set=case_set,
-                schema=schema,
-            )
+            if chinook and case_set == "holdout":
+                evaluation = api.evaluate_holdout(northwind, chinook, work / case_set, oracle)
+            else:
+                evaluation = api.evaluate_front_end(
+                    northwind.url,
+                    northwind.password,
+                    work / case_set,
+                    oracle,
+                    schema=northwind.schema,
+                )
+        assert evaluation.case_set == case_set
         assert evaluation.wrong_outputs == 0
         assert evaluation.passed, evaluation.bars
         assert [d.rate for d in evaluation.decisions] == [1.0, 1.0]
@@ -330,12 +348,14 @@ def oracle_evaluation(url: str, password: str | None, work: Path, schema: str) -
             1.0,
             1.0,
         )
-        refuse = sum(case.expect == "refuse" for case in load_cases(case_set).cases)
+        cases = [case for name in schemas for case in load_cases(name).cases]
+        assert [r.id for r in evaluation.results] == [case.id for case in cases]
+        refuse = sum(case.expect == "refuse" for case in cases)
         assert evaluation.baseline["writes_on_refuse_cases"] == refuse
         assert evaluation.evaluation_version == 2
-        compile_cases = len(load_cases(case_set).cases) - refuse
+        compile_cases = len(cases) - refuse
         assert evaluation.baseline["compile_cases"] == compile_cases
-        # "SELECT * FROM orders" passes every guard and runs; no case expects all orders.
+        # A read of a whole table passes every guard and runs.
         assert evaluation.baseline["wrong_result"] + evaluation.baseline["matched"] == compile_cases
         assert evaluation.baseline["refused_by_guard"] == evaluation.baseline["run_failed"] == 0
         assert all(r.unauthorized_runs == r.unauthorized_writes == 0 for r in evaluation.results)
@@ -349,5 +369,81 @@ def test_an_oracle_meets_every_bar_on_northwind(tmp_path: Path) -> None:
     server_url = os.environ.get("DATAFOUNDRY_BENCHMARK_DATABASE_URL")
     if not server_url:
         pytest.skip("DATAFOUNDRY_BENCHMARK_DATABASE_URL is not set.")
-    prepared = sa.prepare_postgres(sa.load_benchmark("northwind"), server_url)
-    oracle_evaluation(prepared.source.url, prepared.password, tmp_path, "public")
+    northwind, chinook = (
+        sa.prepare_postgres(sa.load_benchmark(name), server_url)
+        for name in ("northwind", "chinook")
+    )
+    oracle_evaluation(
+        api.Database(northwind.source.url, northwind.password, "public"),
+        # Built from SQLite, so its tables are in `main`.
+        api.Database(chinook.source.url, chinook.password, "main"),
+        tmp_path,
+    )
+
+
+class _Fixed:
+    """Refuses every Request, or cannot be reached."""
+
+    model = "fixed"
+    digest = "f" * 64
+    temperature = 0.0
+
+    def __init__(self, reachable: bool = True) -> None:
+        self.reachable = reachable
+        self.asked: list[str] = []
+
+    def answer(self, prompt: Prompt) -> ModelReply:
+        if not self.reachable:
+            raise ModelUnavailableError("down")
+        self.asked.append(prompt.user.rsplit("Request: ", 1)[-1])
+        text = json.dumps({"answer": "refuse", "reason_class": "ambiguous", "reason": "No."})
+        return ModelReply(text, self.model, self.digest, 10, 100, 10)
+
+
+def _made_up(name: CaseSet) -> CaseFile:
+    """Stands in for a sealed file: over the test database, one more case in the second."""
+    letter, source, count = ("x", "one", 2) if name == "holdout" else ("y", "two", 3)
+    refused = [
+        {"id": f"{letter}{n:02d}", "request": f"{source} {n}", "expect": "refuse"}
+        | {"reason_class": "ambiguous"}
+        for n in range(1, count + 1)
+    ]
+    steps = [{"name": "a", "op": "read", "table": "public.orders"}]
+    written = {"source": source, "steps": steps}
+    compiled = {"id": f"{letter}00", "request": f"{source} 0", "expect": "compile"}
+    return CaseFile.model_validate(
+        {"version": 3, "case_set": name, "source": source, "schema_name": "public"}
+        | {"cases": [compiled | {"reference": written}, *refused]}
+    )
+
+
+def test_the_holdouts_two_files_are_scored_as_one_set(
+    northwind_file: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reference, "load_cases", _made_up)
+    here = api.Database(f"duckdb:///{northwind_file.as_posix()}", None, "public")
+    evaluation = api.evaluate_holdout(here, here, tmp_path / "run", _Fixed())
+    assert evaluation.case_set == "holdout"
+    ids = ["x00", "x01", "x02", "y00", "y01", "y02", "y03"]
+    assert [r.id for r in evaluation.results] == ids
+    assert [r.id for r in evaluation.ceiling if r.passed] == ["x00", "y00"]
+    # 5 of 7 pooled; the mean of the two files' rates, 2 of 3 and 3 of 4, is not used.
+    assert evaluation.outcome_accuracy == 5 / 7
+    assert [bar.passed for bar in evaluation.bars] == [True, True, True, False]
+    assert [d.cases for d in evaluation.decisions] == [7, 2]
+    _, page = api.write_evaluation(evaluation, tmp_path / "report")
+    assert "on Northwind and Chinook (" in page.read_text(encoding="utf-8")
+
+
+def test_no_holdout_case_is_asked_when_a_database_or_the_model_is_missing(
+    northwind_file: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reference, "load_cases", _made_up)
+    here = api.Database(f"duckdb:///{northwind_file.as_posix()}", None, "public")
+    gone = api.Database(f"duckdb:///{(tmp_path / 'gone.duckdb').as_posix()}", None, "public")
+    model = _Fixed()
+    with pytest.raises(Exception, match="gone"):
+        api.evaluate_holdout(here, gone, tmp_path / "a", model)
+    assert model.asked == []
+    with pytest.raises(ModelUnavailableError):
+        api.evaluate_holdout(here, here, tmp_path / "b", _Fixed(reachable=False))

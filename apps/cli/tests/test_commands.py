@@ -1226,6 +1226,29 @@ def test_intent_eval_with_ollama_down_writes_nothing(
     assert not out.exists()
 
 
+@pytest.mark.parametrize(
+    "options", [["--holdout"], ["--sqlite-chinook", "music"], ["--holdout", "--reference"]]
+)
+def test_intent_eval_opens_no_holdout_without_both_copies(
+    options: list[str],
+    music_db: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def never(*args: object, **kwargs: object) -> None:
+        raise AssertionError("an evaluation ran")
+
+    for name in ("evaluate_front_end", "evaluate_holdout", "evaluate_reference"):
+        monkeypatch.setattr(intent, name, never)
+    given = [str(music_db) if option == "music" else option for option in options]
+    out = tmp_path / "eval"
+    command = ["intent", "eval", "--sqlite", str(music_db), "--out", str(out), *given]
+    assert main.run(command) == 1
+    assert "--sqlite-chinook" in capsys.readouterr().err
+    assert not out.exists()
+
+
 def test_names_from_producers_are_shown_escaped() -> None:
     """A job name may hold terminal control sequences (an OSC 52 clipboard write here)."""
     hostile = "job:x\x1b]52;c;aGk=\x07\nfake line"
