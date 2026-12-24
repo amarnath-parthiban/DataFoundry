@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T00:00:00Z",
+  "generatedAt": "2026-12-24T00:00:00Z",
   "title": "Design System: DataFoundry reports and review desk",
   "extensions": {
     "colorMeta": {
@@ -17,7 +17,12 @@
       "good": {"role": "signal", "displayName": "Good", "canonical": "#006300", "dark": "#0ca30c"},
       "critical": {"role": "signal", "displayName": "Critical", "canonical": "#b8322f", "dark": "#e66767"},
       "serious": {"role": "signal", "displayName": "Serious", "canonical": "#ec835a", "dark": "#ec835a"},
-      "focus": {"role": "signal", "displayName": "Focus", "canonical": "#c2410c", "dark": "#ec835a"}
+      "focus": {"role": "signal", "displayName": "Focus", "canonical": "#c2410c", "dark": "#ec835a"},
+      "temper-schema-archaeologist": {"role": "module", "displayName": "Schema Archaeologist", "canonical": "#a87600", "dark": "#c18e1f"},
+      "temper-data-mirage": {"role": "module", "displayName": "Data Mirage", "canonical": "#b5304a", "dark": "#dc4f68"},
+      "temper-intent-compiler": {"role": "module", "displayName": "Intent Compiler", "canonical": "#5b3fb8", "dark": "#7d5fe6"},
+      "temper-contractbreaker": {"role": "module", "displayName": "ContractBreaker", "canonical": "#2f86d8", "dark": "#45a5ea"},
+      "temper-pipeline-autopsy": {"role": "module", "displayName": "Pipeline Autopsy", "canonical": "#0b7a55", "dark": "#1f9468"}
     },
     "typographyMeta": {
       "masthead": {"displayName": "Masthead", "purpose": "Page h1."},
@@ -38,7 +43,6 @@
     "breakpoints": [
       {"name": "phone-claims", "value": "600px"},
       {"name": "kit-bar", "value": "640px"},
-      {"name": "index-scorecard", "value": "760px"},
       {"name": "desk-stack", "value": "900px"}
     ]
   },
@@ -92,12 +96,12 @@
   ],
   "narrative": {
     "northStar": "The Scorecard on Cool Paper",
-    "overview": "Two surfaces share one kit (reports/kit.css, byte-identical to the report_kit package copy, ADR 0012). The release index is a Read surface: a scorecard of every release's pass bar, then one certificate per release. The local review page is an Operate surface: a desk with runs on the left and the selected run's claims on the right. Both are cool paper with white surfaces, ink text and hairline rules. Status is stated in shape and words, never by colour alone.",
+    "overview": "Two surfaces share one kit (reports/kit.css, byte-identical to the report_kit package copy, ADR 0012). The public website is a Read surface with a layer of its own, described in DESIGN.md under 'The public website'. The local review page is an Operate surface: a desk with runs on the left and the selected run's claims on the right. Both are cool paper with white surfaces, ink text and hairline rules. Status is stated in shape and words, never by colour alone.",
     "keyCharacteristics": [
       "Role tokens only; text tokens hold 4.5:1 on page, surface and raised.",
       "System type, no web fonts, tabular figures on numbers.",
       "1px hairlines, 6px corners, no shadows.",
-      "Ink is the one strong mark: met squares, confidence fill, checked filter, certificate rule.",
+      "Ink is the one strong mark: met squares, confidence fill, checked filter.",
       "Page rules go in the page stylesheet after the kit; the kit stays unchanged."
     ],
     "rules": [
@@ -108,7 +112,7 @@
       "Do use kit role tokens (--surface, --ink, --hair) and add page rules in the page stylesheet after the kit.",
       "Do pair every status colour with a shape or word.",
       "Do keep both surfaces CSP-clean: no inline style attributes, no style props, no style elements; bars and strips are inline SVG with presentation attributes and classes only.",
-      "Do keep the index's CSP (default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'); images are same-origin files.",
+      "Do keep the website's CSP (default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'), and keep every page complete without the script.",
       "Do render names from untrusted sources as text only.",
       "Do use tabular-nums for any number that sits in a column."
     ],
@@ -117,7 +121,7 @@
       "Don't add shadows, gradients or corners above 6px.",
       "Don't edit kit.css or its package copy for one page's needs.",
       "Don't use colour alone for met or missed, or for a Verdict.",
-      "Don't draw pass or fail with green fills on the index; met is ink."
+      "Don't draw pass or fail with green fills; met is ink."
     ]
   }
 }
