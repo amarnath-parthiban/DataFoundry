@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "roles": [
+    {
+      "asset": "public.departments",
+      "role": "lookup",
+      "justification": "A code list of department names keyed by a code."
+    },
+    {
+      "asset": "public.dept_emp",
+      "role": "junction",
+      "justification": "Its Key is (emp_no, dept_no), which pairs employees with departments, and its dates describe the pairing."
+    },
+    {
+      "asset": "public.dept_manager",
+      "role": "junction",
+      "justification": "Its Key is (emp_no, dept_no), which pairs managers with departments, and its dates describe the pairing."
+    },
+    {
+      "asset": "public.employees",
+      "role": "entity",
+      "justification": "The people the other tables describe."
+    },
+    {
+      "asset": "public.salaries",
+      "role": "history",
+      "justification": "Keyed by (emp_no, from_date): the versions of an employee's salary over time."
+    },
+    {
+      "asset": "public.titles",
+      "role": "history",
+      "justification": "Keyed by (emp_no, title, from_date): the versions of an employee's job title over time."
+    }
+  ]
+}

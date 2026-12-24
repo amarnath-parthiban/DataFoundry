@@ -406,7 +406,7 @@ def test_eval_refuses_unknown_benchmarks_a_single_fold_and_an_existing_directory
 ) -> None:
     assert main.run(["eval", "--benchmark", "nope"]) == 1
     assert (
-        "Unknown benchmark nope. Choose from adventureworks, chinook, northwind, pagila, tpch."
+        "Unknown benchmark nope. Choose from adventureworks, chinook, employees, northwind, pagila, tpch."
         in capsys.readouterr().err
     )
     assert main.run(["eval", "--benchmark", "tpch"]) == 1

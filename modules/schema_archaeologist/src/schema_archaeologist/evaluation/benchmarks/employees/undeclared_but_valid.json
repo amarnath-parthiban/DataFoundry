@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "relationships": [
+    {
+      "relationship": {
+        "from_asset": "public.dept_manager",
+        "from_columns": [
+          "emp_no",
+          "dept_no"
+        ],
+        "to_asset": "public.dept_emp",
+        "to_columns": [
+          "emp_no",
+          "dept_no"
+        ]
+      },
+      "justification": "A department's manager is one of its employees: dept_emp is keyed by the same pair and holds every pair in dept_manager."
+    }
+  ]
+}

@@ -62,7 +62,12 @@ _EXTENSION = re.compile(r'\bCREATE\s+EXTENSION\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([\w
 _COMMENT_LINE = re.compile(r"^\s*--.*$", re.MULTILINE)
 _COPY_STDIN = re.compile(r"^COPY\s+[^;]+\s+FROM\s+stdin\s*;\s*$", re.IGNORECASE)
 _META_COPY = re.compile(r"^\\copy\s+(\S+)\s+FROM\s+'([^']+)'\s*(.*?);?\s*$", re.IGNORECASE)
-_DROPPED = re.compile(r"^(?:ALTER\s+.+\s+OWNER\s+TO\s+\S+|GRANT\s.+|REVOKE\s.+);\s*$", re.I)
+# Lines that are skipped, never run. The benchmark's own database is already there.
+_DROPPED = re.compile(
+    r"^(?:ALTER\s+.+\s+OWNER\s+TO\s+\S+|GRANT\s.+|REVOKE\s.+"
+    r"|DROP\s+DATABASE\s+IF\s+EXISTS\s+\w+|CREATE\s+DATABASE\s+\w+);\s*$",
+    re.I,
+)
 
 
 def identity(benchmark: Benchmark) -> str:
@@ -168,7 +173,9 @@ def _build(benchmark: Benchmark, url: URL, cache: Path, *, strip: bool = True) -
         with psycopg.connect(_conninfo(url), autocommit=True) as connection:
             for pinned, path in zip(source.files, files, strict=True):
                 if pinned.role == "script":
-                    run_script(connection, path.read_text(encoding="utf-8"), workdir)
+                    script = path.read_text(encoding="utf-8")
+                    for part in mysql_inserts(script) if source.mysql_inserts else [script]:
+                        run_script(connection, part, workdir)
     else:
         with _duckdb_postgres(url, read_only=False) as connection:
             connection.execute("CREATE SCHEMA IF NOT EXISTS pg.main")
@@ -251,6 +258,13 @@ def run_script(connection: psycopg.Connection, script: str, files: Path) -> None
         else:
             buffer.append(line)
     flush()
+
+
+def mysql_inserts(script: str) -> list[str]:
+    """A MySQL dump's statements, one by one, with the backticks around names removed (as
+    test_db's own PostgreSQL loader does). For data with no backtick, and no semicolon at the
+    end of a line."""
+    return re.split(r"(?<=;)\n", script.replace("`", ""))
 
 
 def _extract(archive: Path, workdir: Path, convert_csv: bool) -> None:

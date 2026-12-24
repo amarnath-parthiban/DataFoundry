@@ -116,7 +116,7 @@ jobs:
           version: "0.13.10"
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run pytest -m benchmark -k "not adventureworks"
+      - run: uv run pytest -m benchmark -k "not adventureworks and not employees"
       - run: >-
           uv run datafoundry eval --engine postgresql
           --benchmark chinook --benchmark northwind --benchmark pagila --benchmark tpch

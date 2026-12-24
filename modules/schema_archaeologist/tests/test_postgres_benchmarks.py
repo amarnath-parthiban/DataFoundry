@@ -53,6 +53,21 @@ def test_the_tripwire_lets_ordinary_dump_sql_through(sql: str) -> None:
     postgres.check_statement(sql)
 
 
+def test_a_dropped_database_statement_hides_nothing_after_it() -> None:
+    # Only a whole line that names one database is skipped; anything else meets the tripwire.
+    assert postgres._DROPPED.match("DROP DATABASE IF EXISTS employees;")
+    assert not postgres._DROPPED.match("DROP DATABASE IF EXISTS a; DROP DATABASE postgres;")
+
+
+def test_mysql_inserts_are_split_and_lose_their_backticks() -> None:
+    script = "INSERT INTO `t` VALUES (1,'a;b'),\n(2,'c');\nINSERT INTO `t` VALUES (3,'d');\n"
+    assert postgres.mysql_inserts(script) == [
+        "INSERT INTO t VALUES (1,'a;b'),\n(2,'c');",
+        "INSERT INTO t VALUES (3,'d');",
+        "",
+    ]
+
+
 def test_plain_csvs_pass_through_unchanged() -> None:
     raw = b"1\tone\n2\ttwo\n"
     assert postgres.adventureworks_csv(raw) is raw
@@ -127,6 +142,8 @@ _DUMP = """\
 SET client_encoding = 'UTF8';
 \\connect shop
 \\set ON_ERROR_STOP on
+DROP DATABASE IF EXISTS shop;
+CREATE DATABASE shop;
 CREATE TABLE public.customer (id integer PRIMARY KEY, name text);
 ALTER TABLE public.customer OWNER TO nobody_here;
 GRANT ALL ON TABLE public.customer TO nobody_here;

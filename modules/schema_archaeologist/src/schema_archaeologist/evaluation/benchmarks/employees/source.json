@@ -1,0 +1,61 @@
+{
+  "kind": "postgres_dump",
+  "files": [
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/postgresql/employees.sql",
+      "filename": "employees-56a76a9-schema.sql",
+      "sha256": "fa72d4b92772c92e29e8a8ebf05416fc5313e73104167cf7536be45601456bfa",
+      "size": 2976
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_departments.dump",
+      "filename": "employees-56a76a9-departments.sql",
+      "sha256": "2271cfef20852e395ec72ce269a119b2c799a973a9277c971409ea53d5a17cfa",
+      "size": 250
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_employees.dump",
+      "filename": "employees-56a76a9-employees.sql",
+      "sha256": "ba004ebc5fcdad59544fd8ced262d1793ca02c7936c5d7668a355c6a683d6fa8",
+      "size": 17722832
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_dept_emp.dump",
+      "filename": "employees-56a76a9-dept_emp.sql",
+      "sha256": "52cc6dbc1b139254533264bd5d44a6012377f34ecf1eef693ddfb349aeb40ed6",
+      "size": 14159880
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_dept_manager.dump",
+      "filename": "employees-56a76a9-dept_manager.sql",
+      "sha256": "d9cff691f09f2399f5490e435deb8c932946246aaf483b8f1cbef0bc556aa1dc",
+      "size": 1090
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_titles.dump",
+      "filename": "employees-56a76a9-titles.sql",
+      "sha256": "dcd382989c46719e1e216ffef4919483f0f71d52da517c37c22d39cdaf9bc044",
+      "size": 21708736
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_salaries1.dump",
+      "filename": "employees-56a76a9-salaries1.sql",
+      "sha256": "aa485ea7b1553f1660d6db5a93e9ede0a0c182cb923f9471a39594f7ca967c5b",
+      "size": 39806034
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_salaries2.dump",
+      "filename": "employees-56a76a9-salaries2.sql",
+      "sha256": "cad589bff736cb575358d7806e4e4a13e28a2e9c714c2fb51fbe4db74a5706fa",
+      "size": 39805981
+    },
+    {
+      "url": "https://raw.githubusercontent.com/datacharmer/test_db/56a76a99ec409d70764319a97fa426f7ecaa1ffe/load_salaries3.dump",
+      "filename": "employees-56a76a9-salaries3.sql",
+      "sha256": "75fc473d2472341fbfd635d6f4853c63645051829a9c7a1a18ee819fe5816f45",
+      "size": 39080916
+    }
+  ],
+  "mysql_inserts": true,
+  "license": "CC BY-SA 3.0 (datacharmer/test_db; data by Fusheng Wang and Carlo Zaniolo)"
+}
