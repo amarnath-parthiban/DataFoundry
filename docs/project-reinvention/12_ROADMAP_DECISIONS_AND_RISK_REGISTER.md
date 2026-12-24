@@ -291,7 +291,7 @@ A recommendation is not an approval.
 
 **MD-04. SQL as an input form.** Options: (a) allow the experiment inside the evaluation; amend ADR 0018 only if it wins; (b) keep the written form only. Also confirm ADR 0018 as accepted, since its condition is met. *Recommended: (a).* Consequence: model-written SQL is parsed and never run, as ADR 0019 already allows for the baseline.
 
-**MD-05. Changes to bars.** Four separate questions: the calibration measure; a margin for rare copies; whether a Violation that needs its history counts as reproduced; the ContractBreaker time bar. *Recommended: decide each before looking at new results, raise the bar's version, and never re-judge a published release.* A second Key measure that counts a smaller correct Key can be reported without touching the bar.
+**MD-05. Changes to bars.** Four separate questions: the calibration measure; a margin for rare copies; whether a Violation that needs its history counts as reproduced; the ContractBreaker time bar. *Recommended: decide each before looking at new results, raise the bar's version, and never re-judge a published release.* A second Key measure that counts a smaller correct Key can be reported without touching the bar. **Decided in part (maintainer, 2026-12-24):** a ContractBreaker Violation that reproduces every time with its history counts as reproduced, and the rate without such Violations is shown beside it. The bar's limits and its version 1 stay, and the 0.1.0 reports are not judged again. The other three questions are open.
 
 **MD-06. Holdouts.** Opening MusicBrainz at the next Schema Archaeologist release; writing new sealed sets for Intent Compiler and ContractBreaker. *Recommended: yes to all three, each logged.* Consequence of not writing new ones: no claim about unseen cases.
 
@@ -303,7 +303,7 @@ A recommendation is not an approval.
 
 **MD-10. Real values and retention.** Options A to D in [09](09_SECURITY_PRIVACY_AND_GOVERNANCE.md). *Recommended: B, an option to store none.* Approval needed: any exception to immutability.
 
-**MD-11. A browser driver for tests.** *Recommended: yes, one development dependency, in CI and locally.* Without it the page stays untested.
+**MD-11. A browser driver for tests.** *Recommended: yes, one development dependency, in CI and locally.* Without it the page stays untested. **Decided (maintainer, 2026-12-24):** yes, with the download of its browser.
 
 **MD-12. Wider reach.** Unsafe methods against a person's service, access over a network, several users (#81), writes to a database (#184). *Recommended: no to all.* Each breaks an assumption that the security model rests on.
 

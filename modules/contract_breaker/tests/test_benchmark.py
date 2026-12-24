@@ -121,6 +121,36 @@ def test_each_criterion_fails_on_its_own_fault() -> None:
     assert {s.miss for s in _score(broken).cases if s.error} == {"error"}
 
 
+def test_a_result_that_needs_its_history_counts_and_is_shown_apart(tmp_path: Path) -> None:
+    def with_history(failed: int) -> Evaluation:
+        lost = _found("book_title_server_error", replays=0)
+        changed = lost.model_copy(update={"replays_failed_with_history": failed})
+        return _score(
+            [
+                r.model_copy(update={"results": (changed,)})
+                if r.case.defect == "book_title_server_error" and r.case.tool == "contractbreaker"
+                else r
+                for r in (_perfect(c) for c in cases("development"))
+            ]
+        )
+
+    counted = with_history(3)
+    assert counted.passed
+    assert counted.detection["contractbreaker"]["overall"] == 1.0
+    assert counted.detection_alone["contractbreaker"]["overall"] == pytest.approx(51 / 54)
+    assert counted.detection_alone["baseline"] == counted.detection["baseline"]
+    needed = {s.case.defect for s in counted.cases if s.needed_history}
+    assert needed == {"book_title_server_error"}
+    details = {c.name: c.detail for c in counted.criteria}
+    assert details["detection at least 0.90"] == (
+        "1.00 of the development cases; 0.94 without those that need their history"
+    )
+    _, html_path = write_evaluation(counted, tmp_path / "e")
+    assert html_path.read_text("utf-8").count("yes, with its history") == 3
+
+    assert not with_history(2).passed  # intermittent: two of three is not reproduced
+
+
 def _detects(defect: str, result: Result) -> bool:
     case = Case(tool="contractbreaker", defect=defect, seed=0)
     run = CaseRun(case=case, results=(result,), requests=10, wall_s=1.0)
@@ -178,7 +208,7 @@ def test_a_published_evaluation_still_loads_without_decisions_or_its_commit() ->
     published = (path / "contract_evaluation.json").read_text("utf-8")
 
     old = Evaluation.model_validate_json(published)
-    assert (old.decisions, old.code_commit) == ((), None)
+    assert (old.decisions, old.code_commit, old.detection_alone) == ((), None, {})
 
 
 def test_cases_run_one_after_another_with_one_worker() -> None:

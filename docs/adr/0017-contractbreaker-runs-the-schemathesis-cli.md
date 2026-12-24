@@ -53,6 +53,8 @@ Three more findings, each handled in the adapter:
 
 **Amendment (2026-12-24, status: accepted by the maintainer on 2026-12-24, roadmap item S2.3):** when all three replays with the whole history reproduce a Violation, ContractBreaker searches for the fewest earlier requests that are enough. It sends a part of the history to a sample started afresh, runs `st replay`, and keeps the part if the failure comes back. Unlike a replay with the whole history, this does not require the recorded answers: with requests left out, other answers are expected, such as other IDs. Schemathesis's check still decides, and a result is kept only when it reproduces three times more. It is stored as `shortest_history` and changes neither count. The search starts no replay after 90 seconds. Unless that limit ended it, leaving out any one more request loses the failure, but a shorter set of other requests may exist.
 
+**Decision on the benchmark (maintainer, 2026-12-24, MD-05):** `eval` now makes the replays with history too, for ContractBreaker and for the baseline, and a Violation that reproduces on all three counts as reproduced. The rate without them is reported beside it. This replaces the last sentence of the S2.2 amendment above. The bar's limits do not change, and the 0.1.0 reports stay as they are. `eval` does not search for the shortest history.
+
 
 ## Own checks (2026-12-08)
 

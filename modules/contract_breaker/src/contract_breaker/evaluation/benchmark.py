@@ -4,12 +4,15 @@ the clean service as the false-positive control.
 
 Cases run in parallel, one process each, each with its own sample service on a free port. A
 defect counts as found in a case only if a result names its operation and its check and
-reproduced on all three replays made right after the run (ADR 0017's replay decision).
+reproduced on all three replays: those made right after the run, or else those on a fresh
+service after the run's earlier requests (ADR 0017; the maintainer's decision MD-05 of
+2026-12-24). Both tools get both, and the rate without the second kind is kept beside it.
 """
 
 import time
 from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import AbstractContextManager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -62,10 +65,16 @@ class Result(_Frozen):
     check: str
     operation: str  # method and path template
     replays_failed: int | None
+    # On a fresh service after its history; None when not tried, and in records from before.
+    replays_failed_with_history: int | None = None
     steps: int  # requests in its reproduction
     # Its reproduction's requests, as method and path, for a check that fails on the request after
     # the defect's own, such as use_after_free on the GET after the DELETE.
     chain: tuple[str, ...] = ()
+
+    @property
+    def reproduced(self) -> bool:
+        return REPLAYS in (self.replays_failed, self.replays_failed_with_history)
 
 
 class CaseRun(_Frozen):
@@ -79,6 +88,7 @@ class CaseRun(_Frozen):
 class CaseScore(_Frozen):
     case: Case
     detected: bool
+    needed_history: bool = False  # detected, but by no result that reproduced alone
     miss: MissClass | None
     steps: int | None  # the detecting result's reproduction length
     results: tuple[Result, ...]  # every Violation of the run
@@ -109,6 +119,9 @@ class Evaluation(_Frozen):
     defects: tuple[Defect, ...]
     cases: tuple[CaseScore, ...]
     detection: dict[str, dict[str, float]]  # tool, then class or "overall", to the rate
+    # The same without the cases that needed history: the count of records from before
+    # 2026-12-24, which do not hold this.
+    detection_alone: dict[str, dict[str, float]] = {}
     criteria: tuple[Criterion, ...]
     # Each rate's interval against its bar; empty in records written before it existed.
     decisions: tuple[RateDecision, ...] = ()
@@ -136,9 +149,13 @@ def run_case(case: Case) -> CaseRun:
     if case.tool == "baseline":
         settings = settings.model_copy(update={"own_checks": False, "invariant": None})
     defects = () if case.defect is None else (case.defect,)
+
+    def fresh() -> AbstractContextManager[str]:
+        return serve(create_app(frozenset(defects)))
+
     start = time.perf_counter()
     try:
-        with serve(create_app(frozenset(defects))) as base_url:
+        with fresh() as base_url:
             run = run_contract(
                 SchemathesisCli(),
                 str(SPEC_PATH),
@@ -150,6 +167,8 @@ def run_case(case: Case) -> CaseRun:
                 trace_id=f"eval-{case.tool}-{case.defect or 'clean'}-{case.seed}",
                 defects=defects,
                 sample=True,
+                fresh=fresh,
+                shorten=False,  # the search takes longer than the run and changes no score
             )
     except (EngineError, RuntimeError) as error:  # RuntimeError: the service did not start
         # One case's failure is reported with it, not the end of the benchmark.
@@ -163,6 +182,7 @@ def run_case(case: Case) -> CaseRun:
                 check=v.check,
                 operation=f"{v.method} {v.path}",
                 replays_failed=v.replays_failed,
+                replays_failed_with_history=v.replays_failed_with_history,
                 steps=len(v.reproduction),
                 chain=tuple(f"{r.method} {urlsplit(r.url).path}" for r in v.reproduction),
             )
@@ -218,19 +238,10 @@ def score(
     by_id = {d.id: d for d in manifest.defects}
     scores = tuple(_score_case(run, by_id.get(run.case.defect or "")) for run in done)
     judged = [s for s in scores if s.case.defect and by_id[s.case.defect].class_ in OWN_CLASSES]
-    detection = {
-        tool: {
-            name: _rate([s for s in judged if s.case.tool == tool and _class(s, by_id) in names])
-            for name, names in [
-                *((c, {c}) for c in OWN_CLASSES),
-                ("overall", set(OWN_CLASSES)),
-            ]
-        }
-        for tool in ("contractbreaker", "baseline")
-    }
+    detection, alone = (_detection(judged, by_id, alone=alone) for alone in (False, True))
     ours = [s for s in scores if s.case.tool == "contractbreaker"]
     judged_ours = [s for s in judged if s.case.tool == "contractbreaker"]
-    criteria = _criteria(split, ours, scores, by_id, detection, wall_s)
+    criteria = _criteria(split, ours, scores, by_id, detection, alone, wall_s)
     defects = tuple(d for d in manifest.defects if d.id in {s.case.defect for s in scores})
     return Evaluation(
         pass_bar_version=PASS_BAR_VERSION,
@@ -245,6 +256,7 @@ def score(
         defects=defects,
         cases=scores,
         detection=detection,
+        detection_alone=alone,
         criteria=criteria,
         decisions=(
             decide(
@@ -273,7 +285,7 @@ def _score_case(run: CaseRun, defect: Defect | None) -> CaseScore:
         return any(_same_operation(defect.operation, step) for step in result.chain)
 
     matching = [r for r in run.results if injected(r)]
-    reproduced = [r for r in matching if r.replays_failed == REPLAYS]
+    reproduced = [r for r in matching if r.reproduced]
     if run.error is not None:
         miss: MissClass | None = "error"
     elif defect is None or reproduced:
@@ -287,6 +299,7 @@ def _score_case(run: CaseRun, defect: Defect | None) -> CaseScore:
     return CaseScore(
         case=run.case,
         detected=bool(reproduced),
+        needed_history=bool(reproduced) and all(r.replays_failed != REPLAYS for r in reproduced),
         miss=miss,
         steps=min((r.steps for r in reproduced), default=None),
         results=run.results,
@@ -314,8 +327,24 @@ def _class(score: CaseScore, by_id: dict[str, Defect]) -> str:
     return by_id[score.case.defect].class_ if score.case.defect else ""
 
 
-def _rate(scores: Sequence[CaseScore]) -> float:
-    return sum(s.detected for s in scores) / len(scores) if scores else 0.0
+def _detection(
+    judged: Sequence[CaseScore], by_id: dict[str, Defect], *, alone: bool
+) -> dict[str, dict[str, float]]:
+    """Each tool's share of cases found, by class and overall; `alone` leaves out those found
+    only with their history."""
+
+    def rate(tool: str, names: set[str]) -> float:
+        among = [s for s in judged if s.case.tool == tool and _class(s, by_id) in names]
+        found = sum(s.detected and not (alone and s.needed_history) for s in among)
+        return found / len(among) if among else 0.0
+
+    return {
+        tool: {
+            **{name: rate(tool, {name}) for name in OWN_CLASSES},
+            "overall": rate(tool, set(OWN_CLASSES)),
+        }
+        for tool in ("contractbreaker", "baseline")
+    }
 
 
 def _criteria(
@@ -324,6 +353,7 @@ def _criteria(
     scores: Sequence[CaseScore],
     by_id: dict[str, Defect],
     detection: dict[str, dict[str, float]],
+    alone: dict[str, dict[str, float]],
     wall_s: float,
 ) -> tuple[Criterion, ...]:
     bar = DETECTION_BAR[split]
@@ -331,7 +361,9 @@ def _criteria(
     clean = [s for s in ours if s.case.defect is None]
     false_positives = sum(len(s.extra) for s in clean)
     # Every result of a defect case, the injected defect's own included.
-    flaky = [r for s in ours if s.case.defect for r in s.results if r.replays_failed != REPLAYS]
+    results = [r for s in ours if s.case.defect for r in s.results]
+    flaky = [r for r in results if not r.reproduced]
+    needed_history = sum(r.reproduced and r.replays_failed != REPLAYS for r in results)
     long = [
         s
         for s in ours
@@ -348,7 +380,8 @@ def _criteria(
         Criterion(
             name=f"detection at least {bar:.2f}",
             passed=rate >= bar,
-            detail=f"{rate:.2f} of the {split} cases",
+            detail=f"{rate:.2f} of the {split} cases;"
+            f" {alone['contractbreaker']['overall']:.2f} without those that need their history",
         ),
         Criterion(
             name="no false positive on the clean service",
@@ -358,7 +391,8 @@ def _criteria(
         Criterion(
             name="every reported result reproduces on replay",
             passed=not flaky,
-            detail=f"{len(flaky)} results reproduced on fewer than {REPLAYS} replays",
+            detail=f"{len(flaky)} results reproduced on fewer than {REPLAYS} replays;"
+            f" {needed_history} more only with their history",
         ),
         Criterion(
             name="every reproduction at most one step longer than the shortest",

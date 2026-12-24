@@ -168,6 +168,8 @@ uv run datafoundry contract eval                   # 18 defects, three seeds, ag
 
 Credentials and response bodies are never stored with a Violation. ContractBreaker 0.1.0 misses its pass bar on 4 of 7 development checks and 3 of 6 holdout checks. Detection is 0.65 on development (bar 0.90; plain Schemathesis 0.59) and 0.61 on the sealed holdout (plain Schemathesis 0.61). Most misses are results that did not reproduce on all three replays. There are no false positives on the clean service, and plain Schemathesis finds nothing ContractBreaker misses. See the [release reports](reports/contract/v0.1.0/).
 
+Since 0.1.0, a Violation that needs state the run had made is replayed again after the run's earlier requests, and the benchmark counts it when it reproduces every time. On the development defects that gives 0.98 with these cases and 0.65 without them (plain Schemathesis: 0.81 and 0.59). The run still misses the bar on 2 of 7 checks: one side result does not reproduce, and it takes 539 s against 120 s. See the [development run of 2026-12-24](reports/contract/development-2026-12-24/contract_evaluation.html); the sealed holdout has not been run again.
+
 ## Intent Compiler
 
 Intent Compiler turns an Intent, a typed list of 13 operations, into a Plan. It checks the Intent against a source's latest snapshot, compiles each Step to SQL with sqlglot and runs the Plan on in-memory DuckDB with the source attached read-only, within memory, time and row limits ([ADR 0018](docs/adr/0018-intent-compiler-compiles-a-typed-ir.md)). No SQL written by a person or a model runs in the product. A Plan that exports runs only after a person approves its hash.
