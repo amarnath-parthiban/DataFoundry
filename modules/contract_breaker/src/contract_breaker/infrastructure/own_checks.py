@@ -20,13 +20,16 @@ alone (ticket 310).
   item points to, and checking after every request costs one GET per value each time.
 """
 
+import base64
+import json
 import os
+import time
 from typing import Any
 
 import requests
 import schemathesis
 
-from contract_breaker.infrastructure.schemathesis_cli import INVARIANT_ENV
+from contract_breaker.infrastructure.schemathesis_cli import INVARIANT_ENV, REQUEST_LOG_ENV
 
 # Values already reported broken in this process, so the DELETE that broke the invariant is the
 # one named, not every later DELETE that sees it still broken. A set: replay may check again.
@@ -35,6 +38,41 @@ _broken: set[str] = set()
 # One kept-alive connection for every extra request: a new one each time leaves thousands of
 # sockets in TIME_WAIT, which runs out of ports when `contract eval` runs cases in parallel.
 _SESSION = requests.Session()
+
+
+def _log(response: requests.Response, *args: Any, **kwargs: Any) -> None:
+    """Append an extra request to the run's log, in the shape of an ndjson interaction:
+    Schemathesis reports only its own requests, and these change the service too."""
+    path = os.environ.get(REQUEST_LOG_ENV)
+    if not path:  # a replay
+        return
+    request = response.request
+    body = request.body.encode() if isinstance(request.body, str) else request.body
+    if not isinstance(body, bytes | None):  # requests builds every body it sends here whole
+        raise TypeError(f"A {type(body).__name__} body cannot be logged.")
+    entry = {
+        "sent_by": "own_check",
+        "timestamp": time.time(),
+        "request": {
+            "method": request.method,
+            "uri": request.url,
+            "headers": {name: [_text(value)] for name, value in request.headers.items()},
+            "body": None if body is None else {"$base64": base64.b64encode(body).decode()},
+        },
+        "response": {
+            "status_code": response.status_code,
+            "content": {"$base64": base64.b64encode(response.content).decode()},
+        },
+    }
+    with open(path, "a", encoding="utf-8") as log:
+        log.write(json.dumps(entry) + "\n")
+
+
+def _text(value: str | bytes) -> str:
+    return value.decode("latin-1") if isinstance(value, bytes) else value
+
+
+_SESSION.hooks["response"].append(_log)
 
 
 @schemathesis.check

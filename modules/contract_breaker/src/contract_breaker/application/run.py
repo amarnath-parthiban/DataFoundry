@@ -117,9 +117,11 @@ def run_contract(
             _replayed(engine, document, pinned, settings, violation)
             for violation in distinct(report.violations)
         ),
+        dropped=report.dropped,
+        journal_truncated=report.journal_truncated,
         reports=report.reports,
     )
-    runs.add(run, document)
+    runs.add(run, document, report.journal)
     for violation in run.violations:
         recorded = violation_id(run_id, violation)
         logger.info(
@@ -140,6 +142,7 @@ def run_contract(
             "violations": len(run.violations),
             "requests": run.requests,
             "cut_short": run.cut_short,
+            "dropped": run.dropped,
             "duration_ms": round(run.elapsed_s * 1000),
             **log,
         },

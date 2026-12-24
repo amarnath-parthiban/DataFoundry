@@ -2,6 +2,7 @@
 the pinned Schemathesis (ADR 0017: the module is accepted once this passes)."""
 
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -13,6 +14,7 @@ import pytest
 from contract_breaker.application.ports import RunSettings
 from contract_breaker.application.run import local_settings, sample_settings
 from contract_breaker.domain.violation import distinct
+from contract_breaker.infrastructure import schemathesis_cli
 from contract_breaker.infrastructure.schemathesis_cli import (
     EngineError,
     SchemathesisCli,
@@ -37,6 +39,23 @@ def _summary() -> dict[str, Any]:
 
 def _events() -> list[str]:
     return (FIXTURES / "st_4.35.0_events.ndjson").read_text(encoding="utf-8").splitlines()
+
+
+def _own_request(timestamp: float, headers: dict[str, list[str]] | None = None) -> str:
+    """A line of the own checks' request log."""
+    return json.dumps(
+        {
+            "sent_by": "own_check",
+            "timestamp": timestamp,
+            "request": {
+                "method": "GET",
+                "uri": "http://127.0.0.1:9000/authors",
+                "headers": headers or {},
+                "body": None,
+            },
+            "response": {"status_code": 200, "content": {"$base64": ""}},
+        }
+    )
 
 
 def _crashes() -> list[dict[str, Any]]:
@@ -87,6 +106,53 @@ def test_a_violation_keeps_its_request_and_no_response_body() -> None:
         assert all("Value:" not in check["message"] for check in step["checks"])
 
 
+def test_the_journal_holds_every_request_in_order_and_where_each_failure_is() -> None:
+    interactions = [
+        one
+        for line in _events()
+        for one in json.loads(line)
+        .get("ScenarioFinished", {})
+        .get("recorder", {})
+        .get("interactions", {})
+        .values()
+    ]
+    # An own check's request, sent between the first two.
+    own = _own_request((interactions[0]["timestamp"] + interactions[1]["timestamp"]) / 2)
+
+    report = parse_reports(_summary(), _events(), (), SECRETS, _crashes(), [own])
+
+    assert len(report.journal) == len(interactions) + 1 == report.requests + 1
+    assert [e.sent_by for e in report.journal[:3]] == ["engine", "own_check", "engine"]
+    assert not report.journal_truncated
+    first = report.journal[0]
+    body = base64.b64decode(interactions[0]["response"]["content"]["$base64"])
+    assert first.response_sha256 == hashlib.sha256(body).hexdigest()
+    for violation in report.violations:
+        assert violation.failed_at is not None
+        entry = report.journal[violation.failed_at - 1]
+        assert entry.request == violation.reproduction[-1]
+        assert entry.status_code == violation.response.status_code
+
+
+@pytest.mark.parametrize(
+    ("limit", "value"), [("MAX_JOURNAL_REQUESTS", 5), ("MAX_JOURNAL_BYTES", 1500)]
+)
+def test_a_journal_past_its_limit_keeps_a_prefix_and_says_so(
+    monkeypatch: pytest.MonkeyPatch, limit: str, value: int
+) -> None:
+    whole = parse_reports(_summary(), _events(), (), SECRETS)
+    monkeypatch.setattr(schemathesis_cli, limit, value)
+
+    cut = parse_reports(_summary(), _events(), (), SECRETS)
+
+    assert cut.journal_truncated
+    assert 0 < len(cut.journal) < len(whole.journal)
+    assert cut.journal == whole.journal[: len(cut.journal)]
+    assert len(cut.violations) == len(whole.violations)  # the failures are all still there
+    assert {v.failed_at for v in cut.violations if (v.failed_at or 0) > len(cut.journal)} == set()
+    assert None in {v.failed_at for v in cut.violations}
+
+
 def test_no_credential_survives_parsing() -> None:
     """The recording holds the raw token, as Schemathesis's own masking is off; add it
     everywhere else it could be, and check the filter removes it."""
@@ -114,8 +180,12 @@ def test_no_credential_survives_parsing() -> None:
     assert any(TOKEN in line for line in events)
     assert TOKEN in json.dumps(crashes)
 
-    report = parse_reports(_summary(), events, ("X-Api-Key",), SECRETS, crashes)
+    own = _own_request(0.0, headers={"Authorization": [TOKEN], "X-Api-Key": ["key-123"]})
 
+    report = parse_reports(_summary(), events, ("X-Api-Key",), SECRETS, crashes, [own])
+
+    assert report.journal[0].sent_by == "own_check"
+    assert all(TOKEN.encode() not in (e.request.body or b"") for e in report.journal)
     dumped = report.model_dump_json()
     assert "fixture-secret" not in dumped
     assert "key-123" not in dumped
@@ -188,7 +258,12 @@ def test_a_failure_whose_request_got_no_response_is_dropped() -> None:
             interaction.pop("response", None)
         lines.append(json.dumps(event))
 
-    assert parse_reports(_summary(), lines, (), SECRETS, _crashes()).violations == ()
+    report = parse_reports(_summary(), lines, (), SECRETS, _crashes())
+
+    assert report.violations == ()
+    whole = parse_reports(_summary(), _events(), (), SECRETS, _crashes())
+    assert (whole.dropped, report.dropped) == (0, len(whole.violations))  # none lost silently
+    assert {e.status_code for e in report.journal} == {None}  # still sent, so still kept
 
 
 def test_kept_reports_blank_the_secret_however_it_is_quoted(tmp_path: Path) -> None:

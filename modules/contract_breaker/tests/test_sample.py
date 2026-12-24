@@ -1,9 +1,10 @@
 """Real runs of the pinned Schemathesis against the sample service (about 10 s each)."""
 
 import pytest
-from starlette.types import Receive, Scope, Send
+from starlette.types import Message, Receive, Scope, Send
 
 from contract_breaker import api
+from contract_breaker.application.ports import EngineReport, RunSettings
 from contract_breaker.application.replay import replay_violation
 from contract_breaker.application.run import local_settings, run_contract, sample_settings
 from contract_breaker.evaluation.sample_service import SPEC_PATH, create_app, serve
@@ -93,6 +94,69 @@ def test_a_defect_reproduces_on_replay_against_the_same_service(
     # A fresh sample has no author: the stored POST names one the run had made, so there the
     # same reproduction does not show the defect.
     assert api.replay(runs, found).reproduced == 0
+
+
+def test_the_journal_is_what_the_service_received() -> None:
+    """The own checks' extra requests included: Schemathesis's report leaves them out, and a
+    repeated DELETE changes the service (roadmap item S2.1)."""
+    sample = create_app(frozenset({"book_delete_repeated_removes_another"}))
+    received: list[tuple[str, str, bytes, int]] = []
+
+    async def recording(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await sample(scope, receive, send)
+            return
+        messages = [await receive()]  # whole, as the sample refuses some requests unread
+        while messages[-1].get("more_body"):
+            messages.append(await receive())
+        body = b"".join(message.get("body", b"") for message in messages)
+        target = scope["raw_path"] + (
+            b"?" + scope["query_string"] if scope["query_string"] else b""
+        )
+
+        async def replayed() -> Message:
+            return messages.pop(0) if messages else await receive()
+
+        async def answered(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                received.append((scope["method"], target.decode(), body, message["status"]))
+            await send(message)
+
+        await sample(scope, replayed, answered)
+
+    runs = InMemoryContractRunRepository()
+    ended: list[int] = []
+
+    class Engine(SchemathesisCli):
+        def run(self, document: str, base_url: str, settings: RunSettings) -> EngineReport:
+            report = super().run(document, base_url, settings)
+            ended.append(len(received))  # the replays that follow are not the run's
+            return report
+
+    with serve(recording) as url:
+        run = run_contract(
+            Engine(),
+            str(SPEC_PATH),
+            url,
+            sample_settings(seed=0),
+            resolve=resolve,
+            read_spec=read_spec,
+            runs=runs,
+            trace_id="t",
+            sample=True,
+        )
+
+    journal = runs.journal(run.id)
+    probe, *sent = received[: ended[0]]
+    assert probe[1].startswith("/schemathesis-probe")  # the engine's own, which it reports nowhere
+    kept = [
+        (e.request.method, e.request.url.removeprefix(url), e.request.body or b"", e.status_code)
+        for e in journal
+    ]
+    assert kept == sent
+    assert {e.request.method for e in journal if e.sent_by == "own_check"} >= {"PUT", "DELETE"}
+    assert run.violations
+    assert all(v.failed_at is not None for v in run.violations)
 
 
 def test_a_users_service_receives_no_unsafe_method() -> None:

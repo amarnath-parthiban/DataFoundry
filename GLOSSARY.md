@@ -190,6 +190,10 @@ _Avoid_: Test run, scan
 A rule a response or a sequence of responses must meet: one of Schemathesis's checks, or one of ContractBreaker's own.
 _Avoid_: Assertion, test, oracle
 
+**Journal**:
+Every request of a ContractRun in the order it was sent, by the engine or by ContractBreaker's own checks, without credentials; each answer is kept as its status and a hash of its body.
+_Avoid_: Request log, history
+
 **Violation**:
 One failure of a ContractCheck on one operation in a ContractRun, deduplicated per check per operation, with its minimized reproduction and replay outcome as Evidence. It is called a defect only after a Verdict says the service, not the Contract, is wrong.
 _Avoid_: Defect (before a Verdict), bug, failure

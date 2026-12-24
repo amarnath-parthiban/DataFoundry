@@ -1168,6 +1168,14 @@ def contract_run(
         err=True,
     )
     typer.echo(f"Code commit: {found.code_commit or 'not recorded'}", err=True)
+    if found.dropped:
+        typer.echo(
+            f"{found.dropped} failed checks came without their request or response and are not"
+            " listed.",
+            err=True,
+        )
+    if found.journal_truncated:
+        typer.echo("The stored requests stop at a size limit.", err=True)
     if not found.violations:
         typer.echo("No violation found.", err=True)
     for violation in found.violations:

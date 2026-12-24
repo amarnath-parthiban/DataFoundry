@@ -13,6 +13,7 @@ headers and the secret value itself from the reports and the crash files.
 """
 
 import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -33,6 +34,7 @@ from contract_breaker.domain.violation import (
     CREDENTIAL_HEADERS,
     FILTERED,
     SAFE_METHODS,
+    JournalEntry,
     RecordedRequest,
     ResponseSummary,
     Violation,
@@ -49,6 +51,12 @@ HOOKS_ENV = "SCHEMATHESIS_HOOKS"
 # Imported by Schemathesis in its own process, never here: it imports Schemathesis.
 OWN_CHECKS = "contract_breaker.infrastructure.own_checks"
 INVARIANT_ENV = "CONTRACTBREAKER_INVARIANT"
+# The file the own checks log their extra requests to during a run.
+REQUEST_LOG_ENV = "CONTRACTBREAKER_REQUEST_LOG"
+# The journal stops at the first request past either limit. A sample run sends about 3,000
+# requests with under 1 MiB of bodies and headers.
+MAX_JOURNAL_REQUESTS = 20_000
+MAX_JOURNAL_BYTES = 16 * 1024 * 1024
 # All that Schemathesis gets of the shell's environment besides the run's credential. Windows
 # opens no socket without SYSTEMROOT; requests reads a private certificate authority's file
 # from REQUESTS_CA_BUNDLE.
@@ -84,7 +92,8 @@ class SchemathesisCli:
             reports = work / "reports"
             command = _command(str(spec), base_url, settings, config, reports)
             timeout = None if settings.max_time_s is None else settings.max_time_s + 120
-            done = _call(command, work, timeout, settings)
+            own_requests = work / "own_requests.ndjson"
+            done = _call(command, work, timeout, settings, {REQUEST_LOG_ENV: str(own_requests)})
             json_reports = sorted(reports.glob("*.json"))
             ndjson_reports = sorted(reports.glob("*.ndjson"))
             if done.returncode not in (0, 1) or not json_reports or not ndjson_reports:
@@ -97,7 +106,14 @@ class SchemathesisCli:
                 if path.name != "manifest.json"
             ]
             with ndjson_reports[0].open(encoding="utf-8") as lines:
-                report = parse_reports(summary, lines, settings.filtered_headers, secrets, crashes)
+                report = parse_reports(
+                    summary,
+                    lines,
+                    settings.filtered_headers,
+                    secrets,
+                    crashes,
+                    _lines(own_requests),
+                )
             return report.model_copy(update={"reports": kept_reports(reports, secrets)})
 
     def replay(
@@ -141,15 +157,20 @@ def parse_reports(
     filtered_headers: Sequence[str],
     secrets: Sequence[str],
     crashes: Iterable[Mapping[str, Any]] = (),
+    own_requests: Iterable[str] = (),
 ) -> EngineReport:
     """The reports of one `st run` as an EngineReport, every credential removed. A failure
-    keeps the crash file Schemathesis wrote for its case and check, if any, to replay it."""
+    keeps the crash file Schemathesis wrote for its case and check, if any, to replay it, and
+    the position of its request in the journal."""
     replays = {
         (crash["case_id"], check["name"]): _replay_file(crash, filtered_headers, secrets)
         for crash in crashes
         for check in crash["sequence"][-1]["checks"]
     }
-    violations: list[Violation] = []
+    violations: list[tuple[str, Violation]] = []
+    # Each request with the case that sent it; None for an own check's.
+    sent: list[tuple[str | None, Mapping[str, Any]]] = []
+    dropped = 0
     requests = 0
     first_error = ""
     for line in ndjson_lines:
@@ -162,27 +183,72 @@ def parse_reports(
         recorder = finished["recorder"]
         interactions = recorder.get("interactions", {})
         requests += len(interactions)
+        sent.extend(interactions.items())
         for case_id, checks in recorder.get("checks", {}).items():
             for check in checks:
                 if check["status"] != "failure":
                     continue
                 violation = _violation(recorder, case_id, check, filtered_headers, secrets)
-                if violation is not None:
-                    replay = replays.get((case_id, check["name"]))
-                    violations.append(violation.model_copy(update={"engine_replay": replay}))
+                if violation is None:
+                    dropped += 1
+                    continue
+                replay = replays.get((case_id, check["name"]))
+                violations.append((case_id, violation.model_copy(update={"engine_replay": replay})))
     if summary.get("errors"):
         titles = "; ".join(str(error.get("title", "")) for error in summary["errors"])
         titles += f" (first: {headline(first_error)})" if first_error else ""
         raise EngineError(
             f"Schemathesis reported {len(summary['errors'])} errors: {blank(titles, secrets)}"
         )
+    sent.extend((None, json.loads(line)) for line in own_requests)
+    # An interaction is stamped when its response is in, before its checks run, so an own
+    # check's requests come after the one it checked. One worker: no two are in flight.
+    sent.sort(key=lambda item: item[1]["timestamp"])
+    journal = _journal([one for _, one in sent], filtered_headers, secrets)
+    positions = {case_id: at for at, (case_id, _) in enumerate(sent[: len(journal)], 1)}
     return EngineReport(
         engine_version=summary["schemathesis_version"],
         stop_reason=summary["stop_reason"],
         requests=requests,
         elapsed_s=summary["running_time"],
-        violations=tuple(violations),
+        violations=tuple(
+            found.model_copy(update={"failed_at": positions.get(case_id)})
+            for case_id, found in violations
+        ),
+        journal=journal,
+        journal_truncated=len(journal) < len(sent),
+        dropped=dropped,
     )
+
+
+def _journal(
+    interactions: Sequence[Mapping[str, Any]],
+    filtered_headers: Sequence[str],
+    secrets: Sequence[str],
+) -> tuple[JournalEntry, ...]:
+    entries: list[JournalEntry] = []
+    size = 0
+    for one in interactions:
+        response = one.get("response")
+        content = (response or {}).get("content") or {}
+        entry = JournalEntry(
+            sent_by=one.get("sent_by", "engine"),
+            request=scrub(_request(one["request"]), filtered_headers, secrets),
+            status_code=None if response is None else response["status_code"],
+            response_sha256=None
+            if response is None
+            else hashlib.sha256(base64.b64decode(content.get("$base64", ""))).hexdigest(),
+        )
+        size += len(entry.request.url) + len(entry.request.body or b"")
+        size += sum(len(name) + len(value) for name, value in entry.request.headers.items())
+        if len(entries) == MAX_JOURNAL_REQUESTS or size > MAX_JOURNAL_BYTES:
+            break
+        entries.append(entry)
+    return tuple(entries)
+
+
+def _lines(path: Path) -> list[str]:
+    return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
 
 
 def _violation(
@@ -199,8 +265,8 @@ def _violation(
     while step is not None and step not in chain:  # parents first; a stateful sequence
         chain.insert(0, step)
         step = cases.get(step, {}).get("parent_id")
-    # shortcut: a failure without its requests, or whose request got no response (Schemathesis
-    # records none when the request itself failed), cannot be replayed; dropped.
+    # A failure without its requests, or whose request got no response (Schemathesis records
+    # none when the request itself failed), cannot be replayed; the caller counts it.
     if any(step not in interactions for step in chain) or "response" not in interactions[case_id]:
         return None
     failure = check.get("failure_info", {}).get("failure", {})
@@ -290,7 +356,11 @@ def _prepare(work: Path, document: str, settings: RunSettings) -> tuple[Path, Pa
 
 
 def _call(
-    command: list[str], work: Path, timeout: float | None, settings: RunSettings
+    command: list[str],
+    work: Path,
+    timeout: float | None,
+    settings: RunSettings,
+    extra_env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     credential = settings.auth_header_env
     passed = PASSED_ENV if credential is None else (*PASSED_ENV, credential)
@@ -305,6 +375,7 @@ def _call(
                 "no_proxy": "*",
                 # ContractBreaker's own checks, for st run and st replay alike (ticket 305).
                 **_own_checks(settings),
+                **(extra_env or {}),
             },
             capture_output=True,
             text=True,

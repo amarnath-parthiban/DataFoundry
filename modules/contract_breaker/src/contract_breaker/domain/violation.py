@@ -6,6 +6,7 @@ the status code and content type, and of the check only its first paragraph, at 
 """
 
 from collections.abc import Iterable, Sequence
+from typing import Literal
 from uuid import UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict
@@ -36,6 +37,19 @@ class ResponseSummary(BaseModel):
     content_type: str | None
 
 
+class JournalEntry(BaseModel):
+    """One request of a ContractRun and what answered it, credentials removed (roadmap S2.1).
+    A response body is kept only as its hash, to tell whether a replay got the same one."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Schemathesis's own request, or an extra one ContractBreaker's own checks sent.
+    sent_by: Literal["engine", "own_check"]
+    request: RecordedRequest
+    status_code: int | None  # None when no response came
+    response_sha256: str | None
+
+
 class Violation(BaseModel):
     """A failed check. Called a defect only once a person's Verdict says the service is wrong."""
 
@@ -53,6 +67,9 @@ class Violation(BaseModel):
     engine_replay: str | None = None
     # Of REPLAYS replays sent right after the run; fewer than all marks it flaky (ticket 303).
     replays_failed: int | None = None
+    # The position of its failing request in the run's journal, from 1. None in runs from
+    # before the journal, and when a size limit cut the journal before it.
+    failed_at: int | None = None
 
     @property
     def key(self) -> tuple[str, str, str]:
