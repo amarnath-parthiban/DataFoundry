@@ -10,7 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from schema_archaeologist.application.analysis import get_run
 from schema_archaeologist.application.catalog import Adapters, get_snapshot
 from schema_archaeologist.application.verdicts import verdicts_for
-from schema_archaeologist.domain.claims import Claim, ClaimDiff, diff_claims
+from schema_archaeologist.domain.claims import (
+    Claim,
+    ClaimDiff,
+    InferredKey,
+    InferredRelationship,
+    diff_claims,
+)
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun
@@ -36,6 +42,8 @@ class RunReport(BaseModel):
     run: AnalysisRun
     profiles: list[ColumnProfile]
     claims: list[Claim]
+    # Candidates the run nearly selected, for a person to review. Never part of `claims`.
+    undecided: list[InferredKey | InferredRelationship] = Field(default_factory=list)
     # For each claim with one, the Verdict that counts, from this run or an earlier one.
     verdicts: dict[UUID, Verdict] = Field(default_factory=dict)
     # For each ID in `run.config.verdict_ids` (ticket 017).
@@ -90,6 +98,11 @@ def build_report(adapters: Adapters, run_id: UUID) -> RunReport:
     snapshot = get_snapshot(adapters, run.snapshot_id)
     source = adapters.sources.get(snapshot.data_source_id)
     claims = adapters.runs.claims(run_id)
+    undecided = [
+        c
+        for c in adapters.runs.claims(run_id, "undecided")
+        if isinstance(c, InferredKey | InferredRelationship)
+    ]
     applied = set(run.config.verdict_ids)
     stored = adapters.verdicts.for_source(snapshot.data_source_id)
     return RunReport(
@@ -97,7 +110,8 @@ def build_report(adapters: Adapters, run_id: UUID) -> RunReport:
         run=run,
         profiles=adapters.runs.profiles(run_id),
         claims=claims,
-        verdicts=verdicts_for(adapters, stored, claims),
+        undecided=undecided,
+        verdicts=verdicts_for(adapters, stored, [*claims, *undecided]),
         applied_verdicts={
             v.id: AppliedVerdict(decided_by=v.decided_by, decided_at=v.decided_at)
             for v in stored

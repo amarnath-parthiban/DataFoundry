@@ -59,12 +59,23 @@ from schema_archaeologist.domain.profiles import (
     KeyCheck,
 )
 from schema_archaeologist.domain.roles import label_roles
-from schema_archaeologist.domain.runs import AnalysisRun, PhaseTiming, RunConfig, RunMetadata
+from schema_archaeologist.domain.runs import (
+    AnalysisRun,
+    PhaseTiming,
+    RunConfig,
+    RunMetadata,
+    UndecidedCounts,
+)
 from schema_archaeologist.domain.scoring import ScoredKey, ScoredRelationship, ScoringModel, score
 from schema_archaeologist.domain.selection import Selection, select
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import SnapshotStructure
-from schema_archaeologist.domain.verdicts import candidate_subject, suppress_rejected
+from schema_archaeologist.domain.undecided import undecided_claims
+from schema_archaeologist.domain.verdicts import (
+    candidate_subject,
+    latest_by_identity,
+    suppress_rejected,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -231,9 +242,10 @@ def score_inference(
 
 def _apply_verdicts(
     adapters: Adapters, data_source_id: UUID, scored: Scored, config: RunConfig
-) -> tuple[Scored, RunConfig]:
+) -> tuple[Scored, RunConfig, set[tuple[object, ...]]]:
     """Lower the candidates whose latest Verdict in the DataSource is a reject (ticket 017),
-    and record the Verdicts that did so in the run's config. The model is untouched."""
+    and record the Verdicts that did so in the run's config. The model is untouched. Also
+    returns every rejected subject, so that none comes back as an undecided claim."""
     subjects = {*map(candidate_subject, scored.keys), *map(candidate_subject, scored.relationships)}
     # Each Verdict with the claim it judged, which suppression matches by exact names.
     judged = judged_claims(adapters, adapters.verdicts.for_source(data_source_id), subjects)
@@ -242,8 +254,11 @@ def _apply_verdicts(
         scored.relationships, judged, config.min_relationship_confidence
     )
     verdict_ids = tuple(dict.fromkeys([*on_keys, *on_links]))
-    return Scored(keys=keys, relationships=relationships), config.model_copy(
-        update={"verdict_ids": verdict_ids}
+    latest = latest_by_identity(judged)
+    return (
+        Scored(keys=keys, relationships=relationships),
+        config.model_copy(update={"verdict_ids": verdict_ids}),
+        {subject for subject, verdict in latest.items() if verdict.decision == "reject"},
     )
 
 
@@ -485,6 +500,7 @@ def analyze(
         error: Exception | None = None,
         narration: RunNarration | None = None,
         checks: dict[str, CheckCounts] | None = None,
+        undecided: UndecidedCounts | None = None,
     ) -> AnalysisRun:
         return AnalysisRun(
             id=run_id,
@@ -501,6 +517,7 @@ def analyze(
                 row_counts=row_counts or {},
                 narration=narration,
                 checks=checks,
+                undecided=undecided,
             ),
             error_class=None if error is None else type(error).__name__,
             error_message=None if error is None else str(error),
@@ -518,12 +535,15 @@ def analyze(
         with adapters.probe.open(source, password) as probe:
             inference = infer(probe, snapshot.structure, config, phases)
             scored = score_inference(inference, snapshot.structure, config.model, phases)
-            scored, config = _apply_verdicts(adapters, source.id, scored, config)
+            scored, config, rejected = _apply_verdicts(adapters, source.id, scored, config)
             selection = _select(scored, snapshot.structure, config, phases)
             findings, second_look = _reconcile_and_derive(
                 probe, selection, snapshot.structure, inference, phases
             )
         roles = _label_roles(selection, snapshot.structure, inference, phases)
+        undecided, undecided_counts = undecided_claims(
+            scored.keys, scored.relationships, selection, snapshot.structure, config, rejected
+        )
     except Exception as error:
         failed = record(config, error=error)
         adapters.runs.add(failed, [])
@@ -540,7 +560,13 @@ def analyze(
 
     asset_profiles = inference.asset_profiles
     profiles: list[ColumnProfile] = [c for a in asset_profiles for c in a.columns]
-    claims: list[Claim] = [*selection.keys, *selection.relationships, *findings, *roles]
+    claims: list[Claim] = [
+        *selection.keys,
+        *selection.relationships,
+        *findings,
+        *roles,
+        *undecided,
+    ]
     narration = (
         None if narrator is None else _narrate(selection.relationships, narrator, phases, log)
     )
@@ -549,6 +575,7 @@ def analyze(
         row_counts={a.asset: a.row_count for a in asset_profiles},
         narration=narration,
         checks={**inference.checks, **second_look},
+        undecided=undecided_counts,
     )
     with phases.phase("persist", count_in=len(profiles) + len(claims)) as step:
         adapters.runs.add(run, profiles, claims, data_source_id=source.id)
@@ -562,6 +589,7 @@ def analyze(
             "relationship_count": len(selection.relationships),
             "finding_count": len(findings),
             "role_count": len(roles),
+            "undecided_count": len(undecided),
             "verdicts_applied": len(config.verdict_ids),
         },
     )
@@ -576,6 +604,7 @@ def get_run(adapters: Adapters, run_id: UUID) -> AnalysisRun:
 
 
 def get_claims(adapters: Adapters, run_id: UUID) -> list[Claim]:
+    """The run's selected claims; its undecided ones are in the report."""
     get_run(adapters, run_id)
     return adapters.runs.claims(run_id)
 

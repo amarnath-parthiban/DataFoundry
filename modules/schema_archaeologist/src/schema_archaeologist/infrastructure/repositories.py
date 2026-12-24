@@ -8,7 +8,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import Engine, select
 
 from schema_archaeologist.application.ports import StoredClaim
-from schema_archaeologist.domain.claims import Claim
+from schema_archaeologist.domain.claims import Claim, Tier
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun
 from schema_archaeologist.domain.sources import DataSource
@@ -178,7 +178,7 @@ class PostgresRunRepository:
             ).scalars()
             return [ColumnProfile.model_validate(row) for row in rows]
 
-    def claims(self, run_id: UUID) -> list[Claim]:
+    def claims(self, run_id: UUID, tier: Tier = "selected") -> list[Claim]:
         with self._engine.connect() as connection:
             rows = (
                 connection.execute(
@@ -187,7 +187,7 @@ class PostgresRunRepository:
                 .mappings()
                 .all()
             )
-        return [_claim_from_row(dict(row)) for row in rows]
+        return [c for row in rows if (c := _claim_from_row(dict(row))).tier == tier]
 
     def claim(self, claim_id: UUID) -> StoredClaim | None:
         with self._engine.connect() as connection:
@@ -263,8 +263,8 @@ class InMemoryRunRepository:
     def profiles(self, run_id: UUID) -> list[ColumnProfile]:
         return list(self._profiles.get(run_id, []))
 
-    def claims(self, run_id: UUID) -> list[Claim]:
-        return list(self._claims.get(run_id, []))
+    def claims(self, run_id: UUID, tier: Tier = "selected") -> list[Claim]:
+        return [c for c in self._claims.get(run_id, []) if c.tier == tier]
 
     def claim(self, claim_id: UUID) -> StoredClaim | None:
         for run_id, claims in self._claims.items():

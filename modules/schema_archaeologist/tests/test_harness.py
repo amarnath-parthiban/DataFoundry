@@ -43,6 +43,27 @@ def test_each_database_is_scored_by_a_model_not_trained_on_it(
         assert (sure.rate, sure.bar) == (checks[sure.name].actual, checks[sure.name].threshold)
     pooled = report.databases[0].relationships + report.databases[1].relationships
     assert report.pooled_relationships == pooled
+    # What a person is shown: the selected claims and the undecided ones, counted apart.
+    extra = 0
+    for d in report.databases:
+        assert d.shown_keys is not None
+        assert d.shown_relationships is not None
+        for selected, shown in ((d.keys, d.shown_keys), (d.relationships, d.shown_relationships)):
+            assert shown.true_positives >= selected.true_positives
+            assert shown.true_positives + shown.false_negatives == (
+                selected.true_positives + selected.false_negatives
+            )
+            extra += shown.true_positives + shown.false_positives + shown.neutral
+            extra -= selected.true_positives + selected.false_positives + selected.neutral
+    assert extra == sum(d.undecided or 0 for d in report.databases) > 0
+    links, keys = report.shown_recall
+    assert (links.selected, keys.selected) == (
+        report.pooled_relationships.recall,
+        report.pooled_keys.recall,
+    )
+    for recall in (links, keys):
+        assert recall.selected <= recall.shown
+        assert recall.shown_interval[0] <= recall.shown <= recall.shown_interval[1]
     assert all(d.latency_ms > 0 for d in report.databases)
     # TPC-H's eight labelled tables are scored by each role method; school has no labels.
     assert set(report.pooled_roles) == set(harness.ROLE_METHODS)

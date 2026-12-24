@@ -124,6 +124,8 @@ def build_graph(
     structure = snapshot.structure
     claimed = {identity(c): c for c in claims}
     declared = {*map(identity, structure.keys), *map(identity, structure.relationships)}
+    # An undecided claim about a declared item keeps the declaration's place and column order.
+    listed = [c for c in claims if c.tier == "selected" or identity(c) not in declared]
 
     def standing(subject: tuple[object, ...]) -> dict[str, Any]:
         decision = _DECISIONS[decisions.get(subject)]
@@ -134,7 +136,7 @@ def build_graph(
         return {
             "origin": "both" if subject in declared else "inferred",
             "decision": decision,
-            "tier": "selected",  # a run stores only the claims it selected
+            "tier": claim.tier,
             "confidence": claim.confidence,
             "claim_id": claim.id,
         }
@@ -142,7 +144,7 @@ def build_graph(
     # Later entries win: a declaration over a claim, and a primary key over a unique
     # constraint on the same columns.
     declared_keys = sorted(structure.keys, key=lambda k: k.kind == "primary")
-    keys = {identity(c): (c.asset, c.columns) for c in claims if isinstance(c, InferredKey)} | {
+    keys = {identity(c): (c.asset, c.columns) for c in listed if isinstance(c, InferredKey)} | {
         identity(k): (k.asset, k.columns) for k in declared_keys
     }
     links = {
@@ -152,7 +154,7 @@ def build_graph(
             c.referenced_asset,
             c.referenced_columns,
         )
-        for c in claims
+        for c in listed
         if isinstance(c, InferredRelationship)
     }
     for r in structure.relationships:

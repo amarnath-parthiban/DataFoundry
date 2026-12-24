@@ -18,7 +18,7 @@ A reviewed Relationship is Schema Archaeologist's main result, but each module t
 
 - **`tier`, `confidence` and `claim_id` are null for a declaration the run did not claim.** There is no claim to describe and no Evidence to link to. They are null together, and only then.
 - **`code_commit` is null** for a run stored before its commit was kept, or made outside a Git checkout (roadmap item S0.2).
-- **`tier` is always `selected`** until runs store undecided candidates (roadmap item S1.1).
+- **`tier` is never `undecided` for a run stored before undecided claims were kept** ([ADR 0021](0021-undecided-claims-are-stored-beside-the-selected-ones.md), roadmap item S1.1).
 - **`coverage` counts the checks of composite Keys and Relationships only.** The run's other checks look for Findings and say nothing about joins. It is null for a run stored before checks were counted.
 - **`cardinality` and `ordered_pairs`, the two optional fields of C1, are not there yet.** Nothing computes them. The item that needs one adds it with its producer, and the version stays 1.
 

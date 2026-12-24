@@ -9,6 +9,8 @@
   const relationships = claims.filter((c) => c.kind === "relationship").sort(byConfidence);
   const findings = claims.filter((c) => c.kind === "finding");
   const roles = claims.filter((c) => c.kind === "role");
+  // Kept apart from `claims` everywhere: the run did not select these.
+  const undecided = [...(data.undecided || [])].sort(byConfidence);
   // The Verdict that counts for each claim, possibly made on an earlier run's claim.
   const verdicts = data.verdicts || {};
   // Who made each reject in run.config.verdict_ids, and when.
@@ -24,7 +26,7 @@
 
   // One schema prefix shared by every asset (SQLite's "main.") is noise; drop it for display.
   const assetNames = new Set(Object.keys(run.metadata.row_counts));
-  claims.forEach((c) => {
+  [...claims, ...undecided].forEach((c) => {
     assetNames.add(c.asset || c.dependent_asset);
     if (c.referenced_asset) assetNames.add(c.referenced_asset);
   });
@@ -249,10 +251,11 @@
   function rivals(c) {
     const list = c.evidence.rivals;
     if (c.kind === "finding" || c.kind === "role") return [];
+    const open = c.tier === "undecided";
     if (!list.length) return [el("h4", {}, "Rivals"), el("p", {}, "No other candidate competed for these columns.")];
     const threshold = c.kind === "key" ? run.config.min_key_confidence : run.config.min_relationship_confidence;
     return [
-      el("h4", {}, `Beat ${plural(list.length, "rival")}`),
+      el("h4", {}, open ? "Other candidates" : `Beat ${plural(list.length, "rival")}`),
       el("ul", { class: "rivals" }, list.map((r) => el("li", {},
         el("span", { class: "subject" }, shortText(r.subject)),
         el("span", { class: "why" }, r.original_confidence != null
@@ -264,7 +267,8 @@
 
   function showClaim(c, focus) {
     selectedId = c.id;
-    const kind = c.kind === "key" ? "Inferred Key" : c.kind === "relationship" ? "Inferred Relationship"
+    const kind = c.tier === "undecided" ? `Undecided ${human(c.kind)}`
+      : c.kind === "key" ? "Inferred Key" : c.kind === "relationship" ? "Inferred Relationship"
       : c.kind === "role" ? "Inferred role" : `Finding: ${FINDING_LABELS[c.finding] || human(c.finding)}`;
     const scored = c.kind === "key" || c.kind === "relationship";
     const declared = c.matches_declared === null || c.matches_declared === undefined ? null
@@ -274,6 +278,7 @@
       el("p", { class: "kind" }, kind),
       el("h2", {}, describe(c)),
       c.message ? el("p", {}, shortText(c.message)) : null,
+      c.reason ? el("p", {}, c.reason) : null,
       c.kind === "finding" && c.finding !== "orphaned_values" ? null
         : el("div", { class: "confidence-line" }, el("span", { class: "value" }, two(c.confidence)), el("span", { class: "of" }, "confidence")),
       declared,
@@ -365,6 +370,8 @@
   fillTable("roles", [...roles].sort((a, b) => a.asset.localeCompare(b.asset)),
     (c) => [short(c.asset), el("td", {}, c.role)],
     "No roles were labelled.");
+  fillTable("undecided", undecided, (c) => [describe(c), el("td", {}, c.reason)],
+    run.metadata.undecided ? "No candidate was left undecided." : "Not recorded for this run.");
 
   // ---- run facts and phase timings ---------------------------------------------------
   const model = run.config.model;
@@ -456,7 +463,7 @@
   function applyThreshold() {
     const t = Number(threshold.value);
     thresholdValue.textContent = two(t);
-    document.querySelectorAll(".claims-table tbody tr[data-id]").forEach((tr) => {
+    document.querySelectorAll("#claims .claims-table tbody tr[data-id]").forEach((tr) => {
       const c = claims.find((x) => x.id === tr.dataset.id);
       tr.classList.toggle("below", c.confidence < t);
     });

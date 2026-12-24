@@ -37,7 +37,9 @@ def _joins(adapters: api.Adapters, run: api.AnalysisRun) -> dict[UUID, api.Claim
 
 def _link(graph: api.SchemaGraph, child: str, column: str) -> GraphRelationship:
     (found,) = [
-        r for r in graph.relationships if (r.child_asset, r.child_columns) == (child, (column,))
+        r
+        for r in graph.relationships
+        if (r.child_asset, r.child_columns) == (child, (column,)) and r.tier != "undecided"
     ]
     return found
 
@@ -100,21 +102,33 @@ def test_a_claimed_item_links_to_its_evidence() -> None:
             GraphKey.model_validate(item | {"origin": other})
 
 
-def test_the_graph_holds_exactly_the_claims_the_run_selected(
+def _of_tier(graph: api.SchemaGraph, tier: str) -> list[GraphKey | GraphRelationship]:
+    items: list[GraphKey | GraphRelationship] = [*graph.keys, *graph.relationships]
+    return [i for i in items if i.tier == tier]
+
+
+def test_the_graph_holds_the_claims_the_run_selected_and_marks_the_undecided_ones(
     school: tuple[benchmarks.Benchmark, Path],
 ) -> None:
     adapters, source, run = _analyzed(school[1])
     graph = api.schema_graph(adapters, run.id)
     claims = _joins(adapters, run)
-    items = [*graph.keys, *graph.relationships]
+    undecided = _of_tier(graph, "undecided")
+    assert {i.claim_id for i in undecided} == {
+        c.id for c in api.build_report(adapters, run.id).undecided
+    }
+    assert undecided
+    assert all(i.use is None for i in undecided)
+    items = _of_tier(graph, "selected")
     assert {i.claim_id for i in items} == set(claims)
     assert len(items) == len(claims)
+    assert len(items) + len(undecided) == len(graph.keys) + len(graph.relationships)
     for item in items:
         assert item.claim_id is not None
         assert item.confidence == claims[item.claim_id].confidence
         assert (item.origin, item.tier, item.decision) == ("inferred", "selected", "none")
 
-    composite = [k for k in graph.keys if k.asset == "main.enrolment"]
+    composite = [k for k in graph.keys if k.asset == "main.enrolment" and k.tier == "selected"]
     assert [set(k.columns) for k in composite] == [{"student_id", "course_id"}]
     assert (graph.source_id, graph.snapshot_id) == (source.id, run.snapshot_id)
     assert (graph.run_id, graph.code_version) == (run.id, run.algorithm_version)
@@ -161,7 +175,7 @@ _COLUMNS = st.sampled_from([("a",), ("b",), ("a", "b"), ("b", "a")])
 
 
 def _built(
-    declared: Sequence[Subject], claimed: Sequence[Subject]
+    declared: Sequence[Subject], claimed: Sequence[Subject], tier: str = "selected"
 ) -> tuple[api.SchemaGraph, set[UUID]]:
     structure = api.SnapshotStructure.model_validate(
         {
@@ -178,7 +192,12 @@ def _built(
             ],
         }
     )
-    rest: dict[str, Any] = {"confidence": 0.9, "matches_declared": False, "evidence": Evidence()}
+    rest: dict[str, Any] = {
+        "confidence": 0.9,
+        "matches_declared": False,
+        "evidence": Evidence(),
+        "tier": tier,
+    }
     claims = [
         api.InferredKey(id=uuid4(), asset="main.p", columns=c, **rest)
         if kind == "key"
@@ -246,6 +265,10 @@ def test_the_column_order_kept_is_the_one_data_mirage_has_always_used() -> None:
         graph, _ = _built([("relationship", stated)], [("relationship", claimed)])
         (link,) = graph.relationships
         assert link.child_columns == link.parent_columns == lower
+    # An undecided claim changes nothing about a declared item but its Evidence.
+    graph, _ = _built([("relationship", higher)], [("relationship", lower)], tier="undecided")
+    (link,) = graph.relationships
+    assert (link.child_columns, link.tier, link.use) == (higher, "undecided", "declared")
 
 
 def test_a_failed_run_has_no_graph_and_an_older_run_no_coverage(
@@ -287,6 +310,7 @@ def test_a_benchmarks_graph_holds_exactly_its_selected_claims(name: str) -> None
     api.take_snapshot(adapters, prepared.source, prepared.password)
     run = api.analyze(adapters, prepared.source, prepared.password, trace_id="a" * 32)
     graph = api.schema_graph(adapters, run.id)
-    found = [i.claim_id for i in (*graph.keys, *graph.relationships)]
+    found = [i.claim_id for i in _of_tier(graph, "selected")]
     assert len(found) == len(set(found))
     assert set(found) == set(_joins(adapters, run))
+    assert all(i.use is None for i in _of_tier(graph, "undecided"))

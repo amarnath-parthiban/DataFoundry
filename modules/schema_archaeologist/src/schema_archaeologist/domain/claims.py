@@ -6,12 +6,15 @@ DataSource use to show earlier Verdicts.
 """
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 CLAIM_SCHEMA_VERSION: Literal[1] = 1
+
+# "undecided" is a candidate the run nearly selected, kept for a person to review.
+Tier = Literal["selected", "undecided"]
 
 
 class _Frozen(BaseModel):
@@ -65,6 +68,8 @@ class InferredKey(_Frozen):
     confidence: float
     matches_declared: bool
     evidence: Evidence
+    tier: Tier = "selected"  # a claim stored before undecided ones were kept has no tier
+    reason: str | None = None  # why it was not selected, on an undecided claim
 
     @property
     def subject_key(self) -> str:
@@ -84,6 +89,8 @@ class InferredRelationship(_Frozen):
     confidence: float
     matches_declared: bool
     evidence: Evidence
+    tier: Tier = "selected"
+    reason: str | None = None
 
     @property
     def subject_key(self) -> str:
@@ -116,6 +123,7 @@ FindingKind = Literal[
 
 class Finding(_Frozen):
     kind: Literal["finding"] = "finding"
+    tier: ClassVar[Tier] = "selected"
     id: UUID
     finding: FindingKind
     asset: str
@@ -146,6 +154,7 @@ class InferredRole(_Frozen):
     """A data asset's role (ticket 016). No source declares one, so it never matches."""
 
     kind: Literal["role"] = "role"
+    tier: ClassVar[Tier] = "selected"
     id: UUID
     asset: str
     role: AssetRole

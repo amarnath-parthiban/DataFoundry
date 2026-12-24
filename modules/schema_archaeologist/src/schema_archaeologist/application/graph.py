@@ -22,4 +22,5 @@ def schema_graph(adapters: Adapters, run_id: UUID) -> SchemaGraph:
     verdicts = adapters.verdicts.for_source(snapshot.data_source_id)
     judged = judged_claims(adapters, verdicts, {v.subject_key for v in verdicts})
     decisions = {subject: v.decision for subject, v in latest_by_identity(judged).items()}
-    return build_graph(snapshot, run, adapters.runs.claims(run_id), decisions)
+    claims = [*adapters.runs.claims(run_id), *adapters.runs.claims(run_id, "undecided")]
+    return build_graph(snapshot, run, claims, decisions)

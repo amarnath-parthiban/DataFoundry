@@ -16,7 +16,7 @@ from schema_archaeologist.domain.scoring import Score, ScoredKey, ScoredRelation
 from schema_archaeologist.domain.structure import SnapshotStructure
 
 
-def _lost_on(winner: Score, rival: Score) -> str | None:
+def lost_on(winner: Score, rival: Score) -> str | None:
     """The feature whose contribution most favours the winner."""
     gaps = {
         name: winner.contributions[name] - rival.contributions.get(name, 0.0)
@@ -35,15 +35,52 @@ def _evidence(score: Score, rivals: Iterable[Rival], observations: dict[str, flo
     )
 
 
-def _key_subject(scored: ScoredKey) -> str:
+def key_subject(scored: ScoredKey) -> str:
     return f"{scored.key.asset} ({', '.join(scored.key.columns)})"
 
 
-def _relationship_subject(scored: ScoredRelationship) -> str:
+def relationship_subject(scored: ScoredRelationship) -> str:
     c = scored.containment.candidate
     return (
         f"{c.dependent_asset} ({', '.join(c.dependent_columns)})"
         f" -> {c.referenced_asset} ({', '.join(c.referenced_columns)})"
+    )
+
+
+def key_claim(
+    scored: ScoredKey, rivals: Iterable[Rival], *, claim_id: UUID, matches_declared: bool
+) -> InferredKey:
+    return InferredKey(
+        id=claim_id,
+        asset=scored.key.asset,
+        columns=scored.key.columns,
+        confidence=scored.score.confidence,
+        matches_declared=matches_declared,
+        evidence=_evidence(scored.score, rivals, {}),
+    )
+
+
+def relationship_claim(
+    scored: ScoredRelationship, rivals: Iterable[Rival], *, claim_id: UUID, matches_declared: bool
+) -> InferredRelationship:
+    containment = scored.containment
+    c = containment.candidate
+    return InferredRelationship(
+        id=claim_id,
+        dependent_asset=c.dependent_asset,
+        dependent_columns=c.dependent_columns,
+        referenced_asset=c.referenced_asset,
+        referenced_columns=c.referenced_columns,
+        confidence=scored.score.confidence,
+        matches_declared=matches_declared,
+        evidence=_evidence(
+            scored.score,
+            rivals,
+            {
+                "dependent_distinct": containment.dependent_distinct,
+                "missing_distinct": containment.missing_distinct,
+            },
+        ),
     )
 
 
@@ -89,21 +126,19 @@ def select(
             selected.add((asset, winner.key.columns))
             rivals = [
                 Rival(
-                    subject=_key_subject(loser),
+                    subject=key_subject(loser),
                     confidence=loser.score.confidence,
-                    lost_on=_lost_on(winner.score, loser.score),
+                    lost_on=lost_on(winner.score, loser.score),
                     original_confidence=loser.score.original_confidence,
                 )
                 for loser in losers
             ]
             chosen_keys.append(
-                InferredKey(
-                    id=new_id(),
-                    asset=asset,
-                    columns=winner.key.columns,
-                    confidence=winner.score.confidence,
+                key_claim(
+                    winner,
+                    rivals,
+                    claim_id=new_id(),
                     matches_declared=(asset, frozenset(winner.key.columns)) in declared_keys,
-                    evidence=_evidence(winner.score, rivals, {}),
                 )
             )
 
@@ -129,37 +164,25 @@ def select(
         c = best.containment.candidate
         rivals = [
             Rival(
-                subject=_relationship_subject(other),
+                subject=relationship_subject(other),
                 confidence=other.score.confidence,
-                lost_on=_lost_on(best.score, other.score),
+                lost_on=lost_on(best.score, other.score),
                 original_confidence=other.score.original_confidence,
             )
             for other in options
             if other is not best
         ]
-        containment = best.containment
         chosen_links.append(
-            InferredRelationship(
-                id=new_id(),
-                dependent_asset=asset,
-                dependent_columns=columns,
-                referenced_asset=c.referenced_asset,
-                referenced_columns=c.referenced_columns,
-                confidence=best.score.confidence,
+            relationship_claim(
+                best,
+                rivals,
+                claim_id=new_id(),
                 matches_declared=(
                     asset,
                     c.referenced_asset,
                     frozenset(zip(columns, c.referenced_columns, strict=True)),
                 )
                 in declared_links,
-                evidence=_evidence(
-                    best.score,
-                    rivals,
-                    {
-                        "dependent_distinct": containment.dependent_distinct,
-                        "missing_distinct": containment.missing_distinct,
-                    },
-                ),
             )
         )
     return Selection(keys=chosen_keys, relationships=chosen_links)

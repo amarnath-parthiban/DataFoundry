@@ -86,6 +86,7 @@ Each list prints a table, newest first, or JSON with `--json`: `source list`, `s
 
 - `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since.
 - A rejected claim is not selected again in later runs of that source: a rival can win instead, and the report shows the rejected one among its rivals. A rejected Key also takes out the Relationships that reference it. A later accept undoes a reject.
+- `analyze` also keeps the Keys and Relationships it nearly selected, as undecided claims. `report` lists them with their Evidence and the reason, apart from the selected ones, and `verdict accept` or `verdict reject` works on them too. Until you accept one, no other module uses it, and `export` leaves it out in any case.
 - `export` writes DDL for PostgreSQL and SQLite sources, and DBML or Mermaid for any. It never touches the source. `--validate` creates the snapshot's tables in an empty scratch database of the same kind, applies the DDL and rolls it all back. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so its DDL rebuilds each table: apply it to a copy.
 - `analyze --narrate` asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship. An explanation is kept only if every number and name in it is in the Evidence; without Ollama the run completes without one.
 

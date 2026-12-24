@@ -184,6 +184,7 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
     run_id, status = captured.out.split()
     assert "Findings" in captured.err
     assert "Checks: 0 done, 0 left out by a search cap, 0 failed." in captured.err
+    assert "Undecided claims: 0, which the run nearly selected." in captured.err
 
     lines = [line for line in _log_lines(tmp_path, "analyze") if line["event"] != "probe.batch"]
     assert [(line["event"], line.get("phase")) for line in lines] == [
@@ -326,6 +327,40 @@ def test_report_writes_the_run_as_json_and_html(
     assert report["run"]["id"] == run_id
     assert {c["kind"] for c in report["claims"]} <= {"key", "relationship", "finding", "role"}
     assert main.run(["report", "not-a-run"]) == 2
+
+
+def test_report_lists_the_undecided_claims_and_a_verdict_on_one(
+    app_state: api.Adapters,
+    shop_db: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main.run(["source", "add", "shop", f"sqlite:///{shop_db.as_posix()}"])
+    main.run(["snapshot", "take", "shop"])
+    strict = api.RunConfig(
+        model=app_state.model,
+        model_sha256=app_state.model_sha256,
+        min_key_confidence=0.99,
+        min_relationship_confidence=0.99,
+    )
+    source = api.get_source(app_state, "shop")
+    run = api.analyze(app_state, source, None, trace_id="a" * 32, config=strict)
+    capsys.readouterr()
+
+    main.run(["report", str(run.id), "--out", str(tmp_path / "first")])
+    printed = capsys.readouterr()
+    written = json.loads(Path(printed.out.splitlines()[0]).read_text(encoding="utf-8"))
+    (link,) = [c for c in written["undecided"] if c["kind"] == "relationship"]
+    assert link["id"] not in {c["id"] for c in written["claims"]}
+    assert (
+        f"Undecided relationship {link['id']}: {link['dependent_asset']} (customer_id) -> "
+        f"{link['referenced_asset']} (customer_id). It scored "
+    ) in printed.err
+
+    assert main.run(["verdict", "accept", link["id"]]) == 0
+    capsys.readouterr()
+    main.run(["report", str(run.id), "--out", str(tmp_path / "second")])
+    assert f"Undecided relationship {link['id']} [accepted]: " in capsys.readouterr().err
 
 
 def test_export_prints_ddl_or_a_diagram_and_validates_only_on_an_empty_database(

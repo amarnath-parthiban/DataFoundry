@@ -296,6 +296,7 @@ def analyze(
         err=True,
     )
     typer.echo(run.metadata.checks_line(), err=True)
+    typer.echo(run.metadata.undecided_line(), err=True)
     narration = run.metadata.narration
     if narration is not None:
         valid = sum(n.valid for n in narration.claims)
@@ -313,12 +314,24 @@ def report(
         typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<run-id>/."),
     ] = None,
 ) -> None:
-    """Write a run's report: run.json and the offline page run.html. Prints both paths."""
+    """Write a run's report: run.json and the offline page run.html. Prints both paths.
+
+    The undecided claims, which the run nearly selected and a person can accept or reject, are
+    listed on stderr.
+    """
     run = _uuid(run_id, "run")
     directory = out or Path.home() / ".datafoundry" / "reports" / str(run)
     built = api.build_report(adapters(), run)
     typer.echo(api.write_json_report(built, directory))
     typer.echo(api.write_html_report(built, directory))
+    typer.echo(built.run.metadata.undecided_line(), err=True)
+    for claim in built.undecided:
+        verdict = built.verdicts.get(claim.id)
+        standing = f" [{verdict.decision}ed]" if verdict else ""
+        typer.echo(
+            f"Undecided {claim.kind} {claim.id}{standing}: {claim.describe()}. {claim.reason}",
+            err=True,
+        )
 
 
 @app.command("export")
@@ -347,7 +360,8 @@ def export(
 ) -> None:
     """Print the run's accepted Keys and Relationships as DDL, DBML or a Mermaid ER diagram.
 
-    Relationships the data contradicts are not exported: their Findings go to stderr.
+    Relationships the data contradicts are not exported: their Findings go to stderr. Nor are
+    undecided claims, not even accepted ones: the run did not select them.
     """
     exported = api.export_run(adapters(), _uuid(run_id, "run"), min_confidence=min_confidence)
     typer.echo(api.render(exported, output_format), nl=False)
@@ -468,6 +482,12 @@ def evaluate(
     for sure in report.decisions:
         typer.echo(f"  {sure}", err=True)
     typer.echo(f"Pass bar {'met' if report.passed else 'missed'}.", err=True)
+    for shown in report.shown_recall:
+        typer.echo(f"{shown}.", err=True)
+    added = [d.undecided or 0 for d in report.databases]
+    typer.echo(
+        f"Undecided claims add {sum(added) / len(added):.1f} rows per database to review.", err=True
+    )
     if report.pooled_dirty_relationships and report.pooled_orphan_findings:
         found = sum(d.violated_declaration_found for d in report.dirty)
         typer.echo(
