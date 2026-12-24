@@ -1,0 +1,73 @@
+{% import "parts.html.j2" as parts with context %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{% block title %}{% endblock %}</title>
+<meta name="description" content="{% block description %}{% endblock %}">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="{{ root }}favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ root }}kit.css">
+<link rel="stylesheet" href="{{ root }}site.css">
+<script src="{{ root }}site.js" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="{{ root }}index.html"{% if path == "index.html" %} aria-current="page"{% endif %}>
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="{{ root }}index.html#modules"{% if path.startswith("modules/") %} aria-current="true"{% endif %}>Modules</a></li>
+<li><a href="{{ root }}scorecard.html"{% if path == "scorecard.html" %} aria-current="page"{% endif %}>Scorecard</a></li>
+<li><a href="{{ root }}architecture.html"{% if path == "architecture.html" %} aria-current="page"{% endif %}>Architecture</a></li>
+<li><a href="{{ root }}start.html"{% if path == "start.html" %} aria-current="page"{% endif %}>Get started</a></li>
+<li><a href="{{ repo }}">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+{% block hero %}{% endblock %}
+<div class="wrap page-body">
+{% block main %}{% endblock %}
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul>{% for module in modules %}<li><a href="{{ root }}modules/{{ module.slug }}.html">{{ module.name }}</a></li>{% endfor %}</ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="{{ root }}scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="{{ root }}scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="{{ root }}architecture.html">Architecture</a></li>
+<li><a href="{{ root }}start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="{{ repo }}">Source on GitHub</a></li>
+<li><a href="{{ repo }}/releases">Releases</a></li>
+<li><a href="{{ repo }}/tree/main/docs">Documentation</a></li>
+<li><a href="{{ repo }}/tree/main/docs/adr">Decision records</a></li>
+<li><a href="{{ repo }}/issues">Open issues</a></li>
+<li><a href="{{ repo }}/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

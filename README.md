@@ -10,6 +10,16 @@ It runs on your machine at no cost. Every module works without an LLM. Where a l
 
 ## Modules
 
+<!-- scorecard:start -->
+| Module | Latest release | Development set | Sealed holdout | Main measure |
+| --- | --- | --- | --- | --- |
+| [Schema Archaeologist](https://amarnath-parthiban.github.io/DataFoundry/modules/schema-archaeologist.html) | [0.2.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/sa-v0.2.0), 30 November 2026 | 5 of 7 checks met | measured, no bar | Relationship precision 0.95, Relationship recall 0.80 (development) |
+| [Data Mirage](https://amarnath-parthiban.github.io/DataFoundry/modules/data-mirage.html) | [0.1.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/dm-v0.1.0), 2 December 2026 | 3 of 5 checks met | none exists | Databases that meet every bar 3 of 5, Lowest column fidelity 0.91 (development) |
+| [Intent Compiler](https://amarnath-parthiban.github.io/DataFoundry/modules/intent-compiler.html) | [0.2.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/ic-v0.2.0), 18 December 2026 | 4 of 4 checks met | 2 of 4 checks met | Outcome accuracy 0.67, Execution match 0.45 (holdout) |
+| [ContractBreaker](https://amarnath-parthiban.github.io/DataFoundry/modules/contract-breaker.html) | [0.1.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/cb-v0.1.0), 10 December 2026 | 3 of 7 checks met | 3 of 6 checks met | Defects found 0.61, Plain Schemathesis 0.61 (holdout, simulated) |
+| [Pipeline Autopsy](https://amarnath-parthiban.github.io/DataFoundry/modules/pipeline-autopsy.html) | [0.1.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.1.0), 23 December 2026 | 5 of 5 checks met | 5 of 5 checks met | Cause ranked first (AC@1) 1.00, Failure class named right 0.97 (holdout, simulated) |
+<!-- scorecard:end -->
+
 | Module | What it does | Latest release | Measured |
 | --- | --- | --- | --- |
 | [Schema Archaeologist](#schema-archaeologist) | Infers Keys and Relationships from the data in an undocumented database, each with a calibrated confidence and its Evidence | 0.2.0 | Relationship precision 0.95, recall 0.80; holdout 8 of 8 Relationships. Misses 2 of 7 bar checks |

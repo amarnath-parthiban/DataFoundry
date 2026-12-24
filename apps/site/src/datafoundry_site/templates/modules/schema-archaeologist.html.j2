@@ -1,0 +1,92 @@
+{% extends "module.html.j2" %}
+{% set module_id = "schema_archaeologist" %}
+
+{% block problem %}
+<p>You are handed a database with a few hundred columns and no foreign keys. The people who built it have left. Before you can query, migrate or copy it, you need to know what identifies a row in each table and which column refers to which.</p>
+<p>Matching names finds the easy links and misses the rest. Checking that every value of one column appears in another finds far too many, because small integers appear in almost everything. Getting it wrong is worse than not knowing: a join on the wrong column gives rows that look fine.</p>
+{% endblock %}
+
+{% block how %}
+<ol class="flow">
+<li><h3>Read the structure</h3><p>Tables, columns and types become an immutable snapshot, identified by a hash. Declared keys are recorded but not shown to the inference.</p></li>
+<li><h3>Profile the data</h3><p>DuckDB attaches the source read-only and measures each column: distinct values, nulls, ranges, lengths.</p></li>
+<li><h3>Propose and prune</h3><p>Every plausible pair becomes a candidate. Cheap tests remove most of them before the costly containment check.</p></li>
+<li><h3>Score</h3><p>A small logistic model weighs named features, and its output is calibrated so that a confidence of 0.9 is right about nine times in ten on the benchmarks.</p></li>
+<li><h3>Select and explain</h3><p>One parent is chosen for each reference. The claim keeps its measurements and the rivals it beat, for a person to accept or reject.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The core is plain Python with no framework in it. SQLAlchemy reads PostgreSQL and SQLite; DuckDB reads MySQL, MariaDB, DuckDB files and folders of CSV or Parquet. The scoring model is a set of coefficients in a JSON file, so each feature's push on a score can be shown.</p></div>
+<div><h3>Where a model fits in</h3><p>Nowhere in the inference. <code>analyze --narrate</code> asks a local model to word an explanation, and keeps it only when every number and name in it is in the Evidence.</p></div>
+</div>
+{% endblock %}
+
+{% block example_title %}Worked example: Pagila without its keys{% endblock %}
+{% block example %}
+<p class="lede">Pagila is a public DVD rental database. Its declared keys were removed, and release 0.2.0 inferred these {{ graph.links | length }} Relationships. {{ graph.correct }} match a declared key and {{ graph.neutral }} are true but not declared, so they count neither way. Raise the threshold, or pick a line to see its Evidence.</p>
+<div class="graph-demo" data-graph>
+<div class="graph-controls" data-needs-script hidden>
+<label for="threshold">Least confidence shown</label>
+<input id="threshold" type="range" min="0.6" max="1" step="0.01" value="0.6">
+<output for="threshold">0.60</output>
+<span data-graph-count aria-live="polite">{{ graph.links | length }} of {{ graph.links | length }} Relationships</span>
+</div>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Relationship graph">
+<svg class="graph" viewBox="0 0 1004 344" role="img" aria-label="Fifteen tables joined by {{ graph.links | length }} inferred Relationships, with {{ graph.missed | length }} declared ones missed. The table below lists them.">
+{% for miss in graph.missed %}<path class="edge missed-edge" d="{{ miss.path }}"><title>Missed: {{ miss.subject }}</title></path>
+{% endfor %}
+{% for link in graph.links %}<path class="edge" data-link="{{ link.id }}" d="{{ link.path }}"/><path class="edge-hit" data-link="{{ link.id }}" d="{{ link.path }}"><title>{{ link.child }}.{{ link.column }} to {{ link.parent }}, {{ link.confidence | two }}</title></path>
+{% endfor %}
+{% for table in graph.tables %}<g class="node"><rect x="{{ table.x }}" y="{{ table.y }}" width="{{ table.w }}" height="{{ table.h }}"/><text x="{{ table.x + table.w / 2 }}" y="{{ table.y + 22 }}" text-anchor="middle">{{ table.name }}</text></g>
+{% endfor %}
+</svg>
+</div>
+<p class="legend"><span class="key link">Inferred</span> <span class="key gap">Declared, but missed</span></p>
+<div class="split evidence-split">
+<div class="table-wrap"><table>
+<caption>Inferred Relationships, least certain first</caption>
+<thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col" class="num">Confidence</th></tr></thead>
+<tbody>
+{% for link in graph.links %}
+<tr data-link="{{ link.id }}" data-confidence="{{ "%.4f" | format(link.confidence) }}"><th scope="row"><button type="button" class="row-button" data-pick="{{ link.id }}"><code>{{ link.child }}.{{ link.column }}</code></button></th><td><code>{{ link.parent }}</code></td><td class="num">{{ link.confidence | two }}</td></tr>
+{% endfor %}
+</tbody>
+</table></div>
+<div class="evidence" aria-live="polite">
+{% for link in graph.links %}
+<section class="evidence-panel" id="evidence-{{ link.id }}" data-evidence="{{ link.id }}">
+<h3><code>{{ link.child }}.{{ link.column }}</code> to <code>{{ link.parent }}.{{ link.parent_column }}</code></h3>
+<p>Confidence {{ link.confidence | two }}. What moved the score most:</p>
+<ul class="pushes">
+{% for push in link.pushes %}
+<li><span>{{ push.label }}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="{{ "push-for" if push.push > 0 else "push-against" }}" width="{{ push.width }}" height="10"/></svg><b>{{ "%+.1f" | format(push.push) }}</b></li>
+{% endfor %}
+</ul>
+{% if link.rival %}<p class="note">Closest rival: <code>{{ link.rival.subject }}</code> at {{ link.rival.confidence | two }}. It lost most on "{{ link.rival.lost_on | lower }}".</p>{% else %}<p class="note">No rival came close enough to score.</p>{% endif %}
+</section>
+{% endfor %}
+</div>
+</div>
+</div>
+<p class="note">Of the three missed, <code>film.original_language_id</code> is empty in every row, so no value could show where it points. From <a href="../v0.2.0/pagila-clean/run.html">the full report</a>.</p>
+{% endblock %}
+
+{% block place %}
+<div class="io">
+<div><h3>Takes</h3><p>A PostgreSQL, SQLite, MySQL, MariaDB or DuckDB source, or a folder where each CSV or Parquet file is a table. Read-only access is enough.</p></div>
+<div><h3>Gives</h3><p>Keys, Relationships, table roles and Findings such as orphaned rows, as an HTML and JSON report. Accepted claims export as SQL, DBML or a Mermaid diagram.</p></div>
+<div><h3>Hands on to</h3><p>Data Mirage and Intent Compiler read its SchemaGraph through one versioned interface. It imports no other module, so it stands alone.</p></div>
+</div>
+{% endblock %}
+
+{% block use %}
+<p>Register a source, take a snapshot, analyze it, then judge what it found. A rejected claim is not proposed again for that source.</p>
+{% endblock %}
+{% block records %}<li><a href="{{ docs }}/docs/adr/0005-inference-beyond-minimal-keys-and-literal-names.md">Decision: inference beyond literal names</a></li><li><a href="{{ docs }}/docs/adr/0020-schema-graph-contract.md">Decision: the SchemaGraph contract</a></li>{% endblock %}
+{% block commands %}
+{{ parts.code("uv run datafoundry source add chinook sqlite:///path/to/chinook.db
+uv run datafoundry snapshot take chinook
+uv run datafoundry analyze chinook
+uv run datafoundry report <run-id>
+uv run datafoundry verdict accept <claim-id>
+uv run datafoundry export <run-id> --format mermaid") }}
+{% endblock %}

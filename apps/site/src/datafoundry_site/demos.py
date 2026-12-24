@@ -255,14 +255,15 @@ def request_outcomes(reports: Path, path: str) -> list[Json]:
     """Every Request of one evaluation: what the module did, and what plain SQL did."""
     outcomes = []
     for result in _load(reports, path)["results"]:
+        refuse = result["expect"] != "compile"
         baseline = (result.get("baseline") or {}).get("execution")
         outcomes.append(
             {
                 "id": result["id"],
-                "refuse": result["expect"] != "compile",
+                "refuse": refuse,
                 "met": result["miss"] is None,
                 "miss": (result["miss"] or "").replace("_", " "),
-                "baseline": None if baseline is None else baseline == "matched",
+                "baseline": None if refuse else baseline == "matched",
             }
         )
     return outcomes
@@ -302,7 +303,7 @@ def detection(reports: Path, path: str) -> list[Json]:
                 found[case["case"]["tool"]].append(case["detected"])
         rows.append(
             {
-                "text": defect["injection"],
+                "text": defect["injection"].replace("`", ""),
                 "kind": defect["class"].replace("_", " "),
                 "known_miss": defect["split"] == "known_miss",
                 "ours": found["contractbreaker"],
@@ -332,7 +333,7 @@ _LINEAGE = {
     "job:build_revenue_report": (5, 2),
     "dataset:duckdb://autopsy/reporting.revenue_by_country": (6, 2),
 }
-_NODE = (134, 44)
+_NODE = (142, 44)
 
 
 def lineage(reports: Path) -> Json:
@@ -348,7 +349,7 @@ def lineage(reports: Path) -> Json:
             {
                 "name": name.split("/")[-1].removeprefix("job:"),
                 "job": name.startswith("job:"),
-                "x": 8 + column * 162,
+                "x": 8 + column * 166,
                 "y": 10 + row * 78,
                 "w": _NODE[0],
                 "h": _NODE[1],
@@ -369,7 +370,7 @@ def lineage(reports: Path) -> Json:
 
 def _lineage_path(start: str, end: str) -> str:
     (c1, r1), (c2, r2) = _LINEAGE[start], _LINEAGE[end]
-    x1, x2 = 8 + c1 * 162 + _NODE[0], 8 + c2 * 162
+    x1, x2 = 8 + c1 * 166 + _NODE[0], 8 + c2 * 166
     y1, y2 = (10 + row * 78 + _NODE[1] / 2 for row in (r1, r2))
     bend = min((x2 - x1) / 2, 60)
     return f"M{x1:g} {y1:g}C{x1 + bend:g} {y1:g} {x2 - bend:g} {y2:g} {x2:g} {y2:g}"
@@ -433,4 +434,3 @@ def walkthrough(reports: Path) -> Json:
     ]
     record["healthy_runs"] = sum(run["succeeded"] for run in runs)
     return record
-

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Schema Archaeologist: understand | DataFoundry</title>
+<meta name="description" content="Infers the Keys and Relationships of a database that documents neither.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="module-page m-schema-archaeologist">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="../index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="../index.html#modules" aria-current="true">Modules</a></li>
+<li><a href="../scorecard.html">Scorecard</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel module-hero">
+<div class="wrap">
+<nav class="switcher" aria-label="Switch module">
+<ul><li><a href="schema-archaeologist.html" aria-current="page"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+Schema Archaeologist</a></li><li><a href="data-mirage.html"><svg class="stamp m-data-mirage" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+Data Mirage</a></li><li><a href="intent-compiler.html"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+Intent Compiler</a></li><li><a href="contract-breaker.html"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+ContractBreaker</a></li><li><a href="pipeline-autopsy.html"><svg class="stamp m-pipeline-autopsy" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+Pipeline Autopsy</a></li></ul>
+</nav>
+<div class="module-title">
+<svg class="stamp m-schema-archaeologist" width="104" height="104" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+<div>
+<h1>Schema Archaeologist</h1>
+<p>Infers the Keys and Relationships of a database that documents neither.</p>
+<p class="actions"><a class="button" href="#example">See it work</a> <a class="button quiet" href="#results">See its results</a></p>
+</div>
+</div>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page">
+<ul>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#how">How it works</a></li>
+<li><a href="#example">Worked example</a></li>
+<li><a href="#place">Inputs, outputs and place</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#use">Use it</a></li>
+</ul>
+</nav>
+<section id="problem">
+<h2>The problem</h2>
+<div class="prose"><p>You are handed a database with a few hundred columns and no foreign keys. The people who built it have left. Before you can query, migrate or copy it, you need to know what identifies a row in each table and which column refers to which.</p>
+<p>Matching names finds the easy links and misses the rest. Checking that every value of one column appears in another finds far too many, because small integers appear in almost everything. Getting it wrong is worse than not knowing: a join on the wrong column gives rows that look fine.</p>
+</div>
+</section>
+<section id="how">
+<h2>How it works</h2>
+<ol class="flow">
+<li><h3>Read the structure</h3><p>Tables, columns and types become an immutable snapshot, identified by a hash. Declared keys are recorded but not shown to the inference.</p></li>
+<li><h3>Profile the data</h3><p>DuckDB attaches the source read-only and measures each column: distinct values, nulls, ranges, lengths.</p></li>
+<li><h3>Propose and prune</h3><p>Every plausible pair becomes a candidate. Cheap tests remove most of them before the costly containment check.</p></li>
+<li><h3>Score</h3><p>A small logistic model weighs named features, and its output is calibrated so that a confidence of 0.9 is right about nine times in ten on the benchmarks.</p></li>
+<li><h3>Select and explain</h3><p>One parent is chosen for each reference. The claim keeps its measurements and the rivals it beat, for a person to accept or reject.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The core is plain Python with no framework in it. SQLAlchemy reads PostgreSQL and SQLite; DuckDB reads MySQL, MariaDB, DuckDB files and folders of CSV or Parquet. The scoring model is a set of coefficients in a JSON file, so each feature's push on a score can be shown.</p></div>
+<div><h3>Where a model fits in</h3><p>Nowhere in the inference. <code>analyze --narrate</code> asks a local model to word an explanation, and keeps it only when every number and name in it is in the Evidence.</p></div>
+</div>
+</section>
+<section id="example">
+<h2>Worked example: Pagila without its keys</h2>
+<p class="lede">Pagila is a public DVD rental database. Its declared keys were removed, and release 0.2.0 inferred these 18 Relationships. 15 match a declared key and 3 are true but not declared, so they count neither way. Raise the threshold, or pick a line to see its Evidence.</p>
+<div class="graph-demo" data-graph>
+<div class="graph-controls" data-needs-script hidden>
+<label for="threshold">Least confidence shown</label>
+<input id="threshold" type="range" min="0.6" max="1" step="0.01" value="0.6">
+<output for="threshold">0.60</output>
+<span data-graph-count aria-live="polite">18 of 18 Relationships</span>
+</div>
+<div class="scroll-x" tabindex="0" role="region" aria-label="Relationship graph">
+<svg class="graph" viewBox="0 0 1004 344" role="img" aria-label="Fifteen tables joined by 18 inferred Relationships, with 3 declared ones missed. The table below lists them.">
+<path class="edge missed-edge" d="M650 167.6C674 167.6 674 167.6 698 167.6"><title>Missed: public.film (original_language_id) -&gt; public.language (language_id)</title></path>
+<path class="edge missed-edge" d="M478 240.2C502 240.2 502 319.4 526 319.4"><title>Missed: public.staff (address_id) -&gt; public.address (address_id)</title></path>
+<path class="edge missed-edge" d="M650 240.2C684 240.2 684 319.4 650 319.4"><title>Missed: public.store (address_id) -&gt; public.address (address_id)</title></path>
+<path class="edge" data-link="customer-address_id" d="M478 319.4C502 319.4 502 319.4 526 319.4"/><path class="edge-hit" data-link="customer-address_id" d="M478 319.4C502 319.4 502 319.4 526 319.4"><title>customer.address_id to address, 0.68</title></path>
+<path class="edge" data-link="film_category-film_id" d="M478 95C502 95 502 167.6 526 167.6"/><path class="edge-hit" data-link="film_category-film_id" d="M478 95C502 95 502 167.6 526 167.6"><title>film_category.film_id to film, 0.68</title></path>
+<path class="edge" data-link="staff-store_id" d="M478 240.2C502 240.2 502 240.2 526 240.2"/><path class="edge-hit" data-link="staff-store_id" d="M478 240.2C502 240.2 502 240.2 526 240.2"><title>staff.store_id to store, 0.68</title></path>
+<path class="edge" data-link="payment-rental_id" d="M134 273.2C158 273.2 158 200.6 182 200.6"/><path class="edge-hit" data-link="payment-rental_id" d="M134 273.2C158 273.2 158 200.6 182 200.6"><title>payment.rental_id to rental, 0.87</title></path>
+<path class="edge" data-link="address-city_id" d="M650 319.4C674 319.4 674 319.4 698 319.4"/><path class="edge-hit" data-link="address-city_id" d="M650 319.4C674 319.4 674 319.4 698 319.4"><title>address.city_id to city, 0.87</title></path>
+<path class="edge" data-link="film-language_id" d="M650 167.6C674 167.6 674 167.6 698 167.6"/><path class="edge-hit" data-link="film-language_id" d="M650 167.6C674 167.6 674 167.6 698 167.6"><title>film.language_id to language, 0.94</title></path>
+<path class="edge" data-link="inventory-store_id" d="M478 167.6C502 167.6 502 240.2 526 240.2"/><path class="edge-hit" data-link="inventory-store_id" d="M478 167.6C502 167.6 502 240.2 526 240.2"><title>inventory.store_id to store, 0.94</title></path>
+<path class="edge" data-link="rental-staff_id" d="M306 200.6C330 200.6 330 240.2 354 240.2"/><path class="edge-hit" data-link="rental-staff_id" d="M306 200.6C330 200.6 330 240.2 354 240.2"><title>rental.staff_id to staff, 0.94</title></path>
+<path class="edge" data-link="payment-staff_id" d="M134 273.2C244 273.2 244 240.2 354 240.2"/><path class="edge-hit" data-link="payment-staff_id" d="M134 273.2C244 273.2 244 240.2 354 240.2"><title>payment.staff_id to staff, 0.94</title></path>
+<path class="edge" data-link="customer-store_id" d="M478 319.4C502 319.4 502 240.2 526 240.2"/><path class="edge-hit" data-link="customer-store_id" d="M478 319.4C502 319.4 502 240.2 526 240.2"><title>customer.store_id to store, 0.95</title></path>
+<path class="edge" data-link="rental-inventory_id" d="M306 200.6C330 200.6 330 167.6 354 167.6"/><path class="edge-hit" data-link="rental-inventory_id" d="M306 200.6C330 200.6 330 167.6 354 167.6"><title>rental.inventory_id to inventory, 0.95</title></path>
+<path class="edge" data-link="city-country_id" d="M822 319.4C846 319.4 846 319.4 870 319.4"/><path class="edge-hit" data-link="city-country_id" d="M822 319.4C846 319.4 846 319.4 870 319.4"><title>city.country_id to country, 0.96</title></path>
+<path class="edge" data-link="inventory-film_id" d="M478 167.6C502 167.6 502 167.6 526 167.6"/><path class="edge-hit" data-link="inventory-film_id" d="M478 167.6C502 167.6 502 167.6 526 167.6"><title>inventory.film_id to film, 0.96</title></path>
+<path class="edge" data-link="film_category-category_id" d="M478 95C502 95 502 95 526 95"/><path class="edge-hit" data-link="film_category-category_id" d="M478 95C502 95 502 95 526 95"><title>film_category.category_id to category, 0.96</title></path>
+<path class="edge" data-link="film_actor-film_id" d="M478 29C502 29 502 167.6 526 167.6"/><path class="edge-hit" data-link="film_actor-film_id" d="M478 29C502 29 502 167.6 526 167.6"><title>film_actor.film_id to film, 0.96</title></path>
+<path class="edge" data-link="film_actor-actor_id" d="M478 29C502 29 502 29 526 29"/><path class="edge-hit" data-link="film_actor-actor_id" d="M478 29C502 29 502 29 526 29"><title>film_actor.actor_id to actor, 0.96</title></path>
+<path class="edge" data-link="payment-customer_id" d="M134 273.2C244 273.2 244 319.4 354 319.4"/><path class="edge-hit" data-link="payment-customer_id" d="M134 273.2C244 273.2 244 319.4 354 319.4"><title>payment.customer_id to customer, 0.96</title></path>
+<path class="edge" data-link="rental-customer_id" d="M306 200.6C330 200.6 330 319.4 354 319.4"/><path class="edge-hit" data-link="rental-customer_id" d="M306 200.6C330 200.6 330 319.4 354 319.4"><title>rental.customer_id to customer, 0.96</title></path>
+<g class="node"><rect x="10" y="256.20000000000005" width="124" height="34"/><text x="72.0" y="278.20000000000005" text-anchor="middle">payment</text></g>
+<g class="node"><rect x="182" y="183.6" width="124" height="34"/><text x="244.0" y="205.6" text-anchor="middle">rental</text></g>
+<g class="node"><rect x="354" y="12" width="124" height="34"/><text x="416.0" y="34" text-anchor="middle">film_actor</text></g>
+<g class="node"><rect x="354" y="78" width="124" height="34"/><text x="416.0" y="100" text-anchor="middle">film_category</text></g>
+<g class="node"><rect x="354" y="150.6" width="124" height="34"/><text x="416.0" y="172.6" text-anchor="middle">inventory</text></g>
+<g class="node"><rect x="354" y="223.20000000000002" width="124" height="34"/><text x="416.0" y="245.20000000000002" text-anchor="middle">staff</text></g>
+<g class="node"><rect x="354" y="302.40000000000003" width="124" height="34"/><text x="416.0" y="324.40000000000003" text-anchor="middle">customer</text></g>
+<g class="node"><rect x="526" y="12" width="124" height="34"/><text x="588.0" y="34" text-anchor="middle">actor</text></g>
+<g class="node"><rect x="526" y="78" width="124" height="34"/><text x="588.0" y="100" text-anchor="middle">category</text></g>
+<g class="node"><rect x="526" y="150.6" width="124" height="34"/><text x="588.0" y="172.6" text-anchor="middle">film</text></g>
+<g class="node"><rect x="526" y="223.20000000000002" width="124" height="34"/><text x="588.0" y="245.20000000000002" text-anchor="middle">store</text></g>
+<g class="node"><rect x="526" y="302.40000000000003" width="124" height="34"/><text x="588.0" y="324.40000000000003" text-anchor="middle">address</text></g>
+<g class="node"><rect x="698" y="150.6" width="124" height="34"/><text x="760.0" y="172.6" text-anchor="middle">language</text></g>
+<g class="node"><rect x="698" y="302.40000000000003" width="124" height="34"/><text x="760.0" y="324.40000000000003" text-anchor="middle">city</text></g>
+<g class="node"><rect x="870" y="302.40000000000003" width="124" height="34"/><text x="932.0" y="324.40000000000003" text-anchor="middle">country</text></g>
+</svg>
+</div>
+<p class="legend"><span class="key link">Inferred</span> <span class="key gap">Declared, but missed</span></p>
+<div class="split evidence-split">
+<div class="table-wrap"><table>
+<caption>Inferred Relationships, least certain first</caption>
+<thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col" class="num">Confidence</th></tr></thead>
+<tbody>
+<tr data-link="customer-address_id" data-confidence="0.6793"><th scope="row"><button type="button" class="row-button" data-pick="customer-address_id"><code>customer.address_id</code></button></th><td><code>address</code></td><td class="num">0.68</td></tr>
+<tr data-link="film_category-film_id" data-confidence="0.6818"><th scope="row"><button type="button" class="row-button" data-pick="film_category-film_id"><code>film_category.film_id</code></button></th><td><code>film</code></td><td class="num">0.68</td></tr>
+<tr data-link="staff-store_id" data-confidence="0.6818"><th scope="row"><button type="button" class="row-button" data-pick="staff-store_id"><code>staff.store_id</code></button></th><td><code>store</code></td><td class="num">0.68</td></tr>
+<tr data-link="payment-rental_id" data-confidence="0.8739"><th scope="row"><button type="button" class="row-button" data-pick="payment-rental_id"><code>payment.rental_id</code></button></th><td><code>rental</code></td><td class="num">0.87</td></tr>
+<tr data-link="address-city_id" data-confidence="0.8749"><th scope="row"><button type="button" class="row-button" data-pick="address-city_id"><code>address.city_id</code></button></th><td><code>city</code></td><td class="num">0.87</td></tr>
+<tr data-link="film-language_id" data-confidence="0.9421"><th scope="row"><button type="button" class="row-button" data-pick="film-language_id"><code>film.language_id</code></button></th><td><code>language</code></td><td class="num">0.94</td></tr>
+<tr data-link="inventory-store_id" data-confidence="0.9443"><th scope="row"><button type="button" class="row-button" data-pick="inventory-store_id"><code>inventory.store_id</code></button></th><td><code>store</code></td><td class="num">0.94</td></tr>
+<tr data-link="rental-staff_id" data-confidence="0.9444"><th scope="row"><button type="button" class="row-button" data-pick="rental-staff_id"><code>rental.staff_id</code></button></th><td><code>staff</code></td><td class="num">0.94</td></tr>
+<tr data-link="payment-staff_id" data-confidence="0.9444"><th scope="row"><button type="button" class="row-button" data-pick="payment-staff_id"><code>payment.staff_id</code></button></th><td><code>staff</code></td><td class="num">0.94</td></tr>
+<tr data-link="customer-store_id" data-confidence="0.9512"><th scope="row"><button type="button" class="row-button" data-pick="customer-store_id"><code>customer.store_id</code></button></th><td><code>store</code></td><td class="num">0.95</td></tr>
+<tr data-link="rental-inventory_id" data-confidence="0.9531"><th scope="row"><button type="button" class="row-button" data-pick="rental-inventory_id"><code>rental.inventory_id</code></button></th><td><code>inventory</code></td><td class="num">0.95</td></tr>
+<tr data-link="city-country_id" data-confidence="0.9551"><th scope="row"><button type="button" class="row-button" data-pick="city-country_id"><code>city.country_id</code></button></th><td><code>country</code></td><td class="num">0.96</td></tr>
+<tr data-link="inventory-film_id" data-confidence="0.9569"><th scope="row"><button type="button" class="row-button" data-pick="inventory-film_id"><code>inventory.film_id</code></button></th><td><code>film</code></td><td class="num">0.96</td></tr>
+<tr data-link="film_category-category_id" data-confidence="0.9573"><th scope="row"><button type="button" class="row-button" data-pick="film_category-category_id"><code>film_category.category_id</code></button></th><td><code>category</code></td><td class="num">0.96</td></tr>
+<tr data-link="film_actor-film_id" data-confidence="0.9583"><th scope="row"><button type="button" class="row-button" data-pick="film_actor-film_id"><code>film_actor.film_id</code></button></th><td><code>film</code></td><td class="num">0.96</td></tr>
+<tr data-link="film_actor-actor_id" data-confidence="0.9602"><th scope="row"><button type="button" class="row-button" data-pick="film_actor-actor_id"><code>film_actor.actor_id</code></button></th><td><code>actor</code></td><td class="num">0.96</td></tr>
+<tr data-link="payment-customer_id" data-confidence="0.9607"><th scope="row"><button type="button" class="row-button" data-pick="payment-customer_id"><code>payment.customer_id</code></button></th><td><code>customer</code></td><td class="num">0.96</td></tr>
+<tr data-link="rental-customer_id" data-confidence="0.9607"><th scope="row"><button type="button" class="row-button" data-pick="rental-customer_id"><code>rental.customer_id</code></button></th><td><code>customer</code></td><td class="num">0.96</td></tr>
+</tbody>
+</table></div>
+<div class="evidence" aria-live="polite">
+<section class="evidence-panel" id="evidence-customer-address_id" data-evidence="customer-address_id">
+<h3><code>customer.address_id</code> to <code>address.address_id</code></h3>
+<p>Confidence 0.68. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Values rarely repeat</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-against" width="48" height="10"/></svg><b>-1.7</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+</ul>
+<p class="note">Closest rival: <code>customer (customer_id)</code> at 0.02. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-film_category-film_id" data-evidence="film_category-film_id">
+<h3><code>film_category.film_id</code> to <code>film.film_id</code></h3>
+<p>Confidence 0.68. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Values rarely repeat</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-against" width="48" height="10"/></svg><b>-1.7</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+</ul>
+<p class="note">Closest rival: <code>inventory (inventory_id)</code> at 0.00. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-staff-store_id" data-evidence="staff-store_id">
+<h3><code>staff.store_id</code> to <code>store.store_id</code></h3>
+<p>Confidence 0.68. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Values rarely repeat</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-against" width="48" height="10"/></svg><b>-1.7</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+</ul>
+<p class="note">Closest rival: <code>store (address_id)</code> at 0.42. It lost most on "column names are alike".</p></section>
+<section class="evidence-panel" id="evidence-payment-rental_id" data-evidence="payment-rental_id">
+<h3><code>payment.rental_id</code> to <code>rental.rental_id</code></h3>
+<p>Confidence 0.87. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Values rarely repeat</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-against" width="48" height="10"/></svg><b>-1.7</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+</ul>
+<p class="note">No rival came close enough to score.</p></section>
+<section class="evidence-panel" id="evidence-address-city_id" data-evidence="address-city_id">
+<h3><code>address.city_id</code> to <code>city.city_id</code></h3>
+<p>Confidence 0.87. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Values rarely repeat</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-against" width="48" height="10"/></svg><b>-1.7</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+</ul>
+<p class="note">Closest rival: <code>customer (address_id)</code> at 0.02. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-film-language_id" data-evidence="film-language_id">
+<h3><code>film.language_id</code> to <code>language.language_id</code></h3>
+<p>Confidence 0.94. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>store (address_id)</code> at 0.04. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-inventory-store_id" data-evidence="inventory-store_id">
+<h3><code>inventory.store_id</code> to <code>store.store_id</code></h3>
+<p>Confidence 0.94. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>store (address_id)</code> at 0.85. It lost most on "column names are alike".</p></section>
+<section class="evidence-panel" id="evidence-rental-staff_id" data-evidence="rental-staff_id">
+<h3><code>rental.staff_id</code> to <code>staff.staff_id</code></h3>
+<p>Confidence 0.94. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>staff (store_id)</code> at 0.85. It lost most on "column names are alike".</p></section>
+<section class="evidence-panel" id="evidence-payment-staff_id" data-evidence="payment-staff_id">
+<h3><code>payment.staff_id</code> to <code>staff.staff_id</code></h3>
+<p>Confidence 0.94. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>staff (store_id)</code> at 0.85. It lost most on "column names are alike".</p></section>
+<section class="evidence-panel" id="evidence-customer-store_id" data-evidence="customer-store_id">
+<h3><code>customer.store_id</code> to <code>store.store_id</code></h3>
+<p>Confidence 0.95. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>store (address_id)</code> at 0.87. It lost most on "column names are alike".</p></section>
+<section class="evidence-panel" id="evidence-rental-inventory_id" data-evidence="rental-inventory_id">
+<h3><code>rental.inventory_id</code> to <code>inventory.inventory_id</code></h3>
+<p>Confidence 0.95. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>rental (rental_id)</code> at 0.01. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-city-country_id" data-evidence="city-country_id">
+<h3><code>city.country_id</code> to <code>country.country_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>city (city_id)</code> at 0.00. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-inventory-film_id" data-evidence="inventory-film_id">
+<h3><code>inventory.film_id</code> to <code>film.film_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>film_category (film_id)</code> at 0.78. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-film_category-category_id" data-evidence="film_category-category_id">
+<h3><code>film_category.category_id</code> to <code>category.category_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>film_category (film_id)</code> at 0.01. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-film_actor-film_id" data-evidence="film_actor-film_id">
+<h3><code>film_actor.film_id</code> to <code>film.film_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>film_category (film_id)</code> at 0.78. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-film_actor-actor_id" data-evidence="film_actor-actor_id">
+<h3><code>film_actor.actor_id</code> to <code>actor.actor_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>address (address_id)</code> at 0.00. It lost most on "column name spells the table".</p></section>
+<section class="evidence-panel" id="evidence-payment-customer_id" data-evidence="payment-customer_id">
+<h3><code>payment.customer_id</code> to <code>customer.customer_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>customer (address_id)</code> at 0.89. It lost most on "column names are alike".</p></section>
+<section class="evidence-panel" id="evidence-rental-customer_id" data-evidence="rental-customer_id">
+<h3><code>rental.customer_id</code> to <code>customer.customer_id</code></h3>
+<p>Confidence 0.96. What moved the score most:</p>
+<ul class="pushes">
+<li><span>Column name spells the table</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="100" height="10"/></svg><b>+3.5</b></li>
+<li><span>Best fitting table for the name</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="86" height="10"/></svg><b>+3.1</b></li>
+<li><span>Column names are alike</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="82" height="10"/></svg><b>+2.9</b></li>
+<li><span>Value range fits</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="47" height="10"/></svg><b>+1.7</b></li>
+<li><span>Column types are the same</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="34" height="10"/></svg><b>+1.2</b></li>
+<li><span>Values found in the referenced Key</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="push-for" width="28" height="10"/></svg><b>+1.0</b></li>
+</ul>
+<p class="note">Closest rival: <code>customer (address_id)</code> at 0.89. It lost most on "column names are alike".</p></section>
+</div>
+</div>
+</div>
+<p class="note">Of the three missed, <code>film.original_language_id</code> is empty in every row, so no value could show where it points. From <a href="../v0.2.0/pagila-clean/run.html">the full report</a>.</p>
+</section>
+<section id="place">
+<h2>Inputs, outputs and place</h2>
+<div class="io">
+<div><h3>Takes</h3><p>A PostgreSQL, SQLite, MySQL, MariaDB or DuckDB source, or a folder where each CSV or Parquet file is a table. Read-only access is enough.</p></div>
+<div><h3>Gives</h3><p>Keys, Relationships, table roles and Findings such as orphaned rows, as an HTML and JSON report. Accepted claims export as SQL, DBML or a Mermaid diagram.</p></div>
+<div><h3>Hands on to</h3><p>Data Mirage and Intent Compiler read its SchemaGraph through one versioned interface. It imports no other module, so it stands alone.</p></div>
+</div>
+</section>
+<section id="results">
+<h2>Results of 0.2.0</h2>
+<p class="lede">Released 30 November 2026. Names are compared without the prefix a table’s columns share. TPC-H went from no Relationship found to all ten.</p>
+<div class="evaluations">
+<article class="evaluation">
+<h3>Development set <span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.82, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.008, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.15: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.87, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.84, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">5 of 7 met</span></h3>
+<p>Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H</p>
+<dl class="metrics">
+<div><dt>Relationship precision</dt><dd><b>0.95</b> <span>113 of the 119 proposed Relationships are real</span></dd></div>
+<div><dt>Relationship recall</dt><dd><b>0.80</b> <span>It found 113 of the 142 real Relationships</span></dd></div>
+<div><dt>Key recall</dt><dd><b>0.82</b> <span>It found 98 of the 119 real Keys</span></dd></div>
+</dl>
+<h4>Relationship F1</h4>
+<dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="86.6" height="10"/></svg>
+<b>0.87</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="14.8" height="10"/></svg>
+<b>0.15</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="7.8" height="10"/></svg>
+<b>0.08</b></dd>
+</dl>
+<p class="links"><a href="../v0.2.0/evaluation.html">Open the report</a><a href="../v0.2.0/evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+<article class="evaluation">
+<h3>Sealed holdout  <span class="note">Measured, no bar</span></h3>
+<p>CTU Financial, 8 tables</p>
+<p class="caveat">This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.</p><dl class="metrics">
+<div><dt>Relationships found</dt><dd><b>8 of 8</b> <span>Of the holdout&#39;s declared foreign keys</span></dd></div>
+<div><dt>Keys found</dt><dd><b>8 of 8</b> <span>Of the holdout&#39;s declared keys</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Keys and Relationships it proposed wrongly</span></dd></div>
+</dl>
+<h4>Relationship F1</h4>
+<dl class="versus">
+<dt>Schema Archaeologist</dt>
+<dd><svg class="bar m-schema-archaeologist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="100.0" height="10"/></svg>
+<b>1.00</b></dd>
+<dt>Match column names</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="72.7" height="10"/></svg>
+<b>0.73</b></dd>
+<dt>Match values only</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="21.6" height="10"/></svg>
+<b>0.22</b></dd>
+</dl>
+<p class="links"><a href="../v0.2.0/holdout.json">Open the report data (JSON)</a>
+</p>
+</article>
+</div>
+<div class="coming">
+<h3>On main since this release</h3>
+<p>Undecided claims shown for review, table roles, MySQL, MariaDB, DuckDB and file sources, a sixth benchmark, and TPC-H SF10 in 18 minutes.</p>
+<p>A development run on 24 December 2026, not a release: A sixth database, employees, and a model trained on all six. <span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship recall at least 0.85: 0.80, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship precision at least 0.80: 0.98, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Key recall at least 0.85: 0.849, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Calibration error (ECE) at most 0.10: 0.009, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the naming convention baseline, 0.12: 0.88, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Relationship F1 above the containment baseline, 0.08: 0.88, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Lowest per-database Relationship F1 at least 0.60: 0.80, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ 5 of 7 met. Relationship precision 0.98, Relationship recall 0.80.</p>
+<p class="links"><a href="../archaeologist/employees-benchmark-2026-12-24/evaluation.html">Open the report</a><a href="../archaeologist/employees-benchmark-2026-12-24/evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<p class="links"><a href="../scorecard.html#sa-020">Every check, interval and earlier release on the scorecard</a></p>
+</section>
+<section id="limits">
+<h2>Limits</h2>
+<ul class="limits">
+<li>29 of 142 Relationships are missed. In 12 of them AdventureWorks hands one businessentityid Key down a chain of tables, and in 8 the two column names differ.</li><li>Every benchmark is a teaching or demonstration database. None is a production schema.</li><li>The holdout score is not independent of the model work.</li></ul>
+</section>
+<section id="use">
+<h2>Use it</h2>
+<div class="split">
+<div>
+<p>Register a source, take a snapshot, analyze it, then judge what it found. A rejected claim is not proposed again for that source.</p>
+<p class="links"><a href="../start.html">Set up DataFoundry</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/schema_archaeologist">Source</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/sa-v0.2.0">Release sa-v0.2.0</a></p>
+<h3>Reports and records</h3>
+<ul>
+<li><a href="../v0.2.0/pagila-clean/run.html">Run report on Pagila</a></li><li><a href="../v0.2.0/pagila-dirty/run.html">Run report on Pagila with faults injected</a></li><li><a href="../v0.2.0/latency.json">TPC-H SF1 latency</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0005-inference-beyond-minimal-keys-and-literal-names.md">Decision: inference beyond literal names</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0020-schema-graph-contract.md">Decision: the SchemaGraph contract</a></li></ul>
+</div>
+<pre class="code" tabindex="0"><code>uv run datafoundry source add chinook sqlite:///path/to/chinook.db
+uv run datafoundry snapshot take chinook
+uv run datafoundry analyze chinook
+uv run datafoundry report &lt;run-id&gt;
+uv run datafoundry verdict accept &lt;claim-id&gt;
+uv run datafoundry export &lt;run-id&gt; --format mermaid</code></pre>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="../modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="../modules/data-mirage.html">Data Mirage</a></li><li><a href="../modules/intent-compiler.html">Intent Compiler</a></li><li><a href="../modules/contract-breaker.html">ContractBreaker</a></li><li><a href="../modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="../scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="../scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

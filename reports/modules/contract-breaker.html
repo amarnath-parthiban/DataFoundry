@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ContractBreaker: validate | DataFoundry</title>
+<meta name="description" content="Finds where an API breaks its OpenAPI document, and replays every failure before reporting it.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../kit.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body class="module-page m-contract-breaker">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="../index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="../index.html#modules" aria-current="true">Modules</a></li>
+<li><a href="../scorecard.html">Scorecard</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel module-hero">
+<div class="wrap">
+<nav class="switcher" aria-label="Switch module">
+<ul><li><a href="schema-archaeologist.html"><svg class="stamp m-schema-archaeologist" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 2 36 11V29L20 38 4 29V11Z"/><path class="stamp-line" d="M14 14 26 26"/><circle class="stamp-dot" cx="13.5" cy="13.5" r="4"/><circle class="stamp-dot" cx="26.5" cy="26.5" r="4"/><path class="stamp-line" d="M14 26H18M26 14V18"/>
+</svg>
+Schema Archaeologist</a></li><li><a href="data-mirage.html"><svg class="stamp m-data-mirage" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M4 4H36V36H4Z"/><path class="stamp-dot" d="M10 10H23V23H10Z"/><path class="stamp-line" d="M27 17H30V30H17V27"/>
+</svg>
+Data Mirage</a></li><li><a href="intent-compiler.html"><svg class="stamp m-intent-compiler" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M20 1 39 20 20 39 1 20Z"/><path class="stamp-line" d="M12.5 14 18.5 20 12.5 26M21 26H28"/>
+</svg>
+Intent Compiler</a></li><li><a href="contract-breaker.html" aria-current="page"><svg class="stamp m-contract-breaker" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+ContractBreaker</a></li><li><a href="pipeline-autopsy.html"><svg class="stamp m-pipeline-autopsy" width="22" height="22" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<circle class="stamp-body" cx="20" cy="20" r="18"/><path class="stamp-line" d="M12 20H20L28 13M20 20 28 27"/><circle class="stamp-dot" cx="12" cy="20" r="4.2"/><circle class="stamp-dot" cx="28.5" cy="12.5" r="2.4"/><circle class="stamp-dot" cx="28.5" cy="27.5" r="2.4"/>
+</svg>
+Pipeline Autopsy</a></li></ul>
+</nav>
+<div class="module-title">
+<svg class="stamp m-contract-breaker" width="104" height="104" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+<path class="stamp-body" d="M12 3H28L37 12V28L28 37H12L3 28V12Z"/><path class="stamp-line" d="M16 12H11V28H16M24 12H29V28H24M22 14 18 26"/>
+</svg>
+<div>
+<h1>ContractBreaker</h1>
+<p>Finds where an API breaks its OpenAPI document, and replays every failure before reporting it.</p>
+<p class="actions"><a class="button" href="#example">See it work</a> <a class="button quiet" href="#results">See its results</a></p>
+</div>
+</div>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page">
+<ul>
+<li><a href="#problem">The problem</a></li>
+<li><a href="#how">How it works</a></li>
+<li><a href="#example">Worked example</a></li>
+<li><a href="#place">Inputs, outputs and place</a></li>
+<li><a href="#results">Results</a></li>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#use">Use it</a></li>
+</ul>
+</nav>
+<section id="problem">
+<h2>The problem</h2>
+<div class="prose"><p>An API's document says what it accepts and what it answers. The code drifts from it a little with every release, and the first to notice may be a client in production.</p>
+<p>Generated tests find such breaks, and then the hard part starts. Was it real? Does it happen again? What exactly was sent? A report nobody can repeat gets closed as flaky.</p>
+</div>
+</section>
+<section id="how">
+<h2>How it works</h2>
+<ol class="flow">
+<li><h3>Pin the target</h3><p>Only the bundled sample, or a service on this machine that you allow. The address is resolved once and fixed, so it cannot change mid-run.</p></li>
+<li><h3>Generate requests</h3><p>Schemathesis, an established engine, reads the OpenAPI document and sends many valid and invalid requests, alone and in sequences.</p></li>
+<li><h3>Add its own checks</h3><p>A GET must change nothing. A PUT or DELETE sent twice must act like once. You can also declare a rule of your own.</p></li>
+<li><h3>Replay</h3><p>Each failure is sent again three times, and the report says how many of the three failed. The benchmark counts a defect as found only when all three did.</p></li>
+<li><h3>Hand over a test</h3><p>The report has the exact bytes and the answer, and a pytest file repeats the failing requests.</p></li>
+</ol>
+<div class="split even">
+<div><h3>Under the hood</h3><p>The engine is pinned to one version and run as a separate process behind an adapter. Pass or fail is decided by rules. No model takes part.</p></div>
+<div><h3>Safe by default</h3><p>Against your own service it sends safe methods only and keeps to a budget of requests and time. Methods that write go to the bundled sample alone. Credentials and response bodies are never stored.</p></div>
+</div>
+</section>
+<section id="example">
+<h2>Worked example: a title that is too long</h2>
+<p class="lede">The sample book service was started with one defect switched on. ContractBreaker sent 1,295 requests in 13 seconds and was not told what to look for.</p>
+<div class="exchange">
+<div>
+<h3>What it sent</h3>
+<p><code>POST /books</code> with a title of 99 zeros. The document allows up to 100 characters.</p>
+<pre class="code wraps" tabindex="0"><code>{
+  &#34;title&#34;: &#34;000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000&#34;,
+  &#34;year&#34;: 0,
+  &#34;author_id&#34;: 2
+}</code></pre>
+</div>
+<div>
+<h3>What came back</h3>
+<p class="status-code">500</p>
+<p>The document allows 201, 400, 404, 422. Two checks failed: <code>not_a_server_error</code> and <code>status_code_conformance</code>.</p>
+</div>
+<div>
+<h3>Was it real?</h3>
+<ol class="runs">
+<li class="is-missed"><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Replay 1 <span>500 again</span></li><li class="is-missed"><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Replay 2 <span>500 again</span></li><li class="is-missed"><svg width="18" height="18" viewBox="0 0 14 14" aria-hidden="true"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg> Replay 3 <span>500 again</span></li></ol>
+<p>All three failed. A person still gives the Verdict: the service is wrong, or the contract is. <a href="../contract/v0.1.0/demo/contract_run.html">Open the report</a> or <a href="../contract/v0.1.0/demo/test_contract_run.py">the generated test</a>.</p>
+</div>
+</div>
+<h3>What it finds, and what it does not</h3>
+<p class="lede">The development catalogue of 0.1.0. Each defect was run with three seeds. A solid square is a run that named and replayed it. The last three are defects no check here is built to see, kept on the list as a reminder.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Injected defect</th><th scope="col">Class</th><th scope="col">ContractBreaker</th><th scope="col">Plain Schemathesis</th></tr></thead>
+<tbody>
+<tr><th scope="row">POST /books answers 500 to a title longer than 40 characters</th><td>server error</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">POST /authors answers 500 to a name with a character outside ASCII</th><td>server error</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">PUT /books/{book_id} answers 500, not 404, when the author does not exist</th><td>server error</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">GET /authors/{author_id} leaves out the required name</th><td>response schema</td><td><span class="strip" role="img" aria-label="2 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="2 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">GET /books/{book_id} answers the year as a string</th><td>response schema</td><td><span class="strip" role="img" aria-label="1 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="1 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">GET /books lists every title as null</th><td>response schema</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">DELETE /books/{book_id} answers 200, documented as 204</th><td>undocumented response</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">POST /authors answers 409, which is not documented, to a name already taken</th><td>undocumented response</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">GET /authors answers its JSON as text/plain</th><td>undocumented response</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">POST /books accepts a negative year the spec forbids</th><td>input validation</td><td><span class="strip" role="img" aria-label="1 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="1 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">POST /authors accepts an empty name, under the minimum length of 1</th><td>input validation</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">POST /authors answers 422 to a valid name longer than 40 characters (the spec allows 80)</th><td>input validation</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">DELETE /books/{book_id} answers 204 but keeps the book, which GET still serves</th><td>stateful</td><td><span class="strip" role="img" aria-label="2 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="2 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">POST /authors answers 201 with the new author but never stores it</th><td>stateful</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">DELETE /authors/{author_id} answers 204 but keeps the author, which GET still serves</th><td>stateful</td><td><span class="strip" role="img" aria-label="2 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="2 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td></tr>
+<tr><th scope="row">GET /authors adds an author named visitor after each call</th><td>own check</td><td><span class="strip" role="img" aria-label="3 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="met" d="M1 1H13V13H1Z"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">PUT /books/{book_id} sent again with the same body moves the year by one</th><td>own check</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">DELETE /books/{book_id} of a book already gone answers 404 but deletes another book</th><td>own check</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">POST /books stores and answers the title in lower case; the spec states no rule on case</th><td>business rule, out of reach</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">POST /books answers 500 only when the year is 1999</th><td>specific value, out of reach</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+<tr><th scope="row">DELETE /authors/{author_id} with the undocumented header X-Admin: 1 deletes an author who has books</th><td>authorization, out of reach</td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td><td><span class="strip" role="img" aria-label="0 of 3"><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg><svg width="14" height="14" viewBox="0 0 14 14"><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg></span></td></tr>
+</tbody></table></div>
+<p class="note">Most misses here were found and then dropped, because the failure needed an earlier request that the replay did not send. That is what changed on <code>main</code>.</p>
+</section>
+<section id="place">
+<h2>Inputs, outputs and place</h2>
+<div class="io">
+<div><h3>Takes</h3><p>An OpenAPI document and a service running on this machine, or the bundled sample.</p></div>
+<div><h3>Gives</h3><p>Violations with their bytes and replays, an HTML report, a JUnit file for CI and a pytest file.</p></div>
+<div><h3>Hands on to</h3><p>Nothing. It imports no other module and none imports it. It shares the command line, the app database, the report format, the review page and the meaning of a Verdict.</p></div>
+</div>
+</section>
+<section id="results">
+<h2>Results of 0.1.0</h2>
+<p class="lede">Released 10 December 2026. Schemathesis behind an adapter, with checks of its own and a replay of every failure.</p>
+<div class="evaluations">
+<article class="evaluation">
+<h3>Development set <span class="strip" role="img" aria-label="3 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.65 of the development cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 33 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 3 of 9 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 500 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ <span class="note">3 of 7 met</span></h3>
+<p>18 defects switched on one at a time in a sample service, three seeds</p>
+<dl class="metrics">
+<div><dt>Defects found</dt><dd><b>0.65</b> <span>35 of 54 runs named and replayed the defect</span></dd></div>
+<div><dt>Plain Schemathesis</dt><dd><b>0.59</b> <span>The same engine and seeds without this module&#39;s own checks</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Results on the clean service, where any result is wrong</span></dd></div>
+</dl>
+<h4>Defects found</h4>
+<dl class="versus">
+<dt>ContractBreaker</dt>
+<dd><svg class="bar m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="64.8" height="10"/></svg>
+<b>0.65</b></dd>
+<dt>Plain Schemathesis</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="59.3" height="10"/></svg>
+<b>0.59</b></dd>
+</dl>
+<p class="links"><a href="../contract/v0.1.0/development/contract_evaluation.html">Open the report</a><a href="../contract/v0.1.0/development/contract_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+<article class="evaluation">
+<h3>Sealed holdout <span class="strip" role="img" aria-label="3 of 6 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.80: 0.61 of the holdout cases, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 12 results reproduced on fewer than 3 replays, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 0 of 3 own-check cases found, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">3 of 6 met</span></h3>
+<p>6 sealed defects in the same sample service, three seeds</p>
+<dl class="metrics">
+<div><dt>Defects found</dt><dd><b>0.61</b> <span>11 of 18 runs named and replayed the defect</span></dd></div>
+<div><dt>Plain Schemathesis</dt><dd><b>0.61</b> <span>The same engine and seeds without this module&#39;s own checks</span></dd></div>
+<div><dt>False positives</dt><dd><b>0</b> <span>Results on the clean service, where any result is wrong</span></dd></div>
+</dl>
+<h4>Defects found</h4>
+<dl class="versus">
+<dt>ContractBreaker</dt>
+<dd><svg class="bar m-contract-breaker" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="61.1" height="10"/></svg>
+<b>0.61</b></dd>
+<dt>Plain Schemathesis</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="61.1" height="10"/></svg>
+<b>0.61</b></dd>
+</dl>
+<p class="links"><a href="../contract/v0.1.0/holdout/contract_evaluation.html">Open the report</a><a href="../contract/v0.1.0/holdout/contract_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+</div>
+<div class="coming">
+<h3>On main since this release</h3>
+<p>Every request is journalled, so a failure that needs earlier requests is replayed with the fewest that are enough.</p>
+<p>A development run on 24 December 2026, not a release: A failure is replayed with the earlier requests it needs. <span class="strip" role="img" aria-label="5 of 7 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Detection at least 0.90: 0.98 of the development cases; 0.65 without those that need their history, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>No false positive on the clean service: 0 results on 3 clean runs, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reported result reproduces on replay: 1 results reproduced on fewer than 3 replays; 32 more only with their history, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every reproduction at most one step longer than the shortest: none, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Finds every defect the baseline finds, and the own-check defects: 0 baseline finds missed; 9 of 9 own-check cases found, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Every case ran: none failed, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>The run takes under 120 s: 539 s, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+</span>
+ 5 of 7 met. Defects found 0.98, Found without earlier requests 0.65.</p>
+<p class="links"><a href="../contract/development-2026-12-24/contract_evaluation.html">Open the report</a><a href="../contract/development-2026-12-24/contract_evaluation.json">Its data (JSON)</a>
+</p>
+</div>
+<p class="links"><a href="../scorecard.html#cb-010">Every check, interval and earlier release on the scorecard</a></p>
+</section>
+<section id="limits">
+<h2>Limits</h2>
+<ul class="limits">
+<li>A failure that depends on earlier requests did not reproduce alone, so it was dropped. Most misses are this.</li><li>On the holdout it finds exactly what plain Schemathesis finds.</li><li>The service and its defects were written by this project. No third-party API has been scored.</li></ul>
+</section>
+<section id="use">
+<h2>Use it</h2>
+<div class="split">
+<div>
+<p>Try the sample first. For your own service, pass its address and document with <code>--allow-local</code>. A Verdict records whether the service or the contract was wrong.</p>
+<p class="links"><a href="../start.html">Set up DataFoundry</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/contract_breaker">Source</a>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/cb-v0.1.0">Release cb-v0.1.0</a></p>
+<h3>Reports and records</h3>
+<ul>
+<li><a href="../contract/v0.1.0/demo/contract_run.html">Worked example: a 500 on POST /books</a></li><li><a href="../contract/v0.1.0/demo/test_contract_run.py">The regression test it writes</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0017-contractbreaker-runs-the-schemathesis-cli.md">Decision: run the Schemathesis command line</a></li></ul>
+</div>
+<pre class="code" tabindex="0"><code>uv run datafoundry contract run --defect book_title_server_error
+uv run datafoundry contract run --target http://127.0.0.1:8080 \
+  --spec openapi.json --allow-local
+uv run datafoundry contract replay &lt;violation-id&gt;
+uv run datafoundry contract report &lt;run-id&gt;
+uv run datafoundry contract verdict &lt;violation-id&gt; accept</code></pre>
+</div>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="../modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="../modules/data-mirage.html">Data Mirage</a></li><li><a href="../modules/intent-compiler.html">Intent Compiler</a></li><li><a href="../modules/contract-breaker.html">ContractBreaker</a></li><li><a href="../modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="../scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="../scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="../architecture.html">Architecture</a></li>
+<li><a href="../start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Get started | DataFoundry</title>
+<meta name="description" content="Install DataFoundry, run a demo with no database, then connect PostgreSQL and use each module.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="index.html#modules">Modules</a></li>
+<li><a href="scorecard.html">Scorecard</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html" aria-current="page">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel page-hero">
+<div class="wrap">
+<h1>Get started</h1>
+<p>Run a demo first. It needs no database server, no Docker and no model, and it shows whether DataFoundry is for you.</p>
+</div>
+</div>
+<div class="wrap page-body">
+<nav class="on-page" aria-label="On this page"><ul>
+<li><a href="#install">Install</a></li><li><a href="#demos">Demos</a></li><li><a href="#database">App database</a></li><li><a href="#modules">Each module</a></li><li><a href="#model">Local model</a></li><li><a href="#page">Review page</a></li><li><a href="#trouble">Troubleshooting</a></li>
+</ul></nav>
+<section id="install">
+<h2>Install</h2>
+<div class="split">
+<div><p>You need Git and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. uv installs Python 3.13 if you do not have it. It is developed on Windows and tested on Ubuntu.</p>
+<p>The last command prints the version, which shows that the install worked.</p></div>
+<pre class="code" tabindex="0"><code>git clone https://github.com/amarnath-parthiban/DataFoundry.git
+cd DataFoundry
+uv sync
+uv run datafoundry --version</code></pre>
+</div>
+</section>
+<section id="demos">
+<h2>Demos that need nothing else</h2>
+<p class="lede">Each writes HTML reports into the folder you name, and refuses a folder that exists. All but the API demo download Chinook, a small sample database, once.</p>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Demo</th><th scope="col">Command</th><th scope="col">Open</th></tr></thead>
+<tbody>
+<tr><th scope="row">Four modules on one database</th><td><code>uv run python scripts/demo_platform.py ../demo-platform</code></td><td><code>plan-run/plan_run.html</code>, <code>investigation/investigation.html</code></td></tr>
+<tr><th scope="row">An API defect, found and replayed</th><td><code>uv run python scripts/demo_contractbreaker.py ../demo-contract</code></td><td><code>report/contract_run.html</code></td></tr>
+<tr><th scope="row">Infer, copy, infer again</th><td><code>uv run python scripts/demo_mirage.py ../demo-mirage chinook</code></td><td><code>dataset/dataset.html</code></td></tr>
+<tr><th scope="row">A late input, found and explained</th><td><code>uv run python scripts/demo_autopsy.py ../demo-autopsy</code></td><td><code>report/investigation.html</code></td></tr>
+</tbody></table></div>
+</section>
+<section id="database">
+<h2>Set up the app database</h2>
+<div class="split">
+<div>
+<p>The <code>datafoundry</code> commands keep their history in PostgreSQL 18. The repository has a Docker Compose file for it.</p>
+<ol>
+<li>Copy <code>.env.example</code> to <code>.env</code> and choose both passwords.</li>
+<li>Start PostgreSQL. It listens on this machine only.</li>
+<li>Put its address in <code>DATAFOUNDRY_DATABASE_URL</code>, with the password you chose.</li>
+<li>Create the tables.</li>
+</ol>
+<p class="note">On Windows, run Docker inside WSL2 and keep a WSL terminal open, or the database stops with it. In PowerShell, set the address with <code>$env:DATAFOUNDRY_DATABASE_URL = "..."</code>.</p>
+</div>
+<pre class="code" tabindex="0"><code>cp .env.example .env
+docker compose up -d
+export DATAFOUNDRY_DATABASE_URL=\
+postgresql+psycopg://datafoundry:&lt;password&gt;@127.0.0.1:5432/datafoundry
+uv run alembic upgrade head</code></pre>
+</div>
+</section>
+<section id="modules">
+<h2>Use each module</h2>
+<p class="lede">Commands print the ID that the next one takes. Add <code>--help</code> to any of them.</p>
+<div data-tabs="Module">
+<section class="panel" data-panel="Schema Archaeologist" id="use-sa">
+<h3 class="panel-title">Schema Archaeologist</h3>
+<div class="split"><div><p>Register a source, take a snapshot, analyze it and read the report. For PostgreSQL, name the variable that holds the password with <code>--password-env</code>.</p><p class="links"><a href="modules/schema-archaeologist.html">About this module</a></p></div>
+<pre class="code" tabindex="0"><code>uv run datafoundry source add chinook sqlite:///path/to/chinook.db
+uv run datafoundry snapshot take chinook
+uv run datafoundry analyze chinook
+uv run datafoundry report &lt;run-id&gt;</code></pre>
+</div>
+</section>
+<section class="panel" data-panel="Data Mirage" id="use-dm">
+<h3 class="panel-title">Data Mirage</h3>
+<div class="split"><div><p>Generate from a finished analysis. The copy and its record go to <code>~/.datafoundry</code>, or to the path in <code>--out</code>.</p><p class="links"><a href="modules/data-mirage.html">About this module</a></p></div>
+<pre class="code" tabindex="0"><code>uv run datafoundry generate &lt;run-id&gt; --seed 1
+uv run datafoundry dataset report &lt;dataset-id&gt;</code></pre>
+</div>
+</section>
+<section class="panel" data-panel="Intent Compiler" id="use-ic">
+<h3 class="panel-title">Intent Compiler</h3>
+<div class="split"><div><p>The source needs a snapshot first. The repository has <a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/intent_compiler/src/intent_compiler/examples">an example Intent</a> to start from.</p><p class="links"><a href="modules/intent-compiler.html">About this module</a></p></div>
+<pre class="code" tabindex="0"><code>uv run datafoundry intent compile --source northwind --file late_orders.yaml
+uv run datafoundry intent approve &lt;plan-id&gt;
+uv run datafoundry intent run &lt;plan-id&gt; --out ~/exports</code></pre>
+</div>
+</section>
+<section class="panel" data-panel="ContractBreaker" id="use-cb">
+<h3 class="panel-title">ContractBreaker</h3>
+<div class="split"><div><p>The first command starts the bundled sample with one defect. The second tests your own service on this machine with safe methods only.</p><p class="links"><a href="modules/contract-breaker.html">About this module</a></p></div>
+<pre class="code" tabindex="0"><code>uv run datafoundry contract run --defect book_title_server_error
+uv run datafoundry contract run --target http://127.0.0.1:8080 \
+  --spec openapi.json --allow-local</code></pre>
+</div>
+</section>
+<section class="panel" data-panel="Pipeline Autopsy" id="use-pa">
+<h3 class="panel-title">Pipeline Autopsy</h3>
+<div class="split"><div><p>Simulate a failure, ingest each event file, then investigate the failed run. An investigation needs five healthy runs.</p><p class="links"><a href="modules/pipeline-autopsy.html">About this module</a></p></div>
+<pre class="code" tabindex="0"><code>uv run datafoundry autopsy simulate --scenario late-input-invoices \
+  --out ~/autopsy/runs
+uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl
+uv run datafoundry autopsy investigate &lt;workflow-run-id&gt;</code></pre>
+</div>
+</section>
+</div>
+</section>
+<section id="model">
+<h2>Add a local model, if you want one</h2>
+<div class="split">
+<div><p>Three features use <a href="https://ollama.com/">Ollama</a>: <code>analyze --narrate</code>, <code>autopsy narrate</code> and <code>intent compile --request</code>. The model is pinned by its digest, so a changed one is refused. Everything else works without it.</p></div>
+<pre class="code" tabindex="0"><code>ollama pull qwen3:8b</code></pre>
+</div>
+</section>
+<section id="page">
+<h2>Open the review page</h2>
+<div class="split">
+<div><p>With the app database set up, a local page lists everything recorded, starting with claims that wait for a Verdict. Building it once needs Node.js. It opens at <code>http://127.0.0.1:8000/</code>.</p></div>
+<pre class="code" tabindex="0"><code>cd apps/web &amp;&amp; npm ci &amp;&amp; npm run build &amp;&amp; cd ../..
+uv run datafoundry serve</code></pre>
+</div>
+</section>
+<section id="trouble">
+<h2>Troubleshooting</h2>
+<div class="faq">
+<details><summary>A command waits a long time to reach the database</summary><p>Use <code>127.0.0.1</code>, not <code>localhost</code>. On Windows, <code>localhost</code> tries IPv6 first and stalls.</p></details>
+<details><summary>PostgreSQL stops by itself on Windows</summary><p>WSL shuts down when no session is open, and Docker goes with it. Keep one WSL terminal open.</p></details>
+<details><summary><code>source add</code> refuses my address</summary><p>It holds a password. Take it out, put the password in an environment variable, and name that variable with <code>--password-env</code>.</p></details>
+<details><summary><code>analyze</code> says the structure changed</summary><p>The source is different from its last snapshot. Run <code>snapshot take</code> again, then <code>analyze</code>.</p></details>
+<details><summary>A demo says the folder exists</summary><p>DataFoundry never overwrites a report. Name a new folder, or delete the old one yourself.</p></details>
+<details><summary><code>autopsy investigate</code> has nothing to compare</summary><p>It needs five healthy runs of the same pipeline. Ingest them first. Many producers also send no row counts, and most detectors need those.</p></details>
+</div>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Report a problem</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/VERIFICATION.md">Check a whole install</a></p>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="modules/data-mirage.html">Data Mirage</a></li><li><a href="modules/intent-compiler.html">Intent Compiler</a></li><li><a href="modules/contract-breaker.html">ContractBreaker</a></li><li><a href="modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

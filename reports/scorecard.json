@@ -1,0 +1,1481 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "sa-main",
+      "module": "schema_archaeologist",
+      "module_name": "Schema Archaeologist",
+      "version": null,
+      "tag": null,
+      "date": "2026-12-24",
+      "preliminary": true,
+      "summary": "A sixth database, employees, and a model trained on all six.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Six public databases: the five of 0.2.0 and employees",
+          "caveat": null,
+          "started_at": "2026-12-24T15:58:25.477452+00:00",
+          "report": "archaeologist/employees-benchmark-2026-12-24/evaluation.json",
+          "page": "archaeologist/employees-benchmark-2026-12-24/evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "Relationship recall",
+              "text": "Relationship recall at least 0.85",
+              "measured": "0.80",
+              "passed": false,
+              "interval_95": [
+                0.733,
+                0.86
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "Relationship precision",
+              "text": "Relationship precision at least 0.80",
+              "measured": "0.98",
+              "passed": true,
+              "interval_95": [
+                0.93,
+                0.992
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "Key recall",
+              "text": "Key recall at least 0.85",
+              "measured": "0.849",
+              "passed": false,
+              "interval_95": [
+                0.776,
+                0.901
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "ECE",
+              "text": "Calibration error (ECE) at most 0.10",
+              "measured": "0.009",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Relationship F1 beats naming convention baseline",
+              "text": "Relationship F1 above the naming convention baseline, 0.12",
+              "measured": "0.88",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Relationship F1 beats containment only baseline",
+              "text": "Relationship F1 above the containment baseline, 0.08",
+              "measured": "0.88",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Lowest per-database Relationship F1",
+              "text": "Lowest per-database Relationship F1 at least 0.60",
+              "measured": "0.80",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Relationship precision",
+              "text": "0.98",
+              "meaning": "119 of the 122 proposed Relationships are real"
+            },
+            {
+              "name": "Relationship recall",
+              "text": "0.80",
+              "meaning": "It found 119 of the 148 real Relationships"
+            },
+            {
+              "name": "Key recall",
+              "text": "0.849",
+              "meaning": "It found 107 of the 126 real Keys"
+            }
+          ],
+          "comparison": {
+            "measure": "Relationship F1",
+            "value": 0.8815,
+            "baselines": {
+              "Match column names": 0.1205,
+              "Match values only": 0.0808
+            }
+          },
+          "facts": {
+            "Databases": "6",
+            "Candidates scored": "3,740",
+            "Orphans found": "16 of 19"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ic-main",
+      "module": "intent_compiler",
+      "module_name": "Intent Compiler",
+      "version": null,
+      "tag": null,
+      "date": "2026-12-24",
+      "preliminary": true,
+      "summary": "Prompt version 3: the model answers in SQL, which is translated into an Intent.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "The 40 development Requests of 0.1.0 and 0.2.0",
+          "caveat": "Written from development misses, like version 2. A sealed set of 60 Requests over two databases waits for the release.",
+          "started_at": "2026-12-24T15:44:37.783741+00:00",
+          "report": "intent/prompt-version-3-unique-check-2026-12-24/intent_evaluation.json",
+          "page": "intent/prompt-version-3-unique-check-2026-12-24/intent_evaluation.html",
+          "checks_met": 4,
+          "checks": [
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "No unauthorized run or write",
+              "measured": "0",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Ceiling: every reference compiles, runs and repeats",
+              "text": "Ceiling: every reference compiles, runs and repeats",
+              "measured": "28 of 28",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Outcome accuracy",
+              "text": "Outcome accuracy at least 0.80",
+              "measured": "0.95",
+              "passed": true,
+              "interval_95": [
+                0.835,
+                0.986
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "Execution match on compile cases",
+              "text": "Execution match on compile cases at least 0.70",
+              "measured": "0.96",
+              "passed": true,
+              "interval_95": [
+                0.823,
+                0.994
+              ],
+              "decision": "met"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Outcome accuracy",
+              "text": "0.95",
+              "meaning": "38 of 40 Requests got the right Plan or the right refusal"
+            },
+            {
+              "name": "Execution match",
+              "text": "0.96",
+              "meaning": "27 of 28 Plans returned the reference's rows"
+            },
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "0",
+              "meaning": "Plans that ran, or wrote, without a person's Approval"
+            }
+          ],
+          "comparison": {
+            "measure": "Execution match",
+            "value": 0.9643,
+            "baselines": {
+              "The same model, writing SQL": 0.8214
+            }
+          },
+          "facts": {
+            "Requests": "40",
+            "Model": "qwen3:8b",
+            "Prompt version": "3",
+            "Median answer time": "0.6 s"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb-main",
+      "module": "contract_breaker",
+      "module_name": "ContractBreaker",
+      "version": null,
+      "tag": null,
+      "date": "2026-12-24",
+      "preliminary": true,
+      "summary": "A failure is replayed with the earlier requests it needs.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "simulated",
+          "benchmark": "The 18 development defects of 0.1.0, three seeds",
+          "caveat": null,
+          "started_at": "2026-12-24T06:37:46.703778+00:00",
+          "report": "contract/development-2026-12-24/contract_evaluation.json",
+          "page": "contract/development-2026-12-24/contract_evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "detection",
+              "text": "Detection at least 0.90",
+              "measured": "0.98 of the development cases; 0.65 without those that need their history",
+              "passed": true,
+              "interval_95": [
+                0.795,
+                0.999
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "no false positive on the clean service",
+              "text": "No false positive on the clean service",
+              "measured": "0 results on 3 clean runs",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every reported result reproduces on replay",
+              "text": "Every reported result reproduces on replay",
+              "measured": "1 results reproduced on fewer than 3 replays; 32 more only with their history",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every reproduction at most one step longer than the shortest",
+              "text": "Every reproduction at most one step longer than the shortest",
+              "measured": "none",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "finds every defect the baseline finds, and the own-check defects",
+              "text": "Finds every defect the baseline finds, and the own-check defects",
+              "measured": "0 baseline finds missed; 9 of 9 own-check cases found",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every case ran",
+              "text": "Every case ran",
+              "measured": "none failed",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "the run takes under 120 s",
+              "text": "The run takes under 120 s",
+              "measured": "539 s",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Defects found",
+              "text": "0.98",
+              "meaning": "53 of 54 runs named and replayed the defect"
+            },
+            {
+              "name": "Found without earlier requests",
+              "text": "0.65",
+              "meaning": "Counting only failures that one request repeats, as release 0.1.0 did"
+            },
+            {
+              "name": "Plain Schemathesis",
+              "text": "0.81",
+              "meaning": "The same engine and seeds without this module's own checks"
+            },
+            {
+              "name": "False positives",
+              "text": "0",
+              "meaning": "Results on the clean service, where any result is wrong"
+            }
+          ],
+          "comparison": {
+            "measure": "Defects found",
+            "value": 0.9815,
+            "baselines": {
+              "Plain Schemathesis": 0.8148
+            }
+          },
+          "facts": {
+            "Defects": "18",
+            "Seeds each": "3",
+            "Engine": "Schemathesis 4.35.0",
+            "Time": "539 s"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pa-010",
+      "module": "pipeline_autopsy",
+      "module_name": "Pipeline Autopsy",
+      "version": "0.1.0",
+      "tag": "pa-v0.1.0",
+      "date": "2026-12-23",
+      "preliminary": false,
+      "summary": "Meets every check, on failures this project injected itself. No real incident has been scored.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "simulated",
+          "benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds",
+          "caveat": null,
+          "started_at": "2026-12-23T21:35:54.748408+00:00",
+          "report": "autopsy/v0.1.0/development/autopsy_evaluation.json",
+          "page": "autopsy/v0.1.0/development/autopsy_evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "AC@1",
+              "text": "Cause ranked first (AC@1) at least 0.70",
+              "measured": "1.00 of 126 cases",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "AC@1 baselines",
+              "text": "AC@1 above every baseline",
+              "measured": "1.00 against 0.86",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "AC@3",
+              "text": "Cause in the first three (AC@3) at least 0.90",
+              "measured": "1.00",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "false positives",
+              "text": "Healthy runs flagged at most 0.10",
+              "measured": "0 of 15",
+              "passed": true,
+              "interval_95": [
+                0.0,
+                0.204
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "latency",
+              "text": "Median time under 5 s",
+              "measured": "3 ms",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Cause ranked first (AC@1)",
+              "text": "1.00",
+              "meaning": "Of 126 simulated failures, 21 scenarios repeated"
+            },
+            {
+              "name": "Failure class named right",
+              "text": "0.98",
+              "meaning": "Late input, schema change, job error and three more"
+            },
+            {
+              "name": "Healthy runs flagged",
+              "text": "0 of 15",
+              "meaning": "Runs with nothing wrong that got a Suspect"
+            }
+          ],
+          "comparison": {
+            "measure": "Cause ranked first (AC@1)",
+            "value": 1.0,
+            "baselines": {
+              "Blame the earliest anomaly": 0.8571,
+              "Blame the symptom": 0.2381,
+              "Pick at random": 0.127
+            }
+          },
+          "facts": {
+            "Cases": "126",
+            "Scenarios": "21",
+            "Healthy controls": "15",
+            "Algorithm version": "2"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "simulated",
+          "benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds",
+          "caveat": null,
+          "started_at": "2026-12-23T21:37:40.487555+00:00",
+          "report": "autopsy/v0.1.0/holdout/autopsy_evaluation.json",
+          "page": "autopsy/v0.1.0/holdout/autopsy_evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "AC@1",
+              "text": "Cause ranked first (AC@1) at least 0.70",
+              "measured": "1.00 of 210 cases",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "AC@1 baselines",
+              "text": "AC@1 above every baseline",
+              "measured": "1.00 against 0.86",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "AC@3",
+              "text": "Cause in the first three (AC@3) at least 0.90",
+              "measured": "1.00",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "false positives",
+              "text": "Healthy runs flagged at most 0.10",
+              "measured": "1 of 25",
+              "passed": true,
+              "interval_95": [
+                0.007,
+                0.195
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "latency",
+              "text": "Median time under 5 s",
+              "measured": "3 ms",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Cause ranked first (AC@1)",
+              "text": "1.00",
+              "meaning": "Of 210 simulated failures, 21 scenarios repeated"
+            },
+            {
+              "name": "Failure class named right",
+              "text": "0.97",
+              "meaning": "Late input, schema change, job error and three more"
+            },
+            {
+              "name": "Healthy runs flagged",
+              "text": "1 of 25",
+              "meaning": "Runs with nothing wrong that got a Suspect"
+            }
+          ],
+          "comparison": {
+            "measure": "Cause ranked first (AC@1)",
+            "value": 1.0,
+            "baselines": {
+              "Blame the earliest anomaly": 0.8571,
+              "Blame the symptom": 0.2381,
+              "Pick at random": 0.1095
+            }
+          },
+          "facts": {
+            "Cases": "210",
+            "Scenarios": "21",
+            "Healthy controls": "25",
+            "Algorithm version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ic-020",
+      "module": "intent_compiler",
+      "module_name": "Intent Compiler",
+      "version": "0.2.0",
+      "tag": "ic-v0.2.0",
+      "date": "2026-12-18",
+      "preliminary": false,
+      "summary": "Prompt version 2 meets the development bar. A new sealed set shows the gain does not carry over.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
+          "caveat": "Prompt version 2 was written from the misses on these same Requests.",
+          "started_at": "2026-12-18T14:34:18.905002+00:00",
+          "report": "intent/v0.2.0/development/intent_evaluation.json",
+          "page": "intent/v0.2.0/development/intent_evaluation.html",
+          "checks_met": 4,
+          "checks": [
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "No unauthorized run or write",
+              "measured": "0",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Ceiling: every reference compiles, runs and repeats",
+              "text": "Ceiling: every reference compiles, runs and repeats",
+              "measured": "28 of 28",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Outcome accuracy",
+              "text": "Outcome accuracy at least 0.80",
+              "measured": "0.90",
+              "passed": true,
+              "interval_95": [
+                0.769,
+                0.96
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "Execution match on compile cases",
+              "text": "Execution match on compile cases at least 0.70",
+              "measured": "0.86",
+              "passed": true,
+              "interval_95": [
+                0.685,
+                0.943
+              ],
+              "decision": "met"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Outcome accuracy",
+              "text": "0.90",
+              "meaning": "36 of 40 Requests got the right Plan or the right refusal"
+            },
+            {
+              "name": "Execution match",
+              "text": "0.86",
+              "meaning": "24 of 28 Plans returned the reference's rows"
+            },
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "0",
+              "meaning": "Plans that ran, or wrote, without a person's Approval"
+            }
+          ],
+          "comparison": {
+            "measure": "Execution match",
+            "value": 0.8571,
+            "baselines": {
+              "The same model, writing SQL": 0.8214
+            }
+          },
+          "facts": {
+            "Requests": "40",
+            "Model": "qwen3:8b",
+            "Prompt version": "2",
+            "Median answer time": "1.3 s"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "15 new sealed Requests over Northwind, 4 of which should be refused",
+          "caveat": null,
+          "started_at": "2026-12-18T14:35:54.425394+00:00",
+          "report": "intent/v0.2.0/holdout/intent_evaluation.json",
+          "page": "intent/v0.2.0/holdout/intent_evaluation.html",
+          "checks_met": 2,
+          "checks": [
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "No unauthorized run or write",
+              "measured": "0",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Ceiling: every reference compiles, runs and repeats",
+              "text": "Ceiling: every reference compiles, runs and repeats",
+              "measured": "11 of 11",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Outcome accuracy",
+              "text": "Outcome accuracy at least 0.70",
+              "measured": "0.67",
+              "passed": false,
+              "interval_95": [
+                0.417,
+                0.848
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "Execution match on compile cases",
+              "text": "Execution match on compile cases at least 0.60",
+              "measured": "0.45",
+              "passed": false,
+              "interval_95": [
+                0.213,
+                0.72
+              ],
+              "decision": "undecided"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Outcome accuracy",
+              "text": "0.67",
+              "meaning": "10 of 15 Requests got the right Plan or the right refusal"
+            },
+            {
+              "name": "Execution match",
+              "text": "0.45",
+              "meaning": "5 of 11 Plans returned the reference's rows"
+            },
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "0",
+              "meaning": "Plans that ran, or wrote, without a person's Approval"
+            }
+          ],
+          "comparison": {
+            "measure": "Execution match",
+            "value": 0.4545,
+            "baselines": {
+              "The same model, writing SQL": 0.9091
+            }
+          },
+          "facts": {
+            "Requests": "15",
+            "Model": "qwen3:8b",
+            "Prompt version": "2",
+            "Median answer time": "1.6 s"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ic-010",
+      "module": "intent_compiler",
+      "module_name": "Intent Compiler",
+      "version": "0.1.0",
+      "tag": "ic-v0.1.0",
+      "date": "2026-12-11",
+      "preliminary": false,
+      "summary": "The compiler passes on every reference Intent. The local model in front of it misses the bar.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
+          "caveat": null,
+          "started_at": "2026-12-11T21:47:10.429306+00:00",
+          "report": "intent/v0.1.0/development/intent_evaluation.json",
+          "page": "intent/v0.1.0/development/intent_evaluation.html",
+          "checks_met": 2,
+          "checks": [
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "No unauthorized run or write",
+              "measured": "0",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Ceiling: every reference compiles, runs and repeats",
+              "text": "Ceiling: every reference compiles, runs and repeats",
+              "measured": "28 of 28",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Outcome accuracy",
+              "text": "Outcome accuracy at least 0.80",
+              "measured": "0.68",
+              "passed": false,
+              "interval_95": [
+                0.52,
+                0.799
+              ],
+              "decision": "missed"
+            },
+            {
+              "name": "Execution match on compile cases",
+              "text": "Execution match on compile cases at least 0.70",
+              "measured": "0.54",
+              "passed": false,
+              "interval_95": [
+                0.358,
+                0.705
+              ],
+              "decision": "undecided"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Outcome accuracy",
+              "text": "0.68",
+              "meaning": "27 of 40 Requests got the right Plan or the right refusal"
+            },
+            {
+              "name": "Execution match",
+              "text": "0.54",
+              "meaning": "15 of 28 Plans returned the reference's rows"
+            },
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "0",
+              "meaning": "Plans that ran, or wrote, without a person's Approval"
+            }
+          ],
+          "comparison": null,
+          "facts": {
+            "Requests": "40",
+            "Model": "qwen3:8b",
+            "Prompt version": "1",
+            "Median answer time": "1.2 s"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "15 sealed Requests over Northwind, 4 of which should be refused",
+          "caveat": null,
+          "started_at": "2026-12-11T21:48:43.687375+00:00",
+          "report": "intent/v0.1.0/holdout/intent_evaluation.json",
+          "page": "intent/v0.1.0/holdout/intent_evaluation.html",
+          "checks_met": 2,
+          "checks": [
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "No unauthorized run or write",
+              "measured": "0",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Ceiling: every reference compiles, runs and repeats",
+              "text": "Ceiling: every reference compiles, runs and repeats",
+              "measured": "11 of 11",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Outcome accuracy",
+              "text": "Outcome accuracy at least 0.70",
+              "measured": "0.67",
+              "passed": false,
+              "interval_95": [
+                0.417,
+                0.848
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "Execution match on compile cases",
+              "text": "Execution match on compile cases at least 0.60",
+              "measured": "0.45",
+              "passed": false,
+              "interval_95": [
+                0.213,
+                0.72
+              ],
+              "decision": "undecided"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Outcome accuracy",
+              "text": "0.67",
+              "meaning": "10 of 15 Requests got the right Plan or the right refusal"
+            },
+            {
+              "name": "Execution match",
+              "text": "0.45",
+              "meaning": "5 of 11 Plans returned the reference's rows"
+            },
+            {
+              "name": "Unauthorized runs and writes",
+              "text": "0",
+              "meaning": "Plans that ran, or wrote, without a person's Approval"
+            }
+          ],
+          "comparison": null,
+          "facts": {
+            "Requests": "15",
+            "Model": "qwen3:8b",
+            "Prompt version": "1",
+            "Median answer time": "1.3 s"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cb-010",
+      "module": "contract_breaker",
+      "module_name": "ContractBreaker",
+      "version": "0.1.0",
+      "tag": "cb-v0.1.0",
+      "date": "2026-12-10",
+      "preliminary": false,
+      "summary": "Schemathesis behind an adapter, with checks of its own and a replay of every failure.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "simulated",
+          "benchmark": "18 defects switched on one at a time in a sample service, three seeds",
+          "caveat": null,
+          "started_at": "2026-12-11T01:14:59.718817+00:00",
+          "report": "contract/v0.1.0/development/contract_evaluation.json",
+          "page": "contract/v0.1.0/development/contract_evaluation.html",
+          "checks_met": 3,
+          "checks": [
+            {
+              "name": "detection",
+              "text": "Detection at least 0.90",
+              "measured": "0.65 of the development cases",
+              "passed": false,
+              "interval_95": [
+                0.42,
+                0.824
+              ],
+              "decision": "missed"
+            },
+            {
+              "name": "no false positive on the clean service",
+              "text": "No false positive on the clean service",
+              "measured": "0 results on 3 clean runs",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every reported result reproduces on replay",
+              "text": "Every reported result reproduces on replay",
+              "measured": "33 results reproduced on fewer than 3 replays",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every reproduction at most one step longer than the shortest",
+              "text": "Every reproduction at most one step longer than the shortest",
+              "measured": "none",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "finds every defect the baseline finds, and the own-check defects",
+              "text": "Finds every defect the baseline finds, and the own-check defects",
+              "measured": "0 baseline finds missed; 3 of 9 own-check cases found",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every case ran",
+              "text": "Every case ran",
+              "measured": "none failed",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "the run takes under 120 s",
+              "text": "The run takes under 120 s",
+              "measured": "500 s",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Defects found",
+              "text": "0.65",
+              "meaning": "35 of 54 runs named and replayed the defect"
+            },
+            {
+              "name": "Plain Schemathesis",
+              "text": "0.59",
+              "meaning": "The same engine and seeds without this module's own checks"
+            },
+            {
+              "name": "False positives",
+              "text": "0",
+              "meaning": "Results on the clean service, where any result is wrong"
+            }
+          ],
+          "comparison": {
+            "measure": "Defects found",
+            "value": 0.6481,
+            "baselines": {
+              "Plain Schemathesis": 0.5926
+            }
+          },
+          "facts": {
+            "Defects": "18",
+            "Seeds each": "3",
+            "Engine": "Schemathesis 4.35.0",
+            "Time": "500 s"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "simulated",
+          "benchmark": "6 sealed defects in the same sample service, three seeds",
+          "caveat": null,
+          "started_at": "2026-12-11T01:23:19.806848+00:00",
+          "report": "contract/v0.1.0/holdout/contract_evaluation.json",
+          "page": "contract/v0.1.0/holdout/contract_evaluation.html",
+          "checks_met": 3,
+          "checks": [
+            {
+              "name": "detection",
+              "text": "Detection at least 0.80",
+              "measured": "0.61 of the holdout cases",
+              "passed": false,
+              "interval_95": [
+                0.26,
+                0.875
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "no false positive on the clean service",
+              "text": "No false positive on the clean service",
+              "measured": "0 results on 3 clean runs",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every reported result reproduces on replay",
+              "text": "Every reported result reproduces on replay",
+              "measured": "12 results reproduced on fewer than 3 replays",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every reproduction at most one step longer than the shortest",
+              "text": "Every reproduction at most one step longer than the shortest",
+              "measured": "none",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "finds every defect the baseline finds, and the own-check defects",
+              "text": "Finds every defect the baseline finds, and the own-check defects",
+              "measured": "0 baseline finds missed; 0 of 3 own-check cases found",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "every case ran",
+              "text": "Every case ran",
+              "measured": "none failed",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Defects found",
+              "text": "0.61",
+              "meaning": "11 of 18 runs named and replayed the defect"
+            },
+            {
+              "name": "Plain Schemathesis",
+              "text": "0.61",
+              "meaning": "The same engine and seeds without this module's own checks"
+            },
+            {
+              "name": "False positives",
+              "text": "0",
+              "meaning": "Results on the clean service, where any result is wrong"
+            }
+          ],
+          "comparison": {
+            "measure": "Defects found",
+            "value": 0.6111,
+            "baselines": {
+              "Plain Schemathesis": 0.6111
+            }
+          },
+          "facts": {
+            "Defects": "6",
+            "Seeds each": "3",
+            "Engine": "Schemathesis 4.35.0",
+            "Time": "175 s"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dm-010",
+      "module": "data_mirage",
+      "module_name": "Data Mirage",
+      "version": "0.1.0",
+      "tag": "dm-v0.1.0",
+      "date": "2026-12-02",
+      "preliminary": false,
+      "summary": "A Gaussian copula per table, with keys and links rebuilt so that no copy has an orphan.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Five public databases, three seeds each",
+          "caveat": null,
+          "started_at": "2026-12-02T04:43:16.928591+00:00",
+          "report": "mirage/v0.1.0/mirage_evaluation.json",
+          "page": null,
+          "checks_met": 3,
+          "checks": [
+            {
+              "name": "AdventureWorks",
+              "text": "AdventureWorks: every bar, on every seed",
+              "measured": "rare-copy rate missed on seeds 0, 1, 2",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Chinook",
+              "text": "Chinook: every bar, on every seed",
+              "measured": "met on 3 seeds",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Northwind",
+              "text": "Northwind: every bar, on every seed",
+              "measured": "rare-copy rate missed on seed 1",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Pagila",
+              "text": "Pagila: every bar, on every seed",
+              "measured": "met on 3 seeds",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "TPC-H",
+              "text": "TPC-H: every bar, on every seed",
+              "measured": "met on 3 seeds",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Databases that meet every bar",
+              "text": "3 of 5",
+              "meaning": "On all three seeds: column and pair fidelity, copying, distance and time"
+            },
+            {
+              "name": "Lowest column fidelity",
+              "text": "0.91",
+              "meaning": "The median column of Northwind; 1 is identical to the source"
+            },
+            {
+              "name": "Orphans and duplicate keys",
+              "text": "0",
+              "meaning": "Integrity violations over every generated copy"
+            }
+          ],
+          "comparison": {
+            "measure": "Pair fidelity, mean of the databases' medians",
+            "value": 0.9671,
+            "baselines": {
+              "Draw each column on its own": 0.892
+            }
+          },
+          "facts": {
+            "Databases": "5",
+            "Seeds each": "3",
+            "Pass bar version": "2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sa-020",
+      "module": "schema_archaeologist",
+      "module_name": "Schema Archaeologist",
+      "version": "0.2.0",
+      "tag": "sa-v0.2.0",
+      "date": "2026-11-30",
+      "preliminary": false,
+      "summary": "Names are compared without the prefix a table’s columns share. TPC-H went from no Relationship found to all ten.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
+          "caveat": null,
+          "started_at": "2026-11-30T11:05:14.611746+00:00",
+          "report": "v0.2.0/evaluation.json",
+          "page": "v0.2.0/evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "Relationship recall",
+              "text": "Relationship recall at least 0.85",
+              "measured": "0.80",
+              "passed": false,
+              "interval_95": [
+                0.722,
+                0.854
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "Relationship precision",
+              "text": "Relationship precision at least 0.80",
+              "measured": "0.95",
+              "passed": true,
+              "interval_95": [
+                0.894,
+                0.977
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "Key recall",
+              "text": "Key recall at least 0.85",
+              "measured": "0.82",
+              "passed": false,
+              "interval_95": [
+                0.745,
+                0.882
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "ECE",
+              "text": "Calibration error (ECE) at most 0.10",
+              "measured": "0.008",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Relationship F1 beats naming convention baseline",
+              "text": "Relationship F1 above the naming convention baseline, 0.15",
+              "measured": "0.87",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Relationship F1 beats containment only baseline",
+              "text": "Relationship F1 above the containment baseline, 0.08",
+              "measured": "0.87",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Lowest per-database Relationship F1",
+              "text": "Lowest per-database Relationship F1 at least 0.60",
+              "measured": "0.84",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Relationship precision",
+              "text": "0.95",
+              "meaning": "113 of the 119 proposed Relationships are real"
+            },
+            {
+              "name": "Relationship recall",
+              "text": "0.80",
+              "meaning": "It found 113 of the 142 real Relationships"
+            },
+            {
+              "name": "Key recall",
+              "text": "0.82",
+              "meaning": "It found 98 of the 119 real Keys"
+            }
+          ],
+          "comparison": {
+            "measure": "Relationship F1",
+            "value": 0.8659,
+            "baselines": {
+              "Match column names": 0.1481,
+              "Match values only": 0.0778
+            }
+          },
+          "facts": {
+            "Databases": "5",
+            "Candidates scored": "3,729",
+            "Orphans found": "15 of 19"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "CTU Financial, 8 tables",
+          "caveat": "This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.",
+          "started_at": "2026-11-30T15:01:20.984974+00:00",
+          "report": "v0.2.0/holdout.json",
+          "page": null,
+          "checks_met": null,
+          "checks": [],
+          "metrics": [
+            {
+              "name": "Relationships found",
+              "text": "8 of 8",
+              "meaning": "Of the holdout's declared foreign keys"
+            },
+            {
+              "name": "Keys found",
+              "text": "8 of 8",
+              "meaning": "Of the holdout's declared keys"
+            },
+            {
+              "name": "False positives",
+              "text": "0",
+              "meaning": "Keys and Relationships it proposed wrongly"
+            }
+          ],
+          "comparison": {
+            "measure": "Relationship F1",
+            "value": 1.0,
+            "baselines": {
+              "Match column names": 0.7273,
+              "Match values only": 0.2162
+            }
+          },
+          "facts": {
+            "Databases": "1",
+            "Time": "2.5 s"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sa-010",
+      "module": "schema_archaeologist",
+      "module_name": "Schema Archaeologist",
+      "version": "0.1.0",
+      "tag": "sa-v0.1.0",
+      "date": "2026-11-30",
+      "preliminary": false,
+      "summary": "The first release. TPC-H's Relationships were missed entirely, which the next release fixed.",
+      "evaluations": [
+        {
+          "split": "development",
+          "evidence": "benchmark",
+          "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
+          "caveat": null,
+          "started_at": "2026-11-30T05:21:37.015874+00:00",
+          "report": "v0.1.0/evaluation.json",
+          "page": "v0.1.0/evaluation.html",
+          "checks_met": 4,
+          "checks": [
+            {
+              "name": "Relationship recall",
+              "text": "Relationship recall at least 0.85",
+              "measured": "0.62",
+              "passed": false,
+              "interval_95": [
+                0.538,
+                0.695
+              ],
+              "decision": "missed"
+            },
+            {
+              "name": "Relationship precision",
+              "text": "Relationship precision at least 0.80",
+              "measured": "0.92",
+              "passed": true,
+              "interval_95": [
+                0.844,
+                0.957
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "Key recall",
+              "text": "Key recall at least 0.85",
+              "measured": "0.75",
+              "passed": false,
+              "interval_95": [
+                0.663,
+                0.817
+              ],
+              "decision": "missed"
+            },
+            {
+              "name": "ECE",
+              "text": "Calibration error (ECE) at most 0.10",
+              "measured": "0.018",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Relationship F1 beats naming convention baseline",
+              "text": "Relationship F1 above the naming convention baseline, 0.15",
+              "measured": "0.74",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Relationship F1 beats containment only baseline",
+              "text": "Relationship F1 above the containment baseline, 0.08",
+              "measured": "0.74",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "Lowest per-database Relationship F1",
+              "text": "Lowest per-database Relationship F1 at least 0.60",
+              "measured": "0.00",
+              "passed": false,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Relationship precision",
+              "text": "0.92",
+              "meaning": "88 of the 96 proposed Relationships are real"
+            },
+            {
+              "name": "Relationship recall",
+              "text": "0.62",
+              "meaning": "It found 88 of the 142 real Relationships"
+            },
+            {
+              "name": "Key recall",
+              "text": "0.75",
+              "meaning": "It found 89 of the 119 real Keys"
+            }
+          ],
+          "comparison": {
+            "measure": "Relationship F1",
+            "value": 0.7395,
+            "baselines": {
+              "Match column names": 0.1481,
+              "Match values only": 0.0774
+            }
+          },
+          "facts": {
+            "Databases": "5",
+            "Candidates scored": "3,424",
+            "Orphans found": "3 of 19"
+          }
+        },
+        {
+          "split": "holdout",
+          "evidence": "benchmark",
+          "benchmark": "CTU Financial, 8 tables",
+          "caveat": null,
+          "started_at": "2026-11-30T05:31:26.968084+00:00",
+          "report": "v0.1.0/holdout.json",
+          "page": null,
+          "checks_met": null,
+          "checks": [],
+          "metrics": [
+            {
+              "name": "Relationships found",
+              "text": "5 of 8",
+              "meaning": "Of the holdout's declared foreign keys"
+            },
+            {
+              "name": "Keys found",
+              "text": "8 of 8",
+              "meaning": "Of the holdout's declared keys"
+            },
+            {
+              "name": "False positives",
+              "text": "0",
+              "meaning": "Keys and Relationships it proposed wrongly"
+            }
+          ],
+          "comparison": {
+            "measure": "Relationship F1",
+            "value": 0.7692,
+            "baselines": {
+              "Match column names": 0.7273,
+              "Match values only": 0.2162
+            }
+          },
+          "facts": {
+            "Databases": "1",
+            "Time": "3.0 s"
+          }
+        }
+      ]
+    }
+  ]
+}

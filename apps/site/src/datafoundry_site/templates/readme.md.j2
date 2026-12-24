@@ -1,0 +1,8 @@
+| Module | Latest release | Development set | Sealed holdout | Main measure |
+| --- | --- | --- | --- | --- |
+{% macro tally(result) %}{% if result is none %}none exists{% elif result.checks %}{{ result.met }} of {{ result.checks | length }} checks met{% else %}measured, no bar{% endif %}{% endmacro %}
+{% for module in modules %}
+{% set entry = latest[module.id] %}
+{% set result = entry.holdout if entry.holdout and not entry.holdout.evaluation.caveat else entry.development %}
+| [{{ module.name }}](https://amarnath-parthiban.github.io/DataFoundry/modules/{{ module.slug }}.html) | [{{ entry.label }}](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/{{ entry.tag }}), {{ entry.date }} | {{ tally(entry.development) }} | {{ tally(entry.holdout) }} | {% for metric in result.metrics[:2] %}{{ metric.name }} {{ metric.text }}{{ ", " if not loop.last }}{% endfor %} ({{ result.evaluation.split }}{{ ", simulated" if result.evaluation.evidence == "simulated" }}) |
+{% endfor %}

@@ -415,6 +415,18 @@ def _contract(document: Json, evaluation: Evaluation) -> Result:
         text = name[0].upper() + name[1:]
         checks.append(Check(key, text, detail, criterion["passed"], rate))
     clean = next(c for c in document["criteria"] if c["name"].startswith("no false positive"))
+    # From the version that replays a failure with its history: the rate without those cases.
+    alone = (
+        (
+            Metric(
+                "Found without earlier requests",
+                two(document["detection_alone"]["contractbreaker"]["overall"]),
+                "Counting only failures that one request repeats, as release 0.1.0 did",
+            ),
+        )
+        if "detection_alone" in document
+        else ()
+    )
     return Result(
         evaluation=evaluation,
         started=datetime.fromisoformat(document["started_at"]),
@@ -425,6 +437,7 @@ def _contract(document: Json, evaluation: Evaluation) -> Result:
                 two(ours["overall"]),
                 f"{round(ours['overall'] * cases)} of {cases} runs named and replayed the defect",
             ),
+            *alone,
             Metric(
                 "Plain Schemathesis",
                 two(plain["overall"]),
