@@ -1,6 +1,6 @@
 # 23. The public site is generated from release reports
 
-Date: 2026-12-24. Status: proposed, for the maintainer to accept with the pull request that builds it. It extends [ADR 0012](0012-shared-report-kit.md) and changes nothing about the report pages.
+Date: 2026-12-24. Status: accepted by the maintainer on 2026-12-24, after the site was built and published (#268). It extends [ADR 0012](0012-shared-report-kit.md) and changes nothing about the report pages.
 
 ## Context
 
