@@ -437,7 +437,7 @@ A second experiment closed that gap. Beside its SQL, the model fills two fields:
 
 Its two misses: for d26 the model added a column nobody asked for, so the rows differ, and for d32 it refused as it should, but its reason ran past the 200 characters allowed and was cut, which counts as an unusable answer. The limits above hold here too, and more so: this is the fourth form tried on the same 40 cases.
 
-Adopting SQL as an answer form would amend [ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md) and is a separate decision for the maintainer; the amendment is proposed there. The first round of each form, and why each answer was not lifted in every round, are in `reports/intent/sql-lifting-2026-12-24/`. The two SQL files say prompt version 2 and `invalid_json` for an answer that did not lift, because the experiment stands in for the model outside the shipped code.
+Adopting SQL as an answer form amends [ADR 0018](adr/0018-intent-compiler-compiles-a-typed-ir.md) and was a separate decision for the maintainer, who accepted the amendment on 2026-12-24; prompt version 3 will carry it. The first round of each form, and why each answer was not lifted in every round, are in `reports/intent/sql-lifting-2026-12-24/`. The two SQL files say prompt version 2 and `invalid_json` for an answer that did not lift, because the experiment stands in for the model outside the shipped code.
 
 ### Failure handling
 

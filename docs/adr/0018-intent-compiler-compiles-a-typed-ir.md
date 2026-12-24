@@ -31,7 +31,7 @@ Ollama can hold a model's answer to a JSON schema, but it accepts no other gramm
 
 ## Amendment: the model may answer in SQL, which is translated and never run
 
-Date: 2026-12-24. Status: **proposed**, waiting for the maintainer (decision MD-04). Nothing below is built outside the evaluation.
+Date: 2026-12-24. Status: accepted by the maintainer on 2026-12-24 (decision MD-04). It allows the build; a release also needs the two conditions below.
 
 **Why.** The model knows SQL far better than this project's written form. On the 40 development cases, three rounds with the same scores each round (roadmap item S3.2, [AI_ENGINEERING](../AI_ENGINEERING.md)):
 
