@@ -391,9 +391,9 @@ class SyntheticDataset(_Frozen):
     relationships: tuple[Relationship, ...]
     checks: tuple[IntegrityCheck, ...]
     fidelity: Fidelity
-    # The independent-marginals baseline, fitted and measured on every run; its rows are
-    # never written (ticket 103).
-    baseline_fidelity: Fidelity
+    # The independent-marginals baseline, fitted and measured unless the run was told not to;
+    # its rows are never written (ticket 103).
+    baseline_fidelity: Fidelity | None
     privacy_risk: PrivacyRisk
     charts: Charts
     # A DatasetVersion's series and the series' latest version when it was generated (ticket

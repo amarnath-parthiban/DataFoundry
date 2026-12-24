@@ -162,7 +162,10 @@
   ])));
 
   // ---- fidelity ----------------------------------------------------------------------
-  const copula = data.fidelity, baseline = data.baseline_fidelity;
+  // The baseline is null when the copy was made with --no-baseline; its cells are then empty.
+  const copula = data.fidelity;
+  const baseline = data.baseline_fidelity || { columns: [], pairs: [], relationships: [] };
+  document.getElementById("no-baseline").hidden = data.baseline_fidelity !== null;
   const keyOf = (...parts) => JSON.stringify(parts);
   const baseColumns = new Map(baseline.columns.map((c) => [keyOf(c.table, c.column), c]));
   const metricName = {
@@ -184,7 +187,8 @@
   document.getElementById("unique-summary").textContent = copula.unique_columns == null
     ? "This record was written before unique columns were measured."
     : unique.length
-      ? `Kept unique: ${percent(copula.uniqueness_preserved)} by the copula, ${percent(baseline.uniqueness_preserved)} by the baseline.`
+      ? `Kept unique: ${percent(copula.uniqueness_preserved)} by the copula`
+        + (data.baseline_fidelity ? `, ${percent(baseline.uniqueness_preserved)} by the baseline.` : ".")
       : "No modelled column is unique in the source.";
   fill("unique", unique.map((u) => row([td(short(u.table)), td(u.column), kept(u.kept),
     kept(baseUnique.get(keyOf(u.table, u.column)))])));
@@ -242,6 +246,7 @@
     const pairs = copula.pairs.filter((p) => p.table === table);
     const columns = [...new Set(pairs.flatMap((p) => p.columns))];
     [["Copula", (p) => p.score], ["Baseline", (p) => basePairs.get(keyOf(p.table, ...p.columns))]]
+      .filter(([name]) => name === "Copula" || data.baseline_fidelity)
       .forEach(([name, valueOf]) => {
         const scores = new Map();
         pairs.forEach((p) => {

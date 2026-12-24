@@ -534,6 +534,16 @@ A comparison on 2026-12-03 used seeds 0, 1 and 2 on all five benchmarks, with No
 
 Decided 2026-12-03: ship the metric only. The conditioned copula meets issue 55's fidelity criterion, but it adds a privacy miss on AdventureWorks. Conditioning that keeps the dependence without copying rare values is future work.
 
+### Rare copies: how much is chance
+
+The roadmap (S3.6, finding F-14) proposed a margin on the rare-copy bar, taken from a source split in two and measured against itself. `scripts/rare_copy_margin.py` does that: one half of a table plays the source, with a fifth of it held out, and the other half, real rows that nothing was fitted on, plays the copy. Measured on 2026-12-24 on every table of Chinook, Northwind and TPC-H (SF0.01 and SF0.1) with at least 125 held-out rows, 13 in all, with 100 splits each at SF0.1 and 200 elsewhere, and 500 on AdventureWorks' `sales.currencyrate` alone:
+
+- **No split of any table went over the bound.** The nearest was 0.00006 under it, on SF0.1's `lineitem` with 60,057 held-out rows. In most of these tables hardly any combination repeats, so the natural rate is about 0 and so is the real half's.
+- **So chance does not explain the misses**, SF1's 0.00013 included. It is a very small effect of the generator, 13 rows in 100,000, and not noise that a margin should absorb.
+- **This gives no ground for a margin.** One could still be set as a policy, that an excess below some size does not matter, but that is a decision about privacy and not a measurement. The bar is unchanged and SF1 stands as a miss.
+
+Not covered: the other AdventureWorks tables, Pagila and employees, which need a PostgreSQL server or their dumps, and SF1 itself. A table whose rare combinations do repeat could behave differently.
+
 ### Rare copies in `sales.currencyrate`
 
 Issue #52 traced this miss on 2026-12-03. `scripts/rare_copy_diagnostic.py` generates the table on its own, ten seeds per variant, and prints aggregates only. It reads `CurrencyRate.csv` from the pinned AdventureWorks archive in the benchmark cache. It leaves out the two currency foreign keys, which the copula never models. With the 0.1.0 generator it scores 0.31% to 0.48%, around the release run's 0.37% to 0.41%. The random streams differ because the table is generated alone.
@@ -662,3 +672,4 @@ Every generation records each phase's time, as `phase_ms`, in `generation.comple
 - **Where the time goes:** measuring both generators' fidelity takes about half the run. Sharing repeated values more than doubles the read, which is still under 6% of the run.
 - **Where the memory goes:** memory still grows with the rows. The peak is in the privacy audit, which holds the largest table's modelled columns as numbers for the source and the copy and sorts the source's rows. Fidelity comes close. Columns held as numpy arrays rather than Python objects would cut further, but that rewrites most of `domain/`.
 - **Pass bar at SF1:** seed 0 meets every bar except rare copies, by 0.00013. At SF1 a table holds up to 1.2 million held-out rows, so the Wilson bound sits almost on the natural rate. The generator is unchanged, so this is not a regression of this change. It is reported, not tuned away.
+- **Without the baseline** (`--no-baseline`, roadmap item S3.6, 2026-12-24): SF0.1 took 96 s against 169 s with it, 43% less, on one busy machine and one seed each; the peak, 1,152 MB, did not change. SF1 has not been timed again. In the table above the baseline is 36% of its time, so a saving of about that size is expected there.

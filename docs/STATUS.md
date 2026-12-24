@@ -26,7 +26,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `generate --series <name>` adds the copy to a user-named series as a DatasetVersion whose parent is the series' latest, and `dataset diff` prints two datasets' lineage, config, row counts and Fidelity and Privacy-risk deltas (ticket 110, migration `0006`).
 - `dataset eval` runs the benchmarks through generation with three seeds against the ticket 106 pass bar (version 3, privacy measured against chance, small tables unjudged) and writes `mirage_evaluation.json`.
 - `scripts/demo_mirage.py` is ticket 107's round-trip demo.
-- `scripts/mirage_latency.py` generates TPC-H at a larger scale factor and records each phase's time and the peak memory (issue 65).
+- `scripts/mirage_latency.py` generates TPC-H at a larger scale factor and records each phase's time and the peak memory (issue 65). `generate --no-baseline` leaves the baseline out: the same copy, 43% less time at SF0.1 (S3.6).
 - Pagila keeps all 18 Relationships; the one it gained is gone since issue 53 generates source-unique columns as unique (measured on a SQLite copy of the dump).
 - Rows are made through a `Generator` port (ticket 105); SDV plugs in there as an optional extra (`uv sync --extra sdv`, `--generator sdv`, ADR 0011), never a core dependency.
 - An experimental `dp` generator (`--generator dp --epsilon <e>`, ticket 109, ADR 0013) adds differentially private noise to the modelled columns' value shares and rank correlations only.
