@@ -283,7 +283,7 @@ Complexity: **L** one place, known method; **M** several places or a stored form
 
 A recommendation is not an approval.
 
-**MD-01. Pull request #224 and ADR 0016.** Options: (a) merge and document the privacy miss; (b) hold, and prototype order-aware links first; (c) leave dates independent and document it; (d) merge behind an option, off by default. *Recommended: (b), then (a) or (d) with the prototype's numbers in hand.* Evidence: distance-to-closest-record share 0.603 and 0.721 against 0.6 on two seeds; order violations fall from up to 0.90 to near 0. Consequence of waiting: copies keep impossible dates for some weeks. Approval needed: accepting a known privacy regression.
+**MD-01. Pull request #224 and ADR 0016.** Options: (a) merge and document the privacy miss; (b) hold, and prototype order-aware links first; (c) leave dates independent and document it; (d) merge behind an option, off by default. *Recommended: (b), then (a) or (d) with the prototype's numbers in hand.* Evidence: distance-to-closest-record share 0.603 and 0.721 against 0.6 on two seeds; order violations fall from up to 0.90 to near 0. Consequence of waiting: copies keep impossible dates for some weeks. Approval needed: accepting a known privacy regression. **Decided (maintainer):** (b), and on 2026-12-24, with the prototype's numbers, to build the order-aware links ([ADR 0022](../adr/0022-child-rows-are-dealt-to-parents-that-come-before-them.md)). What happens to #224 is open.
 
 **MD-02. Versions between releases.** Options: (a) development versions plus commit; (b) commit only; (c) as now. *Recommended: (a).* Evidence: F-10. Consequence of (c): stored runs cannot be compared with confidence.
 

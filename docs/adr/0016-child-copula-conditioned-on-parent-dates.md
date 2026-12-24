@@ -36,4 +36,5 @@ The maintainer decided to hold [pull request #224](https://github.com/amarnath-p
 
 - **Measured on the branch:** AdventureWorks' order violations across a Relationship fall from rates up to 0.90 to near 0. Its share of assessed copies too close to a source record is 0.603 and 0.721 on two of three seeds, against a bar of 0.6, so the acceptance above is not met.
 - **Until then:** dates across a Relationship stay independent, and a copy can hold impossible date orders.
+- **Prototyped and built (2026-12-24):** links that follow the order of dates change no value and miss no new bar. The maintainer chose to build them; [ADR 0022](0022-child-rows-are-dealt-to-parents-that-come-before-them.md) replaces this design once it is accepted. What follows was the plan before that.
 - **Next:** once the prototype is measured, the maintainer chooses between merging #224 with its privacy miss documented and merging it behind an option that is off by default.

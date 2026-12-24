@@ -17,7 +17,7 @@ those starts: there it becomes that start plus a non-negative gap, or swaps draw
 that can take it, so the order holds in every row (issue 62). Where a parent's date is never
 after a child's in any fitted row, the copula's finished child rows are dealt out again over
 their foreign keys, whole, so that as many as can be follow that order; no value changes
-(ADR 0016). All randomness comes from numpy
+(ADR 0022). All randomness comes from numpy
 PCG64 streams seeded by (seed, table, purpose), so the output depends only on the inputs.
 """
 
@@ -929,7 +929,7 @@ def _order_links(
     seed: int,
 ) -> None:
     """Deal each child table's rows out again over its foreign keys, in place, so that its dates
-    follow its parents' as they do in the source (ADR 0016). Key and foreign key columns stay
+    follow its parents' as they do in the source (ADR 0022). Key and foreign key columns stay
     where they are and every other column of a row moves together: each column, each pair of
     columns of one table and the children per parent keep exactly the values they had."""
     dated = {
