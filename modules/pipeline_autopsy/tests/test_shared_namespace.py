@@ -39,14 +39,14 @@ def _keeps_workflows_apart(store: api.Store, chinook: api.Chinook, folder: Path)
     orders = [
         _ingest(store, chinook, folder, "orders_daily", day, 401, day > 6) for day in range(1, 9)
     ]
-    billing = [
-        _ingest(store, chinook, folder, "billing_daily", day, 402, day > 5) for day in range(1, 7)
+    stock = [
+        _ingest(store, chinook, folder, "stock_daily", day, 402, day > 5) for day in range(1, 7)
     ]
 
     first, second = (api.investigate(store, run, trace_id="b" * 32) for run in orders[6:])
-    other = api.investigate(store, billing[5], trace_id="b" * 32)
+    other = api.investigate(store, stock[5], trace_id="b" * 32)
     assert first.healthy_run_ids == second.healthy_run_ids == tuple(orders[:6])
-    assert other.healthy_run_ids == tuple(billing[:5])
+    assert other.healthy_run_ids == tuple(stock[:5])
 
     judged = [
         api.record_verdict(store, found.id, REPORT, "accept", decided_by="ana")
@@ -57,9 +57,9 @@ def _keeps_workflows_apart(store: api.Store, chinook: api.Chinook, folder: Path)
     found = [
         (i.job_name, [m.position for m in i.members])
         for i in api.incidents(store, NAMESPACE)
-        if i.job_name in ("orders_daily", "billing_daily")
+        if i.job_name in ("orders_daily", "stock_daily")
     ]
-    assert sorted(found) == [("billing_daily", [5]), ("orders_daily", [6, 7])]
+    assert sorted(found) == [("stock_daily", [5]), ("orders_daily", [6, 7])]
 
 
 def test_two_workflows_in_one_namespace_never_mix(chinook: api.Chinook, tmp_path: Path) -> None:
@@ -72,7 +72,7 @@ def test_a_workflow_does_not_borrow_healthy_runs_from_another(
     store = api.in_memory()
     for day in range(1, 7):
         _ingest(store, chinook, tmp_path, "orders_daily", day, 401, False)
-    failing = _ingest(store, chinook, tmp_path, "billing_daily", 7, 402, True)
+    failing = _ingest(store, chinook, tmp_path, "stock_daily", 7, 402, True)
     with pytest.raises(api.InvestigationError, match="found 0"):
         api.investigate(store, failing, trace_id="b" * 32)
 
