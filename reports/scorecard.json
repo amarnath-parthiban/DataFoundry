@@ -2,6 +2,395 @@
   "schema_version": 1,
   "entries": [
     {
+      "id": "pa-020",
+      "label": "0.2.0",
+      "module": "pipeline_autopsy",
+      "module_name": "Pipeline Autopsy",
+      "version": "0.2.0",
+      "tag": "pa-v0.2.0",
+      "date": "2026-12-25",
+      "state": "released",
+      "summary": "Meets every check on the first simulated pipeline. On a second, harder one it misses a check on each set: small faults stay under its threshold, and it flags too many healthy runs on the holdout.",
+      "evaluations": [
+        {
+          "split": "development",
+          "name": "chinook_daily",
+          "evidence": "simulated",
+          "benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds",
+          "caveat": null,
+          "started_at": "2026-12-25T06:05:48.540341+00:00",
+          "report": "autopsy/v0.2.0/chinook_daily/development/autopsy_evaluation.json",
+          "page": "autopsy/v0.2.0/chinook_daily/development/autopsy_evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "AC@1",
+              "text": "Cause ranked first (AC@1) at least 0.70",
+              "measured": "1.00 of 126 cases",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "AC@1 baselines",
+              "text": "AC@1 above every baseline",
+              "measured": "1.00 against 0.86",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "AC@3",
+              "text": "Cause in the first three (AC@3) at least 0.90",
+              "measured": "1.00",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "false positives",
+              "text": "Healthy runs flagged at most 0.10",
+              "measured": "0 of 15",
+              "passed": true,
+              "interval_95": [
+                0.0,
+                0.204
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "latency",
+              "text": "Median time under 5 s",
+              "measured": "3 ms",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Cause ranked first (AC@1)",
+              "text": "1.00",
+              "meaning": "Of 126 simulated failures, 21 scenarios repeated"
+            },
+            {
+              "name": "Failure class named right",
+              "text": "0.98",
+              "meaning": "Late input, schema change, job error and three more"
+            },
+            {
+              "name": "Healthy runs flagged",
+              "text": "0 of 15",
+              "meaning": "Runs with nothing wrong that got a Suspect"
+            }
+          ],
+          "comparison": {
+            "measure": "Cause ranked first (AC@1)",
+            "value": 1.0,
+            "baselines": {
+              "Blame the earliest anomaly": 0.8571,
+              "Blame the symptom": 0.2381,
+              "Pick at random": 0.127
+            }
+          },
+          "facts": {
+            "Cases": "126",
+            "Scenarios": "21",
+            "Healthy controls": "15",
+            "Algorithm version": "2"
+          }
+        },
+        {
+          "split": "holdout",
+          "name": "chinook_daily",
+          "evidence": "simulated",
+          "benchmark": "The same 21 scenarios at two held-out magnitudes and five held-out seeds",
+          "caveat": null,
+          "started_at": "2026-12-25T06:07:30.257789+00:00",
+          "report": "autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.json",
+          "page": "autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.html",
+          "checks_met": 5,
+          "checks": [
+            {
+              "name": "AC@1",
+              "text": "Cause ranked first (AC@1) at least 0.70",
+              "measured": "1.00 of 210 cases",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "AC@1 baselines",
+              "text": "AC@1 above every baseline",
+              "measured": "1.00 against 0.86",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "AC@3",
+              "text": "Cause in the first three (AC@3) at least 0.90",
+              "measured": "1.00",
+              "passed": true,
+              "interval_95": [
+                0.845,
+                1.0
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "false positives",
+              "text": "Healthy runs flagged at most 0.10",
+              "measured": "1 of 25",
+              "passed": true,
+              "interval_95": [
+                0.007,
+                0.195
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "latency",
+              "text": "Median time under 5 s",
+              "measured": "3 ms",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Cause ranked first (AC@1)",
+              "text": "1.00",
+              "meaning": "Of 210 simulated failures, 21 scenarios repeated"
+            },
+            {
+              "name": "Failure class named right",
+              "text": "0.97",
+              "meaning": "Late input, schema change, job error and three more"
+            },
+            {
+              "name": "Healthy runs flagged",
+              "text": "1 of 25",
+              "meaning": "Runs with nothing wrong that got a Suspect"
+            }
+          ],
+          "comparison": {
+            "measure": "Cause ranked first (AC@1)",
+            "value": 1.0,
+            "baselines": {
+              "Blame the earliest anomaly": 0.8571,
+              "Blame the symptom": 0.2381,
+              "Pick at random": 0.1095
+            }
+          },
+          "facts": {
+            "Cases": "210",
+            "Scenarios": "21",
+            "Healthy controls": "25",
+            "Algorithm version": "2"
+          }
+        },
+        {
+          "split": "development",
+          "name": "chinook_marts",
+          "evidence": "simulated",
+          "benchmark": "21 failure scenarios injected into a second simulated pipeline with a shared dimension, a fan-out and retried Jobs, at three magnitudes and three seeds",
+          "caveat": null,
+          "started_at": "2026-12-25T06:08:52.012240+00:00",
+          "report": "autopsy/v0.2.0/chinook_marts/development/autopsy_evaluation.json",
+          "page": "autopsy/v0.2.0/chinook_marts/development/autopsy_evaluation.html",
+          "checks_met": 4,
+          "checks": [
+            {
+              "name": "AC@1",
+              "text": "Cause ranked first (AC@1) at least 0.70",
+              "measured": "0.86 of 189 cases",
+              "passed": true,
+              "interval_95": [
+                0.654,
+                0.95
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "AC@1 baselines",
+              "text": "AC@1 above every baseline",
+              "measured": "0.86 against 0.73",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "AC@3",
+              "text": "Cause in the first three (AC@3) at least 0.90",
+              "measured": "0.86",
+              "passed": false,
+              "interval_95": [
+                0.654,
+                0.95
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "false positives",
+              "text": "Healthy runs flagged at most 0.10",
+              "measured": "1 of 15",
+              "passed": true,
+              "interval_95": [
+                0.012,
+                0.298
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "latency",
+              "text": "Median time under 5 s",
+              "measured": "4 ms",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Cause ranked first (AC@1)",
+              "text": "0.86",
+              "meaning": "Of 189 simulated failures, 21 scenarios repeated"
+            },
+            {
+              "name": "Failure class named right",
+              "text": "0.98",
+              "meaning": "Late input, schema change, job error and three more"
+            },
+            {
+              "name": "Healthy runs flagged",
+              "text": "1 of 15",
+              "meaning": "Runs with nothing wrong that got a Suspect"
+            }
+          ],
+          "comparison": {
+            "measure": "Cause ranked first (AC@1)",
+            "value": 0.8571,
+            "baselines": {
+              "Blame the earliest anomaly": 0.7302,
+              "Blame the symptom": 0.2222,
+              "Pick at random": 0.1005
+            }
+          },
+          "facts": {
+            "Cases": "189",
+            "Scenarios": "21",
+            "Healthy controls": "15",
+            "Algorithm version": "2"
+          }
+        },
+        {
+          "split": "holdout",
+          "name": "chinook_marts",
+          "evidence": "simulated",
+          "benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds",
+          "caveat": null,
+          "started_at": "2026-12-25T06:10:28.566276+00:00",
+          "report": "autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.json",
+          "page": "autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.html",
+          "checks_met": 4,
+          "checks": [
+            {
+              "name": "AC@1",
+              "text": "Cause ranked first (AC@1) at least 0.70",
+              "measured": "0.95 of 210 cases",
+              "passed": true,
+              "interval_95": [
+                0.773,
+                0.992
+              ],
+              "decision": "met"
+            },
+            {
+              "name": "AC@1 baselines",
+              "text": "AC@1 above every baseline",
+              "measured": "0.95 against 0.72",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            },
+            {
+              "name": "AC@3",
+              "text": "Cause in the first three (AC@3) at least 0.90",
+              "measured": "0.95",
+              "passed": true,
+              "interval_95": [
+                0.773,
+                0.992
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "false positives",
+              "text": "Healthy runs flagged at most 0.10",
+              "measured": "4 of 25",
+              "passed": false,
+              "interval_95": [
+                0.064,
+                0.347
+              ],
+              "decision": "undecided"
+            },
+            {
+              "name": "latency",
+              "text": "Median time under 5 s",
+              "measured": "4 ms",
+              "passed": true,
+              "interval_95": null,
+              "decision": null
+            }
+          ],
+          "metrics": [
+            {
+              "name": "Cause ranked first (AC@1)",
+              "text": "0.95",
+              "meaning": "Of 210 simulated failures, 21 scenarios repeated"
+            },
+            {
+              "name": "Failure class named right",
+              "text": "0.97",
+              "meaning": "Late input, schema change, job error and three more"
+            },
+            {
+              "name": "Healthy runs flagged",
+              "text": "4 of 25",
+              "meaning": "Runs with nothing wrong that got a Suspect"
+            }
+          ],
+          "comparison": {
+            "measure": "Cause ranked first (AC@1)",
+            "value": 0.9524,
+            "baselines": {
+              "Blame the earliest anomaly": 0.7238,
+              "Blame the symptom": 0.1714,
+              "Pick at random": 0.0857
+            }
+          },
+          "facts": {
+            "Cases": "210",
+            "Scenarios": "21",
+            "Healthy controls": "25",
+            "Algorithm version": "2"
+          }
+        }
+      ]
+    },
+    {
       "id": "ic-prompt-version-3",
       "label": "prompt version 3, not released",
       "module": "intent_compiler",
@@ -14,6 +403,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "The 40 development Requests of 0.1.0 and 0.2.0",
           "caveat": null,
@@ -94,6 +484,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "60 new sealed Requests, 30 over Northwind and 30 over Chinook",
           "caveat": null,
@@ -187,6 +578,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Six public databases: the five of 0.2.0 and employees",
           "caveat": null,
@@ -307,6 +699,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "The 18 development defects of 0.1.0, three seeds",
           "caveat": null,
@@ -426,6 +819,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds",
           "caveat": null,
@@ -519,6 +913,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds",
           "caveat": null,
@@ -625,6 +1020,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
           "caveat": "Prompt version 2 was written from the misses on these same Requests.",
@@ -705,6 +1101,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "15 new sealed Requests over Northwind, 4 of which should be refused",
           "caveat": null,
@@ -798,6 +1195,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
           "caveat": null,
@@ -872,6 +1270,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "15 sealed Requests over Northwind, 4 of which should be refused",
           "caveat": null,
@@ -959,6 +1358,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "18 defects switched on one at a time in a sample service, three seeds",
           "caveat": null,
@@ -1060,6 +1460,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "6 sealed defects in the same sample service, three seeds",
           "caveat": null,
@@ -1166,6 +1567,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Five public databases, three seeds each",
           "caveat": null,
@@ -1260,6 +1662,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
           "caveat": null,
@@ -1367,6 +1770,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "CTU Financial, 8 tables",
           "caveat": "This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.",
@@ -1420,6 +1824,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
           "caveat": null,
@@ -1527,6 +1932,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "CTU Financial, 8 tables",
           "caveat": null,

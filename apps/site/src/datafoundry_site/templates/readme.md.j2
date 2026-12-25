@@ -4,9 +4,10 @@
 {% macro tally(result) %}{% if result is none %}none exists{% elif result.checks %}{{ result.met }} of {{ result.checks | length }} checks met{% else %}measured, no bar{% endif %}{% endmacro %}
 | Module | Latest release | Development set | Sealed holdout |
 | --- | --- | --- | --- |
+{% macro tallies(results) %}{% for result in results %}{{ result.evaluation.name ~ ": " if result.evaluation.name }}{{ tally(result) }}{{ "; " if not loop.last }}{% else %}{{ tally(none) }}{% endfor %}{% endmacro %}
 {% for module in modules %}
 {% set entry = latest[module.id] %}
-| [{{ module.name }}](https://amarnath-parthiban.github.io/DataFoundry/modules/{{ module.slug }}.html) | [{{ entry.label }}](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/{{ entry.tag }}), {{ entry.date }} | {{ tally(entry.development) }} | {{ tally(entry.holdout) }} |
+| [{{ module.name }}](https://amarnath-parthiban.github.io/DataFoundry/modules/{{ module.slug }}.html) | [{{ entry.label }}](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/{{ entry.tag }}), {{ entry.date }} | {{ tallies(entry.developments) }} | {{ tallies(entry.holdouts) }} |
 {% endfor %}
 
 | Module | Measure | Score | Simpler answers, same cases | Cases |
@@ -14,7 +15,8 @@
 {% for module in modules %}
 {% set entry = latest[module.id] %}
 {% set holdout = entry.holdout if entry.holdout and entry.holdout.comparison and not entry.holdout.evaluation.caveat %}
-{% set result = holdout or entry.development %}
-| {{ module.name }} | {{ result.comparison.measure }} | **{{ result.comparison.ours | two }}** | {% for name, value in result.comparison.baselines %}{{ name }} {{ value | two }}{{ "; " if not loop.last }}{% endfor %} | [{{ result.evaluation.split }}{{ ", simulated" if result.evaluation.evidence == "simulated" }}](reports/{{ result.evaluation.report.page or result.evaluation.report.data }}) |
+{% for result in (entry.holdouts if holdout else entry.developments) %}
+| {{ module.name }}{{ ", " ~ result.evaluation.name if result.evaluation.name }} | {{ result.comparison.measure }} | **{{ result.comparison.ours | two }}** | {% for name, value in result.comparison.baselines %}{{ name }} {{ value | two }}{{ "; " if not loop.last }}{% endfor %} | [{{ result.evaluation.split }}{{ ", simulated" if result.evaluation.evidence == "simulated" }}](reports/{{ result.evaluation.report.page or result.evaluation.report.data }}) |
+{% endfor %}
 {% endfor %}
 {% endautoescape %}

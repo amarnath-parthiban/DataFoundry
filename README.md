@@ -104,7 +104,7 @@ This table is generated from the release reports in [`reports/`](reports/), so i
 | [Data Mirage](https://amarnath-parthiban.github.io/DataFoundry/modules/data-mirage.html) | [0.1.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/dm-v0.1.0), 2 December 2026 | 3 of 5 checks met | none exists |
 | [Intent Compiler](https://amarnath-parthiban.github.io/DataFoundry/modules/intent-compiler.html) | [0.2.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/ic-v0.2.0), 18 December 2026 | 4 of 4 checks met | 2 of 4 checks met |
 | [ContractBreaker](https://amarnath-parthiban.github.io/DataFoundry/modules/contract-breaker.html) | [0.1.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/cb-v0.1.0), 10 December 2026 | 3 of 7 checks met | 3 of 6 checks met |
-| [Pipeline Autopsy](https://amarnath-parthiban.github.io/DataFoundry/modules/pipeline-autopsy.html) | [0.1.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.1.0), 23 December 2026 | 5 of 5 checks met | 5 of 5 checks met |
+| [Pipeline Autopsy](https://amarnath-parthiban.github.io/DataFoundry/modules/pipeline-autopsy.html) | [0.2.0](https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.2.0), 25 December 2026 | chinook_daily: 5 of 5 checks met; chinook_marts: 4 of 5 checks met | chinook_daily: 5 of 5 checks met; chinook_marts: 4 of 5 checks met |
 
 | Module | Measure | Score | Simpler answers, same cases | Cases |
 | --- | --- | --- | --- | --- |
@@ -112,13 +112,14 @@ This table is generated from the release reports in [`reports/`](reports/), so i
 | Data Mirage | Pair fidelity, mean of the databases' medians | **0.97** | Draw each column on its own 0.89 | [development](reports/mirage/v0.1.0/mirage_evaluation.json) |
 | Intent Compiler | Execution match | **0.45** | The same model, writing SQL 0.91 | [holdout](reports/intent/v0.2.0/holdout/intent_evaluation.html) |
 | ContractBreaker | Defects found | **0.61** | Plain Schemathesis 0.61 | [holdout, simulated](reports/contract/v0.1.0/holdout/contract_evaluation.html) |
-| Pipeline Autopsy | Cause ranked first (AC@1) | **1.00** | Blame the earliest anomaly 0.86; Blame the symptom 0.24; Pick at random 0.11 | [holdout, simulated](reports/autopsy/v0.1.0/holdout/autopsy_evaluation.html) |
+| Pipeline Autopsy, chinook_daily | Cause ranked first (AC@1) | **1.00** | Blame the earliest anomaly 0.86; Blame the symptom 0.24; Pick at random 0.11 | [holdout, simulated](reports/autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.html) |
+| Pipeline Autopsy, chinook_marts | Cause ranked first (AC@1) | **0.95** | Blame the earliest anomaly 0.72; Blame the symptom 0.17; Pick at random 0.09 | [holdout, simulated](reports/autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.html) |
 <!-- scorecard:end -->
 
 How to read it:
 
 - There is no overall score. A schema's recall and an API's defect count do not add up to anything.
-- **Simulated** means this project injected the defects or failures itself. On events from a real Airflow with 12 faults put in by hand, Pipeline Autopsy could judge 4 and ranked 3 first ([recorded result](docs/EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events)). No natural pipeline incident and no third-party API has been scored.
+- **Simulated** means this project injected the defects or failures itself. On events from a real Airflow with 12 faults put in by hand, Pipeline Autopsy could judge 4 and ranked 3 first ([recorded result](docs/EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events)). On a second, harder simulated pipeline it misses one check on each set ([why](docs/EVALUATION_STRATEGY.md#the-second-pipeline-s43)). No natural pipeline incident and no third-party API has been scored.
 - Schema Archaeologist's holdout for 0.2.0 found 8 of 8 Keys and 8 of 8 Relationships, but that set is retired: its 0.1.0 score had shaped the model. The table uses the development set instead.
 - The [scorecard](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html) has every release, check, interval and missed bar, one version that was scored and not released, and compares any two evaluations. Its data is in [`reports/scorecard.json`](reports/scorecard.json).
 

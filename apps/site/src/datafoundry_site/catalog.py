@@ -55,6 +55,8 @@ class ReportRef(_Strict):
 
 class Evaluation(_Strict):
     split: Split
+    # Which set of cases, when a release scores more than one; they are never pooled.
+    name: Text | None = None
     evidence: Literal["benchmark", "simulated"]
     benchmark: Text
     method: Text
@@ -81,8 +83,14 @@ class Release(_Strict):
     def _complete(self) -> "Release":
         name = f"{self.module} {self.version}"
         splits = [evaluation.split for evaluation in self.evaluations]
-        if splits not in (["development"], ["development", "holdout"]):
-            raise ValueError(f"{name}: evaluations must be development, then at most one holdout")
+        pair = ["development", "holdout"]
+        if splits != ["development"] and (not splits or splits != pair * (len(splits) // 2)):
+            raise ValueError(f"{name}: evaluations must be development, then its holdout")
+        if len(splits) > 2:
+            names = [evaluation.name for evaluation in self.evaluations]
+            sets = names[::2]
+            if None in sets or len(set(sets)) != len(sets) or names[1::2] != sets:
+                raise ValueError(f"{name}: name each pair of evaluations, once")
         if ("holdout" in splits) == (self.no_holdout is not None):
             raise ValueError(f"{name}: give a holdout, or say in no_holdout why there is none")
         return self

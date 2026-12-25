@@ -180,8 +180,8 @@ for (const section of all("[data-compare]")) {
     entry.evaluations.map((evaluation) => ({
       ...evaluation,
       module: entry.module,
-      key: `${entry.id}-${evaluation.split}`,
-      label: `${entry.label}, ${evaluation.split}`,
+      key: [entry.id, evaluation.name, evaluation.split].filter(Boolean).join("-"),
+      label: [entry.label, evaluation.name, evaluation.split].filter(Boolean).join(", "),
     })),
   );
   const [module, first, second] = ["module", "first", "second"].map((name) =>

@@ -58,7 +58,7 @@
 <div class="evaluations">
 {% for result in entry.results %}
 <article class="evaluation">
-<h3>{{ "Sealed holdout" if result.evaluation.split == "holdout" else "Development set" }} {{ parts.strip(result) }} <span class="note">{{ parts.tally(result) }}</span></h3>
+<h3>{{ "Sealed holdout" if result.evaluation.split == "holdout" else "Development set" }}{{ ", " ~ result.evaluation.name if result.evaluation.name }} {{ parts.strip(result) }} <span class="note">{{ parts.tally(result) }}</span></h3>
 <p>{{ result.evaluation.benchmark }}</p>
 {% if result.evaluation.caveat %}<p class="caveat">{{ result.evaluation.caveat }}</p>{% endif %}
 {{ parts.metrics(result) }}
