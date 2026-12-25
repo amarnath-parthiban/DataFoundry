@@ -1032,7 +1032,7 @@ def test_autopsy_eval_writes_its_reports_once(
     small = manifest.model_copy(
         update={"magnitudes": {"severe": 0.75}, "scenarios": (manifest.get("job-error-report"),)}
     )
-    monkeypatch.setattr(autopsy, "load_scenarios", lambda: small)
+    monkeypatch.setattr(autopsy, "load_scenarios", lambda workflow: small)
     out = tmp_path / "eval"
 
     assert main.run(["autopsy", "eval", "--out", str(out)]) == 0
