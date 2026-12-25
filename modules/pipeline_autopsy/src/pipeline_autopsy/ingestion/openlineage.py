@@ -107,6 +107,7 @@ _BrokenReferencesSchema = Literal[
     "urn:datafoundry:facets:1-0-0:DataFoundryBrokenReferencesOutputDatasetFacet"
 ]
 BROKEN_REFERENCES_SCHEMA = get_args(_BrokenReferencesSchema)[0]
+_MAX_COUNT = 2**63 - 1  # a producer's larger number would overflow the ranker's floats
 
 
 class BrokenReference(BaseModel):
@@ -116,8 +117,9 @@ class BrokenReference(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     claim: str = Field(pattern=r"^finding:orphaned_values:", max_length=1000)
-    distinctCount: int = Field(ge=1)  # noqa: N815
-    missingCount: int = Field(ge=1)  # noqa: N815 - of those, how many the other table lacks
+    distinctCount: int = Field(ge=1, le=_MAX_COUNT)  # noqa: N815
+    # Of those, how many the other table lacks.
+    missingCount: int = Field(ge=1, le=_MAX_COUNT)  # noqa: N815
 
 
 class BrokenReferencesFacet(BaseModel):
@@ -127,7 +129,7 @@ class BrokenReferencesFacet(BaseModel):
 
     producer: str = Field(alias="_producer", min_length=1)
     schema_url: _BrokenReferencesSchema = Field(alias="_schemaURL")
-    findings: tuple[BrokenReference, ...]
+    findings: tuple[BrokenReference, ...] = Field(max_length=1000)
 
 
 def broken_references(output_facets: Facets) -> BrokenReferencesFacet | None:

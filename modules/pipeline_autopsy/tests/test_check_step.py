@@ -163,6 +163,8 @@ def test_the_facet_alone_is_an_input_for_broken_references(
         "text",
         {},
         _facet(TrackId=0),
+        _facet(TrackId=10**400),  # more than a float holds
+        _facet(**{f"c{i}": 1 for i in range(1001)}),
         _facet() | {"_schemaURL": BROKEN_REFERENCES_SCHEMA.replace("1-0-0", "2-0-0")},
         _facet() | {"findings": [{"claim": "a row value", "distinctCount": 1, "missingCount": 1}]},
         {name: value for name, value in _facet().items() if name != "_schemaURL"},

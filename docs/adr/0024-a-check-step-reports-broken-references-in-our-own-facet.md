@@ -28,4 +28,4 @@ Schema Archaeologist can say that a column refers to a table and that some of it
 - An Investigation of events without the facet is exactly what it was, so the ranking's algorithm version stays 2. No code before this wrote the facet, so no stored Investigation had one to read.
 - The facet cannot say that a check missed the Relationship. A Relationship that is found in the failing run only, with orphans that were always there, looks like a new failure.
 - The schema URL is a name, not an address that resolves. A producer outside this repository needs this ADR, or a published JSON Schema, to write the facet.
-- Any producer can write the facet, so a claim is untrusted text, as every node id and column name in an event already is. It is escaped in the report, and at most 1,000 characters long.
+- Any producer can write the facet, so a claim is untrusted text, as every node id and column name in an event already is. It is escaped in the report and in the terminal. A claim longer than 1,000 characters, more than 1,000 findings, or a count above 2^63 - 1 makes the facet malformed.
