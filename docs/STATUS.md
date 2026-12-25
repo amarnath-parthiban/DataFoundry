@@ -92,6 +92,7 @@ What each module does today, with the tickets, migrations and releases behind it
 ## Local API and review page
 
 - `serve` runs the local HTTP API (`apps/api`, FastAPI) on 127.0.0.1 only: read-only lists and reports (Intent Compiler's Plans and PlanRuns too, issue #189, and ContractBreaker's ContractRuns with their Violations and replay commands, roadmap item S1.5) plus Verdict posts with a CSRF token (ticket 019, ADR 0015); `apps/web` is a Vite, React and TypeScript review page over it, styled by the report kit (Verdicts on a run's claims, each under its Evidence and the least certain first, undecided claims included, roadmap item S1.2; then lists of the stored records), which `serve` serves once built, behind a CSP and with the CSRF token written into it (issue #213).
+- The Plans tab builds an Intent's text from choices (one table, joins from the schema graph, filters, measures and groups), with no model; `intent compile --file` stays the only validator (roadmap item S5.4).
 - `status` shows what is configured and the latest executions of every module, and `storage list` and `storage clear` show and clear the local folders (roadmap item S5.3).
 - `demo` analyzes a bundled Chinook without its declared keys and serves the page over in-memory state, with no app database, model or Node.js; the page opens on an Overview of the sources and the latest executions, and Review shows the accepted claims as exported text (roadmap item S5.1, ADR 0025).
 

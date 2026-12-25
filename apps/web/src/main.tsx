@@ -5,6 +5,18 @@ import "../../../packages/report_kit/src/report_kit/templates/kit.css";
 import "./app.css";
 import { type ReactNode, StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import {
+  type Ask,
+  type Catalog,
+  type Column,
+  FUNCTIONS,
+  MAX_PARTS,
+  fits,
+  joined,
+  operators,
+  takesValue,
+  write,
+} from "./intent";
 
 type Value = string | number | boolean | null;
 type Row = Record<string, Value>;
@@ -1128,6 +1140,291 @@ function Contracts({ runId }: { runId?: string }) {
   );
 }
 
+/** Builds an Intent's text from choices (roadmap item S5.4). It sends nothing: the CLI checks,
+ * compiles and runs the Intent, so the page gains no write (ticket 019). */
+function IntentForm() {
+  const [source, setSource] = useState("");
+  return (
+    <section className="records build">
+      <h2>Build an Intent</h2>
+      <Load<{ name: string }[]>
+        path="/api/sources"
+        draw={(sources) => (
+          <p>
+            <label>
+              Source{" "}
+              <select value={source} onChange={(e) => setSource(e.target.value)}>
+                <option value="">Choose a source</option>
+                {sources.map((s) => (
+                  <option key={s.name}>{s.name}</option>
+                ))}
+              </select>
+            </label>
+          </p>
+        )}
+      />
+      {source && (
+        <Load<Catalog>
+          key={source}
+          path={`/api/intent-catalog?source=${encodeURIComponent(source)}`}
+          draw={(catalog) =>
+            catalog.refusal || !catalog.snapshot_id ? (
+              <Problem
+                text={catalog.refusal ?? `${source} has no snapshot yet. Run: datafoundry analyze ${source}`}
+              />
+            ) : (
+              <IntentParts catalog={catalog} />
+            )
+          }
+        />
+      )}
+    </section>
+  );
+}
+
+const NOTHING: Omit<Ask, "table"> = { joins: [], filters: [], groups: [], measures: [] };
+
+function IntentParts({ catalog }: { catalog: Catalog }) {
+  const [ask, setAsk] = useState<Ask>({ table: "", ...NOTHING });
+  const change = (part: Partial<Ask>) => setAsk({ ...ask, ...part });
+  const { columns: available } = joined(catalog, ask);
+  const family = (name: string) => available.find((c) => c.name === name)?.family ?? "other";
+  const tables = [ask.table, ...ask.joins.map((j) => j.join.parent_table)];
+  const place = (from: number) =>
+    from ? `${tables[from]}, by ${ask.joins[from - 1].join.child_columns.join(", ")}` : ask.table;
+  const offered = tables
+    .flatMap((table, from) => (catalog.joins ?? []).filter((j) => j.child_table === table).map((join) => ({ from, join })))
+    .filter((o) => !ask.joins.some((j) => j.from === o.from && j.join === o.join));
+  const options = (fit: (c: Column) => boolean) =>
+    tables.map((_, from) => {
+      const own = available.filter((c) => c.from === from && fit(c));
+      return (
+        own.length > 0 && (
+          <optgroup key={from} label={place(from)}>
+            {own.map((c) => (
+              <option key={c.name}>{c.name}</option>
+            ))}
+          </optgroup>
+        )
+      );
+    });
+  const replace = <T,>(items: T[], at: number, item: T) => items.map((old, i) => (i === at ? item : old));
+  const without = <T,>(items: T[], at: number) => items.filter((_, i) => i !== at);
+  /** Takes the last join away, with every choice that named one of its columns. */
+  const unjoin = () => {
+    const joins = ask.joins.slice(0, -1);
+    const left = new Set(joined(catalog, { ...ask, joins }).columns.map((c) => c.name));
+    change({
+      joins,
+      filters: ask.filters.filter((f) => left.has(f.column)),
+      groups: ask.groups.filter((g) => left.has(g)),
+      measures: ask.measures.filter((m) => !m.column || left.has(m.column)),
+    });
+  };
+  const remove = (what: string, onClick: () => void) => (
+    <button type="button" className="button" aria-label={`Remove ${what}`} onClick={onClick}>
+      Remove
+    </button>
+  );
+  const { text, problems } = write(catalog, ask);
+
+  return (
+    <>
+      <p>
+        <label>
+          Rows of{" "}
+          <select value={ask.table} onChange={(e) => setAsk({ table: e.target.value, ...NOTHING })}>
+            <option value="">Choose a table</option>
+            {catalog.tables.map((t) => (
+              <option key={t.qualified_name}>{t.qualified_name}</option>
+            ))}
+          </select>
+        </label>
+      </p>
+      {ask.table && (
+        <>
+          <fieldset>
+            <legend>Joined tables</legend>
+            <p className="none">
+              {catalog.joins === null
+                ? `No completed analysis says which tables belong together. Run: datafoundry analyze ${catalog.name}`
+                : "These follow the source's known Relationships. A row with no match stays, with empty columns."}
+            </p>
+            <ul>
+              {ask.joins.map((_, i) => (
+                <li key={i}>
+                  {place(i + 1)} {i === ask.joins.length - 1 && remove(place(i + 1), unjoin)}
+                </li>
+              ))}
+            </ul>
+            {offered.length > 0 && ask.joins.length < MAX_PARTS && (
+              <select
+                aria-label="Add a joined table"
+                value=""
+                onChange={(e) => change({ joins: [...ask.joins, offered[Number(e.target.value)]] })}
+              >
+                <option value="">Add a table</option>
+                {offered.map(({ from, join }, i) => (
+                  <option key={i} value={i}>
+                    {join.parent_table}, by {join.child_columns.join(", ")} of {tables[from]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </fieldset>
+          <fieldset>
+            <legend>Filters</legend>
+            <p className="none">Every filter must hold. An empty value passes only “is empty”.</p>
+            <ul>
+              {ask.filters.map((f, i) => {
+                const set = (part: Partial<typeof f>) =>
+                  change({ filters: replace(ask.filters, i, { ...f, ...part }) });
+                const kind = family(f.column);
+                return (
+                  <li key={i}>
+                    <span className="mono">{f.column}</span>
+                    <select
+                      aria-label={`Comparison for ${f.column}`}
+                      value={f.op}
+                      onChange={(e) => set({ op: e.target.value })}
+                    >
+                      {operators(kind).map(([op, words]) => (
+                        <option key={op} value={op}>
+                          {words}
+                        </option>
+                      ))}
+                    </select>
+                    {takesValue(f.op) && (
+                      <input
+                        type={kind === "temporal" ? "date" : "text"}
+                        aria-label={`Value for ${f.column}`}
+                        value={f.value}
+                        onChange={(e) => set({ value: e.target.value })}
+                      />
+                    )}
+                    {remove(`the filter on ${f.column}`, () => change({ filters: without(ask.filters, i) }))}
+                  </li>
+                );
+              })}
+            </ul>
+            {ask.filters.length < MAX_PARTS && (
+              <select
+                aria-label="Add a filter"
+                value=""
+                onChange={(e) => {
+                  const column = e.target.value;
+                  change({ filters: [...ask.filters, { column, op: operators(family(column))[0][0], value: "" }] });
+                }}
+              >
+                <option value="">Add a filter on</option>
+                {options(() => true)}
+              </select>
+            )}
+          </fieldset>
+          <fieldset>
+            <legend>Measures</legend>
+            <p className="none">Without a measure, the result is the rows themselves.</p>
+            <ul>
+              {ask.measures.map((m, i) => (
+                <li key={i}>
+                  {FUNCTIONS.find(([fn]) => fn === m.fn)?.[1]}
+                  {m.fn !== "count" && (
+                    <select
+                      aria-label={`Column for measure ${i + 1}`}
+                      value={m.column}
+                      onChange={(e) =>
+                        change({ measures: replace(ask.measures, i, { ...m, column: e.target.value }) })
+                      }
+                    >
+                      <option value="">Choose a column</option>
+                      {options((c) => fits(m.fn, c.family))}
+                    </select>
+                  )}
+                  {remove(`measure ${i + 1}`, () => change({ measures: without(ask.measures, i) }))}
+                </li>
+              ))}
+            </ul>
+            {ask.measures.length < MAX_PARTS && (
+              <select
+                aria-label="Add a measure"
+                value=""
+                onChange={(e) => change({ measures: [...ask.measures, { fn: e.target.value, column: "" }] })}
+              >
+                <option value="">Add a measure</option>
+                {FUNCTIONS.map(([fn, words]) => (
+                  <option key={fn} value={fn}>
+                    {words}
+                  </option>
+                ))}
+              </select>
+            )}
+          </fieldset>
+          <fieldset>
+            <legend>For each</legend>
+            <ul>
+              {ask.groups.map((g, i) => (
+                <li key={g}>
+                  <span className="mono">{g}</span>
+                  {remove(`the group ${g}`, () => change({ groups: without(ask.groups, i) }))}
+                </li>
+              ))}
+            </ul>
+            {ask.groups.length < MAX_PARTS && (
+              <select
+                aria-label="Add a group"
+                value=""
+                onChange={(e) => change({ groups: [...ask.groups, e.target.value] })}
+              >
+                <option value="">Add a column</option>
+                {options((c) => !ask.groups.includes(c.name))}
+              </select>
+            )}
+          </fieldset>
+          <h3>The Intent</h3>
+          {text === undefined ? (
+            <ul className="none" role="status">
+              {problems.map((p, i) => (
+                <li key={i}>{p}</li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <pre tabIndex={0} role="region" aria-label="Intent text">
+                {text}
+              </pre>
+              <p>
+                <button type="button" className="button" onClick={() => save(text)}>
+                  Save intent.yaml
+                </button>
+              </p>
+              <p>
+                Nothing is checked or run here. In the folder you saved it to, this command checks the Intent and prints
+                its Plan, with the Plan's ID. Then <code>datafoundry intent run &lt;plan-id&gt;</code> runs it. Neither
+                works on the source of <code>datafoundry demo</code>, which is kept in memory only.
+              </p>
+              <input
+                className="command mono"
+                readOnly
+                value={`datafoundry intent compile --source ${catalog.name} --file intent.yaml`}
+                aria-label="Command that checks the Intent"
+                onClick={(e) => e.currentTarget.select()}
+              />
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function save(text: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/yaml" }));
+  link.download = "intent.yaml";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 function App() {
   const { place, id } = useRoute();
   const tab = place === "plan-runs" ? "plans" : place;
@@ -1233,6 +1530,7 @@ function App() {
         {place === "plan-runs" && id && <PlanRunDetail key={id} id={id} />}
         {tab === "plans" && !id && (
           <>
+            <IntentForm />
             <Records
               path="/api/plans"
               title="Plans"

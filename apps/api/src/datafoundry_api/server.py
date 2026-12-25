@@ -158,6 +158,16 @@ def create_app(
         return _json(autopsy.build_report(store, investigation_id).model_dump_json())
 
     # Intent Compiler, read-only (issue #189): an Approval over HTTP needs its own threat model.
+    @app.get("/api/intent-catalog")
+    def intent_catalog(source: str) -> Response:
+        """What an Intent over `source` may name: its latest snapshot's tables, and the joins that
+        `intent compile` finds known. The page builds an Intent's text from it (roadmap item S5.4);
+        checking, compiling and running that text stay CLI commands."""
+        found = intent.SchemaArchaeologistSources(adapters).source(source)
+        if found is None:
+            raise LookupError(f"No DataSource named {source!r} is registered.")
+        return _json(found.model_dump_json())
+
     @app.get("/api/plans")
     def list_plans() -> list[rows.Row]:
         return rows.plans(intents)
