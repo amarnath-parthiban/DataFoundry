@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>What did not work | DataFoundry</title>
+<meta name="description" content="Ideas DataFoundry measured and dropped: name embeddings, recalibration from Verdicts, SQL written by a model, SDV as the default, a private generator and model re-ranking.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body class="">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+<div class="wrap site-head-row">
+<a class="wordmark" href="index.html">
+<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path class="mark-a" d="M2 19H24V24H2Z"/><path class="mark-b" d="M4 9H8V17H4ZM9.5 5H13.5V17H9.5ZM15 11H19V17H15ZM20.5 7H22.5V17H20.5Z"/></svg>
+DataFoundry</a>
+<nav aria-label="Site">
+<ul>
+<li><a href="index.html#modules">Modules</a></li>
+<li><a href="scorecard.html">Scorecard</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" tabindex="-1">
+<div class="steel page-hero">
+<div class="wrap">
+<h1>What did not work</h1>
+<p>Six ideas that looked right, and why each was dropped or held back. The numbers are read from the experiments' own files.</p>
+</div>
+</div>
+<div class="wrap page-body">
+<section id="embeddings">
+<h2>Name embeddings for finding Relationships</h2>
+<p class="lede">The idea: a language model's embeddings would see that two differently named columns mean the same thing.</p>
+<div class="table-wrap"><table>
+<caption class="note">Schema Archaeologist, each database scored by a model trained on the others</caption>
+<thead><tr><th scope="col">Variant</th><th scope="col">Relationship F1</th><th scope="col">Log loss, lower is better</th></tr></thead>
+<tbody>
+<tr><th scope="row">Without embeddings</th><td>0.866</td><td>0.0740</td></tr>
+<tr><th scope="row">With embeddings</th><td>0.874</td><td>0.0774</td></tr>
+</tbody>
+</table></div>
+<p>F1 rose a little, but the scores became less trustworthy: log loss got worse on 3 of 5 databases. Log loss was the measure chosen for such decisions, because F1 here can move on a single link that crosses the threshold. The gain did not justify making the scores depend on a second model.</p>
+<p class="links"><a href="experiments/name-embeddings.json">Experiment data (JSON)</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/EVALUATION_STRATEGY.md#experiment-name-embeddings-dropped">What was measured</a></p>
+</section>
+<section id="recalibration">
+<h2>Learning from a person's Verdicts</h2>
+<p class="lede">The idea: once a person has accepted or rejected some claims, use those answers to correct the other scores for that database.</p>
+<div class="table-wrap"><table>
+<caption class="note">A quarter of the claims judged, five databases, 20 random draws</caption>
+<thead><tr><th scope="col">Variant</th><th scope="col">Relationship F1</th><th scope="col">Log loss, lower is better</th></tr></thead>
+<tbody>
+<tr><th scope="row">Scores left alone</th><td>0.839</td><td>0.0697</td></tr>
+<tr><th scope="row">Shifted</th><td>0.868</td><td>0.0722</td></tr>
+<tr><th scope="row">Shifted and scaled</th><td>0.855</td><td>0.0773</td></tr>
+</tbody>
+</table></div>
+<p>F1 rose, yet both corrections made log loss worse, and the rule set beforehand was that it must fall. A few Verdicts are too little to fit a correction on. What stayed is simpler: a claim a person rejected is not selected again.</p>
+<p class="links"><a href="experiments/verdict-recalibration-postgresql.json">Experiment data (JSON)</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/.wayfinder/017-sa-verdict-learning.md">Decision record</a></p>
+</section>
+<section id="sql">
+<h2>Letting the model answer in SQL</h2>
+<p class="lede">The idea: local models know SQL better than our own format, so let the model write SQL, translate it into a typed Intent, and never run the SQL.</p>
+<div class="table-wrap"><table>
+<caption class="note">Intent Compiler, prompt version 3</caption>
+<thead><tr><th scope="col">Check</th><th scope="col">Requests it was built on</th><th scope="col">Sealed holdout</th></tr></thead>
+<tbody>
+<tr><th scope="row">Outcome accuracy</th><td>0.95, met</td><td>0.68, missed</td></tr>
+<tr><th scope="row">Execution match on compile cases</th><td>0.96, met</td><td>0.55, missed</td></tr>
+</tbody>
+</table></div>
+<p>It met every bar on the Requests it was developed against, and missed 2 on Requests it had never seen. The agreed condition was both, so the earlier version was put back. On the first set alone it looked ready to ship.</p>
+<p class="links"><a href="scorecard.html#ic-prompt-version-3">Its line on the scorecard</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0018-intent-compiler-compiles-a-typed-ir.md">Decision record</a></p>
+</section>
+<section id="sdv">
+<h2>SDV as the default generator</h2>
+<p class="lede">The idea: use the best-known library for synthetic data instead of writing a generator.</p>
+<div class="table-wrap"><table>
+<caption class="note">Data Mirage, five databases, three seeds, the same pass bar for both</caption>
+<thead><tr><th scope="col">Generator</th><th scope="col">Databases that pass</th><th scope="col">Column fidelity</th><th scope="col">Time for all five</th></tr></thead>
+<tbody>
+<tr><th scope="row">Our copula</th><td>3 of 5</td><td>0.91 to 1.00</td><td>63 s</td></tr>
+<tr><th scope="row">SDV&#39;s copula</th><td>2 of 5</td><td>0.78 to 1.00</td><td>130 s</td></tr>
+</tbody>
+</table></div>
+<p>Both use a Gaussian copula. With keys, links and audit held the same, SDV's matched the columns less closely and passed on fewer databases. It also brings about 40 packages and a licence that is not open source. It stays as an optional extra, so anyone can repeat the comparison. This tests one of SDV's models one table at a time. It says nothing about the rest of the library.</p>
+<p class="links"><a href="mirage/sdv-comparison/comparison.md">Results by database</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0011-sdv-as-an-optional-generator.md">Decision record</a></p>
+</section>
+<section id="privacy">
+<h2>A differentially private generator</h2>
+<p class="lede">The idea: add calibrated noise, and offer a mathematical privacy guarantee in place of a measured risk.</p>
+<div class="table-wrap"><table>
+<caption class="note">Data Mirage, three seeds for each privacy budget (epsilon)</caption>
+<thead><tr><th scope="col">Database</th><th scope="col">Epsilon tried</th><th scope="col">Budgets that pass</th></tr></thead>
+<tbody>
+<tr><th scope="row">northwind</th><td>0.1 to 10</td><td>0 of 7</td></tr>
+<tr><th scope="row">pagila</th><td>0.1 to 10</td><td>0 of 7</td></tr>
+<tr><th scope="row">adventureworks</th><td>0.1 to 10</td><td>0 of 7</td></tr>
+<tr><th scope="row">chinook</th><td>0.1 to 10</td><td>3 of 7</td></tr>
+<tr><th scope="row">tpch</th><td>0.1 to 10</td><td>2 of 7</td></tr>
+</tbody>
+</table></div>
+<p>On 3 of the 5 databases no budget met the whole bar, and on the others only the weaker ones did (a larger epsilon protects less). The guarantee would also have been partial, because row counts, value ranges and links between tables lie outside it. It is kept as a labelled experiment, and nothing here is called private.</p>
+<p class="links"><a href="mirage/dp-experiment-postgres/curves.json">Data, larger databases (JSON)</a> <a href="mirage/dp-experiment/curves.json">Data, small databases (JSON)</a> <a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0013-dp-generator-stays-an-experiment.md">Decision record</a></p>
+</section>
+<section id="reranking">
+<h2>A model that re-ranks causes</h2>
+<p class="lede">The idea: let a language model reorder the suspected causes of a pipeline failure.</p>
+<p>This one was stopped before it was built. A one-hour check came first: the plain ranker already put the true cause first (AC@1 1.00 of 126 cases), so on that set a model had nothing to win. The set was simulated and too easy, which is the real finding. Pipeline Autopsy 0.2.0 added a harder one, and <a href="scorecard.html#pa-020">its results</a> do leave room, so the question can be asked again.</p>
+<p class="links"><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/.wayfinder/220-pa-llm-reranking.md">Decision record</a></p>
+</section>
+</div>
+</main>
+<footer class="site-foot">
+<div class="wrap foot-cols">
+<div class="foot-lead">
+<p class="wordmark">DataFoundry</p>
+<p>Five data engineering tools on one local bench. Every result on this site is read from a report file you can open.</p>
+</div>
+<nav aria-label="Modules">
+<h2>Modules</h2>
+<ul><li><a href="modules/schema-archaeologist.html">Schema Archaeologist</a></li><li><a href="modules/data-mirage.html">Data Mirage</a></li><li><a href="modules/intent-compiler.html">Intent Compiler</a></li><li><a href="modules/contract-breaker.html">ContractBreaker</a></li><li><a href="modules/pipeline-autopsy.html">Pipeline Autopsy</a></li></ul>
+</nav>
+<nav aria-label="This site">
+<h2>This site</h2>
+<ul>
+<li><a href="scorecard.html">Scorecard and benchmark reports</a></li>
+<li><a href="did-not-work.html" aria-current="page">What did not work</a></li>
+<li><a href="scorecard.json">Scorecard data (JSON)</a></li>
+<li><a href="architecture.html">Architecture</a></li>
+<li><a href="start.html">Get started</a></li>
+</ul>
+</nav>
+<nav aria-label="Repository">
+<h2>Repository</h2>
+<ul>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry">Source on GitHub</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/releases">Releases</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs">Documentation</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/docs/adr">Decision records</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/issues">Open issues</a></li>
+<li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/LICENSE">MIT license</a></li>
+</ul>
+</nav>
+</div>
+</footer>
+</body>
+</html>

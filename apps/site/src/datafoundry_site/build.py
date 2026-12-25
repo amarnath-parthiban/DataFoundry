@@ -21,7 +21,7 @@ from typing import Any
 from jinja2 import Environment, StrictUndefined
 from pydantic import ValidationError
 
-from datafoundry_site import demos
+from datafoundry_site import attempts, demos
 from datafoundry_site.catalog import Candidate, Catalog, Module, Release, before, load
 from datafoundry_site.results import ReportError, Result, read
 from report_kit import environment, stylesheet
@@ -129,6 +129,7 @@ def render(root: Path) -> dict[Path, str]:
         "index.html": {"walk": demos.walkthrough(reports), "walk_path": demos.WALKTHROUGH},
         "scorecard.html": {"compare": [_plain(entry) for entry in scored]},
         "architecture.html": {},
+        "did-not-work.html": _attempts(reports, scored),
         "start.html": {},
         "modules/schema-archaeologist.html": {"graph": demos.schema_graph(reports)},
         "modules/data-mirage.html": {"data": demos.distributions(reports)},
@@ -172,6 +173,23 @@ def render(root: Path) -> dict[Path, str]:
         jinja.get_template("readme.md.j2").render(**shared).strip() + "\n",
     )
     return written
+
+
+def _attempts(reports: Path, scored: list[Entry]) -> dict[str, Any]:
+    """What the page of dropped ideas shows. Two of them are scorecard entries already."""
+    by_id = {entry.id: entry for entry in scored}
+    sql, first, ranker = by_id["ic-prompt-version-3"], by_id["pa-010"], by_id["pa-020"]
+    if not _held_out(sql).misses or sql.development.misses:
+        raise ReportError("prompt version 3 no longer meets development and misses the holdout")
+    return {
+        "embeddings": attempts.embeddings(reports),
+        "recalibration": attempts.recalibration(reports),
+        "sdv": attempts.sdv(reports),
+        "privacy": attempts.privacy(reports),
+        "sql": sql,
+        "ranked": next(check for check in first.development.checks if check.key == "AC@1"),
+        "ranker": ranker,
+    }
 
 
 def _held_out(entry: Entry) -> Result:

@@ -15,7 +15,7 @@ from typing import Any, Literal
 import pytest
 from playwright.sync_api import Browser, Page, expect, sync_playwright
 
-from datafoundry_site import demos
+from datafoundry_site import attempts, demos
 from datafoundry_site.build import entries, main, render
 from datafoundry_site.catalog import load
 from datafoundry_site.results import ReportError, read
@@ -25,6 +25,7 @@ PAGES = (
     "index.html",
     "scorecard.html",
     "architecture.html",
+    "did-not-work.html",
     "start.html",
     "modules/schema-archaeologist.html",
     "modules/data-mirage.html",
@@ -304,6 +305,38 @@ def test_a_walkthrough_that_no_longer_holds_is_refused(repo_root: Path, tmp_path
     path.write_text(json.dumps(record), encoding="utf-8")
     with pytest.raises(ValueError, match="survived the copy"):
         demos.walkthrough(root / "reports")
+
+
+def test_a_dropped_idea_is_refused_once_its_report_stops_supporting_the_text(
+    repo_root: Path, tmp_path: Path
+) -> None:
+    reports = _copy(repo_root, tmp_path) / "reports"
+
+    def change(path: str, edit: Callable[[Json], None]) -> None:
+        record = json.loads((reports / path).read_text(encoding="utf-8"))
+        edit(record)
+        (reports / path).write_text(json.dumps(record), encoding="utf-8")
+
+    change(attempts.EMBEDDINGS, lambda r: r["pooled"]["with"].update(mean_log_loss=0.01))
+    with pytest.raises(ReportError, match="log loss worse"):
+        attempts.embeddings(reports)
+    change(
+        attempts.RECALIBRATION,
+        lambda r: r["results"]["0.25"]["pooled"]["shift"]["relationship_log_loss"].update(mean=0.0),
+    )
+    with pytest.raises(ReportError, match="log loss worse"):
+        attempts.recalibration(reports)
+    change(attempts.DP, lambda r: r["curves"]["northwind"][-1].update(passed=True))
+    with pytest.raises(ReportError, match="passes on northwind"):
+        attempts.privacy(reports)
+
+    def fail_everywhere(record: Json) -> None:
+        for database in record["databases"]:
+            database["seeds"][0]["missed"] = ["median_column_fidelity"]
+
+    change(f"{attempts.SDV}/gaussian_copula/mirage_evaluation.json", fail_everywhere)
+    with pytest.raises(ReportError, match="fewer databases"):
+        attempts.sdv(reports)
 
 
 def _copy(repo_root: Path, tmp_path: Path) -> Path:
