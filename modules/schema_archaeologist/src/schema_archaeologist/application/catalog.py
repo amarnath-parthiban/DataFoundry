@@ -18,7 +18,7 @@ from schema_archaeologist.application.ports import (
 from schema_archaeologist.domain.diff import diff_structures
 from schema_archaeologist.domain.errors import CatalogError, ProductionSourceError
 from schema_archaeologist.domain.scoring import ScoringModel
-from schema_archaeologist.domain.sources import DataSource, new_data_source
+from schema_archaeologist.domain.sources import DataSource, is_source_name, new_data_source
 from schema_archaeologist.domain.structure import SchemaSnapshot
 
 logger = logging.getLogger(__name__)
@@ -101,7 +101,9 @@ def mark_source(adapters: Adapters, name: str, *, production: bool) -> DataSourc
 def get_source(adapters: Adapters, name: str) -> DataSource:
     source = adapters.sources.get_by_name(name)
     if source is None:
-        raise CatalogError(f"No source named {name!r}. Add it with `datafoundry source add`.")
+        # The message is logged, and a URL given in place of a name can hold a password.
+        quoted = f"No source named {name!r}." if is_source_name(name) else "No source of that name."
+        raise CatalogError(f"{quoted} Add it with `datafoundry source add`.")
     return source
 
 

@@ -18,6 +18,10 @@ _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,62}")
 _ENV_VAR = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
+def is_source_name(text: str) -> bool:
+    return _NAME.fullmatch(text) is not None
+
+
 class SourceKind(StrEnum):
     POSTGRESQL = "postgresql"
     SQLITE = "sqlite"
@@ -56,7 +60,7 @@ def new_data_source(
 ) -> DataSource:
     """Validate a registration. Error messages never echo the URL. A MySQL or MariaDB server
     on another machine needs `allow_remote`, since its certificate is not verified."""
-    if not _NAME.fullmatch(name):
+    if not is_source_name(name):
         raise CatalogError(
             "A source name is 1-63 letters, digits, '_', '.' or '-',"
             " starting with a letter or digit."

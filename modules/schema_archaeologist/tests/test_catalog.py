@@ -173,6 +173,9 @@ def test_unknown_source_and_snapshot_are_refused(adapters: api.Adapters) -> None
 
     with pytest.raises(api.CatalogError, match="No source"):
         api.get_source(adapters, "missing")
+    with pytest.raises(api.CatalogError, match="No source of that name") as refused:
+        api.mark_source(adapters, "postgresql://ana:secret@db/shop", production=True)
+    assert "secret" not in str(refused.value)
     with pytest.raises(api.CatalogError, match="No snapshot"):
         api.get_snapshot(adapters, uuid4())
 
