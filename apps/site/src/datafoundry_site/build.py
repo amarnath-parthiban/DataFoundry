@@ -65,12 +65,20 @@ class Entry:
         return _day(self.on)
 
     @property
+    def developments(self) -> tuple[Result, ...]:
+        return tuple(r for r in self.results if r.evaluation.split == "development")
+
+    @property
+    def holdouts(self) -> tuple[Result, ...]:
+        return tuple(r for r in self.results if r.evaluation.split == "holdout")
+
+    @property
     def development(self) -> Result:
-        return self.results[0]
+        return self.developments[0]
 
     @property
     def holdout(self) -> Result | None:
-        return self.results[1] if len(self.results) > 1 else None
+        return self.holdouts[0] if self.holdouts else None
 
 
 def entries(catalog: Catalog, reports: Path) -> list[Entry]:
@@ -209,6 +217,7 @@ def _plain_result(result: Result) -> dict[str, Any]:
     evaluation = result.evaluation
     return {
         "split": evaluation.split,
+        "name": evaluation.name,
         "evidence": evaluation.evidence,
         "benchmark": evaluation.benchmark,
         "caveat": evaluation.caveat,

@@ -14,6 +14,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "The 40 development Requests of 0.1.0 and 0.2.0",
           "caveat": null,
@@ -94,6 +95,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "60 new sealed Requests, 30 over Northwind and 30 over Chinook",
           "caveat": null,
@@ -187,6 +189,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Six public databases: the five of 0.2.0 and employees",
           "caveat": null,
@@ -307,6 +310,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "The 18 development defects of 0.1.0, three seeds",
           "caveat": null,
@@ -426,6 +430,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds",
           "caveat": null,
@@ -519,6 +524,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds",
           "caveat": null,
@@ -625,6 +631,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
           "caveat": "Prompt version 2 was written from the misses on these same Requests.",
@@ -705,6 +712,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "15 new sealed Requests over Northwind, 4 of which should be refused",
           "caveat": null,
@@ -798,6 +806,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "40 written Requests over Northwind, 12 of which should be refused",
           "caveat": null,
@@ -872,6 +881,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "15 sealed Requests over Northwind, 4 of which should be refused",
           "caveat": null,
@@ -959,6 +969,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "18 defects switched on one at a time in a sample service, three seeds",
           "caveat": null,
@@ -1060,6 +1071,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "simulated",
           "benchmark": "6 sealed defects in the same sample service, three seeds",
           "caveat": null,
@@ -1166,6 +1178,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Five public databases, three seeds each",
           "caveat": null,
@@ -1260,6 +1273,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
           "caveat": null,
@@ -1367,6 +1381,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "CTU Financial, 8 tables",
           "caveat": "This holdout is retired. Its 0.1.0 score informed the 0.2.0 model, so a perfect score here cannot be told apart from adaptation. MusicBrainz is the sealed set for the next release.",
@@ -1420,6 +1435,7 @@
       "evaluations": [
         {
           "split": "development",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "Five public databases: AdventureWorks, Chinook, Northwind, Pagila and TPC-H",
           "caveat": null,
@@ -1527,6 +1543,7 @@
         },
         {
           "split": "holdout",
+          "name": null,
           "evidence": "benchmark",
           "benchmark": "CTU Financial, 8 tables",
           "caveat": null,

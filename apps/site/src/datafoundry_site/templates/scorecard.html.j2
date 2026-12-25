@@ -3,6 +3,7 @@
 {% block description %}Every DataFoundry release with its pass bar, development and sealed holdout results, 95% intervals, limits and full reports.{% endblock %}
 
 {% macro row_mark(result) %}{{ parts.strip(result) }} <span class="note">{{ parts.tally(result) }}</span>{% endmacro %}
+{% macro row_marks(results) %}{% for result in results %}{% if result.evaluation.name %}<span class="note">{{ result.evaluation.name }}</span> {% endif %}{{ row_mark(result) }}{% if not loop.last %}<br>{% endif %}{% else %}{{ row_mark(none) }}{% endfor %}{% endmacro %}
 
 {% block hero %}
 <div class="steel page-hero">
@@ -30,8 +31,8 @@
 <tr data-module="{{ entry.module.id }}"{% if not entry.release %} class="preliminary"{% endif %}>
 <th scope="row">{{ parts.stamp(entry.module.slug, 22) }}<a href="#{{ entry.id }}">{{ entry.module.name }} {{ entry.label }}</a></th>
 <td>{{ entry.date }}</td>
-<td>{{ row_mark(entry.development) }}</td>
-<td>{% if entry.release or entry.candidate %}{{ row_mark(entry.holdout) }}{% else %}<span class="note">Opened at a release</span>{% endif %}</td>
+<td>{{ row_marks(entry.developments) }}</td>
+<td>{% if entry.release or entry.candidate %}{{ row_marks(entry.holdouts) }}{% else %}<span class="note">Opened at a release</span>{% endif %}</td>
 <td>{{ best.metrics[0].name }} <b>{{ best.metrics[0].text }}</b> <span class="note">{{ best.evaluation.split }}</span></td>
 </tr>
 {% endfor %}
@@ -72,8 +73,8 @@
 </header>
 {% for result in entry.results %}
 {% set evaluation = result.evaluation %}
-<section class="scored" aria-label="{{ entry.module.name }} {{ entry.label }}, {{ evaluation.split }}">
-<h4>{{ "Sealed holdout" if evaluation.split == "holdout" else "Development set" }} {{ row_mark(result) }}</h4>
+<section class="scored" aria-label="{{ entry.module.name }} {{ entry.label }}, {{ evaluation.name ~ ", " if evaluation.name }}{{ evaluation.split }}">
+<h4>{{ "Sealed holdout" if evaluation.split == "holdout" else "Development set" }}{{ ", " ~ evaluation.name if evaluation.name }} {{ row_mark(result) }}</h4>
 <p><b>{{ evaluation.benchmark }}.</b> {{ evaluation.method }}{% if evaluation.evidence == "simulated" %} The faults were injected by this project.{% endif %}</p>
 {% if evaluation.caveat %}<p class="caveat">{{ evaluation.caveat }}</p>{% endif %}
 <div class="scored-cols">
