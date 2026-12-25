@@ -2,13 +2,13 @@
 id: "021"
 title: Several users, sign-in and deployment (#81)
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "000"
 blocked_by: []
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-24 from issue #81.
+Status: decided 2026-12-25 (see Resolution). Drafted 2026-12-24 from issue #81.
 
 ## Question
 
@@ -51,3 +51,11 @@ Reopen it when a named person needs to share one installation. That starts with 
 
 1. Close #81 as not planned (A), or keep it open at P3 as a reminder?
 2. If a second person did need access, would a read-only published report cover it? The release reports on the public site already work that way.
+
+## Resolution
+
+Decided by the maintainer on 2026-12-25.
+
+- **Option A: not planned.** Issue #81 is closed.
+- Taken up again only when a named person needs to share one installation, and then with a new map and a new threat model first.
+- Question 2, whether a read-only published report would serve a second person, was not answered. Nothing depends on it.

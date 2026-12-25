@@ -2,13 +2,13 @@
 id: "022"
 title: OpenTelemetry tracing (#86)
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "000"
 blocked_by: ["013", "019"]
 ---
 
-Status: proposed, needs the maintainer's decision. Drafted 2026-12-24 from issue #86.
+Status: decided 2026-12-25 (see Resolution). Drafted 2026-12-24 from issue #86.
 
 ## Question
 
@@ -46,3 +46,10 @@ An adapter in `apps/cli` turns the existing events into spans and writes them to
 ## Questions for the maintainer
 
 1. Close #86 (A), keep it open without the label (B), or build the file exporter now (C)?
+
+## Resolution
+
+Decided by the maintainer on 2026-12-25.
+
+- **Option A: not planned.** Issue #86 is closed.
+- Ticket 013 keeps the trigger, a separate worker or a live event producer. The ticket or ADR that adds either one decides on tracing too.
