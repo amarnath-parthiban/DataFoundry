@@ -1,4 +1,5 @@
-"""The ports the use cases orchestrate through. Repositories offer no update or delete (rule 10)."""
+"""The ports the use cases orchestrate through. Repositories offer no update or delete (rule 10),
+except of a DataSource's production flag, which is a setting and not a record."""
 
 from collections.abc import Sequence
 from contextlib import AbstractContextManager
@@ -97,6 +98,8 @@ class DataSourceRepository(Protocol):
     def list(self) -> list[DataSource]:
         """Every DataSource, newest first."""
         ...
+
+    def set_production(self, source_id: UUID, production: bool) -> None: ...
 
 
 class SnapshotRepository(Protocol):

@@ -40,6 +40,8 @@ class DataSource(BaseModel):
     url: str
     password_env: str | None
     added_at: datetime
+    # No module opens a source marked production (issue #185).
+    production: bool = False
 
 
 def new_data_source(
@@ -50,6 +52,7 @@ def new_data_source(
     password_env: str | None,
     added_at: datetime,
     allow_remote: bool = False,
+    production: bool = False,
 ) -> DataSource:
     """Validate a registration. Error messages never echo the URL. A MySQL or MariaDB server
     on another machine needs `allow_remote`, since its certificate is not verified."""
@@ -101,6 +104,7 @@ def new_data_source(
         url=url,
         password_env=password_env,
         added_at=added_at,
+        production=production,
     )
 
 

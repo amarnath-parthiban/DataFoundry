@@ -233,6 +233,28 @@ def test_verdict_revision_downgrades_and_upgrades(app_url: str, analyzed: api.An
 
 
 @pytest.mark.postgres
+def test_production_revision_leaves_existing_sources_unmarked(app_url: str) -> None:
+    """0015 marks no source that was registered before it, and the flag is stored and cleared."""
+    adapters = api.connect(app_url)
+    name = f"marked-{uuid4().hex[:8]}"
+    source = api.add_source(adapters, name=name, url="sqlite:///shop.db", production=True)
+    assert api.get_source(adapters, name) == source
+    config = Config(ALEMBIC_INI)
+    config.set_main_option("sqlalchemy.url", app_url.replace("%", "%%"))
+    command.downgrade(config, "0014")
+    command.upgrade(config, "head")
+
+    assert not api.readable_source(adapters, name).production
+    marked = api.mark_source(adapters, name, production=True)
+    assert api.get_source(adapters, name) == marked == source
+    with pytest.raises(api.ProductionSourceError):
+        api.readable_source(adapters, name)
+    api.mark_source(adapters, name, production=False)
+    assert not api.readable_source(adapters, name).production
+    assert [s.production for s in api.list_sources(adapters) if s.name == name] == [False]
+
+
+@pytest.mark.postgres
 def test_claim_kind_revision_refuses_unknown_kinds_and_downgrades(
     app_url: str, engine: Engine, analyzed: api.AnalysisRun
 ) -> None:

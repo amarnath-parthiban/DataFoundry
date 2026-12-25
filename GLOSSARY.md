@@ -9,7 +9,7 @@ The boundary that owns data sources and everything derived from them. There is o
 _Avoid_: Project, tenant, environment
 
 **DataSource**:
-A system that holds data and can be connected to, such as a database.
+A system that holds data and can be connected to, such as a database. It can be marked production, and then no module connects to it; what is already stored about it stays readable.
 _Avoid_: Connection, database (when meaning the registered source)
 
 **DataAsset**:

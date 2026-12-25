@@ -55,6 +55,68 @@ def _log_lines(tmp_path: Path, command: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
+def test_a_production_source_is_refused_until_the_mark_is_cleared(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def refused(*args: str) -> None:
+        assert main.run([*args]) == 1
+        assert "'music' is marked production" in capsys.readouterr().err
+
+    def production() -> bool:
+        assert main.run(["source", "list", "--json"]) == 0
+        (row,) = json.loads(capsys.readouterr().out)
+        return bool(row["production"])
+
+    url = f"sqlite:///{music_db.as_posix()}"
+    assert main.run(["source", "add", "music", url, "--production"]) == 0
+    capsys.readouterr()
+    assert production()
+    refused("snapshot", "take", "music")
+    assert main.run(["source", "mark", "music"]) == 2  # says which mark, or nothing changes
+    capsys.readouterr()
+    assert main.run(["source", "mark", "music", "--not-production"]) == 0
+    assert capsys.readouterr().out == "music not production\n"
+    assert not production()
+
+    assert main.run(["snapshot", "take", "music"]) == 0
+    assert main.run(["analyze", "music"]) == 0
+    run_id = capsys.readouterr().out.split()[-2]
+    written = tmp_path / "artists.yaml"
+    written.write_text(
+        "source: music\nsteps:\n  - {name: a, op: read, table: main.artist}\n", encoding="utf-8"
+    )
+    compiled = ["intent", "compile", "--source", "music", "--file", str(written)]
+    assert main.run(compiled) == 0
+    plan_id = capsys.readouterr().out.split()[1].rstrip(",")
+
+    assert main.run(["source", "mark", "music", "--production"]) == 0
+    assert capsys.readouterr().out == "music production\n"
+    refused("snapshot", "take", "music")
+    refused("analyze", "music")
+    refused("generate", run_id, "--out", str(tmp_path / "copy.sqlite"))
+    refused("intent", "run", plan_id)
+    assert main.run(compiled) == 1
+    assert "[production_source]" in "".join(capsys.readouterr())
+    assert not (tmp_path / "copy.sqlite").exists()
+    # What is already stored stays readable.
+    assert main.run(["report", run_id, "--out", str(tmp_path / "report")]) == 0
+    assert main.run(["intent", "plan", plan_id]) == 0
+
+
+def test_a_production_source_is_refused_before_its_password_is_asked_for(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("LIVE_PASSWORD", raising=False)
+    url = "postgresql://reader@127.0.0.1/live"
+    add = ["source", "add", "live", url, "--password-env", "LIVE_PASSWORD", "--production"]
+    assert main.run(add) == 0
+    for argv in (["snapshot", "take", "live"], ["analyze", "live"]):
+        assert main.run(argv) == 1
+        err = capsys.readouterr().err
+        assert "marked production" in err
+        assert "LIVE_PASSWORD" not in err
+
+
 def test_source_snapshot_and_diff(
     music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -685,7 +747,7 @@ def test_lists_are_newest_first_filtered_and_hold_no_password(
     ]
     assert main.run(["source", "list"]) == 0
     out = capsys.readouterr().out
-    assert out.split()[:4] == ["name", "kind", "url", "created"]
+    assert out.split()[:5] == ["name", "kind", "url", "created", "production"]
     assert secret not in out
 
     snapshots = listed("snapshot", "list", "--source", "listed")

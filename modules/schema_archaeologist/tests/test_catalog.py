@@ -1,7 +1,10 @@
 """Use cases end to end on a real SQLite source with in-memory app state."""
 
+import logging
 import sqlite3
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -105,6 +108,64 @@ def test_duplicate_source_name_is_refused(adapters: api.Adapters, database: Path
     _add(adapters, database)
     with pytest.raises(api.CatalogError, match="already exists"):
         _add(adapters, database)
+
+
+class _NeverOpened:
+    """A reader and a probe that fail the test when a source is opened."""
+
+    def read(self, source: api.DataSource, password: str | None) -> Any:
+        pytest.fail("the source was read")
+
+    def open(self, source: api.DataSource, password: str | None) -> Any:
+        pytest.fail("the source was opened")
+
+
+def test_a_production_source_is_refused_before_any_connection(
+    adapters: api.Adapters, database: Path
+) -> None:
+    fetched_before_the_mark = _add(adapters, database)
+    snapshot = api.take_snapshot(adapters, fetched_before_the_mark, None).snapshot
+    run = api.analyze(adapters, fetched_before_the_mark, None, trace_id="0" * 32)
+    guarded = replace(adapters, reader=_NeverOpened(), probe=_NeverOpened())
+    api.mark_source(guarded, "music", production=True)
+
+    with pytest.raises(api.ProductionSourceError, match="'music' is marked production"):
+        api.readable_source(guarded, "music")
+    with pytest.raises(api.ProductionSourceError):
+        api.take_snapshot(guarded, fetched_before_the_mark, None)
+    with pytest.raises(api.ProductionSourceError):
+        api.analyze(guarded, fetched_before_the_mark, None, trace_id="0" * 32)
+
+    # The refusals stored nothing, and what was stored before the mark is still readable.
+    assert api.list_runs(guarded) == [run]
+    assert api.list_snapshots(guarded, "music") == [snapshot]
+    assert api.build_report(guarded, run.id).source_name == "music"
+    assert api.export_run(guarded, run.id)
+
+    api.mark_source(adapters, "music", production=False)
+    assert api.take_snapshot(adapters, fetched_before_the_mark, None).unchanged
+
+
+def test_the_production_flag_is_set_on_adding_or_later_and_logged(
+    adapters: api.Adapters, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO):
+        plain = api.add_source(adapters, name="plain", url="sqlite:///plain.db")
+        live = api.add_source(adapters, name="live", url="sqlite:///live.db", production=True)
+        cleared = api.mark_source(adapters, "live", production=False)
+
+    assert (plain.production, live.production, cleared.production) == (False, True, False)
+    assert api.get_source(adapters, "live") == cleared
+    assert [
+        (r.__dict__["event"], r.__dict__["source_name"], r.__dict__["production"])
+        for r in caplog.records
+    ] == [
+        ("source.added", "plain", False),
+        ("source.added", "live", True),
+        ("source.marked", "live", False),
+    ]
+    with pytest.raises(api.CatalogError, match="No source"):
+        api.mark_source(adapters, "missing", production=True)
 
 
 def test_unknown_source_and_snapshot_are_refused(adapters: api.Adapters) -> None:

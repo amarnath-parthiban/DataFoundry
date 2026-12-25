@@ -56,6 +56,7 @@ app.add_typer(intent_app, name="intent")
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
     ("source", "add"): "source add",
+    ("source", "mark"): "source mark",
     ("source", "list"): "source list",
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
@@ -205,12 +206,38 @@ def source_add(
             "verified, so use a trusted network.",
         ),
     ] = False,
+    production: Annotated[
+        bool,
+        typer.Option("--production", help="Mark it production: listed, but never read."),
+    ] = False,
 ) -> None:
     """Register a DataSource. Prints its ID."""
     source = api.add_source(
-        adapters(), name=name, url=url, password_env=password_env, allow_remote=allow_remote
+        adapters(),
+        name=name,
+        url=url,
+        password_env=password_env,
+        allow_remote=allow_remote,
+        production=production,
     )
     typer.echo(source.id)
+
+
+@source_app.command("mark")
+def source_mark(
+    name: Annotated[str, typer.Argument(help="The source's name.")],
+    production: Annotated[
+        bool,
+        typer.Option(
+            "--production/--not-production",
+            help="Whether every module refuses to read the source.",
+        ),
+    ],
+) -> None:
+    """Mark a DataSource as production, or clear the mark. No module opens a source marked
+    production; what is already stored about it stays readable."""
+    source = api.mark_source(adapters(), name, production=production)
+    typer.echo(f"{source.name} {'production' if source.production else 'not production'}")
 
 
 AsJson = Annotated[bool, typer.Option("--json", help="Print JSON instead of a table.")]
@@ -229,7 +256,7 @@ def snapshot_take(
 ) -> None:
     """Snapshot a source's structure. Prints the snapshot ID and whether it is new."""
     wired = adapters()
-    data_source = api.get_source(wired, source)
+    data_source = api.readable_source(wired, source)
     result = api.take_snapshot(wired, data_source, _password(data_source))
     typer.echo(f"{result.snapshot.id} {'unchanged' if result.unchanged else 'created'}")
 
@@ -269,7 +296,7 @@ def analyze(
 ) -> None:
     """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
     wired = adapters()
-    data_source = api.get_source(wired, source)
+    data_source = api.readable_source(wired, source)
     config = None
     if model is not None:
         scoring_model, sha256 = api.load_model(model)
@@ -1437,7 +1464,9 @@ def intent_run(
     found = _uuid(plan_id, "Plan")
     attempt = intent.plan_report(store, found).attempt
     sa_adapters = adapters()
-    password = _password(api.get_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    password = (
+        _password(api.readable_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    )
     run, outcome = intent.run(
         store,
         intent.SchemaArchaeologistSources(sa_adapters),

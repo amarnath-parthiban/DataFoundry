@@ -107,6 +107,17 @@ def _dataset(state: State, run_id: uuid.UUID, out: Path) -> str:
     return str(generation.dataset.id)
 
 
+def test_a_production_source_is_listed_as_one_and_its_records_stay_readable(
+    state: State, client: TestClient, run_id: uuid.UUID
+) -> None:
+    api.mark_source(state.adapters, "shop", production=True)
+    assert [(s["name"], s["production"]) for s in client.get("/api/sources").json()] == [
+        ("shop", True)
+    ]
+    assert client.get(f"/api/runs/{run_id}").status_code == 200
+    assert client.get("/api/snapshots", params={"source": "shop"}).status_code == 200
+
+
 def test_lists_and_reports_are_the_cli_rows_and_report_json(
     state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
 ) -> None:
@@ -118,6 +129,7 @@ def test_lists_and_reports_are_the_cli_rows_and_report_json(
         ("pg", "postgresql://reader@127.0.0.1/db"),
         ("shop", sources[1]["url"]),
     ]
+    assert [s["production"] for s in sources] == [False, False]
     (snapshot,) = client.get("/api/snapshots", params={"source": "shop"}).json()
     assert (snapshot["assets"], snapshot["unchanged"]) == (3, False)
     (run,) = client.get("/api/runs").json()
@@ -718,6 +730,16 @@ def test_every_tab_renders_its_stored_examples_without_a_console_error(desk: Des
         _open(desk, address)
         expect(desk.page.get_by_role("alert")).to_have_count(0)
     assert errors == []
+
+
+@pytest.mark.browser
+def test_a_production_source_is_shown_as_one(desk: Desk, state: State) -> None:
+    api.mark_source(state.adapters, "shop", production=True)
+    _open(desk, "sources")
+    expect(desk.page.get_by_role("columnheader", name="Production")).to_be_visible()
+    expect(desk.page.get_by_role("row").filter(has_text="shop")).to_contain_text("yes")
+    _open(desk, "sources/shop")
+    expect(desk.page.locator(".facts > div").filter(has_text="Production")).to_contain_text("yes")
 
 
 @pytest.mark.browser

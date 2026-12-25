@@ -16,7 +16,7 @@ from schema_archaeologist.application.ports import (
     VerdictRepository,
 )
 from schema_archaeologist.domain.diff import diff_structures
-from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.errors import CatalogError, ProductionSourceError
 from schema_archaeologist.domain.scoring import ScoringModel
 from schema_archaeologist.domain.sources import DataSource, new_data_source
 from schema_archaeologist.domain.structure import SchemaSnapshot
@@ -52,6 +52,7 @@ def add_source(
     url: str,
     password_env: str | None = None,
     allow_remote: bool = False,
+    production: bool = False,
 ) -> DataSource:
     source = new_data_source(
         id=uuid4(),
@@ -60,6 +61,7 @@ def add_source(
         password_env=password_env,
         added_at=datetime.now(UTC),
         allow_remote=allow_remote,
+        production=production,
     )
     if adapters.sources.get_by_name(name) is not None:
         raise CatalogError(f"A source named {name!r} already exists.")
@@ -72,15 +74,49 @@ def add_source(
             "source_id": str(source.id),
             "source_name": name,
             "kind": source.kind.value,
+            "production": production,
         },
     )
     return source
+
+
+def mark_source(adapters: Adapters, name: str, *, production: bool) -> DataSource:
+    """Set or clear the production flag of a registered DataSource."""
+    source = get_source(adapters, name)
+    adapters.sources.set_production(source.id, production)
+    logger.info(
+        "Marked source %s as %s",
+        name,
+        "production" if production else "not production",
+        extra={
+            "event": events.SOURCE_MARKED,
+            "source_id": str(source.id),
+            "source_name": name,
+            "production": production,
+        },
+    )
+    return source.model_copy(update={"production": production})
 
 
 def get_source(adapters: Adapters, name: str) -> DataSource:
     source = adapters.sources.get_by_name(name)
     if source is None:
         raise CatalogError(f"No source named {name!r}. Add it with `datafoundry source add`.")
+    return source
+
+
+def refuse_production(adapters: Adapters, source: DataSource) -> None:
+    """Raise ProductionSourceError if the source is marked production. Reads the flag from the
+    catalog again: `source` may have been fetched before it was marked."""
+    if (adapters.sources.get(source.id) or source).production:
+        raise ProductionSourceError(source.name)
+
+
+def readable_source(adapters: Adapters, name: str) -> DataSource:
+    """The DataSource to open. A module that connects to a registered source gets it here, not
+    from `get_source`, so that one marked production is refused before any connection."""
+    source = get_source(adapters, name)
+    refuse_production(adapters, source)
     return source
 
 
@@ -91,6 +127,7 @@ def list_sources(adapters: Adapters) -> list[DataSource]:
 
 def take_snapshot(adapters: Adapters, source: DataSource, password: str | None) -> SnapshotResult:
     """Read the source's structure. An unchanged content hash returns the latest snapshot."""
+    refuse_production(adapters, source)
     started = time.perf_counter()
     structure = adapters.reader.read(source, password)
     content_hash = structure.content_hash()

@@ -56,7 +56,7 @@ modules/intent_compiler/
 packages/ai/                       ask a local Ollama model pinned by digest, and check its answer's numbers (ADR 0014)
 packages/report_kit/               the look and navigation every report page shares (ADR 0012)
 packages/source_access/            attach a source to DuckDB read-only (ADR 0006)
-migrations/                        Alembic revisions for the app database (0001-0014)
+migrations/                        Alembic revisions for the app database (0001-0015)
 scripts/verify.py                  end-to-end verification (docs/VERIFICATION.md)
 ```
 
@@ -147,7 +147,7 @@ autopsy simulate --scenario <id> --seed N --magnitude mild|severe|x --out <dir> 
 
 ## State
 
-- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. At migration `0014` it has 26 tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`; Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2); Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `narration` and `model_invocation` (migration 0004) and `suspect_verdict` (0011); ContractBreaker's `contract`, `contract_run`, `contract_violation` and `contract_verdict` (0007), `contract_run_report` (0009) and `contract_run_request` (0012); and Intent Compiler's `intent`, `intent_plan`, `intent_approval`, `intent_model_invocation`, `plan_run` and `plan_run_event` (0010). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
+- **App database:** PostgreSQL, from `DATAFOUNDRY_DATABASE_URL`, migrated by Alembic. At migration `0015` it has 26 tables: Schema Archaeologist's `workspace`, `data_source`, `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict`; Data Mirage's `synthetic_dataset`, which has no foreign key into Schema Archaeologist's tables (rule 2); Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `narration` and `model_invocation` (migration 0004) and `suspect_verdict` (0011); ContractBreaker's `contract`, `contract_run`, `contract_violation` and `contract_verdict` (0007), `contract_run_report` (0009) and `contract_run_request` (0012); and Intent Compiler's `intent`, `intent_plan`, `intent_approval`, `intent_model_invocation`, `plan_run` and `plan_run_event` (0010). Nested documents are JSONB, validated by Pydantic and carrying a `schema_version` ([ADR 0003](adr/0003-hybrid-app-state-with-trigger-immutability.md)).
 - **Immutability (rule 10):** triggers raise on UPDATE, DELETE and TRUNCATE of every table except `workspace` and `data_source`. Repositories offer no update or delete.
 - **Files under `~/.datafoundry/`:** JSONL logs, one per invocation; reports; evaluations; the benchmark cache; SyntheticDatasets' SQLite files, Parquet folders and JSON records under `datasets/`; and Intent Compiler's run folders under `intent-runs/`.
 - **Sources** are only ever read: read-only transactions on PostgreSQL, and `mode=ro` on SQLite. The one database DataFoundry writes data into is a SyntheticDataset's new PostgreSQL output, which it creates itself.

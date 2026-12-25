@@ -146,10 +146,14 @@ def run_plan(
     code_commit: str | None = None,
     clock: Clock = _now,
 ) -> tuple[PlanRun, Outcome]:
-    """Run a stored Plan. Refuses to start, storing nothing, without a matching Approval when
-    one is needed, or when an export has no `out` or its folder exists (ticket 406). A source
-    whose read tables changed since the Plan is a failed run, `source_changed` (ticket 407)."""
+    """Run a stored Plan. Refuses to start, storing nothing, when its source is marked production
+    (issue #185), without a matching Approval when one is needed, or when an export has no `out`
+    or its folder exists (ticket 406). A source whose read tables changed since the Plan is a
+    failed run, `source_changed` (ticket 407)."""
     attempt, plan = planned(store, plan_id)
+    source = sources.source(plan.source)
+    if source is not None and source.refusal is not None:
+        raise IntentRefusedError.one("production_source", source.refusal)
     approval = _approval(store, attempt, plan)
     _exports_allowed(plan, out)
     run_id = uuid4()
