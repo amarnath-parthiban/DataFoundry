@@ -429,6 +429,9 @@ def test_the_schema_graph_filters_and_shows_one_claims_evidence(page: Page) -> N
 @pytest.mark.browser
 def test_the_scorecard_filters_and_compares(page: Page) -> None:
     page.goto("scorecard.html")
+    row = page.locator(".overview-table tbody tr")
+    expect(row.filter(has_text="Pipeline Autopsy 0.2.0")).to_contain_text("Injected faults")
+    expect(row.filter(has_text="Data Mirage 0.1.0")).to_contain_text("Public databases")
     cards = page.locator(".certificate:visible")
     everything = cards.count()
     page.get_by_role("button", name="Intent Compiler").click()

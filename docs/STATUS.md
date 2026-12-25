@@ -95,7 +95,7 @@ What each module does today, with the tickets, migrations and releases behind it
 
 ## Public website
 
-- `apps/site` generates the website that GitHub Pages serves, `reports/scorecard.json` and the README's results from `reports/catalog.json` and the release reports (ADR 0023). `datafoundry-site --check` and a test fail when a generated file is out of date.
+- `apps/site` generates the website that GitHub Pages serves, `reports/scorecard.json` and the README's results from `reports/catalog.json` and the release reports (ADR 0023). The scorecard page shows all five modules' releases with each check's interval and decision, and says which results come from injected faults (roadmap item S5.2). `datafoundry-site --check` and a test fail when a generated file is out of date.
 - `scripts/demo_platform.py` runs Schema Archaeologist, Data Mirage, Intent Compiler and Pipeline Autopsy on one database. Its recorded run is in `reports/platform/2026-12-24/`, and the website's front page is drawn from it.
 
 ## Where decisions live
