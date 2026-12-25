@@ -59,7 +59,7 @@ def _keeps_workflows_apart(store: api.Store, chinook: api.Chinook, folder: Path)
         for i in api.incidents(store, NAMESPACE)
         if i.job_name in ("orders_daily", "stock_daily")
     ]
-    assert sorted(found) == [("stock_daily", [5]), ("orders_daily", [6, 7])]
+    assert sorted(found) == [("orders_daily", [6, 7]), ("stock_daily", [5])]
 
 
 def test_two_workflows_in_one_namespace_never_mix(chinook: api.Chinook, tmp_path: Path) -> None:
