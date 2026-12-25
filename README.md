@@ -118,7 +118,7 @@ This table is generated from the release reports in [`reports/`](reports/), so i
 How to read it:
 
 - There is no overall score. A schema's recall and an API's defect count do not add up to anything.
-- **Simulated** means this project injected the defects or failures itself. No recorded pipeline incident and no third-party API has been scored.
+- **Simulated** means this project injected the defects or failures itself. On events from a real Airflow with 12 faults put in by hand, Pipeline Autopsy could judge 4 and ranked 3 first ([recorded result](docs/EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events)). No natural pipeline incident and no third-party API has been scored.
 - Schema Archaeologist's holdout for 0.2.0 found 8 of 8 Keys and 8 of 8 Relationships, but that set is retired: its 0.1.0 score had shaped the model. The table uses the development set instead.
 - The [scorecard](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html) has every release, check, interval and missed bar, one version that was scored and not released, and compares any two evaluations. Its data is in [`reports/scorecard.json`](reports/scorecard.json).
 
