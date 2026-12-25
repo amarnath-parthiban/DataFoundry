@@ -158,12 +158,14 @@ Intent Compiler 0.2.0 ships prompt version 2, written from those development mis
 
 ## The web page and API
 
-`datafoundry serve` runs a local HTTP API over the same app state and serves the web page in `apps/web` at `http://127.0.0.1:8000/`. The page opens on a review desk: the latest analysis run's claims that have no Verdict yet, undecided ones included, least certain first, each with its Evidence, to accept or reject in place. Its tabs list the sources, runs, synthetic datasets, Investigations, ContractRuns with their Violations, and Plans. Every row opens its record, whose address you can copy or reload. Build it once; it needs Node.js:
+`datafoundry serve` runs a local HTTP API over the same app state and serves the web page in `apps/web` at `http://127.0.0.1:8000/`. The page opens on an Overview: each source with the claims that wait for a Verdict in its latest run, and the ten latest executions of any module. Review shows a run's claims that have no Verdict yet, undecided ones included, least certain first, each with its Evidence, to accept or reject in place. Its tabs list the sources, runs, synthetic datasets, Investigations, ContractRuns with their Violations, and Plans. Every row opens its record, whose address you can copy or reload. Review also shows the run's accepted claims as Mermaid, DBML or SQL. The built page is in the repository, so Node.js is needed only to change it (`npm ci` and `npm run build` in `apps/web`):
 
 ```sh
-cd apps/web && npm ci && npm run build && cd ../..
+uv run datafoundry demo             # the page on a bundled sample, in memory: no app database
 uv run datafoundry serve            # http://127.0.0.1:8000/ (--port to change, --web for another build)
 ```
+
+`demo` analyzes a bundled copy of [Chinook](https://github.com/lerocha/chinook-database) (MIT) with its declared keys removed, using the model that never trained on it. It keeps nothing: Ctrl+C forgets its Verdicts. `--port` changes the port and `--no-browser` leaves the browser closed.
 
 The API answers this machine only and has no login. Every write carries a per-process token that only the served page holds, and the page runs under a strict Content Security Policy ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)). Do not run it on a machine you share. For page development, `npm run dev` serves the page at `http://127.0.0.1:5173` through a proxy to the API; that page can browse but not post a Verdict.
 

@@ -2,6 +2,7 @@
 
 import uuid
 from collections import Counter
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 from contract_breaker import api as contract
@@ -26,6 +27,84 @@ def sources(adapters: api.Adapters) -> list[Row]:
         }
         for s in api.list_sources(adapters)
     ]
+
+
+def overview(
+    adapters: api.Adapters,
+    records: mirage.DatasetRepository,
+    store: autopsy.Store,
+    intents: intent.IntentStore,
+    contracts: contract.ContractRunRepository,
+) -> dict[str, list[Row]]:
+    """Each source with its latest run and the claims that wait for a Verdict there, and the ten
+    latest executions of any module. `place` is the page's address for that kind of record."""
+    names = {s.id: s.name for s in api.list_sources(adapters)}
+    by_snapshot = {s.id: names[s.data_source_id] for s in api.list_snapshots(adapters)}
+    analyses = [(by_snapshot[run.snapshot_id], run) for run in api.list_runs(adapters)]
+    copies = records.list(None, None)
+    latest: dict[str, api.AnalysisRun] = {}
+    for name, run in analyses:  # newest first
+        latest.setdefault(name, run)
+    copied = Counter(copy.data_source for copy in copies)
+    found: list[Row] = []
+    for name in names.values():
+        last = latest.get(name)
+        waiting = None
+        if last is not None and last.status == "completed":
+            report = api.build_report(adapters, last.id)
+            claims = (*report.claims, *report.undecided)
+            waiting = sum(claim.id not in report.verdicts for claim in claims)
+        found.append(
+            {
+                "name": name,
+                "run": str(last.id) if last else None,
+                "started": _seconds(last.started_at) if last else None,
+                "status": last.status if last else None,
+                "waiting": waiting,
+                "datasets": copied[name],
+            }
+        )
+    executions: list[Row] = [
+        *(
+            _execution("Analysis", "review", run.id, name, run.started_at, run.status)
+            for name, run in analyses
+        ),
+        *(
+            _execution("Synthetic dataset", "datasets", c.id, c.data_source, c.created_at, None)
+            for c in copies
+        ),
+        *(
+            _execution("Investigation", "investigations", i.id, None, i.created_at, None)
+            for i in autopsy.list_investigations(store)
+        ),
+        *(
+            _execution("Contract run", "contracts", r.id, None, r.started_at, None)
+            for r in contract.list_runs(contracts)
+        ),
+        *(
+            _execution("Plan run", "plan-runs", r.id, None, r.started_at, r.outcome)
+            for r in intents.runs()
+        ),
+    ]
+    executions.sort(key=lambda row: str(row["started"]), reverse=True)
+    return {"sources": found, "executions": executions[:10]}
+
+
+def _execution(
+    kind: str, place: str, id_: uuid.UUID, source: str | None, at: datetime, status: str | None
+) -> Row:
+    return {
+        "kind": kind,
+        "place": place,
+        "id": str(id_),
+        "source": source,
+        "started": _seconds(at),
+        "status": status,
+    }
+
+
+def _seconds(at: datetime) -> str:
+    return at.astimezone(UTC).isoformat(timespec="seconds")
 
 
 def snapshots(adapters: api.Adapters, source: str | None = None) -> list[Row]:

@@ -95,6 +95,10 @@ def create_app(
             raise error  # a bug, not a missing record: a plain 500, without the raw key
         return JSONResponse({"detail": str(error)}, 404)
 
+    @app.get("/api/overview")
+    def overview() -> dict[str, list[rows.Row]]:
+        return rows.overview(adapters, datasets, store, intents, contracts)
+
     @app.get("/api/sources")
     def list_sources() -> list[rows.Row]:
         return rows.sources(adapters)

@@ -7,10 +7,13 @@ import os
 import platform
 import sys
 import tempfile
+import threading
 import time
 import uuid
+import webbrowser
 from collections.abc import Sequence
 from importlib.metadata import version
+from importlib.resources import files
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -1716,6 +1719,58 @@ def _print_attempt(
         typer.echo(f"Refused attempt {attempt.id}")
     for line in intent.plan_lines(attempt, approvals):
         typer.echo(line)
+
+
+@app.command("demo")
+def demo(
+    port: Annotated[int, typer.Option(min=1, max=65535, help="The port on 127.0.0.1.")] = 8000,
+    browser: Annotated[
+        bool, typer.Option("--browser/--no-browser", help="Open the page in the browser.")
+    ] = True,
+) -> None:
+    """Analyze a bundled copy of the Chinook sample database and open the page on the result.
+    Needs no app database, model server or download. Everything is kept in memory: Ctrl+C ends
+    the demo and forgets its Verdicts."""
+    page = _WEB.resolve()
+    if not (page / "index.html").is_file():
+        raise FileNotFoundError(f"No built page in {page}: run npm ci and npm run build there.")
+    with tempfile.TemporaryDirectory(prefix="datafoundry-demo-") as scratch:
+        copy = Path(scratch) / "chinook.db"
+        copy.write_bytes((files("datafoundry_cli") / "demo" / "chinook.db").read_bytes())
+        state = api.in_memory()
+        source = api.add_source(state, name="chinook", url=f"sqlite:///{copy.as_posix()}")
+        api.take_snapshot(state, source, None)
+        # The model that never trained on Chinook: the shipped one has seen its answers.
+        shipped = Path(str(files("schema_archaeologist") / "scoring_models"))
+        fold = shipped / f"sa-model-{api.load_model()[0].version}-without-chinook.json"
+        model, sha256 = api.load_model(fold)
+        config = api.RunConfig(model=model, model_sha256=sha256)
+        trace_id = logs.trace_id_var.get()
+        run = api.analyze(
+            state, source, None, trace_id=trace_id, config=config, code_commit=code_commit()
+        )
+        web = server.create_app(
+            state,
+            mirage.in_memory(),
+            autopsy.in_memory(),
+            intent.in_memory(),
+            contract.in_memory(),
+            page,
+        )
+        url = f"http://{server.HOST}:{port}/"
+        typer.echo(
+            "Chinook, a sample music shop, with its declared keys removed: DataFoundry had to infer"
+            f" them.\n1. Open {url}#review/{run.id}\n2. Accept a Relationship.\n"
+            "3. Open Exported schema on that page to see it in the diagram's text.\n"
+            "Ctrl+C ends the demo. Nothing is saved.",
+            err=True,
+        )
+        if browser:
+            # After the server has started; the page's own retry covers a slow start.
+            opening = threading.Timer(1.5, webbrowser.open, [url])
+            opening.daemon = True
+            opening.start()
+        server.serve(web, port=port)
 
 
 @app.command("serve")

@@ -78,6 +78,8 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run build
+      # The committed page is the one its source builds (ADR 0025).
+      - run: git add -N dist && git diff --exit-code --stat -- dist
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
