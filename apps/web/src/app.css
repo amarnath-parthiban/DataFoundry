@@ -143,7 +143,7 @@ main:focus { outline: none; }
 
 /* The Intent form: one group of choices for each part of the Intent, then its text. */
 select { font: inherit; color: inherit; max-width: 100%; }
-.build fieldset { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); }
+.build fieldset { min-width: 0; margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); }
 .build legend { font-weight: 600; }
 .build .none { margin: 0 0 8px; font-size: 14px; }
 .build ul { list-style: none; margin: 0; padding: 0; }

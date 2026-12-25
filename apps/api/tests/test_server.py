@@ -1019,7 +1019,7 @@ def test_a_form_with_joins_filters_and_measures_gives_an_intent_that_runs(
     page.evaluate(axe.read_text(encoding="utf-8"))
     violations = page.evaluate("axe.run()")["violations"]
     assert [v["id"] for v in violations if v["impact"] in ("serious", "critical")] == []
-    for width in (375, 1440):
+    for width in (320, 375, 1440):
         page.set_viewport_size({"width": width, "height": 900})
         assert page.evaluate(CUT_OFF) == [], width
 
