@@ -3,9 +3,10 @@
 Nothing here is stored; it is recomputed from the raw events (ticket 209).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from graphlib import CycleError, TopologicalSorter
+from itertools import pairwise
 from typing import Any
 from uuid import UUID
 
@@ -53,6 +54,7 @@ class JobRun:
     inputs: tuple[DatasetState, ...]
     outputs: tuple[DatasetState, ...]
     event_ids: tuple[UUID, ...]
+    failed_attempts: int = 0  # before this one, which the scheduler retried
 
     @property
     def node(self) -> NodeId:
@@ -121,9 +123,9 @@ def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
     namespaces = {event.job.namespace for event in events}
     if len(namespaces) != 1:
         raise ReconstructionError(f"Expected one Workflow namespace, found {len(namespaces)}.")
-    job_runs = tuple(_job_run(run_id, run_events) for run_id, run_events in by_run.items())
-    if len({run.name for run in job_runs}) != len(job_runs):
-        raise ReconstructionError("A Job ran more than once in one WorkflowRun.")
+    job_runs = _last_attempts(
+        [_job_run(run_id, run_events) for run_id, run_events in by_run.items()]
+    )
     edges = sorted(
         {LineageEdge(dataset.node, run.node) for run in job_runs for dataset in run.inputs}
         | {LineageEdge(run.node, dataset.node) for run in job_runs for dataset in run.outputs},
@@ -146,6 +148,27 @@ def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
             "The lineage has a cycle: a Job reads a dataset that it, or a Job after it, writes."
         ) from None
     return run
+
+
+def _last_attempts(job_runs: list[JobRun]) -> tuple[JobRun, ...]:
+    """Each Job's last attempt, in the order the Jobs first ran. Earlier runs of a Job are its
+    retries' failed attempts when each failed before the next started; anything else, such as
+    mapped tasks that share a name, is more than one run of the Job and is refused."""
+    attempts: dict[str, list[JobRun]] = {}
+    for run in job_runs:
+        attempts.setdefault(run.name, []).append(run)
+    last = []
+    for runs in attempts.values():
+        for run, following in pairwise(runs):
+            if (
+                run.state not in ("FAIL", "ABORT")
+                or run.ended_at is None
+                or following.started_at is None
+                or following.started_at < run.ended_at
+            ):
+                raise ReconstructionError("A Job ran more than once in one WorkflowRun.")
+        last.append(replace(runs[-1], failed_attempts=len(runs) - 1))
+    return tuple(last)
 
 
 def _state(events: list[RunEvent]) -> str:
