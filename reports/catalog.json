@@ -303,7 +303,7 @@
     {
       "module": "pipeline_autopsy",
       "version": "0.2.0",
-      "tagged": "2026-12-25T03:00:00-05:00",
+      "tagged": "2026-12-25T02:16:29-05:00",
       "summary": "Meets every check on the first simulated pipeline. On a second, harder one it misses a check on each set: small faults stay under its threshold, and it flags too many healthy runs on the holdout.",
       "evaluations": [
         {
