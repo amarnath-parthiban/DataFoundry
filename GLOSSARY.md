@@ -142,6 +142,10 @@ _Avoid_: Pipeline run, execution
 One step of a workflow. Each execution of it is a job run inside a workflow run.
 _Avoid_: Task, step, operation
 
+**Check step**:
+An optional look at the tables a job has just read and written, whose result the job's execution event carries. In the simulated workflow it is a Schema Archaeologist analysis of each join's tables, and the result is its broken-reference findings, as subject keys and counts. It is evidence for an investigation, and never passes or fails the run.
+_Avoid_: ContractCheck, test, monitor
+
 **ExecutionEvent**:
 One event reported by a running workflow, stored exactly as received and never changed. Not one of DataFoundry's own log records.
 _Avoid_: Log line, message

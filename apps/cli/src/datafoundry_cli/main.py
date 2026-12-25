@@ -868,6 +868,14 @@ SourceFile = Annotated[
         " a copy from `datafoundry generate --out-format sqlite`."
     ),
 ]
+CheckStep = Annotated[
+    bool,
+    typer.Option(
+        "--check-step",
+        help="Have Schema Archaeologist look for broken references in each join's tables. The"
+        " runs take longer and rank no better; investigation.json names its claims.",
+    ),
+]
 
 
 @autopsy_app.command("simulate")
@@ -877,6 +885,7 @@ def autopsy_simulate(
     seed: Annotated[int, typer.Option(help="Seed for the data, noise and timing.")] = 0,
     magnitude: Annotated[str, typer.Option(help="mild, severe, or a number in (0, 1].")] = "severe",
     source: SourceFile = None,
+    check_step: CheckStep = False,
 ) -> None:
     """Run the simulated Chinook pipeline healthy, then with a Failure scenario injected. Writes
     one OpenLineage JSONL file per WorkflowRun and truth.json, and prints the failing run's path.
@@ -886,7 +895,9 @@ def autopsy_simulate(
         raise FileExistsError(
             f"{out} exists and is not an empty directory; runs are never overwritten."
         )
-    truth = autopsy.simulate(scenario, magnitude=magnitude, seed=seed, out=out, source=source)
+    truth = autopsy.simulate(
+        scenario, magnitude=magnitude, seed=seed, out=out, source=source, check_step=check_step
+    )
     typer.echo(
         f"{truth.scenario}: {truth.failure_class} at {truth.node}, magnitude {truth.magnitude},"
         f" {len(truth.healthy_runs)} healthy runs",
@@ -950,7 +961,7 @@ def autopsy_investigate(
         typer.echo(
             f"{suspect.rank}. {_shown(suspect.node)}  {suspect.failure_class}"
             f"  score {suspect.score:.2f}"
-            f"  ({strongest.metric})",
+            f"  ({_shown(strongest.metric)})",
             err=True,
         )
     typer.echo(found.id)
@@ -1068,6 +1079,7 @@ def autopsy_eval(
         ),
     ] = None,
     source: SourceFile = None,
+    check_step: CheckStep = False,
 ) -> None:
     """Evaluate Investigations on the simulated Chinook pipeline against ticket 206's pass bar.
     Writes autopsy_evaluation.json and autopsy_evaluation.html and prints the JSON's path.
@@ -1082,6 +1094,7 @@ def autopsy_eval(
         code_commit=code_commit(),
         holdout=holdout,
         source=source,
+        check_step=check_step,
         progress=lambda line: typer.echo(line, err=True),
     )
     m = report.metrics

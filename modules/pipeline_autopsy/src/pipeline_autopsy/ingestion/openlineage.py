@@ -7,7 +7,7 @@ ExecutionEvent is stored unchanged. The few facets the ranker reads have typed a
 import uuid
 from datetime import UTC
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal, get_args
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
 
@@ -97,6 +97,48 @@ class _ParentRun(_Model):
 class ParentFacet(_Model):
     job: Job
     run: _ParentRun
+
+
+# Our own output dataset facet (ADR 0024), named by OpenLineage's rule for custom facets. The
+# version is in the schema URL: stored events keep the shape they came with, so a change to a
+# field needs a new version, read beside this one.
+BROKEN_REFERENCES = "dataFoundry_brokenReferences"
+_BrokenReferencesSchema = Literal[
+    "urn:datafoundry:facets:1-0-0:DataFoundryBrokenReferencesOutputDatasetFacet"
+]
+BROKEN_REFERENCES_SCHEMA = get_args(_BrokenReferencesSchema)[0]
+_MAX_COUNT = 2**63 - 1  # a producer's larger number would overflow the ranker's floats
+
+
+class BrokenReference(BaseModel):
+    """One broken-reference Finding of a check step: Schema Archaeologist's subject key for the
+    claim, which holds table and column names, and counts of distinct values. Never a value."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    claim: str = Field(pattern=r"^finding:orphaned_values:", max_length=1000)
+    distinctCount: int = Field(ge=1, le=_MAX_COUNT)  # noqa: N815
+    # Of those, how many the other table lacks.
+    missingCount: int = Field(ge=1, le=_MAX_COUNT)  # noqa: N815
+
+
+class BrokenReferencesFacet(BaseModel):
+    """No findings means that the check ran and found none."""
+
+    model_config = ConfigDict(frozen=True)
+
+    producer: str = Field(alias="_producer", min_length=1)
+    schema_url: _BrokenReferencesSchema = Field(alias="_schemaURL")
+    findings: tuple[BrokenReference, ...] = Field(max_length=1000)
+
+
+def broken_references(output_facets: Facets) -> BrokenReferencesFacet | None:
+    """None without the facet, and for one that is malformed or of another version: like a
+    standard facet, it is then no input to the ranker, and no reason to reject the event."""
+    try:
+        return BrokenReferencesFacet.model_validate(output_facets.get(BROKEN_REFERENCES))
+    except ValidationError:
+        return None
 
 
 class EventParseError(ValueError):
