@@ -1,6 +1,6 @@
 # 24. A check step reports broken references in our own OpenLineage facet
 
-Date: 2026-12-24. Status: proposed. It builds option A of [ticket 218](../../.wayfinder/218-pa-sa-check-step.md) for [issue #83](https://github.com/amarnath-parthiban/DataFoundry/issues/83), and keeps [ADR 0009](0009-pipeline-autopsy-deterministic-ranker.md): the ranker still reads stored events only.
+Date: 2026-12-24. Status: accepted by the maintainer on 2026-12-24. It builds option A of [ticket 218](../../.wayfinder/218-pa-sa-check-step.md) for [issue #83](https://github.com/amarnath-parthiban/DataFoundry/issues/83), and keeps [ADR 0009](0009-pipeline-autopsy-deterministic-ranker.md): the ranker still reads stored events only.
 
 ## Context
 
