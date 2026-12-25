@@ -5,6 +5,7 @@ What each module does today, with the tickets, migrations and releases behind it
 ## Schema Archaeologist
 
 - Schema Archaeologist's `analyze` infers, scores, selects and reconciles Keys and Relationships, derives Findings and labels each table's role by rules (ticket 016; check on claim kinds in migration `0005`), scored by a model trained on six benchmarks.
+- A source can be marked production (`source add --production`, `source mark`, migration `0015`), and then no module opens it (ticket 413, issue #185).
 - `eval` runs leave-one-database-out on Chinook, TPC-H, Northwind, Pagila, AdventureWorks and employees (PostgreSQL), with dirty variants and a feature ablation, and writes `evaluation.html`, which also gives the recall among selected and undecided claims together.
 - Each run counts the checks that were done, left out by a search cap or failed (by error class), and `analyze` and the report show one line of them.
 - `report` writes `run.json` and an offline `run.html`.

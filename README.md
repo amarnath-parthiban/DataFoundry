@@ -227,7 +227,7 @@ All five modules are released. [docs/STATUS.md](docs/STATUS.md) lists each one's
 
 - **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker. Their development runs are on the scorecard, marked as unreleased.
 - **Tried and not released:** a third prompt for Intent Compiler. It met every development bar and missed both on a new sealed set of 60 questions, so the second prompt stays. [Its result](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html#ic-prompt-version-3) is on the scorecard too.
-- **Planned:** a schema analysis as a pipeline check step ([83](https://github.com/amarnath-parthiban/DataFoundry/issues/83)), permissions per source and table for Intents ([185](https://github.com/amarnath-parthiban/DataFoundry/issues/185)), and writing an Intent's result to a database ([184](https://github.com/amarnath-parthiban/DataFoundry/issues/184)).
+- **Planned:** a schema analysis as a pipeline check step ([83](https://github.com/amarnath-parthiban/DataFoundry/issues/83)) and writing an Intent's result to a database ([184](https://github.com/amarnath-parthiban/DataFoundry/issues/184)).
 - **Open research:** see the [open issues](https://github.com/amarnath-parthiban/DataFoundry/issues), where an idea that needs a decision first is labelled `needs-decision`.
 
 ## Development

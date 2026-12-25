@@ -2,8 +2,11 @@
 
 import sqlite3
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
+import duckdb
 import pytest
 
 from intent_compiler import api
@@ -155,3 +158,61 @@ def test_a_plan_compiles_and_runs_against_a_registered_source(shop: Path, tmp_pa
     assert run.result_rows == 3
     assert outcome.result_columns == ("country", "n", "spent")
     assert sum(row[1] for row in outcome.preview) == 120  # type: ignore[misc]
+
+
+class _NeverOpened:
+    """A reader and a probe that fail the test when a source is opened."""
+
+    def read(self, source: sa.DataSource, password: str | None) -> Any:
+        pytest.fail("the source was read")
+
+    def open(self, source: sa.DataSource, password: str | None) -> Any:
+        pytest.fail("the source was opened")
+
+
+def test_a_production_source_is_refused_even_for_a_plan_approved_before_the_mark(
+    shop: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    adapters = _registered(shop)
+    store = api.in_memory()
+    intent = api.load_yaml("source: shop\nsteps:\n  - {name: o, op: read, table: main.orders}\n")
+    before = api.compile_intent(
+        store,
+        api.SchemaArchaeologistSources(adapters),
+        intent,
+        origin="request",
+        trace_id="t",
+    )
+    api.approve_plan(store, before.id, approved_by="ana", trace_id="t")
+    sa.mark_source(adapters, "shop", production=True)
+    sources = api.SchemaArchaeologistSources(
+        replace(adapters, reader=_NeverOpened(), probe=_NeverOpened())
+    )
+    monkeypatch.setattr(duckdb, "connect", lambda *_, **__: pytest.fail("a source was opened"))
+
+    with pytest.raises(api.IntentRefusedError, match="production_source"):
+        api.run(
+            store,
+            sources,
+            before.id,
+            password=None,
+            trace_id="t",
+            render_report=_page,
+            runs_root=tmp_path / "runs",
+        )
+    assert store.runs() == ()
+    assert not (tmp_path / "runs").exists()
+    # The mark can be set between the check and the read, so each path to the source refuses.
+    with pytest.raises(sa.ProductionSourceError):
+        sources.current_structure("shop", None)
+    with pytest.raises(sa.ProductionSourceError):
+        sources.connection("shop", None)
+
+    no_model: Any = object()  # asking it anything is an AttributeError
+    with pytest.raises(api.IntentRefusedError, match="production_source"):
+        api.compile_request(store, sources, no_model, "All orders", source="shop", trace_id="t")
+
+    after = api.compile_intent(store, sources, intent, origin="file", trace_id="t")
+    assert (after.outcome, after.plan) == ("refused", None)
+    assert [issue.code for issue in after.issues] == ["production_source"]
+    assert "'shop' is marked production" in after.issues[0].message

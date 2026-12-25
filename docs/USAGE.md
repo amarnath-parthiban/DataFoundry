@@ -22,6 +22,7 @@ uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5
 # also mysql:// (or mariadb://), duckdb:///path/to/shop.duckdb, and files:///path/to/folder,
 # where each .parquet or .csv file in the folder is one table; a MySQL or MariaDB server on another
 # machine needs --allow-remote, since its certificate is not verified
+uv run datafoundry source mark pagila --production       # no command reads it now; undo with --not-production
 PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook          # prints the AnalysisRun ID and its status
@@ -33,6 +34,8 @@ uv run datafoundry export <run-id> --format mermaid --min-confidence 0.8   # or 
 ```
 
 Each list prints a table, newest first, or JSON with `--json`: `source list`, `snapshot list --source <name>`, `run list --source <name>`. URLs are shown without their query string and never with a password.
+
+Register a reader role on a non-production copy. A live database you want listed but never read gets `--production` in `source add`, or `source mark <name> --production` later: `snapshot take`, `analyze`, `generate`, `intent compile` and `intent run` then refuse it before they connect, and `source list` and the page show the mark. Runs, reports and copies made before stay readable. The mark guards against a mistake, not against a person: anyone who can run the command can clear it.
 
 - `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since.
 - A rejected claim is not selected again in later runs of that source: a rival can win instead, and the report shows the rejected one among its rivals. A rejected Key also takes out the Relationships that reference it. A later accept undoes a reject.
