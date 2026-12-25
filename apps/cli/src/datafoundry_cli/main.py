@@ -928,7 +928,7 @@ def autopsy_investigate(
         typer.echo(
             f"{suspect.rank}. {_shown(suspect.node)}  {suspect.failure_class}"
             f"  score {suspect.score:.2f}"
-            f"  ({strongest.metric})",
+            f"  ({_shown(strongest.metric)})",
             err=True,
         )
     typer.echo(found.id)

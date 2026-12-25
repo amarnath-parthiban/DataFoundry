@@ -673,3 +673,30 @@ Every generation records each phase's time, as `phase_ms`, in `generation.comple
 - **Where the memory goes:** memory still grows with the rows. The peak is in the privacy audit, which holds the largest table's modelled columns as numbers for the source and the copy and sorts the source's rows. Fidelity comes close. Columns held as numpy arrays rather than Python objects would cut further, but that rewrites most of `domain/`.
 - **Pass bar at SF1:** seed 0 meets every bar except rare copies, by 0.00013. At SF1 a table holds up to 1.2 million held-out rows, so the Wilson bound sits almost on the natural rate. The generator is unchanged, so this is not a regression of this change. It is reported, not tuned away.
 - **Without the baseline** (`--no-baseline`, roadmap item S3.6, 2026-12-24): SF0.1 took 96 s against 169 s with it, 43% less, on one busy machine and one seed each; the peak, 1,152 MB, did not change. SF1 has not been timed again. In the table above the baseline is 36% of its time, so a saving of about that size is expected there.
+
+## Pipeline Autopsy
+
+[Ticket 206](../.wayfinder/206-pa-evaluation.md) defines its evaluation, `autopsy eval`, and [USAGE.md](USAGE.md#pipeline-autopsy) gives its results. This section holds experiments on it.
+
+### The check step (issue #83)
+
+Does the ranking improve when Schema Archaeologist looks for broken references in each join's tables? **It does not.** No case and no control changed, and the evaluation takes about 2.4 times as long. The step is off by default.
+
+Measured on 2026-12-24 on the development benchmark: seeds 0-2, 126 cases and 15 healthy controls, on simulated runs only. No holdout was run.
+
+| | Step off | Step on (`--check-step`) |
+|---|---|---|
+| AC@1 | 1.00 | 1.00 |
+| AC@3 | 1.00 | 1.00 |
+| False-positive rate | 0.00 (0 of 15) | 0.00 (0 of 15) |
+| Class accuracy | 0.976 (123 of 126) | 0.976 (123 of 126) |
+| Median time to rank one run | 2.9 ms | 2.9 ms |
+| Time for the whole evaluation | 88 s | 213 s |
+
+- **Off matches `main`.** Every case, control and metric is the same as on `main` at `f93c952`, latency aside. The time is also the same: 70 s on `main` and 68 s with the step off, one after the other. The two times in the table are a later pair, when the machine was slower.
+- **On matches off** in the same comparison. AC@1 and AC@3 were already at 1.00, so this benchmark could show harm but no gain. The pipeline already counts its own orphans.
+- **What the step adds is Evidence.** In all 18 broken-reference cases it names the Relationship that broke, such as `finding:orphaned_values:warehouse.sales(TrackId)->staging.tracks(TrackId)`. It also does so in 18 other cases, 12 late inputs and 6 row-count drops, whose missing rows leave references without a match. None of the 36 healthy runs and controls has a claim.
+- **The claim is never on the top Suspect.** It appears on the Job that joins the tables, downstream of the cause. No Suspect's score rests on a claim alone.
+- **The containment floor had to change.** With Schema Archaeologist's default of 0.9, none of the 18 broken-reference cases got a Finding: so many values are broken that the Relationship itself is no longer inferred. The step uses 0.01, so the scoring model decides. That was the first value tried. It was checked on seed 0's broken-reference cases before the evaluation, and no other value was tried. In that check, on the whole warehouse, the model's confidence in the broken Relationships was between 0.54 and 0.65, against a threshold of 0.5, so a larger failure could still go unseen.
+
+Not measured: a pipeline that counts no orphans of its own, which is where such a step would matter, and a Narration of Evidence that holds a claim.
