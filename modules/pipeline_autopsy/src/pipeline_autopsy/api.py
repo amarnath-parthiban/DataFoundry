@@ -177,12 +177,14 @@ def investigate(
     code_commit: str | None = None,
     config: InvestigationConfig | None = None,
 ) -> Investigation:
-    """Rank a stored WorkflowRun's nodes against the Workflow's earlier COMPLETE runs, and
-    store the Investigation. Raises InvestigationError with fewer than 5 healthy runs."""
+    """Rank a stored WorkflowRun's nodes against the Workflow's last 30 earlier COMPLETE
+    runs, without those that have an accepted Suspect, and store the Investigation. Raises
+    InvestigationError with fewer than 5 healthy runs."""
     return _investigate(
         run_id,
         store.workflow_runs,
         store.investigations,
+        store.suspect_verdicts,
         trace_id=trace_id,
         code_commit=code_commit,
         config=config,
