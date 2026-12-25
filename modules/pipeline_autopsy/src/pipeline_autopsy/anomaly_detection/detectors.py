@@ -20,6 +20,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from pipeline_autopsy.ingestion.openlineage import broken_references
 from pipeline_autopsy.reconstruction.workflow import (
     DatasetState,
     JobRun,
@@ -121,6 +122,16 @@ def detect(
         observation = _robust(measure, baseline.get(key, []), config)
         if observation is not None:
             add(key[0], observation)
+    past = [_reference_claims(run) for run in healthy]
+    for output, claims in _reference_claims(failing).items():
+        checked = [run[output] for run in past if output in run]
+        for claim, measure in claims.items():
+            # A healthy check without this claim counts as 0. It may also have missed the
+            # Relationship; the facet does not tell the two apart (ADR 0024).
+            counts = [run[claim].value if claim in run else 0.0 for run in checked]
+            observation = _robust(measure, counts, config)
+            if observation is not None:
+                add(output[0], observation)
     for node, observation in _schema_changes(failing, healthy):
         add(node, observation)
     for node, observation in _absent_inputs(failing, healthy):
@@ -147,6 +158,12 @@ def blind_detectors(
         for key, measure in _measures(failing).items()
         if counts.get(key, 0) >= config.min_healthy_runs
     }
+    past = [_reference_claims(run) for run in healthy]
+    if any(
+        sum(output in run for run in past) >= config.min_healthy_runs
+        for output in _reference_claims(failing)
+    ):
+        seen.add("broken_references")
     if set(_schemas(failing)) & {key for run in healthy for key in _schemas(run)}:
         seen.add("schema_change")
     if failing.job_runs:
@@ -303,6 +320,30 @@ def _schemas(run: WorkflowRun) -> dict[tuple[NodeId, NodeId], tuple[DatasetState
             if "schema" in dataset.facets:
                 found.setdefault((node, node), (dataset, _first(run, dataset.event_ids)))
     return found
+
+
+def _reference_claims(run: WorkflowRun) -> dict[tuple[NodeId, NodeId], dict[str, _Measure]]:
+    """What a check step found, for each Job and output it checked: Schema Archaeologist's
+    broken-reference claims, each a count of values without a match (ticket 218). An output
+    that was checked and has no claim is there, empty."""
+    return {
+        (job.node, dataset.node): {
+            found.claim: _Measure(
+                "broken_references",
+                found.claim,
+                dataset.node,
+                "count",
+                "up",
+                found.missingCount,
+                dataset.event_ids,
+                job.ended_at or _first(run, dataset.event_ids),
+            )
+            for found in facet.findings
+        }
+        for job in run.job_runs
+        for dataset in job.outputs
+        if (facet := broken_references(dataset.io_facets)) is not None
+    }
 
 
 def _schema_changes(

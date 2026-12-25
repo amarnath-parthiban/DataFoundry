@@ -107,6 +107,7 @@ class AutopsyEvaluation(_Frozen):
     evidence: Literal["simulated"] = "simulated"
     holdout: bool
     source: str = "chinook"  # the benchmark, or a SQLite file's name (ticket 219)
+    check_step: bool = False  # the runs had a Schema Archaeologist check step (ticket 218)
     manifest_version: int
     algorithm_version: str
     # As on Investigation; None in records from before it was kept.
@@ -136,6 +137,7 @@ class AutopsyEvaluation(_Frozen):
         code_commit: str | None = None,
         holdout: bool,
         source: str = "chinook",
+        check_step: bool = False,
         manifest: ScenarioManifest,
         magnitudes: dict[str, float],
         seeds: Sequence[int],
@@ -156,6 +158,7 @@ class AutopsyEvaluation(_Frozen):
             trace_id=trace_id,
             holdout=holdout,
             source=source,
+            check_step=check_step,
             manifest_version=manifest.version,
             algorithm_version=ALGORITHM_VERSION,
             code_commit=code_commit,
@@ -187,6 +190,7 @@ def evaluate(
     trace_id: str,
     code_commit: str | None = None,
     holdout: bool = False,
+    check_step: bool = False,
     seeds: Sequence[int] | None = None,
     config: InvestigationConfig | None = None,
     bar: PassBar | None = None,
@@ -201,11 +205,13 @@ def evaluate(
     controls: list[ControlResult] = []
     for seed in seeds:
         healthy = [
-            reconstruct(tuple(run_pipeline(chinook, day=day, seed=seed)))
+            reconstruct(tuple(run_pipeline(chinook, day=day, seed=seed, check_step=check_step)))
             for day in range(1, HEALTHY_RUNS + 1)
         ]
         for day in range(HEALTHY_RUNS + 1, HEALTHY_RUNS + 1 + CONTROL_DAYS):
-            control = reconstruct(tuple(run_pipeline(chinook, day=day, seed=seed)))
+            control = reconstruct(
+                tuple(run_pipeline(chinook, day=day, seed=seed, check_step=check_step))
+            )
             counted = above(rank(control, healthy, config), config)
             controls.append(
                 ControlResult(
@@ -220,7 +226,13 @@ def evaluate(
                 injection = scenario.inject(magnitude, seed)
                 failing = reconstruct(
                     tuple(
-                        run_pipeline(chinook, day=HEALTHY_RUNS + 1, seed=seed, injection=injection)
+                        run_pipeline(
+                            chinook,
+                            day=HEALTHY_RUNS + 1,
+                            seed=seed,
+                            injection=injection,
+                            check_step=check_step,
+                        )
                     )
                 )
                 started = time.perf_counter()
@@ -238,6 +250,7 @@ def evaluate(
         code_commit=code_commit,
         holdout=holdout,
         source=chinook.name,
+        check_step=check_step,
         manifest=manifest,
         magnitudes=magnitudes,
         seeds=seeds,

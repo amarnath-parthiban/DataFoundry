@@ -971,6 +971,26 @@ def test_autopsy_eval_writes_its_reports_once(
     assert "never overwritten" in capsys.readouterr().err
 
 
+def test_the_autopsy_check_step_is_off_unless_asked_for(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    asked: list[bool] = []
+
+    def stop(*_: object, check_step: bool, **__: object) -> None:
+        asked.append(check_step)
+        raise ValueError("far enough")
+
+    monkeypatch.setattr(autopsy, "chinook", _tiny_chinook)
+    monkeypatch.setattr(autopsy, "_simulate", stop)
+    monkeypatch.setattr(autopsy, "_evaluate", stop)
+    simulate = ["autopsy", "simulate", "--scenario", "broken-refs-sales"]
+    for group in (simulate, ["autopsy", "eval"]):
+        argv = [*group, "--out", str(tmp_path / "out")]
+        assert (main.run(argv), main.run([*argv, "--check-step"])) == (1, 1)
+
+    assert asked == [False, True, False, True]
+
+
 def test_serve_listens_on_127_0_0_1_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     calls: list[dict[str, Any]] = []
     monkeypatch.setattr("uvicorn.run", lambda app, **options: calls.append(options))

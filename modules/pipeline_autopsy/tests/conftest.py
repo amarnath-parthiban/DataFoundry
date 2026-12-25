@@ -1,7 +1,8 @@
 import pytest
 
 from pipeline_autopsy import api
-from pipeline_autopsy.evaluation.simulator import run_pipeline
+from pipeline_autopsy.evaluation.simulator import Injection, run_pipeline
+from pipeline_autopsy.ingestion.openlineage import RunEvent
 
 
 def small_chinook() -> api.Chinook:
@@ -35,3 +36,14 @@ def healthy() -> list[api.WorkflowRun]:
     """The small pipeline's seven healthy runs, days 1 to 7 of seed 0."""
     data = small_chinook()
     return [api.reconstruct(tuple(run_pipeline(data, day=day, seed=0))) for day in range(1, 8)]
+
+
+@pytest.fixture(scope="session")
+def checked() -> dict[str, list[RunEvent]]:
+    """Day 8 with the check step: healthy, and with broken references in invoice_lines."""
+    data = small_chinook()
+    broken = Injection("broken_references", "job:ingest_invoice_lines", 0.75, seed=0)
+    return {
+        "healthy": run_pipeline(data, day=8, seed=0, check_step=True),
+        "broken": run_pipeline(data, day=8, seed=0, injection=broken, check_step=True),
+    }

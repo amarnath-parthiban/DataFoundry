@@ -113,9 +113,16 @@ def chinook(source: Path | None = None) -> Chinook:
 
 
 def simulate(
-    scenario_id: str, *, magnitude: str, seed: int, out: Path, source: Path | None = None
+    scenario_id: str,
+    *,
+    magnitude: str,
+    seed: int,
+    out: Path,
+    source: Path | None = None,
+    check_step: bool = False,
 ) -> Truth:
-    """Run the pipeline healthy, then with the Failure scenario injected, into `out`."""
+    """Run the pipeline healthy, then with the Failure scenario injected, into `out`. With
+    `check_step`, Schema Archaeologist analyses each join's tables (ticket 218)."""
     manifest = load_scenarios()
     scenario = manifest.get(scenario_id)
     return _simulate(
@@ -125,6 +132,7 @@ def simulate(
         seed=seed,
         out=out,
         manifest_version=manifest.version,
+        check_step=check_step,
     )
 
 
@@ -134,18 +142,21 @@ def evaluate(
     code_commit: str | None = None,
     holdout: bool = False,
     source: Path | None = None,
+    check_step: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> AutopsyEvaluation:
     """Ticket 206's evaluation on the simulated Chinook pipeline: every Failure scenario at
     each magnitude and seed, healthy controls and baselines, against the pass bar. `holdout`
     scores the sealed seeds and magnitudes instead, once per release. `source` runs it on a
-    SQLite file with Chinook's tables instead of the benchmark (ticket 219)."""
+    SQLite file with Chinook's tables instead of the benchmark (ticket 219), and `check_step`
+    gives every run a Schema Archaeologist check step (ticket 218)."""
     return _evaluate(
         chinook(source),
         load_scenarios(),
         trace_id=trace_id,
         code_commit=code_commit,
         holdout=holdout,
+        check_step=check_step,
         progress=progress,
     )
 

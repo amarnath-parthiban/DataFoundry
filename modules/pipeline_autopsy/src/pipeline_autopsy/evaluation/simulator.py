@@ -32,7 +32,13 @@ import duckdb
 from pydantic import BaseModel, ConfigDict, Field
 
 from pipeline_autopsy.anomaly_detection.detectors import FailureClass
-from pipeline_autopsy.ingestion.openlineage import RUN_EVENT_SCHEMA, RunEvent, dump_event
+from pipeline_autopsy.evaluation.check_step import check_references
+from pipeline_autopsy.ingestion.openlineage import (
+    BROKEN_REFERENCES,
+    RUN_EVENT_SCHEMA,
+    RunEvent,
+    dump_event,
+)
 from pipeline_autopsy.reconstruction.workflow import NodeId, dataset_node, job_node
 
 NAMESPACE = "datafoundry.autopsy.chinook"  # the Workflow
@@ -196,6 +202,7 @@ def simulate(
     seed: int,
     out: Path,
     manifest_version: int,
+    check_step: bool = False,
 ) -> Truth:
     """Write `healthy-NN.jsonl` for each healthy run, `failing.jsonl` and `truth.json` to `out`."""
     out.mkdir(parents=True, exist_ok=True)
@@ -203,11 +210,17 @@ def simulate(
     healthy = []
     for day in range(1, HEALTHY_RUNS + 1):
         name = f"healthy-{day:02d}.jsonl"
-        _write(out / name, run_pipeline(chinook, day=day, seed=seed))
+        _write(out / name, run_pipeline(chinook, day=day, seed=seed, check_step=check_step))
         healthy.append(name)
     _write(
         out / "failing.jsonl",
-        run_pipeline(chinook, day=HEALTHY_RUNS + 1, seed=seed, injection=injection),
+        run_pipeline(
+            chinook,
+            day=HEALTHY_RUNS + 1,
+            seed=seed,
+            injection=injection,
+            check_step=check_step,
+        ),
     )
     truth = Truth(
         manifest_version=manifest_version,
@@ -228,12 +241,19 @@ def _write(path: Path, events: list[RunEvent]) -> None:
 
 
 def run_pipeline(
-    chinook: Chinook, *, day: int, seed: int, injection: Injection | None = None
+    chinook: Chinook,
+    *,
+    day: int,
+    seed: int,
+    injection: Injection | None = None,
+    check_step: bool = False,
 ) -> list[RunEvent]:
-    """One WorkflowRun's events. The same inputs give the same events."""
+    """One WorkflowRun's events. The same inputs give the same events. `check_step` adds what
+    Schema Archaeologist finds in each join's tables (ticket 218) and changes nothing else."""
     rng = random.Random(f"{seed}:{day}")  # noqa: S311 - simulated noise, not security
     with tempfile.TemporaryDirectory(prefix="autopsy-") as scratch:
-        return _Run(chinook, rng, _EPOCH + timedelta(days=day), injection, Path(scratch)).run()
+        start = _EPOCH + timedelta(days=day)
+        return _Run(chinook, rng, start, injection, Path(scratch), check_step).run()
 
 
 @dataclass(frozen=True)
@@ -300,12 +320,14 @@ class _Run:
         start: datetime,
         injection: Injection | None,
         scratch: Path,
+        check_step: bool,
     ) -> None:
         self.chinook = chinook
         self.rng = rng
         self.start = start
         self.injection = injection
         self.scratch = scratch
+        self.check_step = check_step
         self.events: list[RunEvent] = []
         # Run ids differ per injection, so two scenarios' failing runs never share an id; the
         # draws stay on `rng`, so the data and timing noise is the same as the healthy run's.
@@ -481,7 +503,7 @@ class _Run:
             return "FAIL"
         rows = _scalar(connection, f"SELECT count(*) FROM {job.output}")
         ended = started + timedelta(seconds=round(15 + rows / 200 + self.rng.uniform(0, 10)))
-        output = {
+        output: dict[str, Any] = {
             "namespace": WAREHOUSE,
             "name": job.output,
             "facets": {"schema": _schema(connection, job.output)},
@@ -496,6 +518,13 @@ class _Run:
                 ),
             },
         }
+        if self.check_step and job.sql:  # an ingest writes one table, which refers to nothing
+            output["outputFacets"][BROKEN_REFERENCES] = check_references(
+                connection,
+                (*job.inputs, job.output),
+                self.scratch / f"{job.name}.duckdb",
+                trace_id=self.parent.hex,
+            )
         self._event("COMPLETE", ended, run_id, job.name, inputs=inputs, outputs=[output])
         ends[job.name] = ended
         return "COMPLETE"
