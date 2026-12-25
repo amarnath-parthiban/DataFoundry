@@ -898,8 +898,9 @@ def autopsy_split(
 def autopsy_investigate(
     workflow_run_id: Annotated[str, typer.Argument(help="A stored WorkflowRun's ID.")],
 ) -> None:
-    """Rank the WorkflowRun's lineage nodes as Suspects against the Workflow's earlier COMPLETE
-    runs (at least 5), and store the Investigation. Prints its ID, and the top 3 to stderr."""
+    """Rank the WorkflowRun's lineage nodes as Suspects against the Workflow's last 30 earlier
+    COMPLETE runs (at least 5), without runs that have an accepted Suspect, and store the
+    Investigation. Prints its ID, and the top 3 to stderr."""
     found = autopsy.investigate(
         autopsy_store(),
         _uuid(workflow_run_id, "WorkflowRun"),
@@ -908,6 +909,10 @@ def autopsy_investigate(
     )
     counted = found.counted()
     typer.echo(f"{len(found.healthy_run_ids)} healthy runs compared", err=True)
+    if found.baseline and found.baseline.excluded:
+        typer.echo(
+            f"{len(found.baseline.excluded)} left out: a Suspect of theirs was accepted", err=True
+        )
     if found.blind:
         typer.echo(f"No input to compare for: {', '.join(found.blind)}", err=True)
     if not counted:
@@ -965,7 +970,8 @@ def autopsy_verdict(
     by: By = None,
 ) -> None:
     """Record a person's Verdict on one Suspect of an Investigation. Prints the Verdict's ID.
-    The ranking never changes; later Investigations show it as history only."""
+    The ranking never changes. Later Investigations show it as history, and no longer compare
+    with a run that has an accepted Suspect."""
     if decision not in ("accept", "reject"):
         raise typer.BadParameter("accept or reject", param_hint="DECISION")
     verdict = autopsy.record_verdict(
