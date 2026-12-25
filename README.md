@@ -228,15 +228,15 @@ Each module has a versioned set of cases with known answers and a versioned pass
 - **Data Mirage does not guarantee privacy.** It copies rare combinations more often than chance allows on some databases.
 - **Intent Compiler understands less than a free-form model.** On the unseen questions of 0.2.0 the same model writing plain SQL got more right, so the proposal step is its weakest part. Intents you write yourself do not depend on it.
 - **ContractBreaker 0.1.0 finds what its engine finds** on the sealed defects. Its replay and reports are the addition so far.
-- **Pipeline Autopsy has seen only simulated failures.** It cannot see wrong values with normal counts or a cause outside the lineage, and most event producers send too few statistics for all its detectors.
+- **Pipeline Autopsy has been scored mostly on simulated failures.** On failures injected into a real Airflow it could judge 4 of 12 and ranked the cause first in 3. It cannot see wrong values with normal counts or a cause outside the lineage, and most event producers send too few statistics for all its detectors.
 
 ## Status and roadmap
 
 All five modules are released. [docs/STATUS.md](docs/STATUS.md) lists each one's features and releases.
 
-- **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker. Their development runs are on the scorecard, marked as unreleased.
+- **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker, whose development runs are on the scorecard, marked as unreleased. Also `datafoundry demo`, a form that builds an Intent, a Schema Archaeologist check step for a pipeline, and an Intent's result written to a new DuckDB or SQLite file.
 - **Tried and not released:** a third prompt for Intent Compiler. It met every development bar and missed both on a new sealed set of 60 questions, so the second prompt stays. [Its result](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html#ic-prompt-version-3) is on the scorecard too.
-- **Planned:** a schema analysis as a pipeline check step ([83](https://github.com/amarnath-parthiban/DataFoundry/issues/83)) and writing an Intent's result to a database ([184](https://github.com/amarnath-parthiban/DataFoundry/issues/184)).
+- **Measured and dropped:** name embeddings, recalibration from Verdicts, SDV as the default and more, with their numbers, in [`reports/did-not-work.html`](reports/did-not-work.html).
 - **Open research:** see the [open issues](https://github.com/amarnath-parthiban/DataFoundry/issues), where an idea that needs a decision first is labelled `needs-decision`.
 
 ## Development

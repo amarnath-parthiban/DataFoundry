@@ -1,0 +1,81 @@
+{% extends "base.html.j2" %}
+{% block title %}What did not work | DataFoundry{% endblock %}
+{% block description %}Ideas DataFoundry measured and dropped: name embeddings, recalibration from Verdicts, SQL written by a model, SDV as the default, a private generator and model re-ranking.{% endblock %}
+
+{% macro table(caption, columns, rows) %}
+<div class="table-wrap"><table>
+<caption class="note">{{ caption }}</caption>
+<thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in rows %}
+<tr>{% for cell in row %}{% if loop.first %}<th scope="row">{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table></div>
+{% endmacro %}
+
+{% block hero %}
+<div class="steel page-hero">
+<div class="wrap">
+<h1>What did not work</h1>
+<p>Six ideas that looked right, and why each was dropped or held back. The numbers are read from the experiments' own files.</p>
+</div>
+</div>
+{% endblock %}
+
+{% block main %}
+<section id="embeddings">
+<h2>Name embeddings for finding Relationships</h2>
+<p class="lede">The idea: a language model's embeddings would see that two differently named columns mean the same thing.</p>
+{{ table("Schema Archaeologist, each database scored by a model trained on the others", ["Variant", "Relationship F1", "Log loss, lower is better"], embeddings.rows) }}
+<p>F1 rose a little, but the scores became less trustworthy: log loss got worse on {{ embeddings.worse }} of {{ embeddings.databases }} databases. Log loss was the measure chosen for such decisions, because F1 here can move on a single link that crosses the threshold. The gain did not justify making the scores depend on a second model.</p>
+<p class="links"><a href="{{ embeddings.data }}">Experiment data (JSON)</a> <a href="{{ docs }}/docs/EVALUATION_STRATEGY.md#experiment-name-embeddings-dropped">What was measured</a></p>
+</section>
+
+<section id="recalibration">
+<h2>Learning from a person's Verdicts</h2>
+<p class="lede">The idea: once a person has accepted or rejected some claims, use those answers to correct the other scores for that database.</p>
+{{ table("A quarter of the claims judged, five databases, 20 random draws", ["Variant", "Relationship F1", "Log loss, lower is better"], recalibration.rows) }}
+<p>F1 rose, yet both corrections made log loss worse, and the rule set beforehand was that it must fall. A few Verdicts are too little to fit a correction on. What stayed is simpler: a claim a person rejected is not selected again.</p>
+<p class="links"><a href="{{ recalibration.data }}">Experiment data (JSON)</a> <a href="{{ docs }}/.wayfinder/017-sa-verdict-learning.md">Decision record</a></p>
+</section>
+
+<section id="sql">
+<h2>Letting the model answer in SQL</h2>
+<p class="lede">The idea: local models know SQL better than our own format, so let the model write SQL, translate it into a typed Intent, and never run the SQL.</p>
+<div class="table-wrap"><table>
+<caption class="note">Intent Compiler, prompt version 3</caption>
+<thead><tr><th scope="col">Check</th><th scope="col">Requests it was built on</th><th scope="col">Sealed holdout</th></tr></thead>
+<tbody>
+{% for miss in sql.holdout.misses %}
+<tr><th scope="row">{{ miss.key }}</th>{% for check in sql.development.checks if check.key == miss.key %}<td>{{ check.measured }}, {{ "met" if check.passed else "missed" }}</td>{% endfor %}<td>{{ miss.measured }}, missed</td></tr>
+{% endfor %}
+</tbody>
+</table></div>
+<p>It met every bar on the Requests it was developed against, and missed {{ sql.holdout.misses | length }} on Requests it had never seen. The agreed condition was both, so the earlier version was put back. On the first set alone it looked ready to ship.</p>
+<p class="links"><a href="scorecard.html#{{ sql.id }}">Its line on the scorecard</a> <a href="{{ docs }}/docs/adr/0018-intent-compiler-compiles-a-typed-ir.md">Decision record</a></p>
+</section>
+
+<section id="sdv">
+<h2>SDV as the default generator</h2>
+<p class="lede">The idea: use the best-known library for synthetic data instead of writing a generator.</p>
+{{ table("Data Mirage, five databases, three seeds, the same pass bar for both", ["Generator", "Databases that pass", "Column fidelity", "Time for all five"], sdv.rows) }}
+<p>Both use a Gaussian copula. With keys, links and audit held the same, SDV's matched the columns less closely and passed on fewer databases. It also brings about 40 packages and a licence that is not open source. It stays as an optional extra, so anyone can repeat the comparison. This tests one of SDV's models one table at a time. It says nothing about the rest of the library.</p>
+<p class="links"><a href="{{ sdv.data }}">Results by database</a> <a href="{{ docs }}/docs/adr/0011-sdv-as-an-optional-generator.md">Decision record</a></p>
+</section>
+
+<section id="privacy">
+<h2>A differentially private generator</h2>
+<p class="lede">The idea: add calibrated noise, and offer a mathematical privacy guarantee in place of a measured risk.</p>
+{{ table("Data Mirage, three seeds for each privacy budget (epsilon)", ["Database", "Epsilon tried", "Budgets that pass"], privacy.rows) }}
+<p>On {{ privacy.none }} of the {{ privacy.databases }} databases no budget met the whole bar, and on the others only the weaker ones did (a larger epsilon protects less). The guarantee would also have been partial, because row counts, value ranges and links between tables lie outside it. It is kept as a labelled experiment, and nothing here is called private.</p>
+<p class="links"><a href="{{ privacy.data }}">Data, larger databases (JSON)</a> <a href="{{ privacy.small }}">Data, small databases (JSON)</a> <a href="{{ docs }}/docs/adr/0013-dp-generator-stays-an-experiment.md">Decision record</a></p>
+</section>
+
+<section id="reranking">
+<h2>A model that re-ranks causes</h2>
+<p class="lede">The idea: let a language model reorder the suspected causes of a pipeline failure.</p>
+<p>This one was stopped before it was built. A one-hour check came first: the plain ranker already put the true cause first (AC@1 {{ ranked.measured }}), so on that set a model had nothing to win. The set was simulated and too easy, which is the real finding. Pipeline Autopsy 0.2.0 added a harder one, and <a href="scorecard.html#{{ ranker.id }}">its results</a> do leave room, so the question can be asked again.</p>
+<p class="links"><a href="{{ docs }}/.wayfinder/220-pa-llm-reranking.md">Decision record</a></p>
+</section>
+{% endblock %}
