@@ -89,13 +89,15 @@ class WorkflowRun:
         return found
 
     def order(self) -> tuple[NodeId, ...]:
-        """Every node, upstream first."""
+        """Every node, upstream first; the same order in every process."""
         graph: dict[NodeId, set[NodeId]] = {}
         for run in self.job_runs:
             graph.setdefault(run.node, set())
         for edge in self.edges:
             graph.setdefault(edge.downstream, set()).add(edge.upstream)
-        return tuple(TopologicalSorter(graph).static_order())
+        # A set of strings iterates differently under each process's hash seed.
+        fixed = {node: sorted(parents) for node, parents in graph.items()}
+        return tuple(TopologicalSorter(fixed).static_order())
 
 
 def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
