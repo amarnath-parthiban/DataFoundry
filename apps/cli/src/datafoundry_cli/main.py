@@ -101,6 +101,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("intent", "run"): "intent run",
     ("intent", "report"): "intent report",
     ("intent", "eval"): "intent eval",
+    ("demo",): "demo",
     ("serve",): "serve",
 }
 
