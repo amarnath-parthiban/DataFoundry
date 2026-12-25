@@ -363,6 +363,8 @@ def compile_request(
         raise IntentRefusedError.one(
             "unregistered_source", f"No DataSource named {source!r} is registered."
         )
+    if found.refusal is not None:
+        raise IntentRefusedError.one("production_source", found.refusal)
     if found.snapshot_id is None:
         raise IntentRefusedError.one(
             "no_snapshot", f"{source!r} has no snapshot; take one with `datafoundry snapshot`."

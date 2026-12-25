@@ -16,6 +16,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy import Uuid as SqlUuid
 from sqlalchemy.dialects.postgresql import JSONB
@@ -39,6 +40,7 @@ data_source = Table(
     Column("url", Text, nullable=False),
     Column("password_env", Text),
     Column("added_at", DateTime(timezone=True), nullable=False),
+    Column("production", Boolean, nullable=False, server_default=false()),
     UniqueConstraint("workspace_id", "name"),
 )
 

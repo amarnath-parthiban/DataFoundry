@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 
 from ai import ModelUnavailableError
 from schema_archaeologist.application import events
-from schema_archaeologist.application.catalog import Adapters
+from schema_archaeologist.application.catalog import Adapters, refuse_production
 from schema_archaeologist.application.ports import NarrationModel, ProbeSession
 from schema_archaeologist.application.verdicts import judged_claims
 from schema_archaeologist.domain import candidates
@@ -470,6 +470,7 @@ def analyze(
 ) -> AnalysisRun:
     """With a `narrator`, each selected Relationship is explained in plain language and the
     checked Narrations are kept in the run's metadata; nothing else depends on them."""
+    refuse_production(adapters, source)
     config = config or RunConfig(model=adapters.model, model_sha256=adapters.model_sha256)
     snapshot = adapters.snapshots.latest(source.id)
     if snapshot is None:

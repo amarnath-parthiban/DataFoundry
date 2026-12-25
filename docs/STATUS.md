@@ -5,6 +5,7 @@ What each module does today, with the tickets, migrations and releases behind it
 ## Schema Archaeologist
 
 - Schema Archaeologist's `analyze` infers, scores, selects and reconciles Keys and Relationships, derives Findings and labels each table's role by rules (ticket 016; check on claim kinds in migration `0005`), scored by a model trained on six benchmarks.
+- A source can be marked production (`source add --production`, `source mark`, migration `0015`), and then no module opens it (ticket 413, issue #185).
 - `eval` runs leave-one-database-out on Chinook, TPC-H, Northwind, Pagila, AdventureWorks and employees (PostgreSQL), with dirty variants and a feature ablation, and writes `evaluation.html`, which also gives the recall among selected and undecided claims together.
 - Each run counts the checks that were done, left out by a search cap or failed (by error class), and `analyze` and the report show one line of them.
 - `report` writes `run.json` and an offline `run.html`.
@@ -77,6 +78,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `autopsy incidents` groups a Workflow's investigated failures whose top Suspect has the same node and class, each within 3 consecutive runs of the one before, computed on demand and never stored (ticket 215).
 - `autopsy eval` scores it on 126 simulated cases, 3 of whose scenarios show a symptom before their cause (ticket 211), and healthy controls against ticket 206's pass bar and writes `autopsy_evaluation.json` and an offline page.
 - `autopsy report` writes `investigation.json` and an offline `investigation.html` with the lineage graph.
+- `autopsy recovery-plan` stores a RecoveryPlan for an Investigation's top Suspect (migration `0016`; ticket 214, option A): the Jobs to fix and rerun, in dependency order, from fixed rules and no model. It is advice that nobody has checked, the report shows it as such, and nothing runs it or verifies it.
 - `scripts/demo_autopsy.py` is ticket 209's worked example.
 - `autopsy narrate` asks a local Ollama model, pinned by digest, to explain the top 3 Suspects and keeps its answer only if it passes the checks against the Evidence (ticket 208, `docs/AI_ENGINEERING.md`), `autopsy verdict` records a person's accept or reject of one Suspect (migration `0011`; ticket 217), shown on that Investigation's page and as history on later ones of the same node and class, never changing a ranking.
 - `autopsy narrate-eval` scores a model on the 126 cases or, with `--holdout`, on ticket 213's held-out cases, locally only.

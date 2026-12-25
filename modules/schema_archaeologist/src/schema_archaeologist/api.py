@@ -20,6 +20,8 @@ from schema_archaeologist.application.catalog import (
     get_source,
     list_snapshots,
     list_sources,
+    mark_source,
+    readable_source,
     take_snapshot,
 )
 from schema_archaeologist.application.export import export_run
@@ -35,7 +37,7 @@ from schema_archaeologist.domain.claims import (
     InferredRelationship,
     InferredRole,
 )
-from schema_archaeologist.domain.errors import CatalogError
+from schema_archaeologist.domain.errors import CatalogError, ProductionSourceError
 from schema_archaeologist.domain.export import Export, ExportFormat, render
 from schema_archaeologist.domain.graph import SchemaGraph
 from schema_archaeologist.domain.profiles import ColumnProfile
@@ -160,6 +162,7 @@ __all__ = [
     "NarrationEvaluation",
     "NarrationModel",
     "Parity",
+    "ProductionSourceError",
     "RunConfig",
     "RunDiff",
     "RunReport",
@@ -194,11 +197,13 @@ __all__ = [
     "list_sources",
     "load_benchmark",
     "load_model",
+    "mark_source",
     "metadata",
     "narrator",
     "prepare_benchmark",
     "prepare_dirty",
     "prepare_postgres",
+    "readable_source",
     "record_verdict",
     "render",
     "schema_graph",

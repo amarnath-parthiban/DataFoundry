@@ -22,6 +22,7 @@ def sources(adapters: api.Adapters) -> list[Row]:
             # No password is stored, but a query string may hold another secret.
             "url": s.url.split("?")[0],
             "created": s.added_at.isoformat(timespec="seconds"),
+            "production": s.production,
         }
         for s in api.list_sources(adapters)
     ]

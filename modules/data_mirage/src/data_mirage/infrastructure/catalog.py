@@ -31,7 +31,8 @@ class SchemaArchaeologistCatalog:
             )
         graph = sa.schema_graph(self._adapters, run_id)
         structure = sa.get_snapshot(self._adapters, graph.snapshot_id).structure
-        source = next(s for s in sa.list_sources(self._adapters) if s.id == graph.source_id)
+        name = next(s.name for s in sa.list_sources(self._adapters) if s.id == graph.source_id)
+        source = sa.readable_source(self._adapters, name)
         keys = [k for k in graph.keys if k.use]
         relationships = [r for r in graph.relationships if r.use]
         used = {
