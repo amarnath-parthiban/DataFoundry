@@ -7,11 +7,14 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections import Counter
 from collections.abc import Iterator
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal, NamedTuple
 
+import duckdb
 import pytest
 import uvicorn
 from fastapi import FastAPI
@@ -485,6 +488,7 @@ def test_unknown_records_are_404_and_malformed_ids_422(client: TestClient) -> No
         assert response.status_code == 404
         assert str(missing) in response.json()["detail"]
     assert client.get("/api/snapshots", params={"source": "nope"}).status_code == 404
+    assert client.get("/api/intent-catalog", params={"source": "nope"}).status_code == 404
     assert client.get("/api/runs/not-a-run").status_code == 422
     assert client.get("/api/contract-runs/not-a-run").status_code == 422
 
@@ -638,7 +642,9 @@ def test_a_page_without_one_head_is_refused() -> None:
 
 NEAR_MISS = "Verdict on main.visit (pet_ref) → main.pet (pet_id)"
 # Controls that end outside the window or outside a box that clips or scrolls sideways.
-CUT_OFF = """() => [...document.querySelectorAll("a:not(.skip), button, input")].filter((c) => {
+CUT_OFF = """() => [
+  ...document.querySelectorAll("a:not(.skip), button, input, select")
+].filter((c) => {
   let [left, right] = [0, document.documentElement.clientWidth];
   for (let box = c.parentElement; box; box = box.parentElement)
     if (getComputedStyle(box).overflowX !== "visible") {
@@ -908,3 +914,204 @@ def test_the_overview_lists_what_waits_and_the_latest_work(
 
     api.record_verdict(state.adapters, report.claims[0].id, "accept", decided_by="ana")
     assert client.get("/api/overview").json()["sources"][0]["waiting"] == total - 1
+
+
+def test_an_intent_catalog_holds_what_the_validator_uses(
+    state: State, client: TestClient, run_id: uuid.UUID
+) -> None:
+    def catalog() -> dict[str, object]:
+        found: dict[str, object] = client.get(
+            "/api/intent-catalog", params={"source": "shop"}
+        ).json()
+        return found
+
+    expected = intent.SchemaArchaeologistSources(state.adapters).source("shop")
+    assert expected is not None
+    assert expected.joins
+    assert catalog() == expected.model_dump(mode="json")
+    api.mark_source(state.adapters, "shop", production=True)
+    refused = catalog()
+    assert "production" in str(refused["refusal"])
+    assert refused["tables"] == []
+
+
+def _build(desk: Desk, source: str, table: str) -> None:
+    desk.page.goto("/#plans")
+    desk.page.get_by_role("combobox", name="Source", exact=True).select_option(source)
+    desk.page.get_by_role("combobox", name="Rows of").select_option(table)
+
+
+def _built(desk: Desk, state: State) -> intent.PlanAttempt:
+    """The form's text, saved as a file and compiled as `intent compile --file` does it."""
+    with desk.page.expect_download() as saved:
+        desk.page.get_by_role("button", name="Save intent.yaml").click()
+    assert saved.value.suggested_filename == "intent.yaml"
+    text = saved.value.path().read_text(encoding="utf-8")
+    assert text == desk.page.get_by_role("region", name="Intent text").text_content()
+    return intent.compile_intent(
+        state.intents,
+        intent.SchemaArchaeologistSources(state.adapters),
+        intent.load_yaml(text),
+        origin="file",
+        trace_id="t",
+    )
+
+
+@pytest.mark.browser
+def test_a_form_with_joins_filters_and_measures_gives_an_intent_that_runs(
+    desk: Desk, state: State, repo_root: Path, tmp_path: Path
+) -> None:
+    """Track, Artist and Genre each have a Name, so two of the joins must rename it."""
+    chinook = repo_root / "apps/cli/src/datafoundry_cli/demo/chinook.db"
+    source = api.add_source(state.adapters, name="music", url=f"sqlite:///{chinook.as_posix()}")
+    api.take_snapshot(state.adapters, source, None)
+    api.analyze(state.adapters, source, None, trace_id=uuid.uuid4().hex)
+
+    page = desk.page
+    _build(desk, "music", "main.Track")
+    for join in (
+        "main.Album, by AlbumId of main.Track",
+        "main.Artist, by ArtistId of main.Album",
+        "main.Genre, by GenreId of main.Track",
+    ):
+        page.get_by_label("Add a joined table").select_option(label=join)
+    page.get_by_label("Add a filter").select_option("Genre_Name")
+    page.get_by_label("Value for Genre_Name").fill("Rock")
+    page.get_by_label("Add a filter").select_option("Milliseconds")
+    page.get_by_label("Comparison for Milliseconds").select_option(">=")
+    page.get_by_label("Add a group").select_option("Artist_Name")
+    # The text is held back, and the form says why, until every part is complete.
+    expect(page.get_by_role("status")).to_contain_text("Milliseconds needs a number")
+    expect(page.get_by_role("status")).to_contain_text("Add a measure")
+    expect(page.get_by_role("button", name="Save intent.yaml")).to_have_count(0)
+    page.get_by_label("Value for Milliseconds").fill("200000")
+    page.get_by_label("Add a measure").select_option("count")
+    page.get_by_label("Add a measure").select_option("sum")
+    page.get_by_label("Column for measure 2").select_option("Milliseconds")
+
+    planned = _built(desk, state)
+    assert planned.plan is not None, planned.issues
+    assert not planned.plan.approval_needed
+    # Chinook's copy declares no Key and none is accepted yet, which the Plan rightly says.
+    assert {w.code for w in planned.plan.warnings} <= {"join_may_multiply", "finding"}
+    _, outcome = intent.run(
+        state.intents,
+        intent.SchemaArchaeologistSources(state.adapters),
+        planned.id,
+        password=None,
+        trace_id="t",
+        runs_root=tmp_path / "built",
+    )
+    assert outcome.succeeded
+    (result,) = (tmp_path / "built").rglob("result.parquet")
+    found = duckdb.sql(f"SELECT * FROM '{result.as_posix()}' ORDER BY 1").fetchall()  # noqa: S608
+    with closing(sqlite3.connect(chinook)) as db:
+        expected = db.execute(
+            "SELECT r.Name, count(*), sum(t.Milliseconds) FROM Track t"
+            " JOIN Album a USING (AlbumId) JOIN Artist r USING (ArtistId)"
+            " JOIN Genre g ON g.GenreId = t.GenreId"
+            " WHERE g.Name = 'Rock' AND t.Milliseconds >= 200000 GROUP BY r.Name ORDER BY 1"
+        ).fetchall()
+    assert len(expected) > 10
+    assert sorted(found) == sorted(expected)
+
+    axe = repo_root / "apps" / "web" / "node_modules" / "axe-core" / "axe.min.js"
+    page.evaluate(axe.read_text(encoding="utf-8"))
+    violations = page.evaluate("axe.run()")["violations"]
+    assert [v["id"] for v in violations if v["impact"] in ("serious", "critical")] == []
+    for width in (375, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert page.evaluate(CUT_OFF) == [], width
+
+    # Taking the last join away takes the filter on its column with it.
+    page.get_by_role("button", name="Remove main.Genre, by GenreId").click()
+    expect(page.get_by_label("Value for Genre_Name")).to_have_count(0)
+    assert _built(desk, state).plan is not None
+
+
+@pytest.mark.browser
+def test_a_form_keeps_awkward_names_and_values_as_they_are(
+    desk: Desk, state: State, tmp_path: Path
+) -> None:
+    """Names and values that would end a string, a line or a mapping in YAML or in the filter."""
+    names = ['say "hi"', "a: b, {c}", "no", "line\u2028break", "10", "<img src=x>"]
+    value = 'O\'Brien \\ "x" # : \u2028 é -- ;'
+    path = tmp_path / "awkward.db"
+    with closing(sqlite3.connect(path)) as db, db:
+        columns = ", ".join('"' + n.replace('"', '""') + '" TEXT' for n in names)
+        db.execute(f'CREATE TABLE "odd: ""t""" ({columns})')
+        for row in ([value] * len(names), ["other"] * len(names)):
+            db.execute(f'INSERT INTO "odd: ""t""" VALUES ({", ".join("?" * len(row))})', row)  # noqa: S608
+    source = api.add_source(state.adapters, name="awkward", url=f"sqlite:///{path.as_posix()}")
+    api.take_snapshot(state.adapters, source, None)
+
+    page = desk.page
+    _build(desk, "awkward", 'main.odd: "t"')
+    expect(page.locator("main")).to_contain_text("No completed analysis says")
+    filters = page.get_by_label("Add a filter")
+    for index in range(len(names)):
+        filters.select_option(index=index + 1)
+    values = page.locator("fieldset").filter(has_text="Every filter").locator("input")
+    expect(values).to_have_count(len(names))
+    for index in range(len(names)):
+        values.nth(index).fill(value)
+    planned = _built(desk, state)
+    assert planned.plan is not None, planned.issues
+    _, outcome = intent.run(
+        state.intents,
+        intent.SchemaArchaeologistSources(state.adapters),
+        planned.id,
+        password=None,
+        trace_id="t",
+        runs_root=tmp_path / "built",
+    )
+    assert outcome.succeeded
+    assert (outcome.result_rows, outcome.preview) == (1, ((value,) * len(names),))
+
+
+@pytest.mark.browser
+def test_a_form_joins_a_table_to_itself_and_filters_dates_and_booleans(
+    desk: Desk, state: State, tmp_path: Path
+) -> None:
+    path = tmp_path / "staff.db"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            "CREATE TABLE staff (id INTEGER PRIMARY KEY, boss INTEGER REFERENCES staff (id),"
+            " name TEXT, hired DATE, active BOOLEAN)"
+        )
+        people = [
+            (i, None if i < 3 else i % 3, f"p{i}", f"20{10 + i % 12}-05-01", i % 2)
+            for i in range(60)
+        ]
+        db.executemany("INSERT INTO staff VALUES (?, ?, ?, ?, ?)", people)
+    source = api.add_source(state.adapters, name="staff", url=f"sqlite:///{path.as_posix()}")
+    api.take_snapshot(state.adapters, source, None)
+    api.analyze(state.adapters, source, None, trace_id=uuid.uuid4().hex)
+
+    page = desk.page
+    _build(desk, "staff", "main.staff")
+    page.get_by_label("Add a joined table").select_option(label="main.staff, by boss of main.staff")
+    add = page.get_by_label("Add a filter")
+    add.select_option("hired")
+    page.get_by_label("Value for hired").fill("2015-01-01")
+    add.select_option("active")
+    page.get_by_label("Comparison for active").select_option("is true")
+    add.select_option("staff_name")
+    page.get_by_label("Comparison for staff_name").select_option("is not empty")
+    page.get_by_label("Add a group").select_option("staff_name")
+    page.get_by_label("Add a measure").select_option("count")
+    planned = _built(desk, state)
+    assert planned.plan is not None, planned.issues
+    assert {w.code for w in planned.plan.warnings} <= {"finding"}
+    _, outcome = intent.run(
+        state.intents,
+        intent.SchemaArchaeologistSources(state.adapters),
+        planned.id,
+        password=None,
+        trace_id="t",
+        runs_root=tmp_path / "built",
+    )
+    assert outcome.succeeded
+    kept = [p for p in people if p[1] is not None and p[3] >= "2015" and p[4]]
+    expected = Counter(f"p{p[1]}" for p in kept)
+    assert dict(outcome.preview) == expected  # type: ignore[arg-type]
