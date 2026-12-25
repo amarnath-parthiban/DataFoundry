@@ -145,7 +145,7 @@ An `export` Step writes `data.<format>` into a new folder under `--out`. Its `fo
 - {name: saved, op: export, input: late_by_country, folder: late_orders, format: sqlite}
 ```
 
-SQLite has fewer types. Whole numbers and floats stay numbers, decimals and dates are stored as text so that they stay exact, booleans become 0 and 1, and a float that is not a number becomes NULL. A whole-number total too large for 64 bits fails the run. Only a written Intent can ask for a database file, not a `--request`.
+SQLite has fewer types. Whole numbers and floats stay numbers, decimals and dates are stored as text so that they stay exact, booleans become 0 and 1, and a float that is not a number becomes NULL. A whole number too large for 64 bits fails the run. Only a written Intent can ask for a database file, not a `--request`.
 
 With `--request`, the pinned local model (`qwen3:8b` in Ollama) writes the Intent as JSON held to a schema narrowed to the source, or refuses. Its Plan always needs an Approval. `intent eval --reference` runs the ceiling, each reference Intent compiled and run twice with no model, in CI. `intent eval` without it scores the model on 40 development cases over Northwind, beside a text-to-SQL baseline whose SQL is run only inside the evaluation, under the guards of [ADR 0019](adr/0019-evaluation-runs-baseline-sql-under-guards.md).
 

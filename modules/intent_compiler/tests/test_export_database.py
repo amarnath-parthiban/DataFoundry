@@ -18,7 +18,7 @@ from intent_compiler.compiler.plan import Plan, compile_plan
 from intent_compiler.ir.model import intent_hash
 from intent_compiler.parser.written_form import load_document, load_yaml
 from intent_compiler.runtime.outcome import Limits, Outcome, Source
-from intent_compiler.runtime.runner import run_plan
+from intent_compiler.runtime.runner import _write_database, run_plan
 from intent_compiler.validation.catalog import Catalog
 from intent_compiler.validation.passes import check
 
@@ -100,6 +100,23 @@ def test_an_export_database_holds_the_rows_in_one_table(
     assert northwind_file.read_bytes() == before
 
 
+def test_sqlite_keeps_numbers_as_numbers_and_the_rest_as_the_docs_say(tmp_path: Path) -> None:
+    folder = tmp_path / "it's"  # a quote in the path
+    folder.mkdir()
+    sql = """SELECT 10::UBIGINT AS a, 9::HUGEINT AS b, 7::SMALLINT AS c, 0.1::DOUBLE AS d,
+        1.10::DECIMAL(4, 2) AS e, DATE '2024-02-29' AS f, true AS g, 'nan'::DOUBLE AS h,
+        'x' AS "i""j\""""
+    with duckdb.connect(":memory:") as connection:
+        _write_database(connection, sql, "sqlite", folder)
+    lite = sqlite3.connect(folder / "data.sqlite")
+    cursor = lite.execute("SELECT * FROM data")
+    names = [column[0] for column in cursor.description]
+    rows = cursor.fetchall()
+    lite.close()
+    assert names == [*"abcdefgh", 'i"j']
+    assert rows == [(10, 9, 7, 0.1, "1.10", "2024-02-29", 1, None, "x")]
+
+
 @pytest.mark.parametrize("kind", KINDS)
 def test_a_run_that_fails_leaves_no_database_behind(
     kind: str, catalog: Catalog, northwind_file: Path, tmp_path: Path
@@ -134,14 +151,17 @@ def test_a_total_too_large_for_sqlite_fails_the_run_and_leaves_nothing(
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_a_folder_made_since_the_check_is_kept_as_it_is(
+def test_a_folder_made_since_the_check_is_kept_and_nothing_is_published(
     kind: str, catalog: Catalog, northwind_file: Path, tmp_path: Path
 ) -> None:
     saved = tmp_path / "out" / "saved"
     saved.mkdir(parents=True)
     (saved / f"data.{kind}").write_text("someone else's")
-    with pytest.raises(OSError):  # noqa: PT011 - its text is the system's
-        _run(_plan(catalog, ORDERS, _export("o", kind)), northwind_file, tmp_path)
+    # `first` is renamed into place before `saved` turns out to be taken.
+    plan = _plan(catalog, ORDERS, _export("o", kind, "first"), _export("o", kind))
+    outcome = _run(plan, northwind_file, tmp_path)
+    assert (outcome.succeeded, outcome.failure_class) == (False, "engine_error")
+    assert outcome.exports == ()
     assert (saved / f"data.{kind}").read_text() == "someone else's"
     assert list((tmp_path / "out").iterdir()) == [saved]
 

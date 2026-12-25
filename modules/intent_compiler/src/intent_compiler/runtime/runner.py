@@ -30,6 +30,7 @@ from intent_compiler.runtime.outcome import (
 
 # The rows a `report` page shows; it states how many there are in all.
 REPORT_ROWS = 1_000
+_WIDER_THAN_BIGINT = frozenset({"HUGEINT", "UHUGEINT", "UBIGINT"})
 
 
 class _FailedError(Exception):
@@ -71,6 +72,7 @@ def run_plan(
     timer = threading.Timer(limits.timeout_s, connection.interrupt)
     deadline = time.monotonic() + limits.timeout_s
     partials: list[Path] = []
+    published: list[Path] = []
     timings: list[StepTiming] = []
     current = "attach"
     try:
@@ -145,6 +147,7 @@ def run_plan(
         # Every Step succeeded: publish. A rename within a folder is atomic.
         for partial, final in zip(partials, exports, strict=True):
             partial.rename(final)
+            published.append(final)
         if reports.exists():
             reports.rename(run_folder / "reports")
         return Outcome(
@@ -157,7 +160,7 @@ def run_plan(
             exports=tuple(exports),
         )
     except _FailedError as failed:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return Outcome(
             succeeded=False,
             steps=tuple(timings),
@@ -168,18 +171,19 @@ def run_plan(
             message=str(failed),
         )
     except duckdb.InterruptException as error:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return _failure("timeout", current, timings, error)
     except duckdb.OutOfMemoryException as error:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return _failure("memory_limit", current, timings, error)
     except duckdb.Error as error:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return _failure("engine_error", current, timings, error)
-    except OSError:
-        # Such as an export folder made by someone else since the caller's check.
-        _discard(partials, run_folder)
-        raise
+    except OSError as error:
+        # Such as an export folder made by someone else since the caller's check. What this
+        # run has published goes too, so a failed run never leaves half of its exports.
+        _discard(connection, [*partials, *published], run_folder)
+        return _failure("engine_error", current, timings, error)
     finally:
         timer.cancel()
         connection.close()
@@ -246,10 +250,11 @@ def _write_database(
     columns = [_quote(name) for name in relation.columns]
     if kind == "sqlite":
         source_access.load_extension(connection, "sqlite")
-        # DuckDB sums whole numbers as HUGEINT and would store them in SQLite as text, which
-        # sorts "10" before "9". A sum too large for BIGINT fails the run.
+        # DuckDB sums whole numbers as HUGEINT. It would store that, and any other type wider
+        # than BIGINT, in SQLite as text, which sorts "10" before "9". A number too large for
+        # BIGINT fails the run.
         columns = [
-            f"CAST({name} AS BIGINT) AS {name}" if str(kept) == "HUGEINT" else name
+            f"CAST({name} AS BIGINT) AS {name}" if str(kept) in _WIDER_THAN_BIGINT else name
             for name, kept in zip(columns, relation.types, strict=True)
         ]
     file = source_access.literal(str(folder / f"data.{kind}"))
@@ -260,13 +265,14 @@ def _write_database(
             f"CREATE TABLE export_database.main.data AS SELECT {', '.join(columns)} FROM ({sql})"  # noqa: S608 - quoted names, the compiler's SQL
         )
     finally:
-        # Windows cannot rename or delete the folder of a file that is still open.
+        # Windows cannot rename the folder of a file that is still open.
         connection.execute("DETACH export_database")
 
 
-def _discard(partials: list[Path], run_folder: Path) -> None:
-    for partial in partials:
-        shutil.rmtree(partial, ignore_errors=True)
+def _discard(connection: duckdb.DuckDBPyConnection, folders: list[Path], run_folder: Path) -> None:
+    connection.close()  # Windows cannot delete a file that is still open
+    for folder in folders:
+        shutil.rmtree(folder, ignore_errors=True)
     shutil.rmtree(run_folder / ".reports.partial", ignore_errors=True)
     (run_folder / "result.parquet").unlink(missing_ok=True)
 
