@@ -41,6 +41,7 @@ Register a reader role on a non-production copy. A live database you want listed
 - A rejected claim is not selected again in later runs of that source: a rival can win instead, and the report shows the rejected one among its rivals. A rejected Key also takes out the Relationships that reference it. A later accept undoes a reject.
 - `analyze` also keeps the Keys and Relationships it nearly selected, as undecided claims. `report` lists them with their Evidence and the reason, apart from the selected ones, and `verdict accept` or `verdict reject` works on them too. Until you accept one, no other module uses it, and `export` leaves it out in any case.
 - `export` writes DDL for PostgreSQL and SQLite sources, and DBML or Mermaid for any. It never touches the source. `--validate` creates the snapshot's tables in an empty scratch database of the same kind, applies the DDL and rolls it all back. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so its DDL rebuilds each table: apply it to a copy.
+- `analyze` reads a PostgreSQL, MySQL or MariaDB source at one moment: a row written while it copies the tables is in none of the copies. A SQLite, DuckDB or file source is read table by table, so a row written meanwhile can look like an orphan. Analyze a copy of a file that something else is writing to.
 - `analyze --no-values` stores no value read from the source. Without it, a run keeps each column's minimum and maximum, and a stored run cannot be changed. The claims are the same either way. See [the threat model](THREAT_MODEL.md#raw-values) for what is still stored.
 - `analyze --narrate` asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship. An explanation is kept only if every number and name in it is in the Evidence; without Ollama the run completes without one.
 
@@ -170,6 +171,17 @@ uv run datafoundry serve            # http://127.0.0.1:8000/ (--port to change, 
 
 The API answers this machine only and has no login. Every write carries a per-process token that only the served page holds, and the page runs under a strict Content Security Policy ([ticket 019](../.wayfinder/019-local-http-api.md), [ADR 0015](adr/0015-local-http-api-without-authentication.md)). Do not run it on a machine you share. For page development, `npm run dev` serves the page at `http://127.0.0.1:5173` through a proxy to the API; that page can browse but not post a Verdict.
 
+## Status and storage
+
+```sh
+uv run datafoundry status                 # what is configured, what waits for a Verdict, the latest executions
+uv run datafoundry storage list           # the folders on this machine, with their size
+uv run datafoundry storage clear logs --older-than 90
+uv run datafoundry storage clear benchmarks
+```
+
+`status` says whether the app database and each source's password variable are set, never what they hold. `storage clear` lists what it would delete and asks; `--yes` skips the question, and `--older-than` is 30 days unless you say otherwise. For `benchmarks` it deletes only the prepared public databases, which the next `eval` makes again without a download. Downloads and holdouts stay. It never touches the app database, a report or a dataset.
+
 ## Logs and data
 
-Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never rotated or deleted, and they contain asset and column names; delete the directory to remove them. Reports and evaluations go under `~/.datafoundry/` unless you pass `--out`.
+Each command writes a JSONL log to `~/.datafoundry/logs` (set `DATAFOUNDRY_LOG_DIR` to move it). Logs are never deleted unless you run `storage clear logs`, and they contain asset and column names; delete the directory to remove them. Reports and evaluations go under `~/.datafoundry/` unless you pass `--out`.

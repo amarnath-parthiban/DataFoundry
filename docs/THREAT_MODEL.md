@@ -36,6 +36,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
   - It belongs to the registration, not to the database behind it: the same URL registered under another name is not marked, and a URL, file or server the user gives directly is not compared with it (`export --validate`, `generate --out-format postgresql`, `intent eval --sqlite`, `autopsy simulate --source`, `DATAFOUNDRY_BENCHMARK_DATABASE_URL`).
   - It does not stop a command that has already passed the check, and it deletes nothing read before.
   - A source is not production unless someone says so, and those registered before migration `0015` are not. Going back below `0015` forgets every mark, and code from before the flag, such as an old checkout on the same app database, does not know it and reads a marked source.
+- `analyze` copies a PostgreSQL, MySQL or MariaDB source's tables in one read-only transaction, so that they agree with each other. It holds one snapshot on the server for as long as the copy takes, which delays the server's clean-up of old row versions. SQLite's extension gives no such snapshot, and a transaction would lock a live application out of writing, so there each table is read on its own.
 - Profiling runs in DuckDB, which attaches the source with `READ_ONLY`. A PostgreSQL, MySQL or MariaDB password reaches DuckDB through a temporary in-memory secret, not the `ATTACH` string.
 - The probe copies each table it reads, source values included, into a DuckDB file in a temporary folder of its own (`datafoundry-probe-*` in the system temp directory, ticket 020). DuckDB uses at most 4 GB of memory and spills the rest to the same folder. The folder is deleted when the analysis ends; a crash or a killed process can leave it behind, so the temp directory needs the same care as the source.
 - Use a role that can only read as well. `compose.yaml` creates `datafoundry_reader` for this. On MySQL or MariaDB, use a user with `SELECT` only.
@@ -68,7 +69,7 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING, and the app-state engines hide parameters in their errors (see Verdicts).
 - Logged: IDs, counts, durations, error class and message, and the names of DataSources, assets and columns. Logs can therefore reveal source structure.
 - A database driver's error message can echo a value or a host and user name. It is logged as the error message, except by `analyze --no-values`.
-- Logs are kept forever, with no rotation. Delete the directory to remove them.
+- Logs are kept until someone runs `storage clear logs`, or deletes the directory.
 
 ### Raw values
 

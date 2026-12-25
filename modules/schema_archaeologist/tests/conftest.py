@@ -1,13 +1,17 @@
 """Shared fixtures: a small declared database standing in for a benchmark."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
+from schema_archaeologist.domain.profiles import InclusionCandidate
+from schema_archaeologist.domain.sources import DataSource
+from schema_archaeologist.domain.structure import AssetStructure, ColumnStructure
 from schema_archaeologist.evaluation import benchmarks
 from schema_archaeologist.evaluation.strip import strip_sqlite
+from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
 SCHOOL = """
@@ -67,3 +71,51 @@ def school(tmp_path: Path) -> tuple[benchmarks.Benchmark, Path]:
         }
     )
     return school, stripped
+
+
+@pytest.fixture
+def orphans_after_a_write() -> Callable[..., int]:
+    """Profiles a schema's `customer` and `orders`, calls `write` between the two copies, and
+    counts the orders whose customer is not in the copy."""
+
+    def count(
+        source: DataSource, password: str | None, schema: str, write: Callable[[], None]
+    ) -> int:
+        assets = [
+            AssetStructure(
+                qualified_name=f"{schema}.{name}",
+                kind="table",
+                columns=(
+                    ColumnStructure(name=column, ordinal=1, data_type="INTEGER", nullable=False),
+                ),
+            )
+            for name, column in (("customer", "id"), ("orders", "customer_id"))
+        ]
+        with DuckDbDataProbe().open(source, password) as probe:
+            copy = probe._local
+            written: list[str] = []
+
+            def copy_then_write(name: str) -> str:
+                local = copy(name)
+                if not written:
+                    written.append(name)
+                    write()
+                return local
+
+            probe._local = copy_then_write  # type: ignore[assignment,method-assign]
+            probe.profile(assets)
+            assert written == [f"{schema}.customer"]
+            (found,) = probe.containment(
+                [
+                    InclusionCandidate(
+                        dependent_asset=f"{schema}.orders",
+                        dependent_columns=("customer_id",),
+                        referenced_asset=f"{schema}.customer",
+                        referenced_columns=("id",),
+                    )
+                ]
+            )
+        assert found.error is None
+        return found.missing_distinct
+
+    return count

@@ -1,7 +1,7 @@
 """The DuckDB DataProbe on a SQLite source with known data (PostgreSQL in test_migrations.py)."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
@@ -386,3 +386,29 @@ def test_profile_of_empty_asset(tmp_path: Path) -> None:
     assert profile.row_count == 0
     assert profile.columns[0].min_value is None
     assert profile.columns[0].mean_length is None
+
+
+def test_a_sqlite_source_is_not_read_at_one_moment_and_its_writers_are_not_locked_out(
+    tmp_path: Path, orphans_after_a_write: Callable[..., int]
+) -> None:
+    """The limit THREAT_MODEL.md and USAGE.md state: analyze a copy of a live SQLite file."""
+    path = tmp_path / "live.db"
+    writer = sqlite3.connect(path, timeout=1, isolation_level=None)
+    writer.execute("CREATE TABLE customer (id INTEGER)")
+    writer.execute("CREATE TABLE orders (customer_id INTEGER)")
+    writer.execute("INSERT INTO customer VALUES (1), (2)")
+    writer.execute("INSERT INTO orders VALUES (1), (2)")
+    source = new_data_source(
+        id=uuid4(),
+        name="live",
+        url=f"sqlite:///{path.as_posix()}",
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+
+    def write() -> None:
+        writer.execute("INSERT INTO customer VALUES (99)")
+        writer.execute("INSERT INTO orders VALUES (99)")
+
+    assert orphans_after_a_write(source, None, "main", write) == 1
+    writer.close()

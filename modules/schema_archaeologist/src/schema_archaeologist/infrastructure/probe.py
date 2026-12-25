@@ -29,7 +29,7 @@ from schema_archaeologist.domain.profiles import (
     KeyCheck,
     Scalar,
 )
-from schema_archaeologist.domain.sources import DataSource
+from schema_archaeologist.domain.sources import DataSource, SourceKind
 from schema_archaeologist.domain.structure import AssetStructure
 from schema_archaeologist.infrastructure import events
 from source_access import attach_read_only
@@ -47,6 +47,10 @@ _NATIVE_TYPES = (
 # TIMESTAMP WITH TIME ZONE to Python, and ISO 8601 text keeps its order.
 _TEXT_RESULT_TYPES = ("DATE", "TIME", "TIMESTAMP", "UUID", "INTERVAL")
 
+# Kinds whose DuckDB extension reads one snapshot of the server for a whole transaction, so
+# tables copied in one agree with each other. SQLite's does not: with a write-ahead log each
+# table is still read at its own moment, and without one the transaction locks writers out.
+_ONE_MOMENT = (SourceKind.POSTGRESQL, SourceKind.MYSQL)
 
 _DEPENDENCY_SAMPLE = 50_000  # rows per dependency check
 # DuckDB's own memory, past which it spills; the process also holds Python objects (ticket
@@ -99,14 +103,15 @@ class DuckDbDataProbe:
             try:
                 connection.execute("SET TimeZone = 'UTC'")
                 attach_read_only(connection, source.kind.value, source.url, password)
-                yield DuckDbProbeSession(connection)
+                yield DuckDbProbeSession(connection, one_moment=source.kind in _ONE_MOMENT)
             finally:
                 connection.close()
 
 
 class DuckDbProbeSession:
-    def __init__(self, connection: duckdb.DuckDBPyConnection) -> None:
+    def __init__(self, connection: duckdb.DuckDBPyConnection, *, one_moment: bool = False) -> None:
         self._connection = connection
+        self._one_moment = one_moment
         self._copies: dict[str, str] = {}
         self._samples: dict[str, str] = {}
         self._distincts: dict[tuple[str, tuple[str, ...]], tuple[str, int]] = {}
@@ -147,6 +152,12 @@ class DuckDbProbeSession:
 
     def profile(self, assets: Sequence[AssetStructure]) -> list[AssetProfile]:
         started = time.perf_counter()
+        if self._one_moment:
+            # Otherwise a row written between two copies looks like an orphan (F-12).
+            self._connection.execute("BEGIN")
+            for asset in assets:
+                self._local(asset.qualified_name)
+            self._connection.execute("COMMIT")
         profiles = [self._profile_asset(asset) for asset in assets]
         self._log_batch("profile", len(assets), started)
         return profiles
