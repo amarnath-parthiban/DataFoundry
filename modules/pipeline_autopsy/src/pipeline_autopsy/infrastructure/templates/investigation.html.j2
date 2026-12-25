@@ -36,6 +36,7 @@ svg .sub { fill: var(--muted); font-size: 11px; }
   ("graph-title", "Lineage"),
   ("suspects-title", "Suspects (" ~ (inv.suspects | length) ~ ")"),
   ("evidence-title", "Evidence"),
+  ("recovery-title", "Recovery plan"),
 ], "investigation.json") }}
 <div class="masthead">
   <h1>{% if counted %}{{ counted[0].node }} ranks first{% else %}No anomaly found{% endif %}</h1>
@@ -101,6 +102,24 @@ svg .sub { fill: var(--muted); font-size: 11px; }
       </tbody>
     </table></div>
     {%- endfor %}
+  </section>
+
+  <section aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Recovery plan</h2>
+    {%- set plan = report.recovery_plan %}
+    {%- if not plan %}
+    <p>No plan recorded. <code>datafoundry autopsy recovery-plan {{ inv.id }}</code> makes one.</p>
+    {%- elif plan.no_plan_reason %}
+    <p>No plan. {{ plan.no_plan_reason }}</p>
+    {%- else %}
+    <p><strong>{{ unchecked }}</strong></p>
+    <p class="evidence-meta">For the top Suspect <span class="mono">{{ plan.node }}</span>, {{ plan.failure_class | replace("_", " ") }}. Made {{ plan.created_at.strftime("%Y-%m-%d %H:%M") }} UTC by rules version {{ plan.rules_version }}, over the lineage of this WorkflowRun and of the last healthy one.</p>
+    <ol>
+      {%- for step in plan.steps %}
+      <li><span class="mono">{{ step.job }}</span>: {{ step.action }}</li>
+      {%- endfor %}
+    </ol>
+    {%- endif %}
   </section>
 </main>
 {{ kit.footer("Pipeline Autopsy") }}

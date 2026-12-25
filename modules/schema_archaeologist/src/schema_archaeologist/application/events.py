@@ -1,6 +1,7 @@
 """Event names the use cases emit (`.wayfinder/013-events-and-execution-ids.md`)."""
 
 SOURCE_ADDED = "source.added"
+SOURCE_MARKED = "source.marked"
 SNAPSHOT_CREATED = "snapshot.created"
 SNAPSHOT_UNCHANGED = "snapshot.unchanged"
 RUN_STARTED = "run.started"

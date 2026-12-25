@@ -9,7 +9,7 @@ The boundary that owns data sources and everything derived from them. There is o
 _Avoid_: Project, tenant, environment
 
 **DataSource**:
-A system that holds data and can be connected to, such as a database.
+A system that holds data and can be connected to, such as a database. It can be marked production, and then no module connects to it; what is already stored about it stays readable.
 _Avoid_: Connection, database (when meaning the registered source)
 
 **DataAsset**:
@@ -181,6 +181,10 @@ _Avoid_: Test case, fault. A Failure scenario is not an Incident.
 **Incident**:
 A Workflow's failed runs whose investigations name the same top suspect, node and failure class, each within a window of consecutive runs (3 by default) of the one before. Computed on demand from stored investigations and shown with its window; never stored, so it has no lifecycle and changes nothing it groups.
 _Avoid_: Outage, alert, ticket
+
+**RecoveryPlan**:
+Advice on how to recover from one investigation's top suspect: which jobs to fix and rerun, in dependency order, read from the stored investigation by fixed rules under a recorded rules version. Nobody has checked it, every place that shows it says so, and DataFoundry never carries it out. Immutable: planning again makes a new plan, and the investigation never changes. An investigation with no suspect gets a plan with no steps and the reason. Not a Plan, which the Intent Compiler runs.
+_Avoid_: Plan (alone), fix, remediation, runbook
 
 **Contract**:
 An API specification ContractBreaker tested, stored as an immutable record identified by the SHA-256 hash of its text. In the MVP, an OpenAPI 3.0 or 3.1 document.

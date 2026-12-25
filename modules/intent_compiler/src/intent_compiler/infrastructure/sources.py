@@ -1,6 +1,7 @@
 """The Sources port, filled through `schema_archaeologist.api` only (ticket 408).
 
-The registry is the permission list: only a registered DataSource with a snapshot can be read.
+The registry is the permission list: only a registered DataSource with a snapshot can be read,
+and never one marked production (issue #185).
 Keys are the declared ones and those a person accepted with a Verdict; Findings are those of the
 source's latest completed AnalysisRun on its latest snapshot, and so are the joins, read from
 its SchemaGraph by the graph's own rule for use (ADR 0020). Passwords come from the caller,
@@ -18,7 +19,10 @@ class SchemaArchaeologistSources:
 
     def source(self, name: str) -> SourceInfo | None:
         try:
-            data_source = sa.get_source(self._adapters, name)
+            data_source = sa.readable_source(self._adapters, name)
+        except sa.ProductionSourceError as error:
+            kind = sa.get_source(self._adapters, name).kind.value
+            return SourceInfo(name=name, kind=kind, snapshot_id=None, refusal=str(error))
         except sa.CatalogError:
             return None
         snapshots = sa.list_snapshots(self._adapters, name)
@@ -96,11 +100,11 @@ class SchemaArchaeologistSources:
         return accepted, findings, joins
 
     def connection(self, name: str, password: str | None) -> Source:
-        data_source = sa.get_source(self._adapters, name)
+        data_source = sa.readable_source(self._adapters, name)
         return Source(kind=data_source.kind.value, url=data_source.url, password=password)
 
     def current_structure(self, name: str, password: str | None) -> dict[str, str]:
-        data_source = sa.get_source(self._adapters, name)
+        data_source = sa.readable_source(self._adapters, name)
         structure = self._adapters.reader.read(data_source, password)
         return {
             asset.qualified_name: TableInfo(

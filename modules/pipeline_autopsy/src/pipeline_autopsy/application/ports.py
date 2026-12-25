@@ -11,8 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from ai import ModelReply
 from pipeline_autopsy.anomaly_detection.detectors import FailureClass, InvestigationConfig
 from pipeline_autopsy.ingestion.openlineage import RunEvent
+from pipeline_autopsy.reconstruction.workflow import NodeId
 from pipeline_autopsy.root_cause.narration import NarrationPrompt, NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Suspect, above
+from pipeline_autopsy.root_cause.recovery import RecoveryStep
 
 
 class StoredWorkflowRun(BaseModel):
@@ -140,6 +142,25 @@ class SuspectVerdict(BaseModel):
     decided_at: datetime
 
 
+class RecoveryPlan(BaseModel):
+    """Advice on how to recover from one Investigation's top Suspect, read from the record by
+    fixed rules (ticket 214). It never changes the Investigation (rule 10), and DataFoundry
+    never carries it out (rule 9). With no steps, `no_plan_reason` says why."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    investigation_id: UUID
+    created_at: datetime
+    trace_id: str
+    rules_version: str
+    node: NodeId | None  # the top Suspect's; None when no Suspect counts
+    failure_class: FailureClass | None
+    steps: tuple[RecoveryStep, ...]  # every Job after the Jobs it depends on
+    no_plan_reason: str | None
+    checked: Literal[False] = False  # nobody checks a plan; the JSON report says so
+
+
 class NarrationModel(Protocol):
     """A language model that answers a NarrationPrompt with JSON, at temperature 0."""
 
@@ -213,6 +234,14 @@ class SuspectVerdictRepository(Protocol):
         ...
 
 
+class RecoveryPlanRepository(Protocol):
+    def add(self, plan: RecoveryPlan) -> None: ...
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[RecoveryPlan, ...]:
+        """Its RecoveryPlans, oldest first."""
+        ...
+
+
 @dataclass(frozen=True)
 class Store:
     """Pipeline Autopsy's app state."""
@@ -221,3 +250,4 @@ class Store:
     investigations: InvestigationRepository
     narrations: NarrationRepository
     suspect_verdicts: SuspectVerdictRepository
+    recovery_plans: RecoveryPlanRepository

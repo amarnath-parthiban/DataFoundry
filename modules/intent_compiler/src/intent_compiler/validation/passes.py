@@ -10,10 +10,10 @@ The first pass that fails stops compilation with every issue it found: no Plan i
 5. Approval: needed when the Intent came from a Request or writes an export.
 
 Rule codes: `duplicate_step`, `unknown_step`, `later_step`, `sink_input`, `unregistered_source`,
-`no_snapshot`, `unknown_table`, `invalid_export_folder`, `duplicate_export_folder`,
-`unknown_column`, `duplicate_column`, `name_collision`, `type_mismatch`, `limit_without_sort`,
-`check_never_passes`; warnings `join_may_multiply`, `join_not_in_graph`, `filter_never_true`,
-`aggregate_one_row`, `finding`.
+`production_source`, `no_snapshot`, `unknown_table`, `invalid_export_folder`,
+`duplicate_export_folder`, `unknown_column`, `duplicate_column`, `name_collision`, `type_mismatch`,
+`limit_without_sort`, `check_never_passes`; warnings `join_may_multiply`, `join_not_in_graph`,
+`filter_never_true`, `aggregate_one_row`, `finding`.
 """
 
 import re
@@ -179,6 +179,8 @@ def permitted(intent: Intent, source: SourceInfo | None) -> list[Issue]:
     if source is None:
         message = f"No DataSource named {intent.source!r} is registered."
         return [Issue(code="unregistered_source", message=message, field="source")]
+    if source.refusal is not None:
+        return [Issue(code="production_source", message=source.refusal, field="source")]
     if source.snapshot_id is None:
         message = f"{intent.source!r} has no snapshot; take one with `datafoundry snapshot`."
         return [Issue(code="no_snapshot", message=message, field="source")]

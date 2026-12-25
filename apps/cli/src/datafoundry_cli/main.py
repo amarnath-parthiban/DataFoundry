@@ -56,6 +56,7 @@ app.add_typer(intent_app, name="intent")
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
     ("source", "add"): "source add",
+    ("source", "mark"): "source mark",
     ("source", "list"): "source list",
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
@@ -85,6 +86,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
     ("autopsy", "verdict"): "autopsy verdict",
+    ("autopsy", "recovery-plan"): "autopsy recovery-plan",
     ("contract", "run"): "contract run",
     ("contract", "replay"): "contract replay",
     ("contract", "report"): "contract report",
@@ -205,12 +207,38 @@ def source_add(
             "verified, so use a trusted network.",
         ),
     ] = False,
+    production: Annotated[
+        bool,
+        typer.Option("--production", help="Mark it production: listed, but never read."),
+    ] = False,
 ) -> None:
     """Register a DataSource. Prints its ID."""
     source = api.add_source(
-        adapters(), name=name, url=url, password_env=password_env, allow_remote=allow_remote
+        adapters(),
+        name=name,
+        url=url,
+        password_env=password_env,
+        allow_remote=allow_remote,
+        production=production,
     )
     typer.echo(source.id)
+
+
+@source_app.command("mark")
+def source_mark(
+    name: Annotated[str, typer.Argument(help="The source's name.")],
+    production: Annotated[
+        bool,
+        typer.Option(
+            "--production/--not-production",
+            help="Whether every module refuses to read the source.",
+        ),
+    ],
+) -> None:
+    """Mark a DataSource as production, or clear the mark. No module opens a source marked
+    production; what is already stored about it stays readable."""
+    source = api.mark_source(adapters(), name, production=production)
+    typer.echo(f"{source.name} {'production' if source.production else 'not production'}")
 
 
 AsJson = Annotated[bool, typer.Option("--json", help="Print JSON instead of a table.")]
@@ -229,7 +257,7 @@ def snapshot_take(
 ) -> None:
     """Snapshot a source's structure. Prints the snapshot ID and whether it is new."""
     wired = adapters()
-    data_source = api.get_source(wired, source)
+    data_source = api.readable_source(wired, source)
     result = api.take_snapshot(wired, data_source, _password(data_source))
     typer.echo(f"{result.snapshot.id} {'unchanged' if result.unchanged else 'created'}")
 
@@ -269,7 +297,7 @@ def analyze(
 ) -> None:
     """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
     wired = adapters()
-    data_source = api.get_source(wired, source)
+    data_source = api.readable_source(wired, source)
     config = None
     if model is not None:
         scoring_model, sha256 = api.load_model(model)
@@ -996,6 +1024,27 @@ def autopsy_verdict(
     typer.echo(verdict.id)
 
 
+@autopsy_app.command("recovery-plan")
+def autopsy_recovery_plan(
+    investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
+) -> None:
+    """Store a RecoveryPlan for the Investigation's top Suspect: which Jobs to fix and rerun, in
+    order, from fixed rules. It is advice that nobody has checked, and DataFoundry runs none of
+    it. Prints the plan's ID, and its steps to stderr."""
+    plan = autopsy.plan_recovery(
+        autopsy_store(),
+        _uuid(investigation_id, "Investigation"),
+        trace_id=logs.trace_id_var.get(),
+    )
+    if plan.no_plan_reason:
+        typer.echo(f"No plan. {plan.no_plan_reason}", err=True)
+    else:
+        typer.echo(autopsy.UNCHECKED, err=True)
+    for number, step in enumerate(plan.steps, 1):
+        typer.echo(f"{number}. {_shown(step.job)}  {step.action}", err=True)
+    typer.echo(plan.id)
+
+
 @autopsy_app.command("report")
 def autopsy_report(
     investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
@@ -1456,7 +1505,9 @@ def intent_run(
     found = _uuid(plan_id, "Plan")
     attempt = intent.plan_report(store, found).attempt
     sa_adapters = adapters()
-    password = _password(api.get_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    password = (
+        _password(api.readable_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    )
     run, outcome = intent.run(
         store,
         intent.SchemaArchaeologistSources(sa_adapters),

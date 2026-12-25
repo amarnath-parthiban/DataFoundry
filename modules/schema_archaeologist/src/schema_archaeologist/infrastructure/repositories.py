@@ -1,4 +1,5 @@
-"""PostgreSQL and in-memory repositories. Neither offers update or delete (rule 10)."""
+"""PostgreSQL and in-memory repositories. Neither offers update or delete (rule 10),
+except of a DataSource's production flag."""
 
 from collections.abc import Sequence
 from typing import Any
@@ -42,6 +43,14 @@ class PostgresDataSourceRepository:
         with self._engine.connect() as connection:
             rows = connection.execute(select(data_source).order_by(data_source.c.added_at.desc()))
             return [DataSource.model_validate(dict(row)) for row in rows.mappings()]
+
+    def set_production(self, source_id: UUID, production: bool) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(
+                data_source.update()
+                .where(data_source.c.id == source_id)
+                .values(production=production)
+            )
 
     def _one(self, condition: Any) -> DataSource | None:
         with self._engine.connect() as connection:
@@ -103,6 +112,9 @@ class InMemoryDataSourceRepository:
 
     def list(self) -> list[DataSource]:
         return sorted(self._rows.values(), key=lambda s: s.added_at, reverse=True)
+
+    def set_production(self, source_id: UUID, production: bool) -> None:
+        self._rows[source_id] = self._rows[source_id].model_copy(update={"production": production})
 
 
 class InMemorySnapshotRepository:
