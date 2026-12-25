@@ -73,6 +73,8 @@ Pipeline Autopsy reads a pipeline's OpenLineage events and ranks its lineage nod
 
 **What it cannot diagnose.** Wrong values whose counts and null shares look normal; a cause outside the lineage, such as expired credentials; a failure before there are five healthy runs to compare with; and, unless the producer sends statistics facets, fewer rows, more nulls or broken references. Most producers send none ([ticket 212](../.wayfinder/212-pa-external-sources.md)). A Suspect that ranks first is where to look first, not a proven cause.
 
+**What it compares with.** The pipeline's last 30 runs that finished before the failed one, and at least five. A run can finish with bad data. To keep one out of later comparisons, investigate it and accept the Suspect that was at fault (`autopsy verdict`); rejecting it again brings the run back. The Investigation and its page name every run left out this way.
+
 **Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. No evaluation on recorded incidents exists yet. Release 0.1.0: [development](../reports/autopsy/v0.1.0/development/autopsy_evaluation.json), [holdout](../reports/autopsy/v0.1.0/holdout/autopsy_evaluation.json), and the [worked example](../reports/autopsy/v0.1.0/demo/investigation.json).
 
 ```sh
