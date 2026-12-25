@@ -131,7 +131,7 @@ The epsilon of Data Mirage's experimental `dp` generator, per table: one row's v
 _Avoid_: Privacy level, anonymity level
 
 **Workflow**:
-A named pipeline whose executions Pipeline Autopsy investigates.
+A named pipeline whose executions Pipeline Autopsy investigates. An OpenLineage namespace can hold many: the namespace and the name of the job that every other job run has as its parent, such as an Airflow DAG, identify one.
 _Avoid_: Pipeline (as the entity), DAG
 
 **WorkflowRun**:

@@ -69,13 +69,19 @@ def build_report(
     states = {job.node: job.state for job in run.job_runs}
     suspects = {suspect.node: suspect for suspect in investigation.suspects}
     plans = recovery_plans.for_investigation(investigation_id)
+
+    def same_workflow(verdict: SuspectVerdict) -> bool:
+        judged = investigations.get(verdict.investigation_id)
+        judged_run = None if judged is None else workflow_runs.get(judged.workflow_run_id)
+        return judged_run is not None and judged_run.job_name == stored.job_name
+
     history: list[SuspectVerdict] = []
     for suspect in investigation.counted():
         earlier: dict[UUID, SuspectVerdict] = {}
         for verdict in verdicts.for_subject(stored.namespace, suspect.node, suspect.failure_class):
             if verdict.investigation_id != investigation_id:
                 earlier[verdict.investigation_id] = verdict
-        history.extend(earlier.values())
+        history.extend(filter(same_workflow, earlier.values()))
     return InvestigationReport(
         investigation=investigation,
         workflow_run=stored,

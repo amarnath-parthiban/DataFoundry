@@ -24,7 +24,9 @@ class StoredWorkflowRun(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     id: UUID
-    namespace: str  # the Workflow
+    # The Workflow: one namespace can hold many, as every DAG of an Airflow shares its own.
+    namespace: str
+    job_name: str  # not a column: read back from the run's first ExecutionEvent
     openlineage_run_id: UUID
     state: str  # the WorkflowRun's own terminal event type, or "unfinished"
     started_at: datetime  # its earliest eventTime
@@ -133,7 +135,7 @@ class SuspectVerdict(BaseModel):
 
     id: UUID
     investigation_id: UUID
-    namespace: str  # the Workflow, for the history of the same node and class
+    namespace: str  # the Workflow's, for the history of the same node and class
     node: str
     failure_class: FailureClass | None  # the Suspect's, when the Verdict was recorded
     decision: Decision
@@ -183,7 +185,9 @@ class WorkflowRunRepository(Protocol):
 
     def find(self, namespace: str, openlineage_run_id: UUID) -> StoredWorkflowRun | None: ...
 
-    def history(self, namespace: str, before: datetime) -> tuple[StoredWorkflowRun, ...]:
+    def history(
+        self, namespace: str, job_name: str, before: datetime
+    ) -> tuple[StoredWorkflowRun, ...]:
         """The Workflow's COMPLETE runs that started before `before`, earliest first."""
         ...
 
@@ -192,7 +196,7 @@ class WorkflowRunRepository(Protocol):
         ...
 
     def runs(self, namespace: str) -> tuple[StoredWorkflowRun, ...]:
-        """The Workflow's runs in any state, earliest first."""
+        """The namespace's runs of every Workflow, in any state, earliest first."""
         ...
 
 

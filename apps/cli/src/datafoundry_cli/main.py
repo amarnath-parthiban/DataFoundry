@@ -976,12 +976,14 @@ def autopsy_investigations(as_json: AsJson = False) -> None:
 
 @autopsy_app.command("incidents")
 def autopsy_incidents(
-    namespace: Annotated[str, typer.Argument(help="A Workflow: its OpenLineage namespace.")],
+    namespace: Annotated[
+        str, typer.Argument(help="An OpenLineage namespace; each Workflow in it is grouped apart.")
+    ],
     window: Annotated[
         int, typer.Option(min=1, help="Consecutive runs within which a failure joins the last.")
     ] = autopsy.WINDOW_RUNS,
 ) -> None:
-    """Group the Workflow's investigated failures into Incidents: the same top Suspect, node
+    """Group each Workflow's investigated failures into Incidents: the same top Suspect, node
     and failure class, each within --window consecutive runs of the one before. Computed from
     stored Investigations; nothing is stored. Prints one line per Incident, earliest first."""
     found = autopsy.incidents(autopsy_store(), namespace, window_runs=window)
@@ -994,7 +996,8 @@ def autopsy_incidents(
     for incident in found:
         first, last = incident.members[0], incident.members[-1]
         typer.echo(
-            f"{_shown(incident.node)}  {incident.failure_class}  {len(incident.members)} failures"
+            f"{_shown(incident.job_name)}  {_shown(incident.node)}  {incident.failure_class}"
+            f"  {len(incident.members)} failures"
             f"  {first.started_at:%Y-%m-%d %H:%M} to {last.started_at:%Y-%m-%d %H:%M}"
             f"  {','.join(str(member.investigation_id) for member in incident.members)}"
         )

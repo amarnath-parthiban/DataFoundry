@@ -98,7 +98,7 @@ def investigate(
     )
     started = time.perf_counter()
     try:
-        completed = workflow_runs.history(stored.namespace, stored.started_at)
+        completed = workflow_runs.history(stored.namespace, stored.job_name, stored.started_at)
         healthy, policy = select_baseline(
             completed,
             _accepted(completed, investigations, verdicts),
