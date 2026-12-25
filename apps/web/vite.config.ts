@@ -14,6 +14,8 @@ const fs = { allow: [".", "../../packages/report_kit/src/report_kit/templates"] 
 
 export default defineConfig({
   plugins: [react()],
+  // The built page is committed (ADR 0025), so it carries its libraries' licences.
+  build: { license: { fileName: "licenses.md" } },
   server: { ...local, fs },
   preview: local,
 });

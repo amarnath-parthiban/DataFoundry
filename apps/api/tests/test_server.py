@@ -691,6 +691,7 @@ def desk(
     yield Desk(
         page,
         {
+            "overview": "Latest work",
             "review": str(run_id),
             "sources": "shop",
             "sources/shop": "shop",
@@ -805,7 +806,7 @@ def _bottom(element: Locator) -> float:
 def test_a_verdict_given_on_the_page_is_saved_shown_and_survives_a_reload(
     desk: Desk, state: State, run_id: uuid.UUID
 ) -> None:
-    desk.page.goto("/")
+    desk.page.goto("/#review")
     near_miss = desk.page.get_by_role("group", name=NEAR_MISS)
     near_miss.get_by_role("button", name="Reject").click()
     expect(near_miss).to_have_count(0)  # it left the claims with no Verdict yet
@@ -836,7 +837,7 @@ def test_an_accessibility_scan_finds_nothing_serious(
 ) -> None:
     axe = repo_root / "apps" / "web" / "node_modules" / "axe-core" / "axe.min.js"
     desk.page.emulate_media(color_scheme=scheme)
-    desk.page.goto("/")
+    desk.page.goto("/#review")
     desk.page.evaluate(axe.read_text(encoding="utf-8"))
     accept = desk.page.get_by_role("group", name=NEAR_MISS).get_by_role("button", name="Accept")
     accept.click()  # so that a given Verdict is scanned too
@@ -849,3 +850,61 @@ def test_an_accessibility_scan_finds_nothing_serious(
             if v["impact"] in ("serious", "critical")
         ]
         assert serious == [], address
+
+
+@pytest.mark.browser
+def test_from_the_overview_an_accepted_relationship_reaches_the_exported_schema(
+    desk: Desk, state: State, repo_root: Path
+) -> None:
+    """The first journey of `datafoundry demo`, on the database it bundles."""
+    chinook = repo_root / "apps/cli/src/datafoundry_cli/demo/chinook.db"
+    source = api.add_source(state.adapters, name="music", url=f"sqlite:///{chinook.as_posix()}")
+    api.take_snapshot(state.adapters, source, None)
+    api.analyze(state.adapters, source, None, trace_id=uuid.uuid4().hex)
+
+    desk.page.goto("/")
+    row = desk.page.get_by_role("row").filter(has=desk.page.get_by_role("link", name="music"))
+    row.get_by_role("link", name=re.compile(r"Review \d+ claims")).click()
+    exported = desk.page.locator(".export")
+    exported.locator("summary").click()
+    expect(exported).to_contain_text("Accept a Key or a Relationship")
+    link = "Verdict on main.Album (ArtistId) → main.Artist (ArtistId)"
+    desk.page.get_by_role("group", name=link).get_by_role("button", name="Accept").click()
+    expect(exported.locator("pre")).to_contain_text("main_Album }o--|| main_Artist")
+    exported.get_by_label("Format").select_option("sql")
+    expect(exported.locator("pre")).to_contain_text("FOREIGN KEY")
+
+
+@pytest.mark.browser
+def test_an_accepted_undecided_claim_is_not_counted_as_exported(desk: Desk) -> None:
+    desk.page.goto("/#review")
+    near_miss = desk.page.get_by_role("group", name=NEAR_MISS)
+    near_miss.get_by_role("button", name="Accept").click()
+    expect(near_miss).to_have_count(0)
+    expect(desk.page.locator(".export summary")).to_have_text("Exported schema: 0 accepted claims")
+
+
+def test_the_overview_lists_what_waits_and_the_latest_work(
+    state: State, client: TestClient, run_id: uuid.UUID, tmp_path: Path
+) -> None:
+    assert _client(State()).get("/api/overview").json() == {"sources": [], "executions": []}
+    dataset = _dataset(state, run_id, tmp_path / "copy.sqlite")
+    investigation = _investigation(1)
+    state.store.investigations.add(investigation)
+
+    report = api.build_report(state.adapters, run_id)
+    total = len(report.claims) + len(report.undecided)
+    overview = client.get("/api/overview").json()
+    (shop,) = overview["sources"]
+    assert (shop["name"], shop["run"], shop["status"]) == ("shop", str(run_id), "completed")
+    assert (shop["waiting"], shop["datasets"]) == (total, 1)
+    assert {(e["place"], e["id"]) for e in overview["executions"]} == {
+        ("review", str(run_id)),
+        ("datasets", dataset),
+        ("investigations", str(investigation.id)),
+    }
+    started = [e["started"] for e in overview["executions"]]
+    assert started == sorted(started, reverse=True)
+
+    api.record_verdict(state.adapters, report.claims[0].id, "accept", decided_by="ana")
+    assert client.get("/api/overview").json()["sources"][0]["waiting"] == total - 1

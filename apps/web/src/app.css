@@ -136,3 +136,7 @@ main:focus { outline: none; }
   .run-list { position: static; max-height: 40vh; }
   .mode { font-size: 12px; }
 }
+
+.export { margin: 12px 0; }
+.export summary { cursor: pointer; }
+.export pre { max-height: 320px; overflow: auto; margin: 12px 0 0; padding: 12px; border: 1px solid var(--hair); border-radius: 6px; background: var(--surface); }

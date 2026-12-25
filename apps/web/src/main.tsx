@@ -70,6 +70,7 @@ type Loaded<T> = { data?: T; error?: string };
 const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
 const TABS = [
+  { id: "overview", label: "Overview" },
   { id: "review", label: "Review" },
   { id: "sources", label: "Sources" },
   { id: "runs", label: "Runs" },
@@ -127,7 +128,7 @@ function useLoad<T>(path: string | undefined): [Loaded<T>, () => void] {
 /** The place and record in the address (`#datasets/<id>`, `#sources/<name>`), so Back, a reload and a copied address keep them. */
 function readRoute(): { place: Place; id?: string } {
   const [head, ...rest] = window.location.hash.slice(1).split("/");
-  const place = head === "plan-runs" || TABS.some((t) => t.id === head) ? (head as Place) : "review";
+  const place = head === "plan-runs" || TABS.some((t) => t.id === head) ? (head as Place) : "overview";
   let id: string | undefined;
   try {
     id = decodeURIComponent(rest.join("/"));
@@ -762,6 +763,13 @@ function ClaimReview({ runId }: { runId: string }) {
         <p className="lede">
           Least certain first: Keys and Relationships nearest 0.50, then Findings, then roles.
         </p>
+        <SchemaExport
+          runId={runId}
+          accepted={report.claims
+            .filter((c) => c.kind === "key" || c.kind === "relationship")
+            .filter((c) => !c.matches_declared && report.verdicts[c.id]?.decision === "accept")
+            .map((c) => c.id)}
+        />
       </header>
       <fieldset className="filters">
         <legend className="visually-hidden">Show</legend>
@@ -841,6 +849,150 @@ function ClaimReview({ runId }: { runId: string }) {
         </ul>
       )}
     </section>
+  );
+}
+
+/** The accepted Keys and Relationships as text, reloaded when a Verdict changes them. */
+function SchemaExport({ runId, accepted }: { runId: string; accepted: string[] }) {
+  const [format, setFormat] = useState("mermaid");
+  return (
+    <details className="export">
+      <summary>Exported schema: {counted(accepted.length, "accepted claim")}</summary>
+      {accepted.length === 0 ? (
+        <p>Accept a Key or a Relationship to add it here. An undecided claim is never exported.</p>
+      ) : (
+        <>
+          <label>
+            Format{" "}
+            <select value={format} onChange={(e) => setFormat(e.target.value)}>
+              <option value="mermaid">Mermaid diagram</option>
+              <option value="dbml">DBML</option>
+              <option value="sql">SQL</option>
+            </select>
+          </label>
+          <Load<{ text: string; findings: { id: string; message: string }[] }>
+            key={`${format} ${accepted.join()}`}
+            path={`/api/runs/${runId}/export?format=${format}`}
+            draw={({ text, findings }) => (
+              <>
+                {findings.map((f) => (
+                  <p key={f.id}>Left out, the data contradicts it: {f.message}</p>
+                ))}
+                <pre tabIndex={0} role="region" aria-label="Exported schema text">
+                  {text}
+                </pre>
+              </>
+            )}
+          />
+        </>
+      )}
+    </details>
+  );
+}
+
+type Summary = {
+  sources: {
+    name: string;
+    run: string | null;
+    started: string | null;
+    status: string | null;
+    waiting: number | null;
+    datasets: number;
+  }[];
+  executions: {
+    kind: string;
+    place: Place;
+    id: string;
+    source: string | null;
+    started: string;
+    status: string | null;
+  }[];
+};
+
+function Overview() {
+  return (
+    <Load<Summary>
+      path="/api/overview"
+      draw={({ sources, executions }) => (
+        <>
+          <section className="records">
+            <h2>Sources</h2>
+            {sources.length === 0 ? (
+              <Empty>
+                Nothing here yet. See it work first with <code>datafoundry demo</code>. Then register your own copy of a
+                database with <code>datafoundry source add shop sqlite:///shop.db</code> and run{" "}
+                <code>datafoundry analyze shop</code>.
+              </Empty>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Source</th>
+                      <th scope="col">Waiting for a Verdict</th>
+                      <th scope="col">Last run</th>
+                      <th scope="col">Synthetic datasets</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sources.map((s) => (
+                      <tr key={s.name}>
+                        <td>
+                          <a href={`#sources/${encodeURIComponent(s.name)}`}>{s.name}</a>
+                        </td>
+                        <td>
+                          {s.waiting === null ? (
+                            "not analyzed"
+                          ) : (
+                            <a href={`#review/${s.run}`}>Review {counted(s.waiting, "claim")}</a>
+                          )}
+                        </td>
+                        <td>
+                          {when("started", s.started)}
+                          {s.status === "failed" && ", failed"}
+                        </td>
+                        <td>{s.datasets}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          {executions.length > 0 && (
+            <section className="records">
+              <h2>Latest work</h2>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">What</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">When</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {executions.map((e) => (
+                      <tr key={e.id}>
+                        <td>
+                          <a href={`#${e.place}/${e.id}`}>
+                            {e.kind} <span className="mono">{e.id.slice(0, 8)}</span>
+                          </a>
+                        </td>
+                        <td>{e.source ?? "not recorded"}</td>
+                        <td>{when("started", e.started)}</td>
+                        <td>{e.status ?? "stored"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+    />
   );
 }
 
@@ -1026,6 +1178,7 @@ function App() {
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
+        {place === "overview" && <Overview />}
         {place === "review" && <Review runId={id} />}
         {place === "sources" && id && <SourceDetail key={id} name={id} />}
         {place === "sources" && !id && (

@@ -21,7 +21,7 @@ CREATE TABLE enrolment (student_id INTEGER REFERENCES student (student_id),
 """
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="module", autouse=True)
 def _prior_model() -> Iterator[None]:
     """Tests of the pipeline score with the hand-set prior, so they do not move each time a
     release retrains the shipped model. Tests of the shipped model load its file by path."""

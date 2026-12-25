@@ -19,7 +19,7 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run pytest -m browser` — the built page in Chromium, over in-memory state. Needs `npm ci` and `npm run build` in `apps/web`, and once `uv run playwright install chromium`. CI runs it on every pull request.
 - `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
-- `npm ci`, `npm run dev` and `npm run build` (type check and bundle) in `apps/web` — the page over `uv run datafoundry serve`; CI builds it.
+- `npm ci`, `npm run dev` and `npm run build` (type check and bundle) in `apps/web` — the page over `uv run datafoundry serve`. The build in `apps/web/dist` is committed (ADR 0025): commit it with every page change; CI compares it.
 - `uv run datafoundry-site` — rebuild the public website, `reports/scorecard.json` and the README's results after a change to `reports/catalog.json`, a report or `apps/site` (ADR 0023). `--check` only compares; a test does the same. Never edit the generated pages by hand.
 - `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
 - mutmut needs `fork`: run `uv sync --group mutation`, then `uv run --no-sync mutmut run` from `modules/schema_archaeologist` or `modules/data_mirage` in WSL2 or Linux only; CI runs it weekly (`mutation.yml`) and fails under the minimum score in `docs/VERIFICATION.md`. Release reports in `reports/` are published to GitHub Pages on each tag (`pages.yml`).

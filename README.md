@@ -170,7 +170,15 @@ For the optional model, install [Ollama](https://ollama.com/) and run `ollama pu
 
 ## Quick start
 
-These run in memory, with no database server, Docker or model. Each writes HTML reports into the folder you name, and refuses one that exists. All but the ContractBreaker demo download Chinook, a small sample database, once.
+One command, with no database server, model, Node.js or download beyond `uv sync`:
+
+```sh
+uv run datafoundry demo          # opens http://127.0.0.1:8000/ on Chinook, a small sample database
+```
+
+It analyzes Chinook with its declared keys removed and opens the page. Open the review, accept a Relationship under its Evidence, then see it in the exported schema. Everything stays in memory, and Ctrl+C ends it.
+
+The scripts below also run in memory, with no database server, Docker or model. Each writes HTML reports into the folder you name, and refuses one that exists. All but the ContractBreaker demo download Chinook, a small sample database, once.
 
 ```sh
 uv run python scripts/demo_platform.py ../demo-platform          # four modules on one database
@@ -201,7 +209,7 @@ uv run datafoundry report <run-id>       # run.json and run.html
 | [Intent Compiler](docs/USAGE.md#intent-compiler) | `datafoundry intent compile`, `intent approve`, `intent run`, `intent report` |
 | [ContractBreaker](docs/USAGE.md#contractbreaker) | `datafoundry contract run`, `contract replay`, `contract report` |
 | [Pipeline Autopsy](docs/USAGE.md#pipeline-autopsy) | `datafoundry autopsy ingest`, `autopsy investigate`, `autopsy report` |
-| [Review page and API](docs/USAGE.md#the-web-page-and-api) | `datafoundry serve`, after building the page once |
+| [Review page and API](docs/USAGE.md#the-web-page-and-api) | `datafoundry serve`, or `datafoundry demo` to try it |
 
 ## How it is evaluated
 
