@@ -10,6 +10,7 @@ from pathlib import Path
 
 from pipeline_autopsy.application.report import InvestigationReport, ReportNode
 from pipeline_autopsy.reconstruction.workflow import NodeId
+from pipeline_autopsy.root_cause.recovery import UNCHECKED
 from report_kit import environment
 
 _environment = environment("pipeline_autopsy", "infrastructure/templates")
@@ -86,6 +87,7 @@ def write_investigation_report(report: InvestigationReport, directory: Path) -> 
         box_w=_BOX_W,
         box_h=_BOX_H,
         threshold=report.investigation.config.threshold,
+        unchecked=UNCHECKED,
     )
     html_path.write_text(html, encoding="utf-8", newline="\n")
     return json_path, html_path

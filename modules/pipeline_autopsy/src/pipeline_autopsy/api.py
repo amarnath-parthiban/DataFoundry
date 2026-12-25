@@ -15,12 +15,14 @@ from pipeline_autopsy.application.ingest import ingest as _ingest
 from pipeline_autopsy.application.investigate import investigate as _investigate
 from pipeline_autopsy.application.narrate import NarrationError
 from pipeline_autopsy.application.narrate import narrate as _narrate
+from pipeline_autopsy.application.plan_recovery import plan_recovery as _plan_recovery
 from pipeline_autopsy.application.ports import (
     Decision,
     Investigation,
     ModelInvocation,
     Narration,
     NarrationModel,
+    RecoveryPlan,
     Store,
     StoredWorkflowRun,
     SuspectVerdict,
@@ -53,10 +55,12 @@ from pipeline_autopsy.infrastructure.report import write_investigation_report
 from pipeline_autopsy.infrastructure.repositories import (
     InMemoryInvestigationRepository,
     InMemoryNarrationRepository,
+    InMemoryRecoveryPlanRepository,
     InMemorySuspectVerdictRepository,
     InMemoryWorkflowRunRepository,
     PostgresInvestigationRepository,
     PostgresNarrationRepository,
+    PostgresRecoveryPlanRepository,
     PostgresSuspectVerdictRepository,
     PostgresWorkflowRunRepository,
 )
@@ -78,6 +82,7 @@ from pipeline_autopsy.reconstruction.workflow import (
 from pipeline_autopsy.root_cause.incidents import WINDOW_RUNS, Incident, IncidentMember
 from pipeline_autopsy.root_cause.narration import NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Evidence, InvestigationError, Suspect
+from pipeline_autopsy.root_cause.recovery import UNCHECKED, RecoveryStep
 from schema_archaeologist import api as sa
 
 
@@ -90,6 +95,7 @@ def connect(database_url: str) -> Store:
         investigations=PostgresInvestigationRepository(engine),
         narrations=PostgresNarrationRepository(engine),
         suspect_verdicts=PostgresSuspectVerdictRepository(engine),
+        recovery_plans=PostgresRecoveryPlanRepository(engine),
     )
 
 
@@ -100,6 +106,7 @@ def in_memory() -> Store:
         investigations=InMemoryInvestigationRepository(),
         narrations=InMemoryNarrationRepository(),
         suspect_verdicts=InMemorySuspectVerdictRepository(),
+        recovery_plans=InMemoryRecoveryPlanRepository(),
     )
 
 
@@ -204,7 +211,24 @@ def build_report(store: Store, investigation_id: UUID) -> InvestigationReport:
     """A stored Investigation with its WorkflowRun's lineage, for `investigation.json` and the
     offline page (`write_investigation_report`)."""
     return _build_report(
-        investigation_id, store.workflow_runs, store.investigations, store.suspect_verdicts
+        investigation_id,
+        store.workflow_runs,
+        store.investigations,
+        store.suspect_verdicts,
+        store.recovery_plans,
+    )
+
+
+def plan_recovery(store: Store, investigation_id: UUID, *, trace_id: str) -> RecoveryPlan:
+    """Store a RecoveryPlan for the Investigation's top Suspect: which Jobs to fix and rerun, in
+    dependency order, from fixed rules (ticket 214). It is advice that nobody has checked
+    (`UNCHECKED`), and nothing carries it out. With no Suspect it has no steps and says why."""
+    return _plan_recovery(
+        investigation_id,
+        store.workflow_runs,
+        store.investigations,
+        store.recovery_plans,
+        trace_id=trace_id,
     )
 
 
@@ -286,6 +310,7 @@ def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
 
 
 __all__ = [
+    "UNCHECKED",
     "WINDOW_RUNS",
     "AutopsyEvaluation",
     "Chinook",
@@ -316,6 +341,8 @@ __all__ = [
     "Observation",
     "PassBar",
     "ReconstructionError",
+    "RecoveryPlan",
+    "RecoveryStep",
     "ReportNode",
     "RunEvent",
     "Scenario",
@@ -343,6 +370,7 @@ __all__ = [
     "metadata",
     "narrate",
     "narrator",
+    "plan_recovery",
     "read_workflow_run",
     "reconstruct",
     "record_verdict",

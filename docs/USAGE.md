@@ -86,6 +86,7 @@ uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl   # stores a W
 uv run datafoundry autopsy investigate <workflow-run-id>           # ranks Suspects; prints the top 3
 uv run datafoundry autopsy investigations                          # every Investigation, newest first
 uv run datafoundry autopsy report <investigation-id>               # investigation.json and investigation.html
+uv run datafoundry autopsy recovery-plan <investigation-id>        # which Jobs to fix and rerun, in order; advice nobody has checked
 uv run datafoundry autopsy incidents datafoundry.autopsy.chinook   # failures grouped by their top Suspect
 uv run datafoundry autopsy verdict <investigation-id> <node> accept  # a person's judgement; the ranking never changes
 uv run datafoundry autopsy narrate <investigation-id>              # optional: Ollama explains the top 3

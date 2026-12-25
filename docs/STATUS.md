@@ -78,6 +78,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `autopsy incidents` groups a Workflow's investigated failures whose top Suspect has the same node and class, each within 3 consecutive runs of the one before, computed on demand and never stored (ticket 215).
 - `autopsy eval` scores it on 126 simulated cases, 3 of whose scenarios show a symptom before their cause (ticket 211), and healthy controls against ticket 206's pass bar and writes `autopsy_evaluation.json` and an offline page.
 - `autopsy report` writes `investigation.json` and an offline `investigation.html` with the lineage graph.
+- `autopsy recovery-plan` stores a RecoveryPlan for an Investigation's top Suspect (migration `0016`; ticket 214, option A): the Jobs to fix and rerun, in dependency order, from fixed rules and no model. It is advice that nobody has checked, the report shows it as such, and nothing runs it or verifies it.
 - `scripts/demo_autopsy.py` is ticket 209's worked example.
 - `autopsy narrate` asks a local Ollama model, pinned by digest, to explain the top 3 Suspects and keeps its answer only if it passes the checks against the Evidence (ticket 208, `docs/AI_ENGINEERING.md`), `autopsy verdict` records a person's accept or reject of one Suspect (migration `0011`; ticket 217), shown on that Investigation's page and as history on later ones of the same node and class, never changing a ranking.
 - `autopsy narrate-eval` scores a model on the 126 cases or, with `--holdout`, on ticket 213's held-out cases, locally only.

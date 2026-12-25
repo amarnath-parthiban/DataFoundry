@@ -990,6 +990,17 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert "No anomaly found." in printed.err
     calm = printed.out.strip()
 
+    assert main.run(["autopsy", "recovery-plan", investigation]) == 0
+    printed = capsys.readouterr()
+    uuid.UUID(printed.out.strip())
+    assert autopsy.UNCHECKED in printed.err
+    assert "1. job:build_revenue_report  Fix the error that stopped this Job" in printed.err
+    assert main.run(["autopsy", "recovery-plan", calm]) == 0
+    printed = capsys.readouterr()
+    uuid.UUID(printed.out.strip())
+    assert "No plan. The Investigation found no anomaly." in printed.err
+    assert main.run(["autopsy", "recovery-plan", failing]) == 1
+
     monkeypatch.setattr(main, "autopsy_narrator", lambda model: _Faithful())
     assert main.run(["autopsy", "narrate", investigation]) == 0
     printed = capsys.readouterr()

@@ -86,6 +86,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
     ("autopsy", "verdict"): "autopsy verdict",
+    ("autopsy", "recovery-plan"): "autopsy recovery-plan",
     ("contract", "run"): "contract run",
     ("contract", "replay"): "contract replay",
     ("contract", "report"): "contract report",
@@ -1010,6 +1011,27 @@ def autopsy_verdict(
         note=note,
     )
     typer.echo(verdict.id)
+
+
+@autopsy_app.command("recovery-plan")
+def autopsy_recovery_plan(
+    investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
+) -> None:
+    """Store a RecoveryPlan for the Investigation's top Suspect: which Jobs to fix and rerun, in
+    order, from fixed rules. It is advice that nobody has checked, and DataFoundry runs none of
+    it. Prints the plan's ID, and its steps to stderr."""
+    plan = autopsy.plan_recovery(
+        autopsy_store(),
+        _uuid(investigation_id, "Investigation"),
+        trace_id=logs.trace_id_var.get(),
+    )
+    if plan.no_plan_reason:
+        typer.echo(f"No plan. {plan.no_plan_reason}", err=True)
+    else:
+        typer.echo(autopsy.UNCHECKED, err=True)
+    for number, step in enumerate(plan.steps, 1):
+        typer.echo(f"{number}. {_shown(step.job)}  {step.action}", err=True)
+    typer.echo(plan.id)
 
 
 @autopsy_app.command("report")
