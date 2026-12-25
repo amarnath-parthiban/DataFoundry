@@ -151,7 +151,7 @@ Under `reports/contract/v<version>/`:
 
 Pipeline Autopsy releases on its own version and tags, `pa-v<version>`. It fits nothing and needs no app database or LLM: a release is [ticket 206](../.wayfinder/206-pa-evaluation.md)'s benchmark on the simulated pipeline, its sealed holdout run once, and ticket 209's worked example.
 
-**Every result is labelled "simulated"** on its page, in the README and in the release notes, which list what the module cannot diagnose before any score. Results on recorded runs, once they exist, are published separately and never pooled with these.
+**Every result is labelled "simulated"** on its page, in the README and in the release notes, which list what the module cannot diagnose before any score. Results on recorded runs (S4.1, since 2026-12-24) are published separately and never pooled with these.
 
 ### What a release commits
 

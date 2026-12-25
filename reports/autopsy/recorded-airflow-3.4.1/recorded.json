@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "evidence": "recorded",
+  "airflow": "3.4.1",
+  "algorithm_version": "2",
+  "code_commit": "b0abeb096e398d6bdf783e48b6fb695baba79b50",
+  "healthy_runs": 7,
+  "summary": {
+    "faults": 12,
+    "could_be_judged": 4,
+    "ranked_first": 3,
+    "controls": 5,
+    "controls_flagged": 0
+  },
+  "results": [
+    {
+      "run": "run-08",
+      "role": "control",
+      "state": "COMPLETE",
+      "fault": null,
+      "could_be_judged": null,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-09",
+      "role": "control",
+      "state": "COMPLETE",
+      "fault": null,
+      "could_be_judged": null,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-10",
+      "role": "control",
+      "state": "COMPLETE",
+      "fault": null,
+      "could_be_judged": null,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-11",
+      "role": "control",
+      "state": "COMPLETE",
+      "fault": null,
+      "could_be_judged": null,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-12",
+      "role": "control",
+      "state": "COMPLETE",
+      "fault": null,
+      "could_be_judged": null,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-13",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "late_input",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "orders.csv lands 10 minutes late"
+      },
+      "could_be_judged": true,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-14",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "late_input",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "orders.csv lands 30 minutes late"
+      },
+      "could_be_judged": true,
+      "position": 1,
+      "top_node": "job:daily_sales.ingest_orders",
+      "top_class": "late_input",
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-15",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "row_count_drop",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "25% of the orders are missing"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-16",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "row_count_drop",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "75% of the orders are missing"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-17",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "schema_change",
+        "magnitude": "mild",
+        "node": "dataset:file//tmp/shop/landing/customers",
+        "done": "column country renamed to country_code"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-18",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "schema_change",
+        "magnitude": "severe",
+        "node": "dataset:file//tmp/shop/landing/customers",
+        "done": "country dropped"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-19",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "broken_references",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "25% of the orders name no known customer"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-20",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "broken_references",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "75% of the orders name no known customer"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-21",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "null_shift",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_customers",
+        "done": "25% of the countries are empty"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-22",
+      "role": "fault",
+      "state": "COMPLETE",
+      "fault": {
+        "failure_class": "null_shift",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_customers",
+        "done": "75% of the countries are empty"
+      },
+      "could_be_judged": false,
+      "position": null,
+      "top_node": null,
+      "top_class": null,
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-23",
+      "role": "fault",
+      "state": "FAIL",
+      "fault": {
+        "failure_class": "job_error",
+        "magnitude": "mild",
+        "node": "job:daily_sales.build_revenue_report",
+        "done": "a file stands where the report's folder goes, so the last Job fails"
+      },
+      "could_be_judged": true,
+      "position": 1,
+      "top_node": "job:daily_sales.build_revenue_report",
+      "top_class": "job_error",
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    },
+    {
+      "run": "run-24",
+      "role": "fault",
+      "state": "FAIL",
+      "fault": {
+        "failure_class": "job_error",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_customers",
+        "done": "a customer_id is not a number, so the Job fails"
+      },
+      "could_be_judged": true,
+      "position": 1,
+      "top_node": "job:daily_sales.ingest_customers",
+      "top_class": "job_error",
+      "blind": [
+        "row_count_drop",
+        "schema_change",
+        "broken_references",
+        "null_shift"
+      ]
+    }
+  ]
+}

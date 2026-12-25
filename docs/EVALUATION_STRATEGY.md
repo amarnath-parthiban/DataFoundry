@@ -442,6 +442,36 @@ Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationship
 - **Why faster than 0.2.0:** an exact bound from its column pairs rejects most composite candidates before they are probed, a Key check first looks for a duplicate in a 1-in-64 slice of the rows, and tables are copied in parallel (#221).
 - The older `tpch-sf10-sqlite.json` beside that folder is from before #221, and is kept as it was.
 
+## Pipeline Autopsy on recorded Airflow events
+
+Roadmap item S4.1, recorded and scored on 2026-12-24. The benchmark is simulated (ticket 206); this is separate evidence, never pooled with it, and no pass bar applies. The events come from a real Airflow 3.4.1 with its OpenLineage provider 2.21.2, running a small made-up sales DAG. The faults were put in by hand, by damaging landing files or a path: the DAG knows nothing of them. The plan of runs, faults and nodes to blame was committed before the recording. 24 runs: 7 healthy, 5 healthy controls, and 6 failure classes at two magnitudes each.
+
+| Failure class | Mild | Severe |
+|---|---|---|
+| Late input | 10 minutes late: judged, not flagged | 30 minutes late: ranked first |
+| Row-count drop | blind | blind |
+| Schema change | blind | blind |
+| Broken references | blind | blind |
+| Null shift | blind | blind |
+| Job error | ranked first | ranked first |
+
+- **4 of 12 faults could be judged, and 3 of those ranked first with the right class.** The other 8 left no trace in the events: Airflow marked those runs a success, and the Investigation says "no anomaly found" and names the four blind classes.
+- **None of the 5 controls was flagged.**
+- **Why so little shows:** the tasks are Python tasks with declared inlets and outlets. For these the provider names the datasets and sends no schema, row count or column statistic. SQL operators can send schemas; that was not recorded, because it needs a database provider.
+- **The 10-minute miss** follows from the hand-set spread floor of 5 minutes for a start: a delay counts from about 15 minutes.
+- **What this does not show:** 12 faults in one small DAG give no useful rate, and all of them were made by this project. No natural incident has been scored.
+
+Runs with a fault in the data finish as COMPLETE, so a real history would count them as healthy until a person accepts a Suspect of theirs (S4.2), and here there is no Suspect to accept.
+
+To score the stored recording: `uv run python scripts/recorded_autopsy.py`. Its result is [`recorded.json`](../reports/autopsy/recorded-airflow-3.4.1/recorded.json). To record again, in WSL2 or Linux, with a Python environment outside this workspace (138 packages, 65 MB to download):
+
+```sh
+pip install apache-airflow==3.4.1 apache-airflow-providers-openlineage==2.21.2
+python scripts/airflow_recording/record.py ~/airflow-out  # about 35 minutes; needs /tmp/shop and /tmp/airflow-recording free
+```
+
+The stored events are as Airflow wrote them, but for the recording computer's home folder and user name, which tracebacks and DAG run facets carry.
+
 ## Data Mirage
 
 `datafoundry dataset eval` measures synthetic data generation, not inference ([ticket 106](../.wayfinder/106-dm-evaluation.md)). Each benchmark's stripped copy is the source, and its declared Keys and Relationships are the blueprint, so a generation miss is never an inference miss. SQLite benchmarks generate from SQLite copies. PostgreSQL dumps generate from the server, because AdventureWorks has several schemas. Each seed generates into a temporary directory. `mirage_evaluation.json` holds each seed's measurements, the mean and spread across seeds, and the bars missed with their failure classes.

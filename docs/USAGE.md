@@ -78,7 +78,7 @@ Pipeline Autopsy reads a pipeline's OpenLineage events and ranks its lineage nod
 
 **What it compares with.** The pipeline's last 30 runs that finished before the failed one, and at least five. A run can finish with bad data. To keep one out of later comparisons, investigate it and accept the Suspect that was at fault (`autopsy verdict`); rejecting it again brings the run back. The Investigation and its page name every run left out this way.
 
-**Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. No evaluation on recorded incidents exists yet. Release 0.1.0: [development](../reports/autopsy/v0.1.0/development/autopsy_evaluation.json), [holdout](../reports/autopsy/v0.1.0/holdout/autopsy_evaluation.json), and the [worked example](../reports/autopsy/v0.1.0/demo/investigation.json).
+**Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. On events recorded from a real Airflow, with 12 faults put in by hand, only 4 could be judged and 3 of those ranked first ([recorded result](EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events)). No natural incident has been scored. Release 0.1.0: [development](../reports/autopsy/v0.1.0/development/autopsy_evaluation.json), [holdout](../reports/autopsy/v0.1.0/holdout/autopsy_evaluation.json), and the [worked example](../reports/autopsy/v0.1.0/demo/investigation.json).
 
 ```sh
 uv run datafoundry autopsy simulate --scenario late-input-invoices --out ~/autopsy/runs  # 7 healthy runs and the failing one
@@ -107,7 +107,9 @@ transport = {"type": "file", "log_file_path": "/var/log/openlineage/events.jsonl
 uv run datafoundry autopsy split /var/log/openlineage/events.jsonl --out ~/autopsy/airflow
 ```
 
-Most Airflow operators emit no row counts or column statistics, so the row-count, null and orphan detectors have nothing to compare; `investigate` names every failure class whose detector had no input. A task that retries runs twice in one DAG run, and `ingest` refuses such a run. This was tested on a hand-built file in the provider's documented shape, not a recording from a real Airflow run ([ticket 212](../.wayfinder/212-pa-external-sources.md)).
+Most Airflow operators emit no row counts or column statistics, so the row-count, null and orphan detectors have nothing to compare; `investigate` names every failure class whose detector had no input. A task that retries runs twice in one DAG run, and `ingest` refuses such a run. In a [recording of a real Airflow 3.4.1](EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events), Python tasks sent no schemas either, so only late starts and failed Jobs could be found. The retry rule was not part of that recording ([ticket 212](../.wayfinder/212-pa-external-sources.md)).
+
+**One DAG per namespace.** Airflow puts every DAG of an instance in the one `namespace` set above, and DataFoundry reads a namespace as one pipeline. Ingest one DAG only, or runs of different DAGs are compared with each other.
 
 ## ContractBreaker
 
