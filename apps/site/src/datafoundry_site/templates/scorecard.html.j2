@@ -27,13 +27,13 @@
 <div class="table-wrap"><table class="overview-table">
 <thead><tr><th scope="col">Release</th><th scope="col">Date</th><th scope="col">Development set</th><th scope="col">Sealed holdout</th><th scope="col">Main measure</th></tr></thead>
 <tbody>
-{% for entry in entries %}{% set best = entry.holdout if entry.holdout and not entry.holdout.evaluation.caveat else entry.development %}
+{% for entry in entries %}{% set best = entry.holdouts if entry.holdout and not entry.holdout.evaluation.caveat else entry.developments %}
 <tr data-module="{{ entry.module.id }}"{% if not entry.release %} class="preliminary"{% endif %}>
 <th scope="row">{{ parts.stamp(entry.module.slug, 22) }}<a href="#{{ entry.id }}">{{ entry.module.name }} {{ entry.label }}</a></th>
 <td>{{ entry.date }}</td>
 <td>{{ row_marks(entry.developments) }}</td>
 <td>{% if entry.release or entry.candidate %}{{ row_marks(entry.holdouts) }}{% else %}<span class="note">Opened at a release</span>{% endif %}</td>
-<td>{{ best.metrics[0].name }} <b>{{ best.metrics[0].text }}</b> <span class="note">{{ best.evaluation.split }}</span></td>
+<td>{% for result in best %}{% if loop.first %}{{ result.metrics[0].name }} {% endif %}<b>{{ result.metrics[0].text }}</b> <span class="note">{{ result.evaluation.name ~ ", " if result.evaluation.name }}{{ result.evaluation.split }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
 </tr>
 {% endfor %}
 </tbody>

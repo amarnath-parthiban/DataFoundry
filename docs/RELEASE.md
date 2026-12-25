@@ -157,8 +157,10 @@ Pipeline Autopsy releases on its own version and tags, `pa-v<version>`. It fits 
 
 Under `reports/autopsy/v<version>/`:
 
-- `development/`: `autopsy_evaluation.json` and `.html`, 21 Failure scenarios at two magnitudes and three seeds, and 15 healthy controls, against pass bar version 1.
-- `holdout/`: the same for the unseen seeds and magnitudes. Run it only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change nothing for this release because of it.
+- `chinook_daily/` and `chinook_marts/`, one folder for each simulated pipeline (0.1.0 had only the first and no such folder), each with:
+  - `development/`: `autopsy_evaluation.json` and `.html`, 21 Failure scenarios at two magnitudes (three for `chinook_marts`) and three seeds, and 15 healthy controls, against pass bar version 1.
+  - `holdout/`: the same for the unseen seeds and magnitudes. Run it only at a release, and never before it. If the number disappoints, it is still the number: publish it, and change nothing for this release because of it.
+- `recorded/`: `recorded.json`, the runs recorded from a real Airflow, with no pass bar.
 - `demo/`: the worked example's `investigation.json` and `investigation.html`.
 
 ### Steps

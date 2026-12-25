@@ -86,7 +86,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `scripts/demo_autopsy.py` is ticket 209's worked example.
 - `autopsy narrate` asks a local Ollama model, pinned by digest, to explain the top 3 Suspects and keeps its answer only if it passes the checks against the Evidence (ticket 208, `docs/AI_ENGINEERING.md`), `autopsy verdict` records a person's accept or reject of one Suspect (migration `0011`; ticket 217), shown on that Investigation's page and as history on later ones of the same node and class, never changing a ranking.
 - `autopsy narrate-eval` scores a model on the 126 cases or, with `--holdout`, on ticket 213's held-out cases, locally only.
-- `scripts/autopsy_reports.py` writes Pipeline Autopsy 0.1.0's release reports to `reports/autopsy/v0.1.0/` (development, the holdout run once, the worked example); it meets pass bar version 1 on both, on simulated runs only, with 1 false positive in the holdout's 25 healthy controls, and is tagged `pa-v0.1.0`.
+- `scripts/autopsy_reports.py` writes a Pipeline Autopsy release's reports. 0.2.0's are in `reports/autopsy/v0.2.0/`: each simulated pipeline's development set and its holdout, run once, the recorded Airflow runs and the worked example. `chinook_daily` meets pass bar version 1 on both sets. `chinook_marts` misses it on both: AC@3 0.86 on development, and a false-positive rate of 0.16 on the holdout. 0.1.0's, tagged `pa-v0.1.0`, are in `reports/autopsy/v0.1.0/`.
 
 ## Local API and review page
 

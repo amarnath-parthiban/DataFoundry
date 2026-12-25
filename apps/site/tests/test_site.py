@@ -225,7 +225,12 @@ def _unknown_field(document: Json) -> None:
 
 
 def _module_without_release(document: Json) -> None:
-    document["releases"].remove(_release(document))
+    others = [r for r in document["releases"] if r["module"] != "pipeline_autopsy"]
+    document["releases"] = others
+
+
+def _two_sets_without_names(document: Json) -> None:
+    _release(document)["evaluations"] *= 2
 
 
 def _newest_first(document: Json) -> None:
@@ -247,6 +252,7 @@ def _holdout_opened_between_releases(document: Json) -> None:
         (_missing_report, "does not exist"),
         (_outside_report, "not a relative path inside"),
         (_no_holdout_and_no_reason, "say in no_holdout why"),
+        (_two_sets_without_names, "name each pair"),
         (_no_limitations, "limitations"),
         (_unknown_field, "Extra inputs"),
         (_module_without_release, "released modules"),

@@ -233,7 +233,7 @@ Pipeline Autopsy</a></li></ul>
 </table></div>
 </div>
 </div>
-<p class="note">Simulated: this project made both the pipeline and the failure. From <a href="../autopsy/v0.1.0/demo/investigation.html">the Investigation report</a>.</p>
+<p class="note">Simulated: this project made both the pipeline and the failure. From <a href="../autopsy/v0.2.0/demo/investigation.html">the Investigation report</a>.</p>
 </section>
 <section id="place">
 <h2>Inputs, outputs and place</h2>
@@ -244,11 +244,11 @@ Pipeline Autopsy</a></li></ul>
 </div>
 </section>
 <section id="results">
-<h2>Results of 0.1.0</h2>
-<p class="lede">Released 23 December 2026. Meets every check, on failures this project injected itself. No real incident has been scored.</p>
+<h2>Results of 0.2.0</h2>
+<p class="lede">Released 25 December 2026. Meets every check on the first simulated pipeline. On a second, harder one it misses a check on each set: small faults stay under its threshold, and it flags too many healthy runs on the holdout.</p>
 <div class="evaluations">
 <article class="evaluation">
-<h3>Development set <span class="strip" role="img" aria-label="5 of 5 checks met">
+<h3>Development set, chinook_daily <span class="strip" role="img" aria-label="5 of 5 checks met">
 <svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 126 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
 <svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
 <svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
@@ -277,11 +277,11 @@ Pipeline Autopsy</a></li></ul>
 <dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="12.7" height="10"/></svg>
 <b>0.13</b></dd>
 </dl>
-<p class="links"><a href="../autopsy/v0.1.0/development/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.1.0/development/autopsy_evaluation.json">Its data (JSON)</a>
+<p class="links"><a href="../autopsy/v0.2.0/chinook_daily/development/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.2.0/chinook_daily/development/autopsy_evaluation.json">Its data (JSON)</a>
 </p>
 </article>
 <article class="evaluation">
-<h3>Sealed holdout <span class="strip" role="img" aria-label="5 of 5 checks met">
+<h3>Sealed holdout, chinook_daily <span class="strip" role="img" aria-label="5 of 5 checks met">
 <svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 1.00 of 210 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
 <svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 1.00 against 0.86, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
 <svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 1.00, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
@@ -289,7 +289,7 @@ Pipeline Autopsy</a></li></ul>
 <svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 3 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
 </span>
  <span class="note">5 of 5 met</span></h3>
-<p>The same 21 scenarios at two unseen magnitudes and five unseen seeds</p>
+<p>The same 21 scenarios at two held-out magnitudes and five held-out seeds</p>
 <dl class="metrics">
 <div><dt>Cause ranked first (AC@1)</dt><dd><b>1.00</b> <span>Of 210 simulated failures, 21 scenarios repeated</span></dd></div>
 <div><dt>Failure class named right</dt><dd><b>0.97</b> <span>Late input, schema change, job error and three more</span></dd></div>
@@ -310,16 +310,82 @@ Pipeline Autopsy</a></li></ul>
 <dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="11.0" height="10"/></svg>
 <b>0.11</b></dd>
 </dl>
-<p class="links"><a href="../autopsy/v0.1.0/holdout/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.1.0/holdout/autopsy_evaluation.json">Its data (JSON)</a>
+<p class="links"><a href="../autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+<article class="evaluation">
+<h3>Development set, chinook_marts <span class="strip" role="img" aria-label="4 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 0.86 of 189 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 0.86 against 0.73, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 0.86, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 1 of 15, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 4 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 5 met</span></h3>
+<p>21 failure scenarios injected into a second simulated pipeline with a shared dimension, a fan-out and retried Jobs, at three magnitudes and three seeds</p>
+<dl class="metrics">
+<div><dt>Cause ranked first (AC@1)</dt><dd><b>0.86</b> <span>Of 189 simulated failures, 21 scenarios repeated</span></dd></div>
+<div><dt>Failure class named right</dt><dd><b>0.98</b> <span>Late input, schema change, job error and three more</span></dd></div>
+<div><dt>Healthy runs flagged</dt><dd><b>1 of 15</b> <span>Runs with nothing wrong that got a Suspect</span></dd></div>
+</dl>
+<h4>Cause ranked first (AC@1)</h4>
+<dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="85.7" height="10"/></svg>
+<b>0.86</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="73.0" height="10"/></svg>
+<b>0.73</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="22.2" height="10"/></svg>
+<b>0.22</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="10.1" height="10"/></svg>
+<b>0.10</b></dd>
+</dl>
+<p class="links"><a href="../autopsy/v0.2.0/chinook_marts/development/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.2.0/chinook_marts/development/autopsy_evaluation.json">Its data (JSON)</a>
+</p>
+</article>
+<article class="evaluation">
+<h3>Sealed holdout, chinook_marts <span class="strip" role="img" aria-label="4 of 5 checks met">
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause ranked first (AC@1) at least 0.70: 0.95 of 210 cases, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>AC@1 above every baseline: 0.95 against 0.72, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Cause in the first three (AC@3) at least 0.90: 0.95, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Healthy runs flagged at most 0.10: 4 of 25, missed</title><path class="missed" d="M1.75 1.75H12.25V12.25H1.75ZM1.75 12.25 12.25 1.75"/></svg>
+<svg width="14" height="14" viewBox="0 0 14 14"><title>Median time under 5 s: 4 ms, met</title><path class="met" d="M1 1H13V13H1Z"/></svg>
+</span>
+ <span class="note">4 of 5 met</span></h3>
+<p>The same 21 scenarios at two unseen magnitudes and five unseen seeds</p>
+<dl class="metrics">
+<div><dt>Cause ranked first (AC@1)</dt><dd><b>0.95</b> <span>Of 210 simulated failures, 21 scenarios repeated</span></dd></div>
+<div><dt>Failure class named right</dt><dd><b>0.97</b> <span>Late input, schema change, job error and three more</span></dd></div>
+<div><dt>Healthy runs flagged</dt><dd><b>4 of 25</b> <span>Runs with nothing wrong that got a Suspect</span></dd></div>
+</dl>
+<h4>Cause ranked first (AC@1)</h4>
+<dl class="versus">
+<dt>Pipeline Autopsy</dt>
+<dd><svg class="bar m-pipeline-autopsy" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="95.2" height="10"/></svg>
+<b>0.95</b></dd>
+<dt>Blame the earliest anomaly</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="72.4" height="10"/></svg>
+<b>0.72</b></dd>
+<dt>Blame the symptom</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="17.1" height="10"/></svg>
+<b>0.17</b></dd>
+<dt>Pick at random</dt>
+<dd><svg class="bar plain" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track" width="100" height="10"/><rect class="bar-fill" width="8.6" height="10"/></svg>
+<b>0.09</b></dd>
+</dl>
+<p class="links"><a href="../autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.html">Open the report</a><a href="../autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.json">Its data (JSON)</a>
 </p>
 </article>
 </div>
-<p class="links"><a href="../scorecard.html#pa-010">Every check, interval and earlier release on the scorecard</a></p>
+<p class="links"><a href="../scorecard.html#pa-020">Every check, interval and earlier release on the scorecard</a></p>
 </section>
 <section id="limits">
 <h2>Limits</h2>
 <ul class="limits">
-<li>Every score is on simulated failures. The simulator and the ranker were written by the same project.</li><li>It cannot see wrong values with normal counts, or a cause outside the lineage, such as an expired credential.</li><li>It needs five healthy runs first, and most classes need statistics facets that a producer must be set up to send.</li></ul>
+<li>Every score is on simulated failures. The simulator and the ranker were written by the same project. The recorded Airflow events are reported apart and have no pass bar.</li><li>It misses small faults, and when the healthy runs were unusually alike it flags an ordinary run. Both show on the second pipeline.</li><li>It cannot see wrong values with normal counts, or a cause outside the lineage, such as an expired credential.</li><li>It needs five healthy runs first, and most classes need statistics facets that a producer must be set up to send.</li></ul>
 </section>
 <section id="use">
 <h2>Use it</h2>
@@ -328,10 +394,10 @@ Pipeline Autopsy</a></li></ul>
 <p>Simulate a failure to see the whole path, or ingest your own event files. Accepting or rejecting a Suspect records your judgement and never reorders the list.</p>
 <p class="links"><a href="../start.html">Set up DataFoundry</a>
 <a href="https://github.com/amarnath-parthiban/DataFoundry/tree/main/modules/pipeline_autopsy">Source</a>
-<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.1.0">Release pa-v0.1.0</a></p>
+<a href="https://github.com/amarnath-parthiban/DataFoundry/releases/tag/pa-v0.2.0">Release pa-v0.2.0</a></p>
 <h3>Reports and records</h3>
 <ul>
-<li><a href="../autopsy/v0.1.0/demo/investigation.html">Worked example: a late input behind a broken join</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0009-pipeline-autopsy-deterministic-ranker.md">Decision: a deterministic ranker</a></li></ul>
+<li><a href="../autopsy/v0.2.0/demo/investigation.html">Worked example: a late input behind a broken join</a></li><li><a href="../autopsy/v0.2.0/recorded/recorded.json">Recorded events from a real Airflow 3.4.1, never pooled with the simulated runs</a></li><li><a href="https://github.com/amarnath-parthiban/DataFoundry/blob/main/docs/adr/0009-pipeline-autopsy-deterministic-ranker.md">Decision: a deterministic ranker</a></li></ul>
 </div>
 <pre class="code" tabindex="0"><code>uv run datafoundry autopsy simulate --scenario late-input-invoices \
   --out ~/autopsy/runs

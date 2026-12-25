@@ -299,6 +299,72 @@
       "artifacts": [
         { "label": "Worked example: a late input behind a broken join", "path": "autopsy/v0.1.0/demo/investigation.html" }
       ]
+    },
+    {
+      "module": "pipeline_autopsy",
+      "version": "0.2.0",
+      "tagged": "2026-12-25T03:00:00-05:00",
+      "summary": "Meets every check on the first simulated pipeline. On a second, harder one it misses a check on each set: small faults stay under its threshold, and it flags too many healthy runs on the holdout.",
+      "evaluations": [
+        {
+          "split": "development",
+          "name": "chinook_daily",
+          "evidence": "simulated",
+          "benchmark": "21 failure scenarios injected into a simulated Chinook pipeline, at two magnitudes and three seeds",
+          "method": "The injected node must rank first. Healthy runs are the controls.",
+          "report": {
+            "format": "autopsy",
+            "data": "autopsy/v0.2.0/chinook_daily/development/autopsy_evaluation.json",
+            "page": "autopsy/v0.2.0/chinook_daily/development/autopsy_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "name": "chinook_daily",
+          "evidence": "simulated",
+          "benchmark": "The same 21 scenarios at two held-out magnitudes and five held-out seeds",
+          "method": "Run once for the release. These are the seeds and sizes 0.1.0 was scored on, and the ranking rules have not changed since.",
+          "report": {
+            "format": "autopsy",
+            "data": "autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.json",
+            "page": "autopsy/v0.2.0/chinook_daily/holdout/autopsy_evaluation.html"
+          }
+        },
+        {
+          "split": "development",
+          "name": "chinook_marts",
+          "evidence": "simulated",
+          "benchmark": "21 failure scenarios injected into a second simulated pipeline with a shared dimension, a fan-out and retried Jobs, at three magnitudes and three seeds",
+          "method": "Scored apart from the first pipeline. The smallest size, 5%, was added after a first score of 1.00 without it.",
+          "report": {
+            "format": "autopsy",
+            "data": "autopsy/v0.2.0/chinook_marts/development/autopsy_evaluation.json",
+            "page": "autopsy/v0.2.0/chinook_marts/development/autopsy_evaluation.html"
+          }
+        },
+        {
+          "split": "holdout",
+          "name": "chinook_marts",
+          "evidence": "simulated",
+          "benchmark": "The same 21 scenarios at two unseen magnitudes and five unseen seeds",
+          "method": "Run once for the release. Its sizes are 40% and 60%, so it holds none of the 5% faults the development set misses.",
+          "report": {
+            "format": "autopsy",
+            "data": "autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.json",
+            "page": "autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.html"
+          }
+        }
+      ],
+      "limitations": [
+        "Every score is on simulated failures. The simulator and the ranker were written by the same project. The recorded Airflow events are reported apart and have no pass bar.",
+        "It misses small faults, and when the healthy runs were unusually alike it flags an ordinary run. Both show on the second pipeline.",
+        "It cannot see wrong values with normal counts, or a cause outside the lineage, such as an expired credential.",
+        "It needs five healthy runs first, and most classes need statistics facets that a producer must be set up to send."
+      ],
+      "artifacts": [
+        { "label": "Worked example: a late input behind a broken join", "path": "autopsy/v0.2.0/demo/investigation.html" },
+        { "label": "Recorded events from a real Airflow 3.4.1, never pooled with the simulated runs", "path": "autopsy/v0.2.0/recorded/recorded.json" }
+      ]
     }
   ],
   "candidates": [

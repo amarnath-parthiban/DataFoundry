@@ -15,7 +15,8 @@
 {% for module in modules %}
 {% set entry = latest[module.id] %}
 {% set holdout = entry.holdout if entry.holdout and entry.holdout.comparison and not entry.holdout.evaluation.caveat %}
-{% set result = holdout or entry.development %}
-| {{ module.name }} | {{ result.comparison.measure }} | **{{ result.comparison.ours | two }}** | {% for name, value in result.comparison.baselines %}{{ name }} {{ value | two }}{{ "; " if not loop.last }}{% endfor %} | [{{ result.evaluation.split }}{{ ", simulated" if result.evaluation.evidence == "simulated" }}](reports/{{ result.evaluation.report.page or result.evaluation.report.data }}) |
+{% for result in (entry.holdouts if holdout else entry.developments) %}
+| {{ module.name }}{{ ", " ~ result.evaluation.name if result.evaluation.name }} | {{ result.comparison.measure }} | **{{ result.comparison.ours | two }}** | {% for name, value in result.comparison.baselines %}{{ name }} {{ value | two }}{{ "; " if not loop.last }}{% endfor %} | [{{ result.evaluation.split }}{{ ", simulated" if result.evaluation.evidence == "simulated" }}](reports/{{ result.evaluation.report.page or result.evaluation.report.data }}) |
+{% endfor %}
 {% endfor %}
 {% endautoescape %}

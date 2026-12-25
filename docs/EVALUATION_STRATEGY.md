@@ -753,4 +753,9 @@ Not measured: a pipeline that counts no orphans of its own, which is where such 
 - **The false positive** blames `build_genre_sales` on one healthy day: its largest genre sold 835 lines, against a usual 750.
 - **A lost-rows retry is named by its Job, not as a retry.** `failed_attempts` is kept on the job run, and no detector uses it.
 
-Not measured: the sealed seeds and magnitudes on this pipeline, and any real pipeline with retries.
+**The holdout, run once for 0.2.0** ([record](../reports/autopsy/v0.2.0/chinook_marts/holdout/autopsy_evaluation.json)), at 40% and 60% on five unseen seeds: AC@1 and AC@3 0.95 (200 of 210), both met, and a false-positive rate of 0.16 (4 of 25), **missed**.
+
+- **One seed gives all 10 misses and 3 of the 4 false positives.** On seed 103 most of the seven healthy days had almost the same number of invoice lines, so ordinary quieter days, 8% to 17% below their median, were flagged at `ingest_invoice_lines`. On the day of the failure that flag also explained away every fault injected into `build_fact_sales`, downstream of it.
+- **Nothing was changed because of it.** The ranker is the one 0.1.0 shipped. If this result leads to a change, these seeds are spent for this pipeline and new ones must be sealed first.
+
+Not measured: any real pipeline with retries.

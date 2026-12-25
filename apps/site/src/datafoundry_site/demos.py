@@ -18,7 +18,7 @@ DATASET = "mirage/v0.1.0/pagila/dataset/dataset.json"
 PLAN = "intent/v0.2.0/demo/plan/plan.json"
 PLAN_RUN = "intent/v0.2.0/demo/report/plan_run.json"
 CONTRACT_RUN = "contract/v0.1.0/demo/contract_run.json"
-INVESTIGATION = "autopsy/v0.1.0/demo/investigation.json"
+INVESTIGATION = "autopsy/v0.2.0/demo/investigation.json"
 
 
 def _load(reports: Path, path: str) -> Any:
