@@ -540,7 +540,7 @@ The roadmap (S3.6, finding F-14) proposed a margin on the rare-copy bar, taken f
 
 - **No split of any table went over the bound.** The nearest was 0.00006 under it, on SF0.1's `lineitem` with 60,057 held-out rows. In most of these tables hardly any combination repeats, so the natural rate is about 0 and so is the real half's.
 - **So chance does not explain the misses**, SF1's 0.00013 included. It is a very small effect of the generator, 13 rows in 100,000, and not noise that a margin should absorb.
-- **This gives no ground for a margin.** One could still be set as a policy, that an excess below some size does not matter, but that is a decision about privacy and not a measurement. The bar is unchanged and SF1 stands as a miss.
+- **This gives no ground for a margin.** One could still be set as a policy, that an excess below some size does not matter, but that is a decision about privacy and not a measurement. The maintainer decided on 2026-12-24 to keep the bar with no margin (MD-05), so SF1 stands as a miss.
 
 Not covered: the other AdventureWorks tables, Pagila and employees, which need a PostgreSQL server or their dumps, and SF1 itself. A table whose rare combinations do repeat could behave differently.
 
