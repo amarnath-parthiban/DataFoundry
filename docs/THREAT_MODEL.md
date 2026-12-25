@@ -67,13 +67,14 @@ DataFoundry runs on one machine for one user. It connects to databases the user 
 - One JSONL file per invocation in `DATAFOUNDRY_LOG_DIR` (default `~/.datafoundry/logs`), plus human-readable lines on stderr.
 - Never logged: raw argv, connection URLs, passwords, sample values, row data. SQLAlchemy's own logger, which would log statement parameters, is held at WARNING, and the app-state engines hide parameters in their errors (see Verdicts).
 - Logged: IDs, counts, durations, error class and message, and the names of DataSources, assets and columns. Logs can therefore reveal source structure.
-- A database driver's error message can echo a value or a host and user name. It is logged as the error message.
+- A database driver's error message can echo a value or a host and user name. It is logged as the error message, except by `analyze --no-values`.
 - Logs are kept forever, with no rotation. Delete the directory to remove them.
 
 ### Raw values
 
 - Column profiles hold counts, lengths, and each column's minimum and maximum value. The minimum and maximum are real values from the source and are stored in app state.
-- Findings hold counts, shares and flags in their Evidence, and asset and column names and counts in their messages, never a sample value or a row. There is no redaction option.
+- `analyze --no-values` stores and logs no value read from the source, for that run only (MD-10, decided 2026-12-25). Its profiles have no minimum and maximum, and its claims are the same. A failed run keeps the error's class and not its text, which can quote a value. The run and its report say which kind they are. Names, types (with the labels of an enumerated type), row counts, distinct counts and text lengths are still stored. The option does not reach back: earlier runs keep their values, because runs are immutable. Nor does it cover what other commands write, such as a synthetic copy or the result of a Plan.
+- Findings hold counts, shares and flags in their Evidence, and asset and column names and counts in their messages, never a sample value or a row. A stored value cannot be redacted later.
 - When DuckDB cannot compare two columns, only the error class is kept: its message can quote a value.
 - Role claims (ticket 016) hold structural features of their table (Key width, reference counts, row-count share, column counts by type) and its row count, never a source value. Their message names assets, never values.
 - The four Finding kinds of issue #39 (suspicious declared links, duplicated attributes, history gaps and overlaps, denormalized columns) keep only counts and shares in Evidence, and only asset and column names and counts in their messages.

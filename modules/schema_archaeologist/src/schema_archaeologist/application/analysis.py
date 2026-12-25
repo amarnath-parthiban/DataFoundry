@@ -467,9 +467,12 @@ def analyze(
     code_commit: str | None = None,
     config: RunConfig | None = None,
     narrator: NarrationModel | None = None,
+    store_values: bool = True,
 ) -> AnalysisRun:
     """With a `narrator`, each selected Relationship is explained in plain language and the
-    checked Narrations are kept in the run's metadata; nothing else depends on them."""
+    checked Narrations are kept in the run's metadata; nothing else depends on them. Without
+    `store_values` the claims are the same, but no value read from the source is stored or
+    logged: not the profiles' minimum and maximum, nor an error's text (MD-10)."""
     refuse_production(adapters, source)
     config = config or RunConfig(model=adapters.model, model_sha256=adapters.model_sha256)
     snapshot = adapters.snapshots.latest(source.id)
@@ -502,6 +505,7 @@ def analyze(
         narration: RunNarration | None = None,
         checks: dict[str, CheckCounts] | None = None,
         undecided: UndecidedCounts | None = None,
+        message: str | None = None,
     ) -> AnalysisRun:
         return AnalysisRun(
             id=run_id,
@@ -519,9 +523,10 @@ def analyze(
                 narration=narration,
                 checks=checks,
                 undecided=undecided,
+                values_stored=store_values,
             ),
             error_class=None if error is None else type(error).__name__,
-            error_message=None if error is None else str(error),
+            error_message=message,
         )
 
     try:
@@ -546,7 +551,13 @@ def analyze(
             scored.keys, scored.relationships, selection, snapshot.structure, config, rejected
         )
     except Exception as error:
-        failed = record(config, error=error)
+        shown = error
+        if not store_values and not isinstance(error, CatalogError):
+            shown = CatalogError(
+                f"{type(error).__name__} while analyzing {source.name!r}. Its text can quote a"
+                " value, so --no-values leaves it out; run without it to see the text."
+            )
+        failed = record(config, error=error, message=str(shown))
         adapters.runs.add(failed, [])
         log.info(
             "Run %s failed",
@@ -557,10 +568,14 @@ def analyze(
                 "error_message": failed.error_message,
             },
         )
+        if shown is not error:
+            raise shown from None  # the log's traceback must not print the original
         raise
 
     asset_profiles = inference.asset_profiles
     profiles: list[ColumnProfile] = [c for a in asset_profiles for c in a.columns]
+    if not store_values:
+        profiles = [p.model_copy(update={"min_value": None, "max_value": None}) for p in profiles]
     claims: list[Claim] = [
         *selection.keys,
         *selection.relationships,

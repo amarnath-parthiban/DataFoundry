@@ -1,5 +1,6 @@
 """App state on a real PostgreSQL: migrations, repositories, immutability, reflection."""
 
+import sqlite3
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -276,3 +277,48 @@ def test_claim_kind_revision_refuses_unknown_kinds_and_downgrades(
     command.upgrade(config, "head")
     with engine.connect() as connection:
         assert connection.execute(exists).scalar() == 1
+
+
+@pytest.mark.postgres
+def test_a_run_without_values_leaves_no_source_value_in_any_table(
+    app_url: str, tmp_path: Path
+) -> None:
+    """Every table and column of the app database is searched, not only the ones known to matter."""
+    mark = f"zq{uuid4().hex}"
+    path = tmp_path / "marked.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE city (city_code TEXT PRIMARY KEY)")
+        connection.execute("CREATE TABLE person (email TEXT, city_code TEXT)")
+        codes = [(f"{mark}-{i}",) for i in range(9)]
+        connection.executemany("INSERT INTO city VALUES (?)", codes)
+        people = [(f"{mark}-{i}@x", codes[i % 9][0]) for i in range(40)]
+        connection.executemany("INSERT INTO person VALUES (?, ?)", people)
+    connection.close()
+    adapters = api.connect(app_url)
+    name = f"marked-{uuid4().hex[:8]}"
+    source = api.add_source(adapters, name=name, url=f"sqlite:///{path.as_posix()}")
+    api.take_snapshot(adapters, source, None)
+    engine = create_engine(app_url)
+
+    def holding() -> set[str]:
+        with engine.connect() as connection:
+            tables = connection.exec_driver_sql(
+                "SELECT quote_ident(table_schema) || '.' || quote_ident(table_name)"
+                " FROM information_schema.tables"
+                " WHERE table_type = 'BASE TABLE'"
+                " AND table_schema NOT IN ('pg_catalog', 'information_schema')"
+            ).scalars()
+            return {
+                table
+                for table in tables
+                if connection.execute(
+                    text(f"SELECT EXISTS (SELECT 1 FROM {table} t WHERE t::text LIKE :mark)"),  # noqa: S608
+                    {"mark": f"%{mark}%"},
+                ).scalar_one()
+            }
+
+    api.analyze(adapters, source, None, trace_id="0" * 32, store_values=False)
+    assert holding() == set()
+    api.analyze(adapters, source, None, trace_id="0" * 32)
+    assert len(holding()) == 1  # the search does find a stored value: the profiles
+    engine.dispose()

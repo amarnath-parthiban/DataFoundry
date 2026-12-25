@@ -68,6 +68,8 @@ def test_html_embeds_the_same_document_as_run_json(report: api.RunReport, tmp_pa
     embedded = json.loads(page.data["run-data"])
     assert embedded == json.loads(json_path.read_text(encoding="utf-8"))
     assert any(c.get("asset") == f"main.{HOSTILE}" for c in embedded["claims"])
+    values = report.run.metadata.values_line()
+    assert f'<p id="values" class="meta">{values}</p>' in html_path.read_text("utf-8")
     line = report.run.metadata.checks_line()
     assert line.startswith("Checks: ")
     assert line.endswith(" 0 failed.")

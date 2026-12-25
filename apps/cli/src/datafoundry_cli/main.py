@@ -298,6 +298,14 @@ def analyze(
             " Optional: with Ollama down the run completes without them."
         ),
     ] = False,
+    no_values: Annotated[
+        bool,
+        typer.Option(
+            "--no-values",
+            help="Store no value read from the source: columns lose their minimum and maximum,"
+            " and an error its text. The claims are the same.",
+        ),
+    ] = False,
 ) -> None:
     """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
     wired = adapters()
@@ -314,6 +322,7 @@ def analyze(
         code_commit=code_commit(),
         config=config,
         narrator=narrator(api.NARRATION_MODEL) if narrate else None,
+        store_values=not no_values,
     )
     claims = api.get_claims(wired, run.id)
     counts = {
@@ -327,6 +336,7 @@ def analyze(
         f"Inspect them with `datafoundry report {run.id}`.",
         err=True,
     )
+    typer.echo(run.metadata.values_line(), err=True)
     typer.echo(run.metadata.checks_line(), err=True)
     typer.echo(run.metadata.undecided_line(), err=True)
     narration = run.metadata.narration

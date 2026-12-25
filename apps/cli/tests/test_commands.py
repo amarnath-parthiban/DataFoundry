@@ -272,6 +272,13 @@ def test_analyze_events_and_run_metadata_share_the_trace_id(
     assert "run_id" not in lines[0]
     assert "run_id" not in lines[-1]
 
+    assert "minimum and maximum of each column are stored" in captured.err
+    assert main.run(["analyze", "music", "--no-values"]) == 0
+    captured = capsys.readouterr()
+    assert "Real values: none are stored" in captured.err
+    without = api.build_report(app_state, uuid.UUID(captured.out.split()[0]))
+    assert {(p.min_value, p.max_value) for p in without.profiles} == {(None, None)}
+
     run = api.get_run(app_state, uuid.UUID(run_id))
     assert status == run.status == "completed"
     assert run.metadata.trace_id == trace_id

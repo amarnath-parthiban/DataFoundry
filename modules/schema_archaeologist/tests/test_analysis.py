@@ -2,6 +2,7 @@
 
 import math
 import sqlite3
+import traceback
 from importlib.metadata import version
 from pathlib import Path
 
@@ -213,3 +214,78 @@ def test_a_run_stored_before_checks_and_commits_were_kept_still_loads(
     old = _run(row)
     assert old.metadata == run.metadata.model_copy(update={"checks": None, "code_commit": None})
     assert "not recorded" in old.metadata.checks_line()
+
+
+MARKED = "zq-marked-value"
+
+
+@pytest.fixture
+def marked(tmp_path: Path) -> tuple[api.Adapters, api.DataSource]:
+    """Every value of the source carries the mark, or is the marked number."""
+    path = tmp_path / "marked.db"
+    with sqlite3.connect(path) as connection:
+        connection.execute("CREATE TABLE city (city_code TEXT, area INTEGER)")
+        connection.execute("CREATE TABLE person (email TEXT, city_code TEXT)")
+        codes = [f"{MARKED}-{i}" for i in range(9)]
+        connection.executemany("INSERT INTO city VALUES (?, 918273645)", [(c,) for c in codes])
+        people = [(f"{MARKED}-{i}@x", codes[i % 9]) for i in range(40)]
+        connection.executemany("INSERT INTO person VALUES (?, ?)", [*people, (None, MARKED)])
+    connection.close()
+    adapters = api.in_memory()
+    source = api.add_source(adapters, name="marked", url=f"sqlite:///{path.as_posix()}")
+    api.take_snapshot(adapters, source, None)
+    return adapters, source
+
+
+def test_a_run_without_values_finds_the_same_claims_and_holds_no_value(
+    marked: tuple[api.Adapters, api.DataSource], caplog: pytest.LogCaptureFixture
+) -> None:
+    adapters, source = marked
+    kept = api.analyze(adapters, source, None, trace_id="a" * 32)
+    before = api.build_report(adapters, kept.id)
+    assert MARKED in before.model_dump_json()  # the mark is found where values are stored
+    assert "are stored" in before.run.metadata.values_line()
+
+    caplog.clear()
+    caplog.set_level("DEBUG")
+    run = api.analyze(adapters, source, None, trace_id="b" * 32, store_values=False)
+    report = api.build_report(adapters, run.id)
+    for text in (report.model_dump_json(), str([vars(r) for r in caplog.records])):
+        assert MARKED not in text
+        assert "918273645" not in text
+    assert "none are stored" in report.run.metadata.values_line()
+    assert [(p.column, p.distinct_count) for p in report.profiles] == [
+        (p.column, p.distinct_count) for p in before.profiles
+    ]
+
+    def claims(found: api.RunReport) -> list[dict[str, object]]:
+        both = [*found.claims, *found.undecided]
+        return [c.model_dump(exclude={"id", "run_id"}) for c in both]
+
+    assert claims(report) == claims(before)
+
+
+def test_a_failed_run_without_values_keeps_only_the_errors_class(
+    marked: tuple[api.Adapters, api.DataSource],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    adapters, source = marked
+
+    def fail(*_: object, **__: object) -> None:
+        raise duckdb.ConversionException(f"Could not convert string '{MARKED}' to INT32")
+
+    monkeypatch.setattr("schema_archaeologist.application.analysis.infer", fail)
+    with pytest.raises(duckdb.ConversionException, match=MARKED):
+        api.analyze(adapters, source, None, trace_id="a" * 32)
+
+    caplog.clear()
+    caplog.set_level("DEBUG")
+    with pytest.raises(api.CatalogError) as raised:
+        api.analyze(adapters, source, None, trace_id="b" * 32, store_values=False)
+    failed = api.list_runs(adapters)[0]
+    assert (failed.status, failed.error_class) == ("failed", "ConversionException")
+    printed = "".join(traceback.format_exception(raised.value))
+    for text in (failed.model_dump_json(), printed, str([vars(r) for r in caplog.records])):
+        assert MARKED not in text
+        assert "ConversionException" in text
