@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict
 from pipeline_autopsy.application.ports import (
     Investigation,
     InvestigationRepository,
+    RecoveryPlan,
+    RecoveryPlanRepository,
     StoredWorkflowRun,
     SuspectVerdict,
     SuspectVerdictRepository,
@@ -42,6 +44,8 @@ class InvestigationReport(_Frozen):
     # History, not a decision here: the latest Verdict of each other Investigation of the
     # Workflow on a counted Suspect's node and failure class, oldest first.
     history: tuple[SuspectVerdict, ...] = ()
+    # The latest RecoveryPlan of this Investigation: advice nobody has checked (ticket 214).
+    recovery_plan: RecoveryPlan | None = None
 
     def counted(self) -> tuple[Suspect, ...]:
         return self.investigation.counted()
@@ -52,6 +56,7 @@ def build_report(
     workflow_runs: WorkflowRunRepository,
     investigations: InvestigationRepository,
     verdicts: SuspectVerdictRepository,
+    recovery_plans: RecoveryPlanRepository,
 ) -> InvestigationReport:
     """The stored Investigation, with its WorkflowRun's lineage rebuilt from the events."""
     investigation = investigations.get(investigation_id)
@@ -63,6 +68,7 @@ def build_report(
     run = reconstruct(workflow_runs.events(stored.id))
     states = {job.node: job.state for job in run.job_runs}
     suspects = {suspect.node: suspect for suspect in investigation.suspects}
+    plans = recovery_plans.for_investigation(investigation_id)
     history: list[SuspectVerdict] = []
     for suspect in investigation.counted():
         earlier: dict[UUID, SuspectVerdict] = {}
@@ -85,4 +91,5 @@ def build_report(
         edges=tuple((edge.upstream, edge.downstream) for edge in run.edges),
         verdicts=tuple(latest(verdicts.for_investigation(investigation_id)).values()),
         history=tuple(sorted(history, key=lambda verdict: verdict.decided_at)),
+        recovery_plan=plans[-1] if plans else None,
     )
