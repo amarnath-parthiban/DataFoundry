@@ -331,7 +331,7 @@ A recommendation is not an approval.
 | Recovery planning (#75; its unverified, rule-based plan was taken up on 2026-12-24, ticket 214), calibrated confidence (#78) | Recorded cases exist and accuracy is under 1.00 |
 | Check step (#83, ticket 218) | S4.1 shows that statistics are missing |
 | OpenTelemetry (#86), worker, services | The conditions in [10](10_PERFORMANCE_RELIABILITY_AND_OPERATIONS.md) hold |
-| Several users (#81), database writes (#184), production flag (#185) | A real person needs it; the flag comes first |
+| Several users (#81), database writes (#184) | A real person needs it; the production flag (#185) came first |
 | Clarifying questions (#188, ticket 412) | The front end meets its bar on a new holdout |
 | Columnar memory in Data Mirage | After S3.4 |
 

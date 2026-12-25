@@ -53,13 +53,15 @@ class JoinInfo(_Frozen):
 
 class SourceInfo(_Frozen):
     """A registered DataSource and its latest snapshot. `joins` are the Relationships that may be
-    used (ADR 0020); None when no completed AnalysisRun says which."""
+    used (ADR 0020); None when no completed AnalysisRun says which. `refusal` says why the source
+    may not be read, None when it may."""
 
     name: str
     kind: str
     snapshot_id: str | None
     tables: tuple[TableInfo, ...] = ()
     joins: tuple[JoinInfo, ...] | None = None
+    refusal: str | None = None
 
     def table(self, qualified_name: str) -> TableInfo | None:
         return next((t for t in self.tables if t.qualified_name == qualified_name), None)

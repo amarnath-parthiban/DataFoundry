@@ -2,7 +2,7 @@
 append-only (ticket 214, issue #75). A plan never changes the Investigation.
 
 Revision ID: 0016
-Revises: 0014
+Revises: 0015
 Create Date: 2026-12-24
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision = "0016"
-down_revision = "0014"  # 0015 is issue #185's; point this at it if that one merges first
+down_revision = "0015"
 branch_labels = None
 depends_on = None
 

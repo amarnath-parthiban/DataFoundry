@@ -43,8 +43,8 @@ The diagram is in [05](05_TARGET_ARCHITECTURE_AND_INTEGRATION_CONTRACTS.md). In 
 
 ## Source permissions
 
-- Today a registered source may be read by every command. A production flag that refuses all reads is decided as the first step, but not now ([ticket 413](../../.wayfinder/413-ic-source-permissions.md)). This audit agrees with the order.
-- **Recommended when it is built:** the flag is set at registration, defaults to "not production", and is checked in one place, the `source_access` package, so that no module can forget it.
+- A registered source may be read by every command, unless it is marked production: then none reads it ([ticket 413](../../.wayfinder/413-ic-source-permissions.md), built for issue #185 on 2026-12-24).
+- The flag is set at registration or later and defaults to "not production". This audit recommended the check in `source_access`, which only sees a kind and a URL; it is in Schema Archaeologist's `api`, which holds the flag.
 - Per-table limits should wait for a real need.
 
 ## Credentials
