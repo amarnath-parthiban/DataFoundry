@@ -35,6 +35,27 @@ class StoredWorkflowRun(BaseModel):
     trace_id: str
 
 
+class ExcludedRun(BaseModel):
+    """An earlier COMPLETE run left out of the healthy runs, and why."""
+
+    model_config = ConfigDict(frozen=True)
+
+    workflow_run_id: UUID
+    reason: Literal["accepted_suspect"]  # a person accepted a Suspect of its Investigation
+    investigation_id: UUID
+
+
+class BaselinePolicy(BaseModel):
+    """How an Investigation's healthy runs were chosen (roadmap item S4.2)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    window: int = Field(ge=1)  # at most this many runs, the latest ones
+    minimum: int = Field(ge=1)
+    excluded: tuple[ExcludedRun, ...]  # earliest first; only runs the window would have held
+    older: int = Field(ge=0)  # COMPLETE runs from before the window, not looked at
+
+
 class Investigation(BaseModel):
     """One ranking of a WorkflowRun's lineage nodes against its healthy runs (tickets 205, 210)."""
 
@@ -54,6 +75,8 @@ class Investigation(BaseModel):
     # Failure classes whose detector had nothing to compare (ticket 212); None when stored
     # before this was recorded.
     blind: tuple[FailureClass, ...] | None = None
+    # None when stored before this was recorded: every earlier COMPLETE run was compared.
+    baseline: BaselinePolicy | None = None
 
     def counted(self) -> tuple[Suspect, ...]:
         """The Suspects at or above the threshold; none means "no anomaly found"."""
@@ -103,7 +126,8 @@ class SuspectVerdict(BaseModel):
     """A person's decision on one Suspect of one Investigation: accept says the node was a
     cause of that failure, reject says it was not (ticket 217). It never changes the
     Investigation or its ranking (rule 10, ADR 0009); the latest on a Suspect counts. It does
-    not carry forward: a later Investigation only shows it as history."""
+    not carry forward: a later Investigation shows it as history, and leaves the judged run out
+    of its healthy runs after an accept."""
 
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)  # a note stays out of logs
 

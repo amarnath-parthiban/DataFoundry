@@ -156,6 +156,7 @@ def _investigation_row(found: Investigation) -> dict[str, Any]:
             "suspects": [suspect.model_dump(mode="json") for suspect in found.suspects],
             "blind": None if found.blind is None else list(found.blind),
             "code_commit": found.code_commit,
+            "baseline": None if found.baseline is None else found.baseline.model_dump(mode="json"),
         },
     }
 
@@ -174,6 +175,7 @@ def _investigation(row: dict[str, Any]) -> Investigation:
             "suspects": results["suspects"],
             "blind": results.get("blind"),
             "code_commit": results.get("code_commit"),
+            "baseline": results.get("baseline"),
         }
     )
 
