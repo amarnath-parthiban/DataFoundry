@@ -845,7 +845,7 @@ CheckStep = Annotated[
     typer.Option(
         "--check-step",
         help="Have Schema Archaeologist look for broken references in each join's tables. The"
-        " runs take longer and rank no better; the Evidence names its claims.",
+        " runs take longer and rank no better; investigation.json names its claims.",
     ),
 ]
 
