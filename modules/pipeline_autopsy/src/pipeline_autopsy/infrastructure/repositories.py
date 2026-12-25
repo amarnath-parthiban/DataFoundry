@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, select
 
 from pipeline_autopsy.anomaly_detection.detectors import FailureClass
 from pipeline_autopsy.application.ports import (
@@ -27,6 +27,18 @@ from pipeline_autopsy.infrastructure.tables import (
 )
 from pipeline_autopsy.ingestion.openlineage import RunEvent
 
+# Each run with its Workflow's job name, read from its first event as `RunEvent.workflow_job`
+# does. Not a column, so runs stored before it mattered need no migration.
+_FIRST_EVENT = execution_event.c.event
+_JOB_NAME = func.coalesce(
+    _FIRST_EVENT["run"]["facets"]["parent"]["job"]["name"].astext,
+    _FIRST_EVENT["job"]["name"].astext,
+)
+_RUNS = select(workflow_run, _JOB_NAME.label("job_name")).join(
+    execution_event,
+    (execution_event.c.workflow_run_id == workflow_run.c.id) & (execution_event.c.position == 0),
+)
+
 
 class PostgresWorkflowRunRepository:
     def __init__(self, engine: Engine) -> None:
@@ -46,7 +58,7 @@ class PostgresWorkflowRunRepository:
             for position, (event, as_received) in enumerate(zip(events, raw, strict=True))
         ]
         with self._engine.begin() as connection:
-            connection.execute(workflow_run.insert().values(**run.model_dump()))
+            connection.execute(workflow_run.insert().values(**run.model_dump(exclude={"job_name"})))
             connection.execute(execution_event.insert(), rows)
 
     def get(self, run_id: UUID) -> StoredWorkflowRun | None:
@@ -58,16 +70,15 @@ class PostgresWorkflowRunRepository:
             & (workflow_run.c.openlineage_run_id == openlineage_run_id)
         )
 
-    def history(self, namespace: str, before: datetime) -> tuple[StoredWorkflowRun, ...]:
-        query = (
-            select(workflow_run)
-            .where(
-                (workflow_run.c.namespace == namespace)
-                & (workflow_run.c.state == "COMPLETE")
-                & (workflow_run.c.started_at < before)
-            )
-            .order_by(workflow_run.c.started_at)
-        )
+    def history(
+        self, namespace: str, job_name: str, before: datetime
+    ) -> tuple[StoredWorkflowRun, ...]:
+        query = _RUNS.where(
+            (workflow_run.c.namespace == namespace)
+            & (job_name == _JOB_NAME)
+            & (workflow_run.c.state == "COMPLETE")
+            & (workflow_run.c.started_at < before)
+        ).order_by(workflow_run.c.started_at)
         with self._engine.connect() as connection:
             rows = connection.execute(query).mappings().all()
         return tuple(StoredWorkflowRun.model_validate(dict(row)) for row in rows)
@@ -82,10 +93,8 @@ class PostgresWorkflowRunRepository:
             return tuple(RunEvent.model_validate(row) for row in connection.scalars(query))
 
     def runs(self, namespace: str) -> tuple[StoredWorkflowRun, ...]:
-        query = (
-            select(workflow_run)
-            .where(workflow_run.c.namespace == namespace)
-            .order_by(workflow_run.c.started_at, workflow_run.c.id)
+        query = _RUNS.where(workflow_run.c.namespace == namespace).order_by(
+            workflow_run.c.started_at, workflow_run.c.id
         )
         with self._engine.connect() as connection:
             rows = connection.execute(query).mappings().all()
@@ -93,7 +102,7 @@ class PostgresWorkflowRunRepository:
 
     def _one(self, condition: Any) -> StoredWorkflowRun | None:
         with self._engine.connect() as connection:
-            row = connection.execute(select(workflow_run).where(condition)).mappings().first()
+            row = connection.execute(_RUNS.where(condition)).mappings().first()
         return None if row is None else StoredWorkflowRun.model_validate(dict(row))
 
 
@@ -122,11 +131,15 @@ class InMemoryWorkflowRunRepository:
                 return run
         return None
 
-    def history(self, namespace: str, before: datetime) -> tuple[StoredWorkflowRun, ...]:
+    def history(
+        self, namespace: str, job_name: str, before: datetime
+    ) -> tuple[StoredWorkflowRun, ...]:
         earlier = [
             run
             for run in self._runs.values()
-            if run.namespace == namespace and run.state == "COMPLETE" and run.started_at < before
+            if (run.namespace, run.job_name) == (namespace, job_name)
+            and run.state == "COMPLETE"
+            and run.started_at < before
         ]
         return tuple(sorted(earlier, key=lambda run: run.started_at))
 

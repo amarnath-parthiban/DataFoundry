@@ -29,7 +29,8 @@ class IncidentMember(BaseModel):
 class Incident(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    namespace: str  # the Workflow
+    namespace: str  # with `job_name`, the Workflow
+    job_name: str
     node: NodeId
     failure_class: FailureClass
     window_runs: int  # shown with the result, as the Investigation shows its config
@@ -40,7 +41,11 @@ Failure = tuple[IncidentMember, NodeId, FailureClass]  # a member and its top Su
 
 
 def group(
-    namespace: str, failures: Sequence[Failure], *, window_runs: int = WINDOW_RUNS
+    namespace: str,
+    job_name: str,
+    failures: Sequence[Failure],
+    *,
+    window_runs: int = WINDOW_RUNS,
 ) -> tuple[Incident, ...]:
     """Option A: failures whose top Suspect has the same node and failure class join one
     Incident when each lies within `window_runs` consecutive runs of the previous one. Option B
@@ -57,6 +62,7 @@ def group(
     incidents = [
         Incident(
             namespace=namespace,
+            job_name=job_name,
             node=node,
             failure_class=failure_class,
             window_runs=window_runs,

@@ -84,6 +84,13 @@ class RunEvent(_Model):
         return ParentFacet.model_validate(parent).run.runId
 
     @property
+    def workflow_job(self) -> str:
+        """The name of the WorkflowRun's own job, such as an Airflow DAG: the parent's, or the
+        event's own when it has no parent. With the namespace it identifies the Workflow."""
+        parent = self.run.facets.get("parent")
+        return self.job.name if parent is None else ParentFacet.model_validate(parent).job.name
+
+    @property
     def error_message(self) -> str | None:
         """`errorMessage` is stored as received but never logged (ticket 209)."""
         facet = self.run.facets.get("errorMessage")

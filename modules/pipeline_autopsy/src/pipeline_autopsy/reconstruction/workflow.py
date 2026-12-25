@@ -67,7 +67,8 @@ class LineageEdge:
 
 @dataclass(frozen=True)
 class WorkflowRun:
-    namespace: str  # the Workflow
+    namespace: str  # with `job_name`, the Workflow
+    job_name: str
     run_id: UUID
     state: str
     started_at: datetime  # its earliest eventTime
@@ -128,6 +129,7 @@ def reconstruct(events: tuple[RunEvent, ...]) -> WorkflowRun:
     )
     run = WorkflowRun(
         namespace=namespaces.pop(),
+        job_name=events[0].workflow_job,
         run_id=parent,
         state=_state(own),
         started_at=min(event.eventTime for event in events),

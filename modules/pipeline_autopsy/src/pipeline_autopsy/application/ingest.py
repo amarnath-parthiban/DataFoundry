@@ -34,6 +34,7 @@ def ingest(
     run = StoredWorkflowRun(
         id=uuid4(),
         namespace=workflow_run.namespace,
+        job_name=workflow_run.job_name,
         openlineage_run_id=workflow_run.run_id,
         state=workflow_run.state,
         started_at=batch.events[0].eventTime,

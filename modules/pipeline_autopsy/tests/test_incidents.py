@@ -39,7 +39,7 @@ def test_a_streak_joins_within_the_window_and_breaks_past_it() -> None:
         (members[8], tracks, "null_shift"),  # another top Suspect: its own Incident
     ]
 
-    found = group(NAMESPACE, failures)
+    found = group(NAMESPACE, "daily", failures)
 
     assert [(i.node, [m.position for m in i.members]) for i in found] == [
         ("job:join_sales", [7, 9]),
@@ -47,9 +47,15 @@ def test_a_streak_joins_within_the_window_and_breaks_past_it() -> None:
         ("job:join_sales", [12, 13]),
     ]
     assert {incident.window_runs for incident in found} == {3}
-    assert [len(i.members) for i in group(NAMESPACE, failures, window_runs=1)] == [1, 1, 1, 1, 1]
+    assert [len(i.members) for i in group(NAMESPACE, "daily", failures, window_runs=1)] == [
+        1,
+        1,
+        1,
+        1,
+        1,
+    ]
     with pytest.raises(ValueError, match="at least 1"):
-        group(NAMESPACE, failures, window_runs=0)
+        group(NAMESPACE, "daily", failures, window_runs=0)
 
 
 def _days(

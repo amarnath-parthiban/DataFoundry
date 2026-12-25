@@ -512,7 +512,7 @@ type Investigation = {
       evidence: { observations: Observation[] };
     }[];
   };
-  workflow_run: { namespace: string; state: string };
+  workflow_run: { namespace: string; job_name: string; state: string };
   verdicts: (Verdict & { node: string })[];
 };
 
@@ -532,7 +532,7 @@ function InvestigationDetail({ id }: { id: string }) {
         return (
           <Detail
             back="investigations"
-            title={workflow_run.namespace}
+            title={`${workflow_run.namespace}/${workflow_run.job_name}`}
             id={id}
             facts={{
               // Whole, as `datafoundry autopsy investigate` takes it; it has no detail of its own.

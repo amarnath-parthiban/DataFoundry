@@ -145,7 +145,7 @@ def investigations(store: autopsy.Store) -> list[Row]:
         found.append(
             {
                 "id": str(investigation.id),
-                "workflow": run.namespace if run else None,
+                "workflow": f"{run.namespace}/{run.job_name}" if run else None,
                 "workflow_run": str(investigation.workflow_run_id),
                 "created": investigation.created_at.isoformat(timespec="seconds"),
                 "algorithm_version": investigation.algorithm_version,

@@ -964,7 +964,7 @@ def test_autopsy_simulate_ingest_and_investigate(
     assert (listed["id"], listed["workflow_run"]) == (investigation, failing)
     assert listed["code_commit"] == COMMIT
     assert (listed["workflow"], listed["top_suspect"], listed["failure_class"]) == (
-        "datafoundry.autopsy.chinook",
+        "datafoundry.autopsy.chinook/chinook_daily",
         "job:build_revenue_report",
         "job_error",
     )
@@ -973,10 +973,10 @@ def test_autopsy_simulate_ingest_and_investigate(
     printed = capsys.readouterr()
     assert "1 incidents from 1 investigated failures; window 3 consecutive runs" in printed.err
     (line,) = printed.out.splitlines()
-    assert line.startswith("job:build_revenue_report  job_error  1 failures  ")
+    assert line.startswith("chinook_daily  job:build_revenue_report  job_error  1 failures  ")
     assert line.endswith(investigation)
     assert main.run(["autopsy", "incidents", "elsewhere"]) == 1
-    assert "No WorkflowRun in that Workflow" in capsys.readouterr().err
+    assert "No WorkflowRun in that namespace" in capsys.readouterr().err
     verdict = ["autopsy", "verdict", investigation, "job:build_revenue_report"]
     assert main.run([*verdict, "accept", "--by", "ana", "--note", "the report"]) == 0
     uuid.UUID(capsys.readouterr().out.strip())

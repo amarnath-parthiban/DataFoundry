@@ -109,7 +109,7 @@ uv run datafoundry autopsy split /var/log/openlineage/events.jsonl --out ~/autop
 
 Most Airflow operators emit no row counts or column statistics, so the row-count, null and orphan detectors have nothing to compare; `investigate` names every failure class whose detector had no input. A task that retries runs twice in one DAG run, and `ingest` refuses such a run. In a [recording of a real Airflow 3.4.1](EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events), Python tasks sent no schemas either, so only late starts and failed Jobs could be found. The retry rule was not part of that recording ([ticket 212](../.wayfinder/212-pa-external-sources.md)).
 
-**One DAG per namespace.** Airflow puts every DAG of an instance in the one `namespace` set above, and DataFoundry reads a namespace as one pipeline. Ingest one DAG only, or runs of different DAGs are compared with each other.
+**Many DAGs, one namespace.** Airflow puts every DAG of an instance in the one `namespace` set above. DataFoundry tells them apart by the DAG's name, so a run is compared only with earlier runs of its own DAG. `autopsy incidents airflow` lists the Incidents of every DAG in that namespace, each grouped on its own.
 
 ## ContractBreaker
 

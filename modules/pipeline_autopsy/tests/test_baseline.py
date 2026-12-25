@@ -21,6 +21,7 @@ def _completed(count: int) -> list[api.StoredWorkflowRun]:
         api.StoredWorkflowRun(
             id=uuid.uuid4(),
             namespace="shop",
+            job_name="daily",
             openlineage_run_id=uuid.uuid4(),
             state="COMPLETE",
             started_at=start + timedelta(days=day),
