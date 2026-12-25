@@ -128,6 +128,15 @@ ignore_missing_imports = true
 module = ["yaml"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# Airflow is installed only where events are recorded (S4.1), never in this workspace.
+module = ["airflow.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["airflow_recording.shop_dag"]
+disallow_untyped_decorators = false
+
 [tool.pytest.ini_options]
 testpaths = [
     ".claude/hooks",
