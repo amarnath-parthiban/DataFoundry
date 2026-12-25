@@ -64,3 +64,11 @@ Decided 2026-12-06: the maintainer accepted the Recommendation above as written.
 - **Option C: defer.** No recovery plan is built now.
 - If it is taken up later, it starts from option A: a plan is a recommendation read from the stored Investigation, never an action the platform takes (rule 9, map 200's boundary against replacing an orchestrator).
 - **Build order across tickets 214-220** (issues): #85, #84, #76, #82, #78, #75, #83.
+
+**Taken up on 2026-12-24.** The maintainer asked for all open issues to be worked on, #75 among them. It starts from option A, as decided above; option B stays out of scope, for the reasons given there.
+
+- Question 3: a step may name a fix outside the lineage graph only in general words ("fix the mapping in this Job, then rerun it"). It names no source, column or value to change.
+- Question 4: a plan covers one Investigation, not an Incident.
+- As built: `datafoundry autopsy recovery-plan <investigation-id>` stores an immutable `RecoveryPlan` (migration `0016`), and the Investigation's report shows the latest one. A table in `root_cause/recovery.py` gives each failure class its step at the Suspect; every Job downstream follows in dependency order. A Suspect that is a source dataset is recovered at each Job that reads it. With no Suspect at or above the threshold, or none with a failure class, the plan has no steps and says why.
+- The lineage is that of the failed WorkflowRun together with that of the last healthy one the Investigation compared. A failed Job names no output and the Jobs after it never start, so the failed run alone would leave out the Jobs that most need a rerun. Those steps say that the Job has no job run in the failed WorkflowRun.
+- Every place that shows a plan says that nobody has checked it: the command, the page, and `"checked": false` in `investigation.json`.

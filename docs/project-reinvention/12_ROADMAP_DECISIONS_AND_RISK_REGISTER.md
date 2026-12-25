@@ -328,7 +328,7 @@ A recommendation is not an approval.
 
 | Work | Reopen when |
 |---|---|
-| Recovery planning (#75), calibrated confidence (#78) | Recorded cases exist and accuracy is under 1.00 |
+| Recovery planning (#75; its unverified, rule-based plan was taken up on 2026-12-24, ticket 214), calibrated confidence (#78) | Recorded cases exist and accuracy is under 1.00 |
 | Check step (#83, ticket 218) | S4.1 shows that statistics are missing |
 | OpenTelemetry (#86), worker, services | The conditions in [10](10_PERFORMANCE_RELIABILITY_AND_OPERATIONS.md) hold |
 | Several users (#81) | A real person needs it |
