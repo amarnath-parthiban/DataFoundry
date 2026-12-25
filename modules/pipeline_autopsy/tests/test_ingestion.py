@@ -1,6 +1,7 @@
 """OpenLineage parsing, the JSONL EventSource and WorkflowRun reconstruction (ticket 204)."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -175,6 +176,19 @@ def test_a_workflow_run_that_ended_before_any_job_is_read(chinook: api.Chinook) 
     run = api.reconstruct(tuple(own))
 
     assert (run.state, run.job_runs, run.edges) == ("COMPLETE", (), ())
+
+
+def test_sibling_datasets_have_one_order_in_every_process(chinook: api.Chinook) -> None:
+    """The order breaks ties in the ranking and lays out the report. It once followed a set, so
+    it changed with the hash seed; ten siblings come out sorted by chance once in 3.6 million."""
+    run = api.reconstruct(tuple(run_pipeline(chinook, day=1, seed=0)))
+    job = run.job_runs[0]
+    sources = [f"dataset:s/{letter}" for letter in "abcdefghij"]
+    fan_in = replace(
+        run, job_runs=(job,), edges=tuple(api.LineageEdge(s, job.node) for s in reversed(sources))
+    )
+
+    assert fan_in.order() == (*sources, job.node)
 
 
 def test_a_cycle_in_the_lineage_is_refused(chinook: api.Chinook) -> None:
