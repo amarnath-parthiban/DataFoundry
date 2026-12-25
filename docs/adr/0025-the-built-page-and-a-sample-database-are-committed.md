@@ -1,6 +1,6 @@
 # 25. The built page and a sample database are committed
 
-Date: 2026-12-25. Status: proposed; accepted when the maintainer merges it. It is part of roadmap item S5.1.
+Date: 2026-12-25. Status: accepted by the maintainer on 2026-12-25. It is part of roadmap item S5.1.
 
 ## Context
 
