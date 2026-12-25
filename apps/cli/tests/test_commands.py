@@ -1152,7 +1152,8 @@ def test_intent_compile_approve_run_and_report(
         "source: music\nsteps:\n"
         "  - {name: a, op: read, table: main.artist}\n"
         "  - {name: s, op: sort, input: a, by: [{column: name, descending: true}]}\n"
-        "  - {name: e, op: export, input: s, folder: artists, format: csv}\n",
+        "  - {name: e, op: export, input: s, folder: artists, format: csv}\n"
+        "  - {name: d, op: export, input: s, folder: database, format: sqlite}\n",
         encoding="utf-8",
     )
 
@@ -1176,6 +1177,9 @@ def test_intent_compile_approve_run_and_report(
     assert (
         (exports / "artists" / "data.csv").read_text(encoding="utf-8").startswith("artist_id,name")
     )
+    saved = sqlite3.connect(exports / "database" / "data.sqlite")
+    assert saved.execute("SELECT count(*) FROM data WHERE name = 'AC/DC'").fetchone() == (1,)
+    saved.close()
     assert (tmp_path / "intent-runs").is_dir()
 
     assert main.run(["intent", "report", run_id, "--out", str(tmp_path / "report")]) == 0

@@ -51,7 +51,7 @@ The maintainer chose the 13 operations below on 2026-12-11. The rest follows the
   9. `limit`: the first n rows. Its input must be sorted.
   10. `distinct`: drop duplicate rows.
   11. `check`: `not_null` (columns), `unique` (columns), `row_count` (min and max) or `range` (a column between bounds). It passes its input through unchanged. A broken check stops the run (ticket 407).
-  12. `export`: write the input as CSV or Parquet into a new folder. A sink.
+  12. `export`: write the input as CSV or Parquet into a new folder. A sink. Amended 2026-12-24 ([ticket 414](414-ic-database-writes.md), issue #184): or as a new DuckDB or SQLite file there.
   13. `report`: an offline HTML page of the input, with a title. A sink.
 - **Expressions are trees in the IR**, never text:
   - column references and typed literals (integer, decimal, text, boolean, date, null);

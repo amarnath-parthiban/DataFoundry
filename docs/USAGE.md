@@ -138,6 +138,14 @@ uv run datafoundry intent plan <plan-id> --out ~/plan       # plan.json and plan
 uv run datafoundry intent report <run-id>                   # plan_run.json and plan_run.html; no rows
 ```
 
+An `export` Step writes `data.<format>` into a new folder under `--out`. Its `format` is `csv` (the default), `parquet`, `duckdb` or `sqlite`. The last two make a new database file with one table, `data`:
+
+```yaml
+- {name: saved, op: export, input: late_by_country, folder: late_orders, format: sqlite}
+```
+
+SQLite has fewer types. Whole numbers and floats stay numbers, decimals and dates are stored as text so that they stay exact, booleans become 0 and 1, and a float that is not a number becomes NULL. A whole-number total too large for 64 bits fails the run. Only a written Intent can ask for a database file, not a `--request`.
+
 With `--request`, the pinned local model (`qwen3:8b` in Ollama) writes the Intent as JSON held to a schema narrowed to the source, or refuses. Its Plan always needs an Approval. `intent eval --reference` runs the ceiling, each reference Intent compiled and run twice with no model, in CI. `intent eval` without it scores the model on 40 development cases over Northwind, beside a text-to-SQL baseline whose SQL is run only inside the evaluation, under the guards of [ADR 0019](adr/0019-evaluation-runs-baseline-sql-under-guards.md).
 
 Intent Compiler 0.1.0 misses its pass bar on development and on the holdout: `qwen3:8b` reaches 0.68 and 0.67 outcome accuracy (bars 0.80 and 0.70) and 0.54 and 0.45 execution match (bars 0.70 and 0.60). Nothing ran without an Approval, and every reference Intent passes the ceiling. See the [release reports](../reports/intent/v0.1.0/).

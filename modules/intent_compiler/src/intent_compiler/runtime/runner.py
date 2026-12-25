@@ -12,6 +12,7 @@ import shutil
 import threading
 import time
 from pathlib import Path
+from typing import Literal
 
 import duckdb
 
@@ -128,8 +129,10 @@ def run_plan(
                 partials.append(partial)
                 if step.format == "csv":
                     relation.write_csv(str(partial / "data.csv"), header=True)
-                else:
+                elif step.format == "parquet":
                     relation.write_parquet(str(partial / "data.parquet"))
+                else:
+                    _write_database(connection, sql, step.format, partial)
                 exports.append(out / step.folder)
             else:
                 reports.mkdir(exist_ok=True)
@@ -173,6 +176,10 @@ def run_plan(
     except duckdb.Error as error:
         _discard(partials, run_folder)
         return _failure("engine_error", current, timings, error)
+    except OSError:
+        # Such as an export folder made by someone else since the caller's check.
+        _discard(partials, run_folder)
+        raise
     finally:
         timer.cancel()
         connection.close()
@@ -225,6 +232,36 @@ def _csv_sha256(connection: duckdb.DuckDBPyConnection, sql: str, folder: Path) -
         return hashlib.sha256(scratch.read_bytes()).hexdigest()
     finally:
         scratch.unlink(missing_ok=True)
+
+
+def _write_database(
+    connection: duckdb.DuckDBPyConnection,
+    sql: str,
+    kind: Literal["duckdb", "sqlite"],
+    folder: Path,
+) -> None:
+    """An ExportDatabase: the query's rows as the one table `data` of a new file in `folder`,
+    which is this run's own and empty (ticket 414)."""
+    relation = connection.sql(sql)
+    columns = [_quote(name) for name in relation.columns]
+    if kind == "sqlite":
+        source_access.load_extension(connection, "sqlite")
+        # DuckDB sums whole numbers as HUGEINT and would store them in SQLite as text, which
+        # sorts "10" before "9". A sum too large for BIGINT fails the run.
+        columns = [
+            f"CAST({name} AS BIGINT) AS {name}" if str(kept) == "HUGEINT" else name
+            for name, kept in zip(columns, relation.types, strict=True)
+        ]
+    file = source_access.literal(str(folder / f"data.{kind}"))
+    connection.execute(f"ATTACH {file} AS export_database (TYPE {kind})")
+    try:
+        # Not `relation.create`: with this name it raises nothing and writes nothing here.
+        connection.execute(
+            f"CREATE TABLE export_database.main.data AS SELECT {', '.join(columns)} FROM ({sql})"  # noqa: S608 - quoted names, the compiler's SQL
+        )
+    finally:
+        # Windows cannot rename or delete the folder of a file that is still open.
+        connection.execute("DETACH export_database")
 
 
 def _discard(partials: list[Path], run_folder: Path) -> None:

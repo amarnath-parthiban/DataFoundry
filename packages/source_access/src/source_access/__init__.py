@@ -50,7 +50,7 @@ def attach_read_only(
     path = Path(parsed.database or "").resolve()
     if kind in ("sqlite", "duckdb"):
         if kind == "sqlite":
-            _load(connection, "sqlite")
+            load_extension(connection, "sqlite")
         # An explicit type: DuckDB would otherwise pick the reader from the file's header.
         connection.execute(f"ATTACH {literal(str(path))} AS {ALIAS} (TYPE {kind}, READ_ONLY)")
         return
@@ -60,7 +60,7 @@ def attach_read_only(
     if kind not in _SERVERS:
         raise ValueError(f"Unsupported source kind {kind!r}.")
     server, port = _SERVERS[kind]
-    _load(connection, server)
+    load_extension(connection, server)
     options = {
         "HOST": parsed.host or "127.0.0.1",
         "PORT": str(parsed.port or port),
@@ -94,7 +94,7 @@ def _attach_folder(connection: duckdb.DuckDBPyConnection, folder: Path) -> None:
         )
 
 
-def _load(connection: duckdb.DuckDBPyConnection, extension: str) -> None:
+def load_extension(connection: duckdb.DuckDBPyConnection, extension: str) -> None:
     """Install (downloaded once from DuckDB's signed repository, then cached) and load."""
     connection.install_extension(extension)
     connection.load_extension(extension)

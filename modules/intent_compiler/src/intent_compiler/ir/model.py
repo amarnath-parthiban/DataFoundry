@@ -274,12 +274,13 @@ class Check(_Step):
 
 
 class Export(_Step):
-    """Writes its input into a new folder under the run's `--out` (ticket 406)."""
+    """Writes its input into a new folder under the run's `--out` (ticket 406). `duckdb` and
+    `sqlite` make an ExportDatabase: a new file with one table, `data` (ticket 414)."""
 
     op: Literal["export"]
     input: StepName
     folder: Annotated[str, StringConstraints(min_length=1, max_length=100)]
-    format: Literal["csv", "parquet"] = "csv"
+    format: Literal["csv", "parquet", "duckdb", "sqlite"] = "csv"
 
 
 class Report(_Step):

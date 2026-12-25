@@ -218,6 +218,10 @@ _Avoid_: Function, command, tool
 An Intent checked against one SchemaSnapshot, optimized and compiled, with each Step's output type and what it reads and writes. It is what a person sees, approves and runs.
 _Avoid_: Execution plan (as a database's), query plan
 
+**ExportDatabase**:
+A new DuckDB or SQLite file that an `export` Step writes, holding one table, `data`, with the Step's rows. It is always in an export folder of its own, so it is never a DataSource that is being read, and nothing is added to it later.
+_Avoid_: Target database, output database, sink
+
 **Approval**:
 A person's yes to one Plan, identified by its hash, recorded with who gave it and when. A run needs one when the Plan came from a Request or exports.
 _Avoid_: Sign-off, confirmation, Verdict
