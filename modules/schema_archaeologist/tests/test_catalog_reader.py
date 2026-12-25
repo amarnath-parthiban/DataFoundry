@@ -1,7 +1,7 @@
 """The DuckDB-catalog SchemaReader: MySQL and MariaDB, DuckDB files, folders of Parquet and CSV."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -98,8 +98,9 @@ def test_sqlite_duckdb_and_parquet_give_identical_claims(
 
 
 @pytest.fixture
-def mysql_shop() -> Iterator[tuple[DataSource, str | None]]:
-    """A fresh database holding SHOP on the server at DATAFOUNDRY_TEST_MYSQL_URL, dropped after."""
+def mysql_shop() -> Iterator[tuple[DataSource, str | None, Callable[[str], None]]]:
+    """A fresh database holding SHOP on the server at DATAFOUNDRY_TEST_MYSQL_URL, dropped after,
+    and a function that runs SQL there."""
     server_url = os.environ.get("DATAFOUNDRY_TEST_MYSQL_URL")
     if not server_url:
         if os.environ.get("CI"):
@@ -128,7 +129,7 @@ def mysql_shop() -> Iterator[tuple[DataSource, str | None]]:
         source_url = url._replace(password=None, database=name).render_as_string(
             hide_password=False
         )
-        yield _source(source_url), url.password
+        yield _source(source_url), url.password, run
     finally:
         run(f"DROP DATABASE {name}")
         admin.close()
@@ -136,9 +137,9 @@ def mysql_shop() -> Iterator[tuple[DataSource, str | None]]:
 
 @pytest.mark.mysql
 def test_mysql_declarations_values_and_read_only(
-    mysql_shop: tuple[DataSource, str | None],
+    mysql_shop: tuple[DataSource, str | None, Callable[[str], None]],
 ) -> None:
-    source, password = mysql_shop
+    source, password, _ = mysql_shop
     schema = make_url(source.url).database or ""
     _assert_shop(SourceSchemaReader().read(source, password), schema)
     with DuckDbDataProbe().open(source, password) as probe:
@@ -148,3 +149,18 @@ def test_mysql_declarations_values_and_read_only(
     attach_read_only(connection, "mysql", source.url, password)
     with pytest.raises(duckdb.Error):
         connection.execute(f"DELETE FROM {table(connection, f'{schema}.orders')}")  # noqa: S608
+
+
+@pytest.mark.mysql
+def test_a_row_written_between_two_mysql_copies_is_not_an_orphan(
+    mysql_shop: tuple[DataSource, str | None, Callable[[str], None]],
+    orphans_after_a_write: Callable[..., int],
+) -> None:
+    source, password, run = mysql_shop
+    schema = make_url(source.url).database or ""
+
+    def write() -> None:
+        run(f"INSERT INTO {schema}.customer VALUES (99, 'late', 9, 9)")  # noqa: S608
+        run(f"INSERT INTO {schema}.orders VALUES (99, 99, 'late')")  # noqa: S608
+
+    assert orphans_after_a_write(source, password, schema, write) == 0

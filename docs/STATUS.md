@@ -11,7 +11,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `report` writes `run.json` and an offline `run.html`.
 - `run diff` writes `diff.json` and `diff.html` comparing two runs' claims by subject (`GET /api/runs/{old}/diff/{new}` returns the same JSON, issue #211).
 - `verdict` records accept or reject (migration `0002`), and a rejected claim is not selected again in later runs of its source (ticket 017); a run also keeps the Keys and Relationships it nearly selected as undecided claims, which the report shows apart from the selected ones and a person can accept or reject (ADR 0021, roadmap item S1.1).
-- `analyze --no-values` runs the same analysis and stores no value read from the source: no minimum or maximum, and no error text (roadmap item S5.3, MD-10).
+- `analyze --no-values` runs the same analysis and stores no value read from the source: no minimum or maximum, and no error text (roadmap item S5.3, MD-10). `analyze` reads a PostgreSQL, MySQL or MariaDB source at one moment.
 - `export` prints accepted claims as DDL, DBML or Mermaid and can try the DDL on an empty shadow database (`GET /api/runs/{id}/export` returns the text only, issue #212).
 - `analyze --narrate` asks a local Ollama model, pinned by digest, to explain each selected Relationship and keeps an answer only if every number and name in it is in the Evidence (ticket 018).
 - `narrate-eval` scores a model, locally only.
@@ -92,6 +92,7 @@ What each module does today, with the tickets, migrations and releases behind it
 ## Local API and review page
 
 - `serve` runs the local HTTP API (`apps/api`, FastAPI) on 127.0.0.1 only: read-only lists and reports (Intent Compiler's Plans and PlanRuns too, issue #189, and ContractBreaker's ContractRuns with their Violations and replay commands, roadmap item S1.5) plus Verdict posts with a CSRF token (ticket 019, ADR 0015); `apps/web` is a Vite, React and TypeScript review page over it, styled by the report kit (Verdicts on a run's claims, each under its Evidence and the least certain first, undecided claims included, roadmap item S1.2; then lists of the stored records), which `serve` serves once built, behind a CSP and with the CSRF token written into it (issue #213).
+- `status` shows what is configured and the latest executions of every module, and `storage list` and `storage clear` show and clear the local folders (roadmap item S5.3).
 - `demo` analyzes a bundled Chinook without its declared keys and serves the page over in-memory state, with no app database, model or Node.js; the page opens on an Overview of the sources and the latest executions, and Review shows the accepted claims as exported text (roadmap item S5.1, ADR 0025).
 
 ## Public website

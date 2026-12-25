@@ -49,8 +49,10 @@ from schema_archaeologist.domain.verdicts import Decision, Verdict
 from schema_archaeologist.evaluation.benchmarks import (
     RETIRED_HOLDOUTS,
     SEALED_HOLDOUT,
+    benchmark_dir,
     benchmark_names,
     load_benchmark,
+    rebuildable,
 )
 from schema_archaeologist.evaluation.benchmarks import prepare as prepare_benchmark
 from schema_archaeologist.evaluation.dirty import prepare_dirty
@@ -175,6 +177,7 @@ __all__ = [
     "Verdict",
     "add_source",
     "analyze",
+    "benchmark_dir",
     "benchmark_names",
     "build_report",
     "connect",
@@ -204,6 +207,7 @@ __all__ = [
     "prepare_dirty",
     "prepare_postgres",
     "readable_source",
+    "rebuildable",
     "record_verdict",
     "render",
     "schema_graph",

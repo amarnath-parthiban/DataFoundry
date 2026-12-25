@@ -1,7 +1,7 @@
 """App state on a real PostgreSQL: migrations, repositories, immutability, reflection."""
 
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -321,4 +321,39 @@ def test_a_run_without_values_leaves_no_source_value_in_any_table(
     assert holding() == set()
     api.analyze(adapters, source, None, trace_id="0" * 32)
     assert len(holding()) == 1  # the search does find a stored value: the profiles
+    engine.dispose()
+
+
+@pytest.mark.postgres
+def test_a_row_written_between_two_postgres_copies_is_not_an_orphan(
+    app_url: str, orphans_after_a_write: Callable[..., int]
+) -> None:
+    schema = f"live_{uuid4().hex[:8]}"
+    url = make_url(app_url)
+    source = api.DataSource(
+        id=uuid4(),
+        workspace_id=uuid4(),
+        name="live",
+        kind=api.SourceKind.POSTGRESQL,
+        url=url._replace(password=None).render_as_string(hide_password=False),
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    engine = create_engine(app_url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as connection:
+        connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
+        connection.exec_driver_sql(f"CREATE TABLE {schema}.customer (id integer)")
+        connection.exec_driver_sql(f"CREATE TABLE {schema}.orders (customer_id integer)")
+        connection.exec_driver_sql(f"INSERT INTO {schema}.customer VALUES (1), (2)")  # noqa: S608
+        connection.exec_driver_sql(f"INSERT INTO {schema}.orders VALUES (1), (2)")  # noqa: S608
+
+        def write() -> None:
+            connection.exec_driver_sql(f"INSERT INTO {schema}.customer VALUES (99)")  # noqa: S608
+            connection.exec_driver_sql(f"INSERT INTO {schema}.orders VALUES (99)")  # noqa: S608
+
+        password = url.password if isinstance(url.password, str) else None
+        try:
+            assert orphans_after_a_write(source, password, schema, write) == 0
+        finally:
+            connection.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
     engine.dispose()

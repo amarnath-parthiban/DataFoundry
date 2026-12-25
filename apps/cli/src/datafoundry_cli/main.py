@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import platform
+import shutil
 import sys
 import tempfile
 import threading
@@ -55,6 +56,11 @@ intent_app = typer.Typer(
     help="Compile an Intent into a Plan, approve it and run it read-only on DuckDB.",
 )
 app.add_typer(intent_app, name="intent")
+storage_app = typer.Typer(
+    no_args_is_help=True,
+    help="List the files DataFoundry keeps on this machine, and clear old ones.",
+)
+app.add_typer(storage_app, name="storage")
 
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
@@ -101,6 +107,9 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("intent", "run"): "intent run",
     ("intent", "report"): "intent report",
     ("intent", "eval"): "intent eval",
+    ("status",): "status",
+    ("storage", "list"): "storage list",
+    ("storage", "clear"): "storage clear",
     ("demo",): "demo",
     ("serve",): "serve",
 }
@@ -1730,6 +1739,109 @@ def _print_attempt(
         typer.echo(f"Refused attempt {attempt.id}")
     for line in intent.plan_lines(attempt, approvals):
         typer.echo(line)
+
+
+@app.command("status")
+def status(as_json: AsJson = False) -> None:
+    """Show what is configured, each source with the claims that wait for a Verdict in its latest
+    run, and the ten latest executions of any module. Never prints a password or a URL."""
+    if not os.environ.get("DATAFOUNDRY_DATABASE_URL"):
+        if as_json:
+            typer.echo(json.dumps({"app_database": "not set", "sources": [], "executions": []}))
+        typer.echo("App database: not set (DATAFOUNDRY_DATABASE_URL).", err=True)
+        return
+    wired = adapters()
+    found = rows.overview(wired, datasets(), autopsy_store(), intent_store(), contract_store())
+    variables = {s.name: s.password_env for s in api.list_sources(wired)}
+    for row in found["sources"]:
+        variable = variables[str(row["name"])]
+        row["password"] = (
+            "none needed" if not variable else "set" if os.environ.get(variable) else "not set"
+        )
+    if as_json:
+        typer.echo(json.dumps({"app_database": "set", **found}, indent=2))
+        return
+    typer.echo("App database: set.", err=True)
+    for title, table in (("Sources", found["sources"]), ("Latest work", found["executions"])):
+        typer.echo(f"\n{title}")
+        shown = [{k: "-" if v is None else v for k, v in row.items()} for row in table]
+        _print_rows(shown, as_json=False)
+        if not table:
+            typer.echo("none")
+
+
+@storage_app.command("list")
+def storage_list(as_json: AsJson = False) -> None:
+    """List the folders DataFoundry writes to on this machine, with their size. The app database
+    is not among them. `left over` is what a crash left in the temporary folder."""
+    home = Path.home() / ".datafoundry"
+    folders = [
+        ("benchmarks", [api.benchmark_dir()]),
+        ("logs", [logs.log_dir()]),
+        *((name, [home / name]) for name in ("reports", "evaluations", "datasets", "intent-runs")),
+        ("left over", sorted(Path(tempfile.gettempdir()).glob("datafoundry-*"))),
+    ]
+    listed: list[dict[str, object]] = []
+    for name, paths in folders:
+        found = [f for path in paths for f in _files(path)]
+        where = Path(tempfile.gettempdir()) / "datafoundry-*" if name == "left over" else paths[0]
+        listed.append(
+            {
+                "what": name,
+                "files": len(found),
+                "megabytes": round(sum(f.stat().st_size for f in found) / 1e6, 1),
+                "path": str(where),
+            }
+        )
+    _print_rows(listed, as_json)
+
+
+@storage_app.command("clear")
+def storage_clear(
+    what: Annotated[
+        Literal["benchmarks", "logs"],
+        typer.Argument(
+            help="`benchmarks`: the prepared public benchmark databases, which `eval` makes again"
+            " without a download. Downloads and holdouts stay. `logs`: the JSONL logs."
+        ),
+    ],
+    older_than: Annotated[
+        int, typer.Option(min=1, help="Only what has not changed for this many days.")
+    ] = 30,
+    yes: Annotated[bool, typer.Option("--yes", help="Do not ask before deleting.")] = False,
+) -> None:
+    """Delete old files for good, after listing them and asking. Never touches the app database,
+    a report, a dataset or a holdout."""
+    candidates = (
+        api.rebuildable() if what == "benchmarks" else sorted(logs.log_dir().glob("*.jsonl"))
+    )
+    limit = time.time() - older_than * 86_400
+    old: list[tuple[Path, int]] = []
+    for path in candidates:
+        stats = [f.stat() for f in _files(path)]
+        if max((s.st_mtime for s in stats), default=path.stat().st_mtime) < limit:
+            old.append((path, sum(s.st_size for s in stats)))
+    if not old:
+        typer.echo(f"No {what} older than {older_than} days.", err=True)
+        return
+    for path, size in old:
+        typer.echo(f"{size / 1e6:10.1f} MB  {path}")
+    total = sum(size for _, size in old) / 1e6
+    if not yes:
+        typer.confirm(f"Delete these {len(old)} ({total:.1f} MB) for good?", abort=True, err=True)
+    for path, _ in old:
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+    typer.echo(f"Deleted {len(old)}, {total:.1f} MB.", err=True)
+
+
+def _files(path: Path) -> list[Path]:
+    """`path` itself when it is a file, or every file under it. Links are not followed."""
+    if path.is_file():
+        return [path]
+    return [Path(folder) / f for folder, _, names in os.walk(path) for f in names]
 
 
 @app.command("demo")

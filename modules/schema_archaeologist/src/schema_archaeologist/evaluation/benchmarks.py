@@ -190,6 +190,19 @@ def benchmark_dir() -> Path:
     return Path(configured) if configured else Path.home() / ".datafoundry" / "benchmarks"
 
 
+def rebuildable(cache: Path | None = None) -> list[Path]:
+    """The prepared databases and work folders of the public benchmarks, which the next `eval`
+    makes again from the kept downloads. By name: a holdout's files, and anything else in a
+    folder the user chose, are not listed."""
+    cache = cache or benchmark_dir()
+    return sorted(
+        path
+        for folder in ("stripped", "work")
+        for name in benchmark_names()
+        for path in (cache / folder).glob(f"{name}-*")
+    )
+
+
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
