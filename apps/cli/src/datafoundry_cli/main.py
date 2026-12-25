@@ -56,6 +56,7 @@ app.add_typer(intent_app, name="intent")
 # Every command's logged name. A test checks this matches the registered commands.
 COMMANDS: dict[tuple[str, ...], str] = {
     ("source", "add"): "source add",
+    ("source", "mark"): "source mark",
     ("source", "list"): "source list",
     ("snapshot", "take"): "snapshot take",
     ("snapshot", "diff"): "snapshot diff",
@@ -85,6 +86,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("autopsy", "narrate"): "autopsy narrate",
     ("autopsy", "narrate-eval"): "autopsy narrate-eval",
     ("autopsy", "verdict"): "autopsy verdict",
+    ("autopsy", "recovery-plan"): "autopsy recovery-plan",
     ("contract", "run"): "contract run",
     ("contract", "replay"): "contract replay",
     ("contract", "report"): "contract report",
@@ -205,12 +207,38 @@ def source_add(
             "verified, so use a trusted network.",
         ),
     ] = False,
+    production: Annotated[
+        bool,
+        typer.Option("--production", help="Mark it production: listed, but never read."),
+    ] = False,
 ) -> None:
     """Register a DataSource. Prints its ID."""
     source = api.add_source(
-        adapters(), name=name, url=url, password_env=password_env, allow_remote=allow_remote
+        adapters(),
+        name=name,
+        url=url,
+        password_env=password_env,
+        allow_remote=allow_remote,
+        production=production,
     )
     typer.echo(source.id)
+
+
+@source_app.command("mark")
+def source_mark(
+    name: Annotated[str, typer.Argument(help="The source's name.")],
+    production: Annotated[
+        bool,
+        typer.Option(
+            "--production/--not-production",
+            help="Whether every module refuses to read the source.",
+        ),
+    ],
+) -> None:
+    """Mark a DataSource as production, or clear the mark. No module opens a source marked
+    production; what is already stored about it stays readable."""
+    source = api.mark_source(adapters(), name, production=production)
+    typer.echo(f"{source.name} {'production' if source.production else 'not production'}")
 
 
 AsJson = Annotated[bool, typer.Option("--json", help="Print JSON instead of a table.")]
@@ -229,7 +257,7 @@ def snapshot_take(
 ) -> None:
     """Snapshot a source's structure. Prints the snapshot ID and whether it is new."""
     wired = adapters()
-    data_source = api.get_source(wired, source)
+    data_source = api.readable_source(wired, source)
     result = api.take_snapshot(wired, data_source, _password(data_source))
     typer.echo(f"{result.snapshot.id} {'unchanged' if result.unchanged else 'created'}")
 
@@ -269,7 +297,7 @@ def analyze(
 ) -> None:
     """Analyze a source's latest snapshot. Prints the AnalysisRun ID."""
     wired = adapters()
-    data_source = api.get_source(wired, source)
+    data_source = api.readable_source(wired, source)
     config = None
     if model is not None:
         scoring_model, sha256 = api.load_model(model)
@@ -840,6 +868,14 @@ SourceFile = Annotated[
         " a copy from `datafoundry generate --out-format sqlite`."
     ),
 ]
+CheckStep = Annotated[
+    bool,
+    typer.Option(
+        "--check-step",
+        help="Have Schema Archaeologist look for broken references in each join's tables. The"
+        " runs take longer and rank no better; investigation.json names its claims.",
+    ),
+]
 
 
 @autopsy_app.command("simulate")
@@ -849,6 +885,7 @@ def autopsy_simulate(
     seed: Annotated[int, typer.Option(help="Seed for the data, noise and timing.")] = 0,
     magnitude: Annotated[str, typer.Option(help="mild, severe, or a number in (0, 1].")] = "severe",
     source: SourceFile = None,
+    check_step: CheckStep = False,
 ) -> None:
     """Run the simulated Chinook pipeline healthy, then with a Failure scenario injected. Writes
     one OpenLineage JSONL file per WorkflowRun and truth.json, and prints the failing run's path.
@@ -858,7 +895,9 @@ def autopsy_simulate(
         raise FileExistsError(
             f"{out} exists and is not an empty directory; runs are never overwritten."
         )
-    truth = autopsy.simulate(scenario, magnitude=magnitude, seed=seed, out=out, source=source)
+    truth = autopsy.simulate(
+        scenario, magnitude=magnitude, seed=seed, out=out, source=source, check_step=check_step
+    )
     typer.echo(
         f"{truth.scenario}: {truth.failure_class} at {truth.node}, magnitude {truth.magnitude},"
         f" {len(truth.healthy_runs)} healthy runs",
@@ -898,8 +937,9 @@ def autopsy_split(
 def autopsy_investigate(
     workflow_run_id: Annotated[str, typer.Argument(help="A stored WorkflowRun's ID.")],
 ) -> None:
-    """Rank the WorkflowRun's lineage nodes as Suspects against the Workflow's earlier COMPLETE
-    runs (at least 5), and store the Investigation. Prints its ID, and the top 3 to stderr."""
+    """Rank the WorkflowRun's lineage nodes as Suspects against the Workflow's last 30 earlier
+    COMPLETE runs (at least 5), without runs that have an accepted Suspect, and store the
+    Investigation. Prints its ID, and the top 3 to stderr."""
     found = autopsy.investigate(
         autopsy_store(),
         _uuid(workflow_run_id, "WorkflowRun"),
@@ -908,6 +948,10 @@ def autopsy_investigate(
     )
     counted = found.counted()
     typer.echo(f"{len(found.healthy_run_ids)} healthy runs compared", err=True)
+    if found.baseline and found.baseline.excluded:
+        typer.echo(
+            f"{len(found.baseline.excluded)} left out: a Suspect of theirs was accepted", err=True
+        )
     if found.blind:
         typer.echo(f"No input to compare for: {', '.join(found.blind)}", err=True)
     if not counted:
@@ -917,7 +961,7 @@ def autopsy_investigate(
         typer.echo(
             f"{suspect.rank}. {_shown(suspect.node)}  {suspect.failure_class}"
             f"  score {suspect.score:.2f}"
-            f"  ({strongest.metric})",
+            f"  ({_shown(strongest.metric)})",
             err=True,
         )
     typer.echo(found.id)
@@ -965,7 +1009,8 @@ def autopsy_verdict(
     by: By = None,
 ) -> None:
     """Record a person's Verdict on one Suspect of an Investigation. Prints the Verdict's ID.
-    The ranking never changes; later Investigations show it as history only."""
+    The ranking never changes. Later Investigations show it as history, and no longer compare
+    with a run that has an accepted Suspect."""
     if decision not in ("accept", "reject"):
         raise typer.BadParameter("accept or reject", param_hint="DECISION")
     verdict = autopsy.record_verdict(
@@ -977,6 +1022,27 @@ def autopsy_verdict(
         note=note,
     )
     typer.echo(verdict.id)
+
+
+@autopsy_app.command("recovery-plan")
+def autopsy_recovery_plan(
+    investigation_id: Annotated[str, typer.Argument(help="A stored Investigation's ID.")],
+) -> None:
+    """Store a RecoveryPlan for the Investigation's top Suspect: which Jobs to fix and rerun, in
+    order, from fixed rules. It is advice that nobody has checked, and DataFoundry runs none of
+    it. Prints the plan's ID, and its steps to stderr."""
+    plan = autopsy.plan_recovery(
+        autopsy_store(),
+        _uuid(investigation_id, "Investigation"),
+        trace_id=logs.trace_id_var.get(),
+    )
+    if plan.no_plan_reason:
+        typer.echo(f"No plan. {plan.no_plan_reason}", err=True)
+    else:
+        typer.echo(autopsy.UNCHECKED, err=True)
+    for number, step in enumerate(plan.steps, 1):
+        typer.echo(f"{number}. {_shown(step.job)}  {step.action}", err=True)
+    typer.echo(plan.id)
 
 
 @autopsy_app.command("report")
@@ -1013,6 +1079,7 @@ def autopsy_eval(
         ),
     ] = None,
     source: SourceFile = None,
+    check_step: CheckStep = False,
 ) -> None:
     """Evaluate Investigations on the simulated Chinook pipeline against ticket 206's pass bar.
     Writes autopsy_evaluation.json and autopsy_evaluation.html and prints the JSON's path.
@@ -1027,6 +1094,7 @@ def autopsy_eval(
         code_commit=code_commit(),
         holdout=holdout,
         source=source,
+        check_step=check_step,
         progress=lambda line: typer.echo(line, err=True),
     )
     m = report.metrics
@@ -1437,7 +1505,9 @@ def intent_run(
     found = _uuid(plan_id, "Plan")
     attempt = intent.plan_report(store, found).attempt
     sa_adapters = adapters()
-    password = _password(api.get_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    password = (
+        _password(api.readable_source(sa_adapters, attempt.plan.source)) if attempt.plan else None
+    )
     run, outcome = intent.run(
         store,
         intent.SchemaArchaeologistSources(sa_adapters),

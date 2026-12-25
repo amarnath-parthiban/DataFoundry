@@ -58,8 +58,8 @@ Priority order (value for the portfolio against cost):
 3. [#76 Incidents](215-pa-incidents.md): the most visible product feature; build the single-Workflow grouping first.
 4. [#82 Verdicts on Suspects](217-pa-suspect-verdicts.md): after #76, because a Verdict is most meaningful on a recurring failure.
 5. [#78 calibrated confidence](216-pa-calibrated-confidence.md): report-only, and only if #85 shows the benchmark has wrong rankings to calibrate.
-6. [#75 recovery planning](214-pa-recovery-planning.md): deferred; if taken up, a rule-based plan only. Verification in the simulator is close to circular.
-7. [#83 Schema Archaeologist check step](218-pa-sa-check-step.md): defer until an external pipeline lacks quality facets.
+6. [#75 recovery planning](214-pa-recovery-planning.md): deferred; if taken up, a rule-based plan only. Verification in the simulator is close to circular. Taken up on 2026-12-24 as the rule-based plan.
+7. [#83 Schema Archaeologist check step](218-pa-sa-check-step.md): defer until an external pipeline lacks quality facets. Taken up on 2026-12-24 as option A on broken references: see the ticket's note.
 
 Dependencies: #85 informs #78 (headroom); #76 comes before #82 and #75 (both are stronger on a group of failures); #84 and #83 are independent, and #83 only matters once #77's external sources are real. #84 and #85 are cheap enough to do first.
 

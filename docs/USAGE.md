@@ -22,6 +22,7 @@ uv run datafoundry source add pagila postgresql://datafoundry_reader@127.0.0.1:5
 # also mysql:// (or mariadb://), duckdb:///path/to/shop.duckdb, and files:///path/to/folder,
 # where each .parquet or .csv file in the folder is one table; a MySQL or MariaDB server on another
 # machine needs --allow-remote, since its certificate is not verified
+uv run datafoundry source mark pagila --production       # no command reads it now; undo with --not-production
 PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snapshot ID, created or unchanged
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook          # prints the AnalysisRun ID and its status
@@ -33,6 +34,8 @@ uv run datafoundry export <run-id> --format mermaid --min-confidence 0.8   # or 
 ```
 
 Each list prints a table, newest first, or JSON with `--json`: `source list`, `snapshot list --source <name>`, `run list --source <name>`. URLs are shown without their query string and never with a password.
+
+Register a reader role on a non-production copy. A live database you want listed but never read gets `--production` in `source add`, or `source mark <name> --production` later: `snapshot take`, `analyze`, `generate`, `intent compile` and `intent run` then refuse it before they connect, and `source list` and the page show the mark. Runs, reports and copies made before stay readable. The mark guards against a mistake, not against a person: anyone who can run the command can clear it.
 
 - `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since.
 - A rejected claim is not selected again in later runs of that source: a rival can win instead, and the report shows the rejected one among its rivals. A rejected Key also takes out the Relationships that reference it. A later accept undoes a reject.
@@ -73,7 +76,9 @@ Pipeline Autopsy reads a pipeline's OpenLineage events and ranks its lineage nod
 
 **What it cannot diagnose.** Wrong values whose counts and null shares look normal; a cause outside the lineage, such as expired credentials; a failure before there are five healthy runs to compare with; and, unless the producer sends statistics facets, fewer rows, more nulls or broken references. Most producers send none ([ticket 212](../.wayfinder/212-pa-external-sources.md)). A Suspect that ranks first is where to look first, not a proven cause.
 
-**Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. No evaluation on recorded incidents exists yet. Release 0.1.0: [development](../reports/autopsy/v0.1.0/development/autopsy_evaluation.json), [holdout](../reports/autopsy/v0.1.0/holdout/autopsy_evaluation.json), and the [worked example](../reports/autopsy/v0.1.0/demo/investigation.json).
+**What it compares with.** The pipeline's last 30 runs that finished before the failed one, and at least five. A run can finish with bad data. To keep one out of later comparisons, investigate it and accept the Suspect that was at fault (`autopsy verdict`); rejecting it again brings the run back. The Investigation and its page name every run left out this way.
+
+**Its results are simulated.** This project wrote both the failures and the detectors that look for them, so the score below shows that the ranker does what it was designed to do. On events recorded from a real Airflow, with 12 faults put in by hand, only 4 could be judged and 3 of those ranked first ([recorded result](EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events)). No natural incident has been scored. Release 0.1.0: [development](../reports/autopsy/v0.1.0/development/autopsy_evaluation.json), [holdout](../reports/autopsy/v0.1.0/holdout/autopsy_evaluation.json), and the [worked example](../reports/autopsy/v0.1.0/demo/investigation.json).
 
 ```sh
 uv run datafoundry autopsy simulate --scenario late-input-invoices --out ~/autopsy/runs  # 7 healthy runs and the failing one
@@ -81,13 +86,14 @@ uv run datafoundry autopsy ingest ~/autopsy/runs/healthy-01.jsonl   # stores a W
 uv run datafoundry autopsy investigate <workflow-run-id>           # ranks Suspects; prints the top 3
 uv run datafoundry autopsy investigations                          # every Investigation, newest first
 uv run datafoundry autopsy report <investigation-id>               # investigation.json and investigation.html
+uv run datafoundry autopsy recovery-plan <investigation-id>        # which Jobs to fix and rerun, in order; advice nobody has checked
 uv run datafoundry autopsy incidents datafoundry.autopsy.chinook   # failures grouped by their top Suspect
 uv run datafoundry autopsy verdict <investigation-id> <node> accept  # a person's judgement; the ranking never changes
 uv run datafoundry autopsy narrate <investigation-id>              # optional: Ollama explains the top 3
 uv run datafoundry autopsy eval                                    # 126 cases and 15 healthy controls
 ```
 
-In the worked example most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the simulated benchmark the ranker scores AC@1 1.00 on development and on the holdout. It flags none of 15 healthy controls on development and 1 of 25 on the holdout. Three scenarios show the symptom before the cause; there, blaming the earliest anomaly scores 0.86 and blaming the symptom 0.24 ([ticket 211](../.wayfinder/211-pa-symptom-first-cases.md)). `simulate` and `eval` take `--source <file>` to run on a Data Mirage copy of Chinook instead ([ticket 219](../.wayfinder/219-pa-mirage-copies.md)).
+In the worked example most of the day's invoice files arrive late, so the sales join comes out short. Blaming the symptom names `join_sales`; the ranker names `ingest_invoices`, with the missing files and its short row count as Evidence. On the simulated benchmark the ranker scores AC@1 1.00 on development and on the holdout. It flags none of 15 healthy controls on development and 1 of 25 on the holdout. Three scenarios show the symptom before the cause; there, blaming the earliest anomaly scores 0.86 and blaming the symptom 0.24 ([ticket 211](../.wayfinder/211-pa-symptom-first-cases.md)). `simulate` and `eval` take `--source <file>` to run on a Data Mirage copy of Chinook instead ([ticket 219](../.wayfinder/219-pa-mirage-copies.md)). They also take `--check-step`: Schema Archaeologist then analyses each join's tables, and the Evidence in `investigation.json` names the Relationship whose references broke. The ranking does not improve, the pages do not show the claim on the simulated failures, and `eval` takes about 2.4 times as long ([results](EVALUATION_STRATEGY.md#the-check-step-issue-83)).
 
 **Events from Airflow.** Point Airflow's OpenLineage provider at the file transport with `append` on, then split the file into one per DAG run and ingest each:
 
@@ -101,7 +107,9 @@ transport = {"type": "file", "log_file_path": "/var/log/openlineage/events.jsonl
 uv run datafoundry autopsy split /var/log/openlineage/events.jsonl --out ~/autopsy/airflow
 ```
 
-Most Airflow operators emit no row counts or column statistics, so the row-count, null and orphan detectors have nothing to compare; `investigate` names every failure class whose detector had no input. A task that retries runs twice in one DAG run, and `ingest` refuses such a run. This was tested on a hand-built file in the provider's documented shape, not a recording from a real Airflow run ([ticket 212](../.wayfinder/212-pa-external-sources.md)).
+Most Airflow operators emit no row counts or column statistics, so the row-count, null and orphan detectors have nothing to compare; `investigate` names every failure class whose detector had no input. A task that retries runs twice in one DAG run, and `ingest` refuses such a run. In a [recording of a real Airflow 3.4.1](EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events), Python tasks sent no schemas either, so only late starts and failed Jobs could be found. The retry rule was not part of that recording ([ticket 212](../.wayfinder/212-pa-external-sources.md)).
+
+**One DAG per namespace.** Airflow puts every DAG of an instance in the one `namespace` set above, and DataFoundry reads a namespace as one pipeline. Ingest one DAG only, or runs of different DAGs are compared with each other.
 
 ## ContractBreaker
 
@@ -132,6 +140,14 @@ uv run datafoundry intent run <plan-id> --out ~/exports     # prints the first r
 uv run datafoundry intent plan <plan-id> --out ~/plan       # plan.json and plan.html
 uv run datafoundry intent report <run-id>                   # plan_run.json and plan_run.html; no rows
 ```
+
+An `export` Step writes `data.<format>` into a new folder under `--out`. Its `format` is `csv` (the default), `parquet`, `duckdb` or `sqlite`. The last two make a new database file with one table, `data`:
+
+```yaml
+- {name: saved, op: export, input: late_by_country, folder: late_orders, format: sqlite}
+```
+
+SQLite has fewer types. Whole numbers and floats stay numbers, decimals and dates are stored as text so that they stay exact, booleans become 0 and 1, and a float that is not a number becomes NULL. A whole number too large for 64 bits fails the run. Only a written Intent can ask for a database file, not a `--request`.
 
 With `--request`, the pinned local model (`qwen3:8b` in Ollama) writes the Intent as JSON held to a schema narrowed to the source, or refuses. Its Plan always needs an Approval. `intent eval --reference` runs the ceiling, each reference Intent compiled and run twice with no model, in CI. `intent eval` without it scores the model on 40 development cases over Northwind, beside a text-to-SQL baseline whose SQL is run only inside the evaluation, under the guards of [ADR 0019](adr/0019-evaluation-runs-baseline-sql-under-guards.md).
 

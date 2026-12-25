@@ -12,6 +12,7 @@ from pipeline_autopsy.application.ports import (
     Investigation,
     ModelInvocation,
     Narration,
+    RecoveryPlan,
     StoredWorkflowRun,
     SuspectVerdict,
 )
@@ -20,6 +21,7 @@ from pipeline_autopsy.infrastructure.tables import (
     investigation,
     model_invocation,
     narration,
+    recovery_plan,
     suspect_verdict,
     workflow_run,
 )
@@ -154,6 +156,7 @@ def _investigation_row(found: Investigation) -> dict[str, Any]:
             "suspects": [suspect.model_dump(mode="json") for suspect in found.suspects],
             "blind": None if found.blind is None else list(found.blind),
             "code_commit": found.code_commit,
+            "baseline": None if found.baseline is None else found.baseline.model_dump(mode="json"),
         },
     }
 
@@ -172,6 +175,7 @@ def _investigation(row: dict[str, Any]) -> Investigation:
             "suspects": results["suspects"],
             "blind": results.get("blind"),
             "code_commit": results.get("code_commit"),
+            "baseline": results.get("baseline"),
         }
     )
 
@@ -338,3 +342,43 @@ class InMemorySuspectVerdictRepository:
     @staticmethod
     def _sorted(verdicts: Iterable[SuspectVerdict]) -> tuple[SuspectVerdict, ...]:
         return tuple(sorted(verdicts, key=lambda v: (v.decided_at, str(v.id))))
+
+
+def _recovery_plan_row(plan: RecoveryPlan) -> dict[str, Any]:
+    steps = plan.model_dump(mode="json", include={"steps"})  # JSONB
+    return {**plan.model_dump(exclude={"steps", "checked"}), **steps}
+
+
+class PostgresRecoveryPlanRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, plan: RecoveryPlan) -> None:
+        with self._engine.begin() as connection:
+            connection.execute(recovery_plan.insert().values(**_recovery_plan_row(plan)))
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[RecoveryPlan, ...]:
+        query = (
+            select(recovery_plan)
+            .where(recovery_plan.c.investigation_id == investigation_id)
+            .order_by(recovery_plan.c.created_at, recovery_plan.c.id)
+        )
+        with self._engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+        return tuple(RecoveryPlan.model_validate(dict(row)) for row in rows)
+
+
+class InMemoryRecoveryPlanRepository:
+    def __init__(self) -> None:
+        # Stored as rows, so a round trip through JSON is tested as the PostgreSQL one is.
+        self._rows: dict[UUID, dict[str, Any]] = {}
+
+    def add(self, plan: RecoveryPlan) -> None:
+        if plan.id in self._rows:
+            raise ValueError(f"RecoveryPlan {plan.id} already exists.")
+        self._rows[plan.id] = _recovery_plan_row(plan)
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[RecoveryPlan, ...]:
+        found = [row for row in self._rows.values() if row["investigation_id"] == investigation_id]
+        found.sort(key=lambda row: (row["created_at"], str(row["id"])))
+        return tuple(RecoveryPlan.model_validate(row) for row in found)

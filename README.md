@@ -118,7 +118,7 @@ This table is generated from the release reports in [`reports/`](reports/), so i
 How to read it:
 
 - There is no overall score. A schema's recall and an API's defect count do not add up to anything.
-- **Simulated** means this project injected the defects or failures itself. No recorded pipeline incident and no third-party API has been scored.
+- **Simulated** means this project injected the defects or failures itself. On events from a real Airflow with 12 faults put in by hand, Pipeline Autopsy could judge 4 and ranked 3 first ([recorded result](docs/EVALUATION_STRATEGY.md#pipeline-autopsy-on-recorded-airflow-events)). No natural pipeline incident and no third-party API has been scored.
 - Schema Archaeologist's holdout for 0.2.0 found 8 of 8 Keys and 8 of 8 Relationships, but that set is retired: its 0.1.0 score had shaped the model. The table uses the development set instead.
 - The [scorecard](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html) has every release, check, interval and missed bar, one version that was scored and not released, and compares any two evaluations. Its data is in [`reports/scorecard.json`](reports/scorecard.json).
 
@@ -227,7 +227,7 @@ All five modules are released. [docs/STATUS.md](docs/STATUS.md) lists each one's
 
 - **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker. Their development runs are on the scorecard, marked as unreleased.
 - **Tried and not released:** a third prompt for Intent Compiler. It met every development bar and missed both on a new sealed set of 60 questions, so the second prompt stays. [Its result](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html#ic-prompt-version-3) is on the scorecard too.
-- **Planned:** a schema analysis as a pipeline check step ([83](https://github.com/amarnath-parthiban/DataFoundry/issues/83)), permissions per source and table for Intents ([185](https://github.com/amarnath-parthiban/DataFoundry/issues/185)), and writing an Intent's result to a database ([184](https://github.com/amarnath-parthiban/DataFoundry/issues/184)).
+- **Planned:** a schema analysis as a pipeline check step ([83](https://github.com/amarnath-parthiban/DataFoundry/issues/83)) and writing an Intent's result to a database ([184](https://github.com/amarnath-parthiban/DataFoundry/issues/184)).
 - **Open research:** see the [open issues](https://github.com/amarnath-parthiban/DataFoundry/issues), where an idea that needs a decision first is labelled `needs-decision`.
 
 ## Development

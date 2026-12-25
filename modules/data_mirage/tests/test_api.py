@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -75,6 +76,35 @@ def _analyzed(path: Path) -> tuple[sa.Adapters, UUID]:
 def _no_password(name: str | None) -> str | None:
     assert name is None
     return None
+
+
+def test_a_production_source_is_refused_before_any_connection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    adapters, run_id = _analyzed(_shop(tmp_path / "shop.db", declared=True))
+    datasets = api.in_memory()
+
+    def generate(out: Path, password_of: Callable[[str | None], str | None]) -> UUID:
+        made = api.generate(
+            adapters,
+            run_id,
+            datasets=datasets,
+            password_of=password_of,
+            trace_id="a" * 32,
+            out=out,
+        )
+        return made.dataset.id
+
+    made_before = generate(tmp_path / "before.sqlite", _no_password)
+    sa.mark_source(adapters, "shop", production=True)
+    monkeypatch.setattr(duckdb, "connect", lambda *_, **__: pytest.fail("a source was opened"))
+
+    with pytest.raises(sa.ProductionSourceError, match="'shop' is marked production"):
+        generate(tmp_path / "after.sqlite", lambda _: pytest.fail("asked for a password"))
+
+    assert not (tmp_path / "after.sqlite").exists()
+    assert [d.id for d in datasets.list()] == [made_before]
+    assert api.get_dataset(datasets, made_before).id == made_before
 
 
 def test_generates_a_sqlite_copy_with_its_record(

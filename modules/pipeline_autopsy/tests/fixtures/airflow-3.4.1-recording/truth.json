@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "evidence": "recorded",
+  "airflow": "3.4.1",
+  "dag": "daily_sales",
+  "runs": [
+    {
+      "run": "run-01",
+      "openlineage_run_id": "01a2ab60-bbf4-77e6-b337-a667260e76f6",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-02",
+      "openlineage_run_id": "01a2ab60-c8d8-7619-8110-6d8d1456e656",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-03",
+      "openlineage_run_id": "01a2ab60-d746-7b29-91a3-e7b26ec0d0b3",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-04",
+      "openlineage_run_id": "01a2ab60-efc8-7d46-af58-2f79d5d1da57",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-05",
+      "openlineage_run_id": "01a2ab60-fad1-70e9-80d1-01ffad530aba",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-06",
+      "openlineage_run_id": "01a2ab61-077e-751f-8f21-b2a776dc835d",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-07",
+      "openlineage_run_id": "01a2ab61-1298-7520-97fe-b516f9a4f502",
+      "role": "healthy",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-08",
+      "openlineage_run_id": "01a2ab61-1d1c-78ab-ac3e-0b38c00b0812",
+      "role": "control",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-09",
+      "openlineage_run_id": "01a2ab61-2805-7c1b-b448-6311636d1449",
+      "role": "control",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-10",
+      "openlineage_run_id": "01a2ab61-31d6-7439-ac8c-d1fe1f5b3ab0",
+      "role": "control",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-11",
+      "openlineage_run_id": "01a2ab61-3bc9-7859-bf51-5e1458fc93c1",
+      "role": "control",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-12",
+      "openlineage_run_id": "01a2ab61-4565-7ae6-bf5a-ca9ed8b84719",
+      "role": "control",
+      "airflow_state": "success",
+      "fault": null
+    },
+    {
+      "run": "run-13",
+      "openlineage_run_id": "01a2ab61-4e97-7834-b192-e69511c32750",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "late_input",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "orders.csv lands 10 minutes late"
+      }
+    },
+    {
+      "run": "run-14",
+      "openlineage_run_id": "01a2ab61-58a9-78d4-a87a-44282ccf69aa",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "late_input",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "orders.csv lands 30 minutes late"
+      }
+    },
+    {
+      "run": "run-15",
+      "openlineage_run_id": "01a2ab61-6258-70cd-9b66-43b7a94c3e98",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "row_count_drop",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "25% of the orders are missing"
+      }
+    },
+    {
+      "run": "run-16",
+      "openlineage_run_id": "01a2ab61-6b43-7dac-b5b8-a768c008d216",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "row_count_drop",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "75% of the orders are missing"
+      }
+    },
+    {
+      "run": "run-17",
+      "openlineage_run_id": "01a2ab61-7a64-716e-9071-bbe55bcb79e1",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "schema_change",
+        "magnitude": "mild",
+        "node": "dataset:file//tmp/shop/landing/customers",
+        "done": "column country renamed to country_code"
+      }
+    },
+    {
+      "run": "run-18",
+      "openlineage_run_id": "01a2ab61-83ec-7dff-9ca9-c95b7448231a",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "schema_change",
+        "magnitude": "severe",
+        "node": "dataset:file//tmp/shop/landing/customers",
+        "done": "country dropped"
+      }
+    },
+    {
+      "run": "run-19",
+      "openlineage_run_id": "01a2ab61-8d87-7115-a013-c765720fded6",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "broken_references",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "25% of the orders name no known customer"
+      }
+    },
+    {
+      "run": "run-20",
+      "openlineage_run_id": "01a2ab61-9660-7a01-872a-d8a18f7f21a1",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "broken_references",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_orders",
+        "done": "75% of the orders name no known customer"
+      }
+    },
+    {
+      "run": "run-21",
+      "openlineage_run_id": "01a2ab61-9fa6-7815-b0de-1383cbd7c9d7",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "null_shift",
+        "magnitude": "mild",
+        "node": "job:daily_sales.ingest_customers",
+        "done": "25% of the countries are empty"
+      }
+    },
+    {
+      "run": "run-22",
+      "openlineage_run_id": "01a2ab61-a840-7c1a-817e-3dcb6fd101b7",
+      "role": "fault",
+      "airflow_state": "success",
+      "fault": {
+        "failure_class": "null_shift",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_customers",
+        "done": "75% of the countries are empty"
+      }
+    },
+    {
+      "run": "run-23",
+      "openlineage_run_id": "01a2ab61-b0a1-7ff7-a6fc-ddffd40c4d01",
+      "role": "fault",
+      "airflow_state": "failed",
+      "fault": {
+        "failure_class": "job_error",
+        "magnitude": "mild",
+        "node": "job:daily_sales.build_revenue_report",
+        "done": "a file stands where the report's folder goes, so the last Job fails"
+      }
+    },
+    {
+      "run": "run-24",
+      "openlineage_run_id": "01a2ab61-b92e-7300-8a8a-ae84dce44ed3",
+      "role": "fault",
+      "airflow_state": "failed",
+      "fault": {
+        "failure_class": "job_error",
+        "magnitude": "severe",
+        "node": "job:daily_sales.ingest_customers",
+        "done": "a customer_id is not a number, so the Job fails"
+      }
+    }
+  ]
+}

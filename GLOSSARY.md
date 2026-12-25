@@ -9,7 +9,7 @@ The boundary that owns data sources and everything derived from them. There is o
 _Avoid_: Project, tenant, environment
 
 **DataSource**:
-A system that holds data and can be connected to, such as a database.
+A system that holds data and can be connected to, such as a database. It can be marked production, and then no module connects to it; what is already stored about it stays readable.
 _Avoid_: Connection, database (when meaning the registered source)
 
 **DataAsset**:
@@ -79,7 +79,7 @@ An observable fact that supports or weakens an inferred claim (an inferred relat
 _Avoid_: Reason, justification
 
 **Verdict**:
-A human's accept or reject decision on a claim, or in ContractBreaker on a Violation: there accept says the service is wrong, so the Violation is a defect, and reject says the Contract or the check is. It is a separate record and never changes the stored claim or Violation it judges, or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it) and is not kept as undecided; it still shows among the winner's rivals. An accept never makes a run select a claim: an accepted undecided claim stays undecided, and other modules may then use it. The scoring model never learns from verdicts. In Pipeline Autopsy a verdict judges one suspect of one investigation (accept: that node was a cause of that failure); it never changes the ranking or the evaluation, and it does not carry forward: a later investigation of the same node and failure class shows it only as history.
+A human's accept or reject decision on a claim, or in ContractBreaker on a Violation: there accept says the service is wrong, so the Violation is a defect, and reject says the Contract or the check is. It is a separate record and never changes the stored claim or Violation it judges, or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it) and is not kept as undecided; it still shows among the winner's rivals. An accept never makes a run select a claim: an accepted undecided claim stays undecided, and other modules may then use it. The scoring model never learns from verdicts. In Pipeline Autopsy a verdict judges one suspect of one investigation (accept: that node was a cause of that failure); it never changes the ranking or the evaluation, and it does not carry forward: a later investigation of the same node and failure class shows it only as history. An accept also takes the judged workflow run out of the healthy runs that later investigations compare with.
 _Avoid_: Review status, approval, label
 
 **SchemaGraph**:
@@ -142,6 +142,10 @@ _Avoid_: Pipeline run, execution
 One step of a workflow. Each execution of it is a job run inside a workflow run.
 _Avoid_: Task, step, operation
 
+**Check step**:
+An optional look at the tables a job has just read and written, whose result the job's execution event carries. In the simulated workflow it is a Schema Archaeologist analysis of each join's tables, and the result is its broken-reference findings, as subject keys and counts. It is evidence for an investigation, and never passes or fails the run.
+_Avoid_: ContractCheck, test, monitor
+
 **ExecutionEvent**:
 One event reported by a running workflow, stored exactly as received and never changed. Not one of DataFoundry's own log records.
 _Avoid_: Log line, message
@@ -177,6 +181,10 @@ _Avoid_: Test case, fault. A Failure scenario is not an Incident.
 **Incident**:
 A Workflow's failed runs whose investigations name the same top suspect, node and failure class, each within a window of consecutive runs (3 by default) of the one before. Computed on demand from stored investigations and shown with its window; never stored, so it has no lifecycle and changes nothing it groups.
 _Avoid_: Outage, alert, ticket
+
+**RecoveryPlan**:
+Advice on how to recover from one investigation's top suspect: which jobs to fix and rerun, in dependency order, read from the stored investigation by fixed rules under a recorded rules version. Nobody has checked it, every place that shows it says so, and DataFoundry never carries it out. Immutable: planning again makes a new plan, and the investigation never changes. An investigation with no suspect gets a plan with no steps and the reason. Not a Plan, which the Intent Compiler runs.
+_Avoid_: Plan (alone), fix, remediation, runbook
 
 **Contract**:
 An API specification ContractBreaker tested, stored as an immutable record identified by the SHA-256 hash of its text. In the MVP, an OpenAPI 3.0 or 3.1 document.
@@ -217,6 +225,10 @@ _Avoid_: Function, command, tool
 **Plan**:
 An Intent checked against one SchemaSnapshot, optimized and compiled, with each Step's output type and what it reads and writes. It is what a person sees, approves and runs.
 _Avoid_: Execution plan (as a database's), query plan
+
+**ExportDatabase**:
+A new DuckDB or SQLite file that an `export` Step writes, holding one table, `data`, with the Step's rows. It is always in an export folder of its own, so it is never a DataSource that is being read, and nothing is added to it later.
+_Avoid_: Target database, output database, sink
 
 **Approval**:
 A person's yes to one Plan, identified by its hash, recorded with who gave it and when. A run needs one when the Plan came from a Request or exports.

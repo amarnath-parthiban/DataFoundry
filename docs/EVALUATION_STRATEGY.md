@@ -442,6 +442,36 @@ Scored with the TPC-H fold model, SF1 gets 7 of 8 Keys and 10 of 10 Relationship
 - **Why faster than 0.2.0:** an exact bound from its column pairs rejects most composite candidates before they are probed, a Key check first looks for a duplicate in a 1-in-64 slice of the rows, and tables are copied in parallel (#221).
 - The older `tpch-sf10-sqlite.json` beside that folder is from before #221, and is kept as it was.
 
+## Pipeline Autopsy on recorded Airflow events
+
+Roadmap item S4.1, recorded and scored on 2026-12-24. The benchmark is simulated (ticket 206); this is separate evidence, never pooled with it, and no pass bar applies. The events come from a real Airflow 3.4.1 with its OpenLineage provider 2.21.2, running a small made-up sales DAG. The faults were put in by hand, by damaging landing files or a path: the DAG knows nothing of them. The plan of runs, faults and nodes to blame was committed before the recording. 24 runs: 7 healthy, 5 healthy controls, and 6 failure classes at two magnitudes each.
+
+| Failure class | Mild | Severe |
+|---|---|---|
+| Late input | 10 minutes late: judged, not flagged | 30 minutes late: ranked first |
+| Row-count drop | blind | blind |
+| Schema change | blind | blind |
+| Broken references | blind | blind |
+| Null shift | blind | blind |
+| Job error | ranked first | ranked first |
+
+- **4 of 12 faults could be judged, and 3 of those ranked first with the right class.** The other 8 left no trace in the events: Airflow marked those runs a success, and the Investigation says "no anomaly found" and names the four blind classes.
+- **None of the 5 controls was flagged.**
+- **Why so little shows:** the tasks are Python tasks with declared inlets and outlets. For these the provider names the datasets and sends no schema, row count or column statistic. SQL operators can send schemas; that was not recorded, because it needs a database provider.
+- **The 10-minute miss** follows from the hand-set spread floor of 5 minutes for a start: a delay counts from about 15 minutes.
+- **What this does not show:** 12 faults in one small DAG give no useful rate, and all of them were made by this project. No natural incident has been scored.
+
+Runs with a fault in the data finish as COMPLETE, so a real history would count them as healthy until a person accepts a Suspect of theirs (S4.2), and here there is no Suspect to accept.
+
+To score the stored recording: `uv run python scripts/recorded_autopsy.py`. Its result is [`recorded.json`](../reports/autopsy/recorded-airflow-3.4.1/recorded.json). To record again, in WSL2 or Linux, with a Python environment outside this workspace (138 packages, 65 MB to download):
+
+```sh
+pip install apache-airflow==3.4.1 apache-airflow-providers-openlineage==2.21.2
+python scripts/airflow_recording/record.py ~/airflow-out  # about 35 minutes; needs /tmp/shop and /tmp/airflow-recording free
+```
+
+The stored events are as Airflow wrote them, but for the recording computer's home folder and user name, which tracebacks and DAG run facets carry.
+
 ## Data Mirage
 
 `datafoundry dataset eval` measures synthetic data generation, not inference ([ticket 106](../.wayfinder/106-dm-evaluation.md)). Each benchmark's stripped copy is the source, and its declared Keys and Relationships are the blueprint, so a generation miss is never an inference miss. SQLite benchmarks generate from SQLite copies. PostgreSQL dumps generate from the server, because AdventureWorks has several schemas. Each seed generates into a temporary directory. `mirage_evaluation.json` holds each seed's measurements, the mean and spread across seeds, and the bars missed with their failure classes.
@@ -540,7 +570,7 @@ The roadmap (S3.6, finding F-14) proposed a margin on the rare-copy bar, taken f
 
 - **No split of any table went over the bound.** The nearest was 0.00006 under it, on SF0.1's `lineitem` with 60,057 held-out rows. In most of these tables hardly any combination repeats, so the natural rate is about 0 and so is the real half's.
 - **So chance does not explain the misses**, SF1's 0.00013 included. It is a very small effect of the generator, 13 rows in 100,000, and not noise that a margin should absorb.
-- **This gives no ground for a margin.** One could still be set as a policy, that an excess below some size does not matter, but that is a decision about privacy and not a measurement. The bar is unchanged and SF1 stands as a miss.
+- **This gives no ground for a margin.** One could still be set as a policy, that an excess below some size does not matter, but that is a decision about privacy and not a measurement. The maintainer decided on 2026-12-24 to keep the bar with no margin (MD-05), so SF1 stands as a miss.
 
 Not covered: the other AdventureWorks tables, Pagila and employees, which need a PostgreSQL server or their dumps, and SF1 itself. A table whose rare combinations do repeat could behave differently.
 
@@ -673,3 +703,30 @@ Every generation records each phase's time, as `phase_ms`, in `generation.comple
 - **Where the memory goes:** memory still grows with the rows. The peak is in the privacy audit, which holds the largest table's modelled columns as numbers for the source and the copy and sorts the source's rows. Fidelity comes close. Columns held as numpy arrays rather than Python objects would cut further, but that rewrites most of `domain/`.
 - **Pass bar at SF1:** seed 0 meets every bar except rare copies, by 0.00013. At SF1 a table holds up to 1.2 million held-out rows, so the Wilson bound sits almost on the natural rate. The generator is unchanged, so this is not a regression of this change. It is reported, not tuned away.
 - **Without the baseline** (`--no-baseline`, roadmap item S3.6, 2026-12-24): SF0.1 took 96 s against 169 s with it, 43% less, on one busy machine and one seed each; the peak, 1,152 MB, did not change. SF1 has not been timed again. In the table above the baseline is 36% of its time, so a saving of about that size is expected there.
+
+## Pipeline Autopsy
+
+[Ticket 206](../.wayfinder/206-pa-evaluation.md) defines its evaluation, `autopsy eval`, and [USAGE.md](USAGE.md#pipeline-autopsy) gives its results. This section holds experiments on it.
+
+### The check step (issue #83)
+
+Does the ranking improve when Schema Archaeologist looks for broken references in each join's tables? **It does not.** No case and no control changed, and the evaluation takes about 2.4 times as long. The step is off by default.
+
+Measured on 2026-12-24 on the development benchmark: seeds 0-2, 126 cases and 15 healthy controls, on simulated runs only. No holdout was run.
+
+| | Step off | Step on (`--check-step`) |
+|---|---|---|
+| AC@1 | 1.00 | 1.00 |
+| AC@3 | 1.00 | 1.00 |
+| False-positive rate | 0.00 (0 of 15) | 0.00 (0 of 15) |
+| Class accuracy | 0.976 (123 of 126) | 0.976 (123 of 126) |
+| Median time to rank one run | 2.9 ms | 2.9 ms |
+| Time for the whole evaluation | 88 s | 213 s |
+
+- **Off matches `main`.** Every case, control and metric is the same as on `main` at `f93c952`, latency aside. The time is also the same: 70 s on `main` and 68 s with the step off, one after the other. The two times in the table are a later pair, when the machine was slower.
+- **On matches off** in the same comparison. AC@1 and AC@3 were already at 1.00, so this benchmark could show harm but no gain. The pipeline already counts its own orphans.
+- **What the step adds is Evidence.** In all 18 broken-reference cases it names the Relationship that broke, such as `finding:orphaned_values:warehouse.sales(TrackId)->staging.tracks(TrackId)`. It also does so in 18 other cases, 12 late inputs and 6 row-count drops, whose missing rows leave references without a match. None of the 36 healthy runs and controls has a claim.
+- **No page shows the claim.** It is Evidence of the Job that joins the tables, downstream of the cause. The ranker explains that Job by the cause and discounts it, in all 36 cases to below the threshold of 0.3. `investigation.html`, the web page, the CLI's top 3 and a Narration show only Suspects at or above the threshold. So a reader finds the claim in `investigation.json` and the API alone. No Suspect's score rests on a claim alone.
+- **The containment floor had to change.** With Schema Archaeologist's default of 0.9, none of the 18 broken-reference cases got a Finding: so many values are broken that the Relationship itself is no longer inferred. The step uses 0.01, so the scoring model decides. That was the first value tried. It was checked on seed 0's broken-reference cases before the evaluation, and no other value was tried. In that check, on the whole warehouse, the model's confidence in the broken Relationships was between 0.54 and 0.65, against a threshold of 0.5, so a larger failure could still go unseen.
+
+Not measured: a pipeline that counts no orphans of its own, which is where such a step would matter, and a Narration of Evidence that holds a claim.

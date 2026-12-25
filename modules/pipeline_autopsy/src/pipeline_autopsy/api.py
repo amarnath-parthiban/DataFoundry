@@ -15,12 +15,14 @@ from pipeline_autopsy.application.ingest import ingest as _ingest
 from pipeline_autopsy.application.investigate import investigate as _investigate
 from pipeline_autopsy.application.narrate import NarrationError
 from pipeline_autopsy.application.narrate import narrate as _narrate
+from pipeline_autopsy.application.plan_recovery import plan_recovery as _plan_recovery
 from pipeline_autopsy.application.ports import (
     Decision,
     Investigation,
     ModelInvocation,
     Narration,
     NarrationModel,
+    RecoveryPlan,
     Store,
     StoredWorkflowRun,
     SuspectVerdict,
@@ -53,10 +55,12 @@ from pipeline_autopsy.infrastructure.report import write_investigation_report
 from pipeline_autopsy.infrastructure.repositories import (
     InMemoryInvestigationRepository,
     InMemoryNarrationRepository,
+    InMemoryRecoveryPlanRepository,
     InMemorySuspectVerdictRepository,
     InMemoryWorkflowRunRepository,
     PostgresInvestigationRepository,
     PostgresNarrationRepository,
+    PostgresRecoveryPlanRepository,
     PostgresSuspectVerdictRepository,
     PostgresWorkflowRunRepository,
 )
@@ -78,6 +82,7 @@ from pipeline_autopsy.reconstruction.workflow import (
 from pipeline_autopsy.root_cause.incidents import WINDOW_RUNS, Incident, IncidentMember
 from pipeline_autopsy.root_cause.narration import NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Evidence, InvestigationError, Suspect
+from pipeline_autopsy.root_cause.recovery import UNCHECKED, RecoveryStep
 from schema_archaeologist import api as sa
 
 
@@ -90,6 +95,7 @@ def connect(database_url: str) -> Store:
         investigations=PostgresInvestigationRepository(engine),
         narrations=PostgresNarrationRepository(engine),
         suspect_verdicts=PostgresSuspectVerdictRepository(engine),
+        recovery_plans=PostgresRecoveryPlanRepository(engine),
     )
 
 
@@ -100,6 +106,7 @@ def in_memory() -> Store:
         investigations=InMemoryInvestigationRepository(),
         narrations=InMemoryNarrationRepository(),
         suspect_verdicts=InMemorySuspectVerdictRepository(),
+        recovery_plans=InMemoryRecoveryPlanRepository(),
     )
 
 
@@ -113,9 +120,16 @@ def chinook(source: Path | None = None) -> Chinook:
 
 
 def simulate(
-    scenario_id: str, *, magnitude: str, seed: int, out: Path, source: Path | None = None
+    scenario_id: str,
+    *,
+    magnitude: str,
+    seed: int,
+    out: Path,
+    source: Path | None = None,
+    check_step: bool = False,
 ) -> Truth:
-    """Run the pipeline healthy, then with the Failure scenario injected, into `out`."""
+    """Run the pipeline healthy, then with the Failure scenario injected, into `out`. With
+    `check_step`, Schema Archaeologist analyses each join's tables (ticket 218)."""
     manifest = load_scenarios()
     scenario = manifest.get(scenario_id)
     return _simulate(
@@ -125,6 +139,7 @@ def simulate(
         seed=seed,
         out=out,
         manifest_version=manifest.version,
+        check_step=check_step,
     )
 
 
@@ -134,18 +149,21 @@ def evaluate(
     code_commit: str | None = None,
     holdout: bool = False,
     source: Path | None = None,
+    check_step: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> AutopsyEvaluation:
     """Ticket 206's evaluation on the simulated Chinook pipeline: every Failure scenario at
     each magnitude and seed, healthy controls and baselines, against the pass bar. `holdout`
     scores the sealed seeds and magnitudes instead, once per release. `source` runs it on a
-    SQLite file with Chinook's tables instead of the benchmark (ticket 219)."""
+    SQLite file with Chinook's tables instead of the benchmark (ticket 219), and `check_step`
+    gives every run a Schema Archaeologist check step (ticket 218)."""
     return _evaluate(
         chinook(source),
         load_scenarios(),
         trace_id=trace_id,
         code_commit=code_commit,
         holdout=holdout,
+        check_step=check_step,
         progress=progress,
     )
 
@@ -177,12 +195,14 @@ def investigate(
     code_commit: str | None = None,
     config: InvestigationConfig | None = None,
 ) -> Investigation:
-    """Rank a stored WorkflowRun's nodes against the Workflow's earlier COMPLETE runs, and
-    store the Investigation. Raises InvestigationError with fewer than 5 healthy runs."""
+    """Rank a stored WorkflowRun's nodes against the Workflow's last 30 earlier COMPLETE
+    runs, without those that have an accepted Suspect, and store the Investigation. Raises
+    InvestigationError with fewer than 5 healthy runs."""
     return _investigate(
         run_id,
         store.workflow_runs,
         store.investigations,
+        store.suspect_verdicts,
         trace_id=trace_id,
         code_commit=code_commit,
         config=config,
@@ -202,7 +222,24 @@ def build_report(store: Store, investigation_id: UUID) -> InvestigationReport:
     """A stored Investigation with its WorkflowRun's lineage, for `investigation.json` and the
     offline page (`write_investigation_report`)."""
     return _build_report(
-        investigation_id, store.workflow_runs, store.investigations, store.suspect_verdicts
+        investigation_id,
+        store.workflow_runs,
+        store.investigations,
+        store.suspect_verdicts,
+        store.recovery_plans,
+    )
+
+
+def plan_recovery(store: Store, investigation_id: UUID, *, trace_id: str) -> RecoveryPlan:
+    """Store a RecoveryPlan for the Investigation's top Suspect: which Jobs to fix and rerun, in
+    dependency order, from fixed rules (ticket 214). It is advice that nobody has checked
+    (`UNCHECKED`), and nothing carries it out. With no Suspect it has no steps and says why."""
+    return _plan_recovery(
+        investigation_id,
+        store.workflow_runs,
+        store.investigations,
+        store.recovery_plans,
+        trace_id=trace_id,
     )
 
 
@@ -284,6 +321,7 @@ def get_investigation(store: Store, investigation_id: UUID) -> Investigation:
 
 
 __all__ = [
+    "UNCHECKED",
     "WINDOW_RUNS",
     "AutopsyEvaluation",
     "Chinook",
@@ -314,6 +352,8 @@ __all__ = [
     "Observation",
     "PassBar",
     "ReconstructionError",
+    "RecoveryPlan",
+    "RecoveryStep",
     "ReportNode",
     "RunEvent",
     "Scenario",
@@ -341,6 +381,7 @@ __all__ = [
     "metadata",
     "narrate",
     "narrator",
+    "plan_recovery",
     "read_workflow_run",
     "reconstruct",
     "record_verdict",

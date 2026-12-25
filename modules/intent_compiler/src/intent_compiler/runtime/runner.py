@@ -12,6 +12,7 @@ import shutil
 import threading
 import time
 from pathlib import Path
+from typing import Literal
 
 import duckdb
 
@@ -29,6 +30,7 @@ from intent_compiler.runtime.outcome import (
 
 # The rows a `report` page shows; it states how many there are in all.
 REPORT_ROWS = 1_000
+_WIDER_THAN_BIGINT = frozenset({"HUGEINT", "UHUGEINT", "UBIGINT"})
 
 
 class _FailedError(Exception):
@@ -70,6 +72,7 @@ def run_plan(
     timer = threading.Timer(limits.timeout_s, connection.interrupt)
     deadline = time.monotonic() + limits.timeout_s
     partials: list[Path] = []
+    published: list[Path] = []
     timings: list[StepTiming] = []
     current = "attach"
     try:
@@ -128,8 +131,10 @@ def run_plan(
                 partials.append(partial)
                 if step.format == "csv":
                     relation.write_csv(str(partial / "data.csv"), header=True)
-                else:
+                elif step.format == "parquet":
                     relation.write_parquet(str(partial / "data.parquet"))
+                else:
+                    _write_database(connection, sql, step.format, partial)
                 exports.append(out / step.folder)
             else:
                 reports.mkdir(exist_ok=True)
@@ -142,6 +147,7 @@ def run_plan(
         # Every Step succeeded: publish. A rename within a folder is atomic.
         for partial, final in zip(partials, exports, strict=True):
             partial.rename(final)
+            published.append(final)
         if reports.exists():
             reports.rename(run_folder / "reports")
         return Outcome(
@@ -154,7 +160,7 @@ def run_plan(
             exports=tuple(exports),
         )
     except _FailedError as failed:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return Outcome(
             succeeded=False,
             steps=tuple(timings),
@@ -165,13 +171,18 @@ def run_plan(
             message=str(failed),
         )
     except duckdb.InterruptException as error:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return _failure("timeout", current, timings, error)
     except duckdb.OutOfMemoryException as error:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
         return _failure("memory_limit", current, timings, error)
     except duckdb.Error as error:
-        _discard(partials, run_folder)
+        _discard(connection, partials, run_folder)
+        return _failure("engine_error", current, timings, error)
+    except OSError as error:
+        # Such as an export folder made by someone else since the caller's check. What this
+        # run has published goes too, so a failed run never leaves half of its exports.
+        _discard(connection, [*partials, *published], run_folder)
         return _failure("engine_error", current, timings, error)
     finally:
         timer.cancel()
@@ -227,9 +238,41 @@ def _csv_sha256(connection: duckdb.DuckDBPyConnection, sql: str, folder: Path) -
         scratch.unlink(missing_ok=True)
 
 
-def _discard(partials: list[Path], run_folder: Path) -> None:
-    for partial in partials:
-        shutil.rmtree(partial, ignore_errors=True)
+def _write_database(
+    connection: duckdb.DuckDBPyConnection,
+    sql: str,
+    kind: Literal["duckdb", "sqlite"],
+    folder: Path,
+) -> None:
+    """An ExportDatabase: the query's rows as the one table `data` of a new file in `folder`,
+    which is this run's own and empty (ticket 414)."""
+    relation = connection.sql(sql)
+    columns = [_quote(name) for name in relation.columns]
+    if kind == "sqlite":
+        source_access.load_extension(connection, "sqlite")
+        # DuckDB sums whole numbers as HUGEINT. It would store that, and any other type wider
+        # than BIGINT, in SQLite as text, which sorts "10" before "9". A number too large for
+        # BIGINT fails the run.
+        columns = [
+            f"CAST({name} AS BIGINT) AS {name}" if str(kept) in _WIDER_THAN_BIGINT else name
+            for name, kept in zip(columns, relation.types, strict=True)
+        ]
+    file = source_access.literal(str(folder / f"data.{kind}"))
+    connection.execute(f"ATTACH {file} AS export_database (TYPE {kind})")
+    try:
+        # Not `relation.create`: with this name it raises nothing and writes nothing here.
+        connection.execute(
+            f"CREATE TABLE export_database.main.data AS SELECT {', '.join(columns)} FROM ({sql})"  # noqa: S608 - quoted names, the compiler's SQL
+        )
+    finally:
+        # Windows cannot rename the folder of a file that is still open.
+        connection.execute("DETACH export_database")
+
+
+def _discard(connection: duckdb.DuckDBPyConnection, folders: list[Path], run_folder: Path) -> None:
+    connection.close()  # Windows cannot delete a file that is still open
+    for folder in folders:
+        shutil.rmtree(folder, ignore_errors=True)
     shutil.rmtree(run_folder / ".reports.partial", ignore_errors=True)
     (run_folder / "result.parquet").unlink(missing_ok=True)
 

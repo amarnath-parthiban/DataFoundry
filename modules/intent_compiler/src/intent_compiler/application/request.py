@@ -17,6 +17,7 @@ from intent_compiler.application.ports import IntentStore, Sources
 from intent_compiler.application.records import MAX_RAW_ANSWER, ModelInvocation, PlanAttempt
 from intent_compiler.application.use_cases import Clock, _now, compile_intent
 from intent_compiler.ir.issues import IntentRefusedError, Issue
+from intent_compiler.ir.model import Export
 from intent_compiler.parser.written_form import load_document
 from intent_compiler.validation.catalog import SourceInfo
 
@@ -363,6 +364,8 @@ def compile_request(
         raise IntentRefusedError.one(
             "unregistered_source", f"No DataSource named {source!r} is registered."
         )
+    if found.refusal is not None:
+        raise IntentRefusedError.one("production_source", found.refusal)
     if found.snapshot_id is None:
         raise IntentRefusedError.one(
             "no_snapshot", f"{source!r} has no snapshot; take one with `datafoundry snapshot`."
@@ -421,6 +424,16 @@ def compile_request(
         return RequestOutcome(
             record("failed", miss="invalid_ir"), miss="invalid_ir", issues=(issue,)
         )
+    for step in intent.steps:
+        # The schema offers the model CSV and Parquet only; an answer off it is refused too.
+        if isinstance(step, Export) and step.format not in ("csv", "parquet"):
+            message = "Only a written Intent may export to a database file (ticket 414)."
+            issue = Issue(
+                code="database_from_request", message=message, step=step.name, field="format"
+            )
+            return RequestOutcome(
+                record("failed", miss="invalid_ir"), miss="invalid_ir", issues=(issue,)
+            )
     attempt = compile_intent(
         store,
         sources,

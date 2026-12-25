@@ -36,12 +36,14 @@ svg .sub { fill: var(--muted); font-size: 11px; }
   ("graph-title", "Lineage"),
   ("suspects-title", "Suspects (" ~ (inv.suspects | length) ~ ")"),
   ("evidence-title", "Evidence"),
+  ("recovery-title", "Recovery plan"),
 ], "investigation.json") }}
 <div class="masthead">
   <h1>{% if counted %}{{ counted[0].node }} ranks first{% else %}No anomaly found{% endif %}</h1>
   <p class="meta">WorkflowRun <span class="mono">{{ run.id }}</span> of <span class="mono">{{ run.namespace }}</span>, {{ run.state }}, started {{ run.started_at.strftime("%Y-%m-%d %H:%M") }} UTC. Compared with {{ inv.healthy_run_ids | length }} healthy runs. Investigation <span class="mono">{{ inv.id }}</span>, algorithm v{{ inv.algorithm_version }}, created {{ inv.created_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
   {% if run.namespace.startswith("datafoundry.autopsy.") %}<p class="meta"><strong>Simulated run.</strong> DataFoundry's own simulator produced these events and injected any failure.</p>{% endif %}
   {% if inv.blind %}<p class="meta">No input to compare for: {{ inv.blind | join(", ") | replace("_", " ") }}. These failure classes could not be found in this run, so its ranking is thinner than it looks.</p>{% endif %}
+  {% if inv.baseline and (inv.baseline.excluded or inv.baseline.older) %}<p class="meta">Left out of the comparison:{% if inv.baseline.excluded %} {{ inv.baseline.excluded | length }} with an accepted Suspect ({% for run in inv.baseline.excluded %}<span class="mono">{{ run.workflow_run_id }}</span>{{ ", " if not loop.last }}{% endfor %}){% endif %}{{ "," if inv.baseline.excluded and inv.baseline.older }}{% if inv.baseline.older %} {{ inv.baseline.older }} from before the last {{ inv.baseline.window }}{% endif %}.</p>{% endif %}
   <p class="meta">Code commit <span class="mono">{{ inv.code_commit or "not recorded" }}</span>.</p>
 </div>
 <main id="main">
@@ -100,6 +102,24 @@ svg .sub { fill: var(--muted); font-size: 11px; }
       </tbody>
     </table></div>
     {%- endfor %}
+  </section>
+
+  <section aria-labelledby="recovery-title">
+    <h2 id="recovery-title">Recovery plan</h2>
+    {%- set plan = report.recovery_plan %}
+    {%- if not plan %}
+    <p>No plan recorded. <code>datafoundry autopsy recovery-plan {{ inv.id }}</code> makes one.</p>
+    {%- elif plan.no_plan_reason %}
+    <p>No plan. {{ plan.no_plan_reason }}</p>
+    {%- else %}
+    <p><strong>{{ unchecked }}</strong></p>
+    <p class="evidence-meta">For the top Suspect <span class="mono">{{ plan.node }}</span>, {{ plan.failure_class | replace("_", " ") }}. Made {{ plan.created_at.strftime("%Y-%m-%d %H:%M") }} UTC by rules version {{ plan.rules_version }}, over the lineage of this WorkflowRun and of the last healthy one.</p>
+    <ol>
+      {%- for step in plan.steps %}
+      <li><span class="mono">{{ step.job }}</span>: {{ step.action }}</li>
+      {%- endfor %}
+    </ol>
+    {%- endif %}
   </section>
 </main>
 {{ kit.footer("Pipeline Autopsy") }}

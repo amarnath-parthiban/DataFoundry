@@ -11,8 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from ai import ModelReply
 from pipeline_autopsy.anomaly_detection.detectors import FailureClass, InvestigationConfig
 from pipeline_autopsy.ingestion.openlineage import RunEvent
+from pipeline_autopsy.reconstruction.workflow import NodeId
 from pipeline_autopsy.root_cause.narration import NarrationPrompt, NarrationStatement
 from pipeline_autopsy.root_cause.ranking import Suspect, above
+from pipeline_autopsy.root_cause.recovery import RecoveryStep
 
 
 class StoredWorkflowRun(BaseModel):
@@ -31,6 +33,27 @@ class StoredWorkflowRun(BaseModel):
     event_count: int
     ingested_at: datetime
     trace_id: str
+
+
+class ExcludedRun(BaseModel):
+    """An earlier COMPLETE run left out of the healthy runs, and why."""
+
+    model_config = ConfigDict(frozen=True)
+
+    workflow_run_id: UUID
+    reason: Literal["accepted_suspect"]  # a person accepted a Suspect of its Investigation
+    investigation_id: UUID
+
+
+class BaselinePolicy(BaseModel):
+    """How an Investigation's healthy runs were chosen (roadmap item S4.2)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    window: int = Field(ge=1)  # at most this many runs, the latest ones
+    minimum: int = Field(ge=1)
+    excluded: tuple[ExcludedRun, ...]  # earliest first; only runs the window would have held
+    older: int = Field(ge=0)  # COMPLETE runs from before the window, not looked at
 
 
 class Investigation(BaseModel):
@@ -52,6 +75,8 @@ class Investigation(BaseModel):
     # Failure classes whose detector had nothing to compare (ticket 212); None when stored
     # before this was recorded.
     blind: tuple[FailureClass, ...] | None = None
+    # None when stored before this was recorded: every earlier COMPLETE run was compared.
+    baseline: BaselinePolicy | None = None
 
     def counted(self) -> tuple[Suspect, ...]:
         """The Suspects at or above the threshold; none means "no anomaly found"."""
@@ -101,7 +126,8 @@ class SuspectVerdict(BaseModel):
     """A person's decision on one Suspect of one Investigation: accept says the node was a
     cause of that failure, reject says it was not (ticket 217). It never changes the
     Investigation or its ranking (rule 10, ADR 0009); the latest on a Suspect counts. It does
-    not carry forward: a later Investigation only shows it as history."""
+    not carry forward: a later Investigation shows it as history, and leaves the judged run out
+    of its healthy runs after an accept."""
 
     model_config = ConfigDict(frozen=True, hide_input_in_errors=True)  # a note stays out of logs
 
@@ -114,6 +140,25 @@ class SuspectVerdict(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
     decided_by: str = Field(min_length=1, max_length=200)
     decided_at: datetime
+
+
+class RecoveryPlan(BaseModel):
+    """Advice on how to recover from one Investigation's top Suspect, read from the record by
+    fixed rules (ticket 214). It never changes the Investigation (rule 10), and DataFoundry
+    never carries it out (rule 9). With no steps, `no_plan_reason` says why."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: UUID
+    investigation_id: UUID
+    created_at: datetime
+    trace_id: str
+    rules_version: str
+    node: NodeId | None  # the top Suspect's; None when no Suspect counts
+    failure_class: FailureClass | None
+    steps: tuple[RecoveryStep, ...]  # every Job after the Jobs it depends on
+    no_plan_reason: str | None
+    checked: Literal[False] = False  # nobody checks a plan; the JSON report says so
 
 
 class NarrationModel(Protocol):
@@ -189,6 +234,14 @@ class SuspectVerdictRepository(Protocol):
         ...
 
 
+class RecoveryPlanRepository(Protocol):
+    def add(self, plan: RecoveryPlan) -> None: ...
+
+    def for_investigation(self, investigation_id: UUID) -> tuple[RecoveryPlan, ...]:
+        """Its RecoveryPlans, oldest first."""
+        ...
+
+
 @dataclass(frozen=True)
 class Store:
     """Pipeline Autopsy's app state."""
@@ -197,3 +250,4 @@ class Store:
     investigations: InvestigationRepository
     narrations: NarrationRepository
     suspect_verdicts: SuspectVerdictRepository
+    recovery_plans: RecoveryPlanRepository

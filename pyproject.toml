@@ -84,6 +84,7 @@ ignore = ["S101"]
 "modules/data_mirage/src/data_mirage/infrastructure/reader.py" = ["S608"]
 # The simulator's SQL names only its own fixed tables and columns, never input text.
 "modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/simulator.py" = ["S608"]
+"modules/pipeline_autopsy/src/pipeline_autopsy/evaluation/check_step.py" = ["S608"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["ai", "contract_breaker", "intent_compiler", "schema_archaeologist", "data_mirage", "pipeline_autopsy", "report_kit", "source_access", "datafoundry_api", "datafoundry_cli", "datafoundry_site"]
@@ -127,6 +128,15 @@ ignore_missing_imports = true
 # PyYAML ships no type information; Intent Compiler's parser reads it as plain data (ticket 405).
 module = ["yaml"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Airflow is installed only where events are recorded (S4.1), never in this workspace.
+module = ["airflow.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["airflow_recording.shop_dag"]
+disallow_untyped_decorators = false
 
 [tool.pytest.ini_options]
 testpaths = [
