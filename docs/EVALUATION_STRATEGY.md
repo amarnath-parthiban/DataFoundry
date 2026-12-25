@@ -730,3 +730,27 @@ Measured on 2026-12-24 on the development benchmark: seeds 0-2, 126 cases and 15
 - **The containment floor had to change.** With Schema Archaeologist's default of 0.9, none of the 18 broken-reference cases got a Finding: so many values are broken that the Relationship itself is no longer inferred. The step uses 0.01, so the scoring model decides. That was the first value tried. It was checked on seed 0's broken-reference cases before the evaluation, and no other value was tried. In that check, on the whole warehouse, the model's confidence in the broken Relationships was between 0.54 and 0.65, against a threshold of 0.5, so a larger failure could still go unseen.
 
 Not measured: a pipeline that counts no orphans of its own, which is where such a step would matter, and a Narration of Evidence that holds a claim.
+
+### The second pipeline (S4.3)
+
+`chinook_daily` scores 1.00, so it cannot show a weakness. `autopsy eval --workflow chinook_marts` scores a pipeline of another shape: a dimension that three Jobs share, a fan-out to four marts, and Jobs that are retried. On any day each Job has a 5% chance that its first attempt fails and its retry works, so healthy runs and controls hold retries too. Everything is still simulated by this project. The record is in [`reports/autopsy/chinook-marts-manifest-v1`](../reports/autopsy/chinook-marts-manifest-v1/autopsy_evaluation.json).
+
+| Metric | `chinook_marts` | Bar |
+|---|---|---|
+| AC@1 | 0.86 (162 of 189) | at least 0.70, met |
+| AC@3 | 0.86 (162 of 189) | at least 0.90, **missed** |
+| False-positive rate | 0.07 (1 of 15) | at most 0.10, met |
+| AC@1 of the best baseline, earliest anomaly | 0.73 | below AC@1, met |
+
+| Rows damaged, or share of a 4-hour delay | Ranked first |
+|---|---|
+| `slight`, 5% | 36 of 63 |
+| `mild`, 25% | 63 of 63 |
+| `severe`, 75% | 63 of 63 |
+
+- **Small faults stay under the threshold of 0.3.** All 27 misses are at 5%. In 9 of them, rows lost from sales, nothing was flagged: the day's sales already vary by up to 15%. In the other 18 a symptom was blamed. A start 12 minutes late scores about 0.24, because the detector counts lateness in steps of at least 5 minutes, while the Jobs that read the table empty score 1. Tracks that lose 175 of 3,503 rows score 0.296, just under, although their count never changes on a healthy day: a count's spread is taken as at least its square root.
+- **The size was added after a first score.** With `mild` and `severe` only, the first run scored AC@1 1.00 with the same false positive. `slight` was then added to all 21 scenarios at once, because recorded Airflow runs had shown a missed 10-minute delay. No scenario, threshold or detector was changed after that.
+- **The false positive** blames `build_genre_sales` on one healthy day: its largest genre sold 835 lines, against a usual 750.
+- **A lost-rows retry is named by its Job, not as a retry.** `failed_attempts` is kept on the job run, and no detector uses it.
+
+Not measured: the sealed seeds and magnitudes on this pipeline, and any real pipeline with retries.

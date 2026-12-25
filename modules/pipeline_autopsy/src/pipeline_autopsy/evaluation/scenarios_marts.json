@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "workflow": "chinook_marts",
+  "magnitudes": {"slight": 0.05, "mild": 0.25, "severe": 0.75},
+  "scenarios": [
+    {"id": "late-input-invoices", "failure_class": "late_input", "node": "job:ingest_invoices"},
+    {"id": "late-input-tracks", "failure_class": "late_input", "node": "job:ingest_tracks"},
+    {"id": "row-drop-tracks", "failure_class": "row_count_drop", "node": "job:ingest_tracks"},
+    {"id": "row-drop-dim-tracks", "failure_class": "row_count_drop", "node": "job:build_dim_tracks"},
+    {"id": "row-drop-fact-sales", "failure_class": "row_count_drop", "node": "job:build_fact_sales"},
+    {"id": "schema-change-tracks", "failure_class": "schema_change", "node": "dataset:file://landing/tracks"},
+    {"id": "schema-change-invoices", "failure_class": "schema_change", "node": "dataset:file://landing/invoices"},
+    {"id": "broken-refs-invoice-lines", "failure_class": "broken_references", "node": "job:ingest_invoice_lines"},
+    {"id": "broken-refs-fact-sales", "failure_class": "broken_references", "node": "job:build_fact_sales"},
+    {"id": "null-shift-tracks", "failure_class": "null_shift", "node": "job:ingest_tracks"},
+    {"id": "null-shift-dim-tracks", "failure_class": "null_shift", "node": "job:build_dim_tracks"},
+    {"id": "null-shift-fact-sales", "failure_class": "null_shift", "node": "job:build_fact_sales"},
+    {"id": "job-error-invoices", "failure_class": "job_error", "node": "job:ingest_invoices"},
+    {"id": "job-error-dim-tracks", "failure_class": "job_error", "node": "job:build_dim_tracks"},
+    {"id": "job-error-catalog-summary", "failure_class": "job_error", "node": "job:build_catalog_summary"},
+    {"id": "late-start-tracks", "failure_class": "late_input", "node": "job:ingest_tracks", "mode": "late_start"},
+    {"id": "late-start-invoice-lines", "failure_class": "late_input", "node": "job:ingest_invoice_lines", "mode": "late_start"},
+    {"id": "late-start-dim-tracks", "failure_class": "late_input", "node": "job:build_dim_tracks", "mode": "late_start"},
+    {"id": "late-start-fact-sales", "failure_class": "late_input", "node": "job:build_fact_sales", "mode": "late_start"},
+    {"id": "partial-retry-invoice-lines", "failure_class": "row_count_drop", "node": "job:ingest_invoice_lines", "mode": "partial_retry"},
+    {"id": "partial-retry-fact-sales", "failure_class": "row_count_drop", "node": "job:build_fact_sales", "mode": "partial_retry"}
+  ]
+}

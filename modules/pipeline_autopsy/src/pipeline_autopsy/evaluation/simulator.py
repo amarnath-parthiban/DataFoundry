@@ -1,6 +1,6 @@
-"""The simulated pipeline every Failure scenario runs on (tickets 203, 206, 207).
+"""The simulated pipelines the Failure scenarios run on (tickets 203, 206, 207).
 
-One Workflow of six Jobs over Chinook, run in DuckDB on a simulated clock:
+`chinook_daily`, six Jobs over Chinook, run in DuckDB on a simulated clock:
 
     landing/customers     -> ingest_customers     -> staging.customers ------------.
     landing/tracks        -> ingest_tracks        -> staging.tracks        -.       |
@@ -8,6 +8,15 @@ One Workflow of six Jobs over Chinook, run in DuckDB on a simulated clock:
     landing/invoice_lines -> ingest_invoice_lines -> staging.invoice_lines -'       |
                                                        warehouse.sales -> build_revenue_report
                                                                   -> reporting.revenue_by_country
+
+`chinook_marts` (roadmap item S4.3) has another shape: a dimension that three Jobs share, a
+fan-out to four marts, and Jobs that are retried once when an attempt fails:
+
+    ingest_tracks -> build_dim_tracks -> warehouse.dim_tracks -+-> build_catalog_summary
+                                                               +-> build_genre_sales
+    ingest_invoices      -.                                    +-> build_composer_sales
+    ingest_invoice_lines -+-> build_fact_sales -> warehouse.fact_sales -> both of these
+                                                               and build_customer_activity
 
 Each run lands a daily sample of invoices as CSV batches, runs the Jobs, and writes the
 OpenLineage RunEvents they would emit: statistics only, never row values (ticket 209). An
@@ -43,12 +52,14 @@ from pipeline_autopsy.reconstruction.workflow import NodeId, dataset_node, job_n
 
 NAMESPACE = "datafoundry.autopsy.chinook"  # the Workflow
 WORKFLOW_JOB = "chinook_daily"
+MARTS_JOB = "chinook_marts"
 LANDING = "file://landing"
 WAREHOUSE = "duckdb://autopsy"
 PRODUCER = "urn:datafoundry:pipeline-autopsy:simulator:1"
 FILES_PER_BATCH = 4
 HEALTHY_RUNS = 7
 LATE_START_HOURS = 4  # a late_start's delay at magnitude 1
+RETRY_DELAY = timedelta(minutes=5)
 _EPOCH = datetime(2026, 1, 1, 2, 0, tzinfo=UTC)
 
 # Only the columns the Jobs use: no names, emails or addresses reach the landing files.
@@ -69,12 +80,21 @@ _ROWS = {
     "ingest_invoices": ("staging.invoices", "InvoiceId"),
     "ingest_invoice_lines": ("staging.invoice_lines", "InvoiceLineId"),
     "join_sales": ("warehouse.sales", "InvoiceLineId"),
+    "build_dim_tracks": ("warehouse.dim_tracks", "TrackId"),
+    "build_fact_sales": ("warehouse.fact_sales", "InvoiceLineId"),
 }
-_NULLED = {"ingest_customers": "Country", "ingest_tracks": "GenreId", "join_sales": "UnitPrice"}
+_NULLED = {
+    "ingest_customers": "Country",
+    "ingest_tracks": "GenreId",
+    "join_sales": "UnitPrice",
+    "build_dim_tracks": "GenreId",
+    "build_fact_sales": "UnitPrice",
+}
 _BROKEN = {
     "ingest_invoice_lines": "TrackId",
     "ingest_invoices": "CustomerId",
     "join_sales": "CustomerId",
+    "build_fact_sales": "TrackId",
 }
 
 
@@ -86,7 +106,8 @@ class Scenario(BaseModel):
     node: NodeId
     # "late_start": the Job starts hours late and the Jobs downstream, on their schedule, read
     # its output empty, so a symptom deviates before its cause (ticket 211).
-    mode: Literal["late_start"] | None = None
+    # "partial_retry": the first attempt fails and the retry loses the rows it had taken.
+    mode: Literal["late_start", "partial_retry"] | None = None
 
     def inject(self, magnitude: float, seed: int) -> "Injection":
         return Injection(self.failure_class, self.node, magnitude, seed, self.mode)
@@ -98,6 +119,7 @@ class ScenarioManifest(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     version: int
+    workflow: str = WORKFLOW_JOB
     magnitudes: dict[str, float]
     scenarios: tuple[Scenario, ...]
 
@@ -122,8 +144,15 @@ class ScenarioManifest(BaseModel):
         return number
 
 
-def load_scenarios() -> ScenarioManifest:
-    text = (files("pipeline_autopsy.evaluation") / "scenarios.json").read_text(encoding="utf-8")
+_MANIFESTS = {WORKFLOW_JOB: "scenarios.json", MARTS_JOB: "scenarios_marts.json"}
+
+
+def load_scenarios(workflow: str = WORKFLOW_JOB) -> ScenarioManifest:
+    """The Failure scenarios of one simulated pipeline, never pooled with another's."""
+    if workflow not in _MANIFESTS:
+        raise LookupError(f"No simulated pipeline {workflow!r}: {', '.join(_MANIFESTS)}.")
+    path = files("pipeline_autopsy.evaluation") / _MANIFESTS[workflow]
+    text = path.read_text(encoding="utf-8")
     return ScenarioManifest.model_validate_json(text)
 
 
@@ -140,6 +169,7 @@ class Truth(BaseModel):
     seed: int
     healthy_runs: tuple[str, ...]
     failing_run: str
+    workflow: str = WORKFLOW_JOB
 
 
 @dataclass(frozen=True)
@@ -203,6 +233,7 @@ def simulate(
     out: Path,
     manifest_version: int,
     check_step: bool = False,
+    workflow: str = WORKFLOW_JOB,
 ) -> Truth:
     """Write `healthy-NN.jsonl` for each healthy run, `failing.jsonl` and `truth.json` to `out`."""
     out.mkdir(parents=True, exist_ok=True)
@@ -210,7 +241,8 @@ def simulate(
     healthy = []
     for day in range(1, HEALTHY_RUNS + 1):
         name = f"healthy-{day:02d}.jsonl"
-        _write(out / name, run_pipeline(chinook, day=day, seed=seed, check_step=check_step))
+        events = run_pipeline(chinook, day=day, seed=seed, check_step=check_step, workflow=workflow)
+        _write(out / name, events)
         healthy.append(name)
     _write(
         out / "failing.jsonl",
@@ -220,6 +252,7 @@ def simulate(
             seed=seed,
             injection=injection,
             check_step=check_step,
+            workflow=workflow,
         ),
     )
     truth = Truth(
@@ -231,6 +264,7 @@ def simulate(
         seed=seed,
         healthy_runs=tuple(healthy),
         failing_run="failing.jsonl",
+        workflow=workflow,
     )
     (out / "truth.json").write_text(truth.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return truth
@@ -247,13 +281,17 @@ def run_pipeline(
     seed: int,
     injection: Injection | None = None,
     check_step: bool = False,
+    workflow: str = WORKFLOW_JOB,
 ) -> list[RunEvent]:
     """One WorkflowRun's events. The same inputs give the same events. `check_step` adds what
     Schema Archaeologist finds in each join's tables (ticket 218) and changes nothing else."""
-    rng = random.Random(f"{seed}:{day}")  # noqa: S311 - simulated noise, not security
+    # Two pipelines' runs of one day and seed must not share ids.
+    key = f"{seed}:{day}" if workflow == WORKFLOW_JOB else f"{workflow}:{seed}:{day}"
+    rng = random.Random(key)  # noqa: S311 - simulated noise, not security
     with tempfile.TemporaryDirectory(prefix="autopsy-") as scratch:
         start = _EPOCH + timedelta(days=day)
-        return _Run(chinook, rng, start, injection, Path(scratch), check_step).run()
+        pipeline = _PIPELINES[workflow]
+        return _Run(chinook, rng, start, injection, Path(scratch), check_step, pipeline).run()
 
 
 @dataclass(frozen=True)
@@ -266,6 +304,7 @@ class _Job:
     orphans: dict[str, str]  # column -> query counting its values with no parent row
 
 
+_MARTS_INGESTS = ("ingest_tracks", "ingest_invoices", "ingest_invoice_lines")
 _JOBS = (
     *(
         _Job(f"ingest_{name}", (), (name,), f"staging.{name}", "", {})
@@ -308,6 +347,93 @@ _JOBS = (
 )
 
 
+_MARTS_JOBS = (
+    *(job for job in _JOBS if job.name in _MARTS_INGESTS),
+    _Job(
+        "build_dim_tracks",
+        ("ingest_tracks",),
+        ("staging.tracks",),
+        "warehouse.dim_tracks",
+        """CREATE TABLE warehouse.dim_tracks AS
+        SELECT TrackId, GenreId, Composer, Milliseconds / 60000 AS Minutes FROM staging.tracks""",
+        {},
+    ),
+    _Job(
+        "build_fact_sales",
+        ("ingest_invoices", "ingest_invoice_lines"),
+        ("staging.invoice_lines", "staging.invoices"),
+        "warehouse.fact_sales",
+        """CREATE TABLE warehouse.fact_sales AS
+        SELECT l.InvoiceLineId, l.InvoiceId, i.CustomerId, i.InvoiceDate, l.TrackId,
+            l.UnitPrice, l.Quantity, l.UnitPrice * l.Quantity AS Revenue
+        FROM staging.invoice_lines AS l
+        LEFT JOIN staging.invoices AS i ON i.InvoiceId = l.InvoiceId""",
+        {
+            "InvoiceId": "SELECT count(*) FROM warehouse.fact_sales AS s"
+            " WHERE s.InvoiceId IS NOT NULL"
+            " AND s.InvoiceId NOT IN (SELECT InvoiceId FROM staging.invoices)",
+        },
+    ),
+    *(
+        _Job(
+            f"build_{mart}",
+            ("build_fact_sales", "build_dim_tracks"),
+            ("warehouse.fact_sales", "warehouse.dim_tracks"),
+            f"marts.{mart}",
+            f"""CREATE TABLE marts.{mart} AS
+            SELECT d.{column}, count(*) AS Lines, sum(s.Revenue) AS Revenue
+            FROM warehouse.fact_sales AS s JOIN warehouse.dim_tracks AS d ON d.TrackId = s.TrackId
+            GROUP BY d.{column}""",
+            # The sales rows the join drops, as in build_revenue_report.
+            {
+                "TrackId": "SELECT count(*) FROM warehouse.fact_sales AS s"
+                " WHERE s.TrackId IS NOT NULL"
+                " AND s.TrackId NOT IN (SELECT TrackId FROM warehouse.dim_tracks)"
+            },
+        )
+        for mart, column in (("genre_sales", "GenreId"), ("composer_sales", "Composer"))
+    ),
+    _Job(
+        "build_customer_activity",
+        ("build_fact_sales",),
+        ("warehouse.fact_sales",),
+        "marts.customer_activity",
+        """CREATE TABLE marts.customer_activity AS
+        SELECT CustomerId, count(DISTINCT InvoiceId) AS Invoices, sum(Revenue) AS Revenue
+        FROM warehouse.fact_sales GROUP BY CustomerId""",
+        {},
+    ),
+    _Job(
+        "build_catalog_summary",
+        ("build_dim_tracks",),
+        ("warehouse.dim_tracks",),
+        "marts.catalog_summary",
+        """CREATE TABLE marts.catalog_summary AS
+        SELECT GenreId, count(*) AS Tracks, avg(Minutes) AS Minutes
+        FROM warehouse.dim_tracks GROUP BY GenreId""",
+        {},
+    ),
+)
+
+
+@dataclass(frozen=True)
+class _Pipeline:
+    name: str
+    jobs: tuple[_Job, ...]
+    # The share of Jobs whose first attempt fails and whose retry works, on any day. Without it
+    # a Job has one attempt.
+    flaky: float | None = None
+
+
+_PIPELINES = {
+    pipeline.name: pipeline
+    for pipeline in (
+        _Pipeline(WORKFLOW_JOB, _JOBS),
+        _Pipeline(MARTS_JOB, _MARTS_JOBS, flaky=0.05),
+    )
+}
+
+
 class _JobFailedError(Exception):
     pass
 
@@ -321,7 +447,9 @@ class _Run:
         injection: Injection | None,
         scratch: Path,
         check_step: bool,
+        pipeline: _Pipeline,
     ) -> None:
+        self.pipeline = pipeline
         self.chinook = chinook
         self.rng = rng
         self.start = start
@@ -340,16 +468,16 @@ class _Run:
 
     def run(self) -> list[RunEvent]:
         landed = self._land()
-        self._event("START", self.start, self.parent, WORKFLOW_JOB, run_facets={})
+        self._event("START", self.start, self.parent, self.pipeline.name, run_facets={})
         connection = duckdb.connect()
         try:
             connection.execute("SET threads = 1")
-            for schema in ("staging", "warehouse", "reporting"):
+            for schema in ("staging", "warehouse", "reporting", "marts"):
                 connection.execute(f"CREATE SCHEMA {schema}")
             ends: dict[str, datetime] = {}
             states: dict[str, str] = {}
             late: list[tuple[_Job, datetime]] = []
-            for job in _JOBS:
+            for job in self.pipeline.jobs:
                 if any(states.get(name) != "COMPLETE" for name in job.upstream):
                     continue  # a Job runs only after its upstream Jobs complete
                 if self._starts_late(job):
@@ -368,9 +496,9 @@ class _Run:
         failed = [name for name, state in states.items() if state != "COMPLETE"]
         if failed:
             message = f"Job {failed[0]} did not complete."
-            self._event("FAIL", end, self.parent, WORKFLOW_JOB, run_facets=_error(message))
+            self._event("FAIL", end, self.parent, self.pipeline.name, run_facets=_error(message))
         else:
-            self._event("COMPLETE", end, self.parent, WORKFLOW_JOB, run_facets={})
+            self._event("COMPLETE", end, self.parent, self.pipeline.name, run_facets={})
         return self.events
 
     def _land(self) -> dict[str, tuple[list[Path], Table]]:
@@ -431,13 +559,17 @@ class _Run:
         """The late Job's output as the Jobs downstream find it on their schedule: the
         warehouse's table, truncated at the start of the day. Its due time is returned; the
         schedule assumes it ended a usual while after that."""
-        (name,) = job.inputs
-        paths, _ = landed[name]
-        connection.execute(
-            f"CREATE TABLE {job.output} AS SELECT * FROM read_csv(?, header = true) LIMIT 0",
-            [[str(path) for path in paths]],
-        )
-        due = self.start + timedelta(seconds=round(self.rng.uniform(20, 120)))
+        if job.sql:
+            connection.execute(f"{job.sql} LIMIT 0")
+        else:
+            (name,) = job.inputs
+            paths, _ = landed[name]
+            connection.execute(
+                f"CREATE TABLE {job.output} AS SELECT * FROM read_csv(?, header = true) LIMIT 0",
+                [[str(path) for path in paths]],
+            )
+        ready = max((ends[name] for name in job.upstream), default=self.start)
+        due = ready + timedelta(seconds=round(self.rng.uniform(20, 120)))
         ends[job.name] = due + timedelta(seconds=round(self.rng.uniform(20, 60)))
         return due
 
@@ -471,8 +603,17 @@ class _Run:
         if ready is None:
             ready = max((ends[name] for name in job.upstream), default=self.start)
         started = ready + timedelta(seconds=round(self.rng.uniform(20, 120)))
-        run_id = self._uuid()
         inputs = [self._input(name) for name in job.inputs]
+        if self._first_attempt_fails(job):
+            attempt = self._uuid()
+            self._event("START", started, attempt, job.name, inputs=inputs)
+            started += timedelta(seconds=round(self.rng.uniform(5, 15)))
+            message = f"IOException: connection reset while writing {job.output}"
+            self._event(
+                "FAIL", started, attempt, job.name, inputs=inputs, run_facets=_error(message)
+            )
+            started += RETRY_DELAY
+        run_id = self._uuid()
         self._event("START", started, run_id, job.name, inputs=inputs)
         injection = self.injection
         try:
@@ -528,6 +669,17 @@ class _Run:
         self._event("COMPLETE", ended, run_id, job.name, inputs=inputs, outputs=[output])
         ends[job.name] = ended
         return "COMPLETE"
+
+    def _first_attempt_fails(self, job: _Job) -> bool:
+        if self.pipeline.flaky is None:
+            return False
+        flaky = self.rng.random() < self.pipeline.flaky
+        injection = self.injection
+        return flaky or (
+            injection is not None
+            and injection.hits(job.name)
+            and (injection.failure_class == "job_error" or injection.mode == "partial_retry")
+        )
 
     def _input(self, name: str) -> dict[str, Any]:
         if "." in name:
@@ -607,7 +759,7 @@ class _Run:
         if run_id != self.parent:
             facets["parent"] = _facet(
                 "ParentRunFacet",
-                job={"namespace": NAMESPACE, "name": WORKFLOW_JOB},
+                job={"namespace": NAMESPACE, "name": self.pipeline.name},
                 run={"runId": str(self.parent)},
             )
         self.events.append(

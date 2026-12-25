@@ -24,6 +24,7 @@ from pipeline_autopsy.anomaly_detection.detectors import (
 )
 from pipeline_autopsy.evaluation.simulator import (
     HEALTHY_RUNS,
+    WORKFLOW_JOB,
     Chinook,
     Injection,
     ScenarioManifest,
@@ -106,6 +107,7 @@ class AutopsyEvaluation(_Frozen):
     # What the cases are. Recorded runs, when there are any, are never pooled with these.
     evidence: Literal["simulated"] = "simulated"
     holdout: bool
+    workflow: str = WORKFLOW_JOB  # the simulated pipeline; two are never pooled
     source: str = "chinook"  # the benchmark, or a SQLite file's name (ticket 219)
     check_step: bool = False  # the runs had a Schema Archaeologist check step (ticket 218)
     manifest_version: int
@@ -157,6 +159,7 @@ class AutopsyEvaluation(_Frozen):
             created_at=datetime.now(UTC),
             trace_id=trace_id,
             holdout=holdout,
+            workflow=manifest.workflow,
             source=source,
             check_step=check_step,
             manifest_version=manifest.version,
@@ -205,12 +208,30 @@ def evaluate(
     controls: list[ControlResult] = []
     for seed in seeds:
         healthy = [
-            reconstruct(tuple(run_pipeline(chinook, day=day, seed=seed, check_step=check_step)))
+            reconstruct(
+                tuple(
+                    run_pipeline(
+                        chinook,
+                        day=day,
+                        seed=seed,
+                        check_step=check_step,
+                        workflow=manifest.workflow,
+                    )
+                )
+            )
             for day in range(1, HEALTHY_RUNS + 1)
         ]
         for day in range(HEALTHY_RUNS + 1, HEALTHY_RUNS + 1 + CONTROL_DAYS):
             control = reconstruct(
-                tuple(run_pipeline(chinook, day=day, seed=seed, check_step=check_step))
+                tuple(
+                    run_pipeline(
+                        chinook,
+                        day=day,
+                        seed=seed,
+                        check_step=check_step,
+                        workflow=manifest.workflow,
+                    )
+                )
             )
             counted = above(rank(control, healthy, config), config)
             controls.append(
@@ -232,6 +253,7 @@ def evaluate(
                             seed=seed,
                             injection=injection,
                             check_step=check_step,
+                            workflow=manifest.workflow,
                         )
                     )
                 )

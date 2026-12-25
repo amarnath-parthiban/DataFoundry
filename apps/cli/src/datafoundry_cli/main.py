@@ -878,6 +878,12 @@ CheckStep = Annotated[
 ]
 
 
+SimulatedWorkflow = Annotated[
+    str,
+    typer.Option("--workflow", help="The simulated pipeline: chinook_daily or chinook_marts."),
+]
+
+
 @autopsy_app.command("simulate")
 def autopsy_simulate(
     scenario: Annotated[str, typer.Option(help="A Failure scenario's id.")],
@@ -886,6 +892,7 @@ def autopsy_simulate(
     magnitude: Annotated[str, typer.Option(help="mild, severe, or a number in (0, 1].")] = "severe",
     source: SourceFile = None,
     check_step: CheckStep = False,
+    workflow: SimulatedWorkflow = "chinook_daily",
 ) -> None:
     """Run the simulated Chinook pipeline healthy, then with a Failure scenario injected. Writes
     one OpenLineage JSONL file per WorkflowRun and truth.json, and prints the failing run's path.
@@ -896,7 +903,13 @@ def autopsy_simulate(
             f"{out} exists and is not an empty directory; runs are never overwritten."
         )
     truth = autopsy.simulate(
-        scenario, magnitude=magnitude, seed=seed, out=out, source=source, check_step=check_step
+        scenario,
+        magnitude=magnitude,
+        seed=seed,
+        out=out,
+        source=source,
+        check_step=check_step,
+        workflow=workflow,
     )
     typer.echo(
         f"{truth.scenario}: {truth.failure_class} at {truth.node}, magnitude {truth.magnitude},"
@@ -1083,6 +1096,7 @@ def autopsy_eval(
     ] = None,
     source: SourceFile = None,
     check_step: CheckStep = False,
+    workflow: SimulatedWorkflow = "chinook_daily",
 ) -> None:
     """Evaluate Investigations on the simulated Chinook pipeline against ticket 206's pass bar.
     Writes autopsy_evaluation.json and autopsy_evaluation.html and prints the JSON's path.
@@ -1098,6 +1112,7 @@ def autopsy_eval(
         holdout=holdout,
         source=source,
         check_step=check_step,
+        workflow=workflow,
         progress=lambda line: typer.echo(line, err=True),
     )
     m = report.metrics
