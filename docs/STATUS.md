@@ -11,6 +11,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `report` writes `run.json` and an offline `run.html`.
 - `run diff` writes `diff.json` and `diff.html` comparing two runs' claims by subject (`GET /api/runs/{old}/diff/{new}` returns the same JSON, issue #211).
 - `verdict` records accept or reject (migration `0002`), and a rejected claim is not selected again in later runs of its source (ticket 017); a run also keeps the Keys and Relationships it nearly selected as undecided claims, which the report shows apart from the selected ones and a person can accept or reject (ADR 0021, roadmap item S1.1).
+- `analyze --no-values` runs the same analysis and stores no value read from the source: no minimum or maximum, and no error text (roadmap item S5.3, MD-10).
 - `export` prints accepted claims as DDL, DBML or Mermaid and can try the DDL on an empty shadow database (`GET /api/runs/{id}/export` returns the text only, issue #212).
 - `analyze --narrate` asks a local Ollama model, pinned by digest, to explain each selected Relationship and keeps an answer only if every number and name in it is in the Evidence (ticket 018).
 - `narrate-eval` scores a model, locally only.

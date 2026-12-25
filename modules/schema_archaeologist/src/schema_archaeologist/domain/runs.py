@@ -69,6 +69,15 @@ class RunMetadata(_Frozen):
     checks: dict[str, CheckCounts] | None = None
     # None on a failed run, and on a run stored before undecided claims were kept.
     undecided: UndecidedCounts | None = None
+    # False with `analyze --no-values`: every profile's minimum and maximum was dropped, so
+    # None there does not mean that the column is empty.
+    values_stored: bool = True
+
+    def values_line(self) -> str:
+        """What real data the run holds, for the CLI and the report."""
+        if self.values_stored:
+            return "Real values: the minimum and maximum of each column are stored."
+        return "Real values: none are stored (--no-values)."
 
     def undecided_line(self) -> str:
         """How many claims wait for a person, for the CLI and the report."""

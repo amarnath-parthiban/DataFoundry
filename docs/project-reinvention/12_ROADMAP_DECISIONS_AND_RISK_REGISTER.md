@@ -301,7 +301,7 @@ A recommendation is not an approval.
 
 **MD-09. Missed bars.** Pursue or accept Schema Archaeologist's recall of 0.80 and 0.82 against 0.85. *Recommended: accept for selected claims, and pursue recall among shown claims.* Evidence: 14 of 29 missed Relationships scored under 0.1 or had no data to score.
 
-**MD-10. Real values and retention.** Options A to D in [09](09_SECURITY_PRIVACY_AND_GOVERNANCE.md). *Recommended: B, an option to store none.* Approval needed: any exception to immutability.
+**MD-10. Real values and retention.** Options A to D in [09](09_SECURITY_PRIVACY_AND_GOVERNANCE.md). *Recommended: B, an option to store none.* Approval needed: any exception to immutability. **Decided (maintainer, 2026-12-25):** B, `analyze --no-values`. F-17's "up to ten sample values" was wrong: Findings hold counts, and the minimum and maximum were the only stored values.
 
 **MD-11. A browser driver for tests.** *Recommended: yes, one development dependency, in CI and locally.* Without it the page stays untested. **Decided (maintainer, 2026-12-24):** yes, with the download of its browser. `axe-core`, for the accessibility scan, was approved the same day as a second development dependency.
 
