@@ -739,7 +739,8 @@ def test_a_production_source_is_shown_as_one(desk: Desk, state: State) -> None:
     expect(desk.page.get_by_role("columnheader", name="Production")).to_be_visible()
     expect(desk.page.get_by_role("row").filter(has_text="shop")).to_contain_text("yes")
     _open(desk, "sources/shop")
-    expect(desk.page.locator(".facts > div").filter(has_text="Production")).to_contain_text("yes")
+    flag = desk.page.get_by_text("Production", exact=True)  # the source's URL may hold the word
+    expect(desk.page.locator(".facts > div").filter(has=flag)).to_contain_text("yes")
 
 
 @pytest.mark.browser
