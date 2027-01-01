@@ -1,0 +1,29 @@
+---
+id: "517"
+title: How the map of an inherited database looks
+labels: [wayfinder:prototype]
+status: open
+assignee:
+parent: "500"
+blocked_by: ["505", "509"]
+---
+
+## Question
+
+What does the first user see after connecting a source with a hundred tables or more?
+
+Build a cheap, throwaway page to react to, over made-up or benchmark data:
+
+- a picture of the whole source that stays readable at that size: by entity, by Role, or by search first;
+- a claim with its Evidence and doubt, one step from the picture;
+- the documentation page they would send a colleague;
+- the order in which doubts are offered for review.
+
+The page's security rules stay: local only, no outside script or font, names from sources shown as text.
+
+Needs the maintainer's reaction to the prototype.
+
+## Waits for
+
+- [The first user and the first workflow](505-df2-first-user-and-workflow.md)
+- [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)

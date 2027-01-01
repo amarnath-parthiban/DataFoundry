@@ -1,0 +1,25 @@
+---
+id: "516"
+title: Do long runs need a worker
+labels: [wayfinder:grilling]
+status: open
+assignee:
+parent: "500"
+blocked_by: ["507", "512"]
+---
+
+## Question
+
+Is background execution needed for one person on one machine?
+
+- Measured: TPC-H SF10 takes 17.9 minutes and 5.2 GB in one process. Nobody has measured a schema of several hundred tables, where the number of candidates grows, not the rows.
+- Options: keep one process with progress and a safe stop; let a failed or stopped run continue from a checkpoint; or add `apps/worker` with a queue in PostgreSQL.
+- A worker meets the condition ticket 013 set for OpenTelemetry, so that question comes with it.
+- Today a failed run stores no results, and everything is written in one transaction at the end.
+
+Needs the maintainer's decision: a worker yes or no. Measure a wide schema before choosing one.
+
+## Waits for
+
+- [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
+- [The connector contract and the first new connectors](512-df2-connector-contract.md)
