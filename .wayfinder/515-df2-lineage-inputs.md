@@ -13,6 +13,7 @@ blocked_by: ["504", "507", "509"]
 Which dependencies does DataFoundry read, and how do they join the graph?
 
 - Sources of lineage that need no new service: view definitions, dbt artifacts and OpenLineage events, which Pipeline Autopsy already ingests.
+- Settled by [ticket 505](505-df2-first-user-and-workflow.md): the first workflow uses view definitions only. Are the other two in Phase 2 at all?
 - Pipeline Autopsy keeps its own Lineage datasets and LineageEdges. What makes one of them the same thing as a DataAsset, and who decides when names do not match?
 - Table level or column level for the first version.
 - Whether "what depends on this table" is part of Phase 2, or waits for the impact analysis of Phase 3.

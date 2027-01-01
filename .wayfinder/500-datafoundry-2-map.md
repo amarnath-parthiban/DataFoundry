@@ -31,8 +31,8 @@ A build-ready spec for the first three phases of DataFoundry 2.0: the product di
 
 ## Order
 
-1. Takeable now (the four research tickets closed on 2027-01-01): [The first user and the first workflow](505-df2-first-user-and-workflow.md) and [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md).
-2. [Talk to three to five data engineers](506-df2-user-conversations.md) runs beside everything else, once the first user is chosen.
+1. Takeable now: [What fits in Phases 0 to 2](507-df2-scope-and-budget.md), [Keeping state without a server](521-df2-state-without-a-server.md), [Talk to three to five data engineers](506-df2-user-conversations.md) and [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md).
+2. [Talk to three to five data engineers](506-df2-user-conversations.md) runs beside everything else.
 3. [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) makes the cut. Most of the map waits for it.
 4. [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md), then [History: what did we know, and when](510-df2-history-and-identity.md) and [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md).
 5. [The connector contract and the first new connectors](512-df2-connector-contract.md), [Business entities and column meaning](513-df2-entities-and-meaning.md), [Finding sensitive columns](514-df2-sensitive-columns.md) and [Lineage and dependencies in the graph](515-df2-lineage-inputs.md), in any order.
@@ -47,6 +47,7 @@ Beyond the six above:
 - [Prior art for inferring business entities, column meaning and sensitive columns](502-df2-semantic-discovery-prior-art.md): nothing published is shown to work from names and statistics alone on an unseen schema, so start with rules and measure it ourselves.
 - [Larger and badly named schemas to evaluate on](503-df2-larger-schemas.md): public schemas of 400 to 1,500 tables exist with declared keys; Evergreen, DHIS2 and OFBiz lead the shortlist.
 - [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md): keep the two ports and add capabilities and a check; object storage is the cheapest next source; view definitions are the first lineage input, at table level.
+- [The first user and the first workflow](505-df2-first-user-and-workflow.md): a data engineer who must keep an inherited database running, on a copy of it, with no server to set up. They take away a document to send, with each join's certainty and the open questions.
 
 ## Later phases
 

@@ -13,6 +13,7 @@ blocked_by: ["507", "512"]
 Is background execution needed for one person on one machine?
 
 - Measured: TPC-H SF10 takes 17.9 minutes and 5.2 GB in one process. Nobody has measured a schema of several hundred tables, where the number of candidates grows, not the rows.
+- The target is 300 tables and about 90 million rows on a laptop with 16 GB ([ticket 505](505-df2-first-user-and-workflow.md)).
 - Options: keep one process with progress and a safe stop; let a failed or stopped run continue from a checkpoint; or add `apps/worker` with a queue in PostgreSQL.
 - A worker meets the condition ticket 013 set for OpenTelemetry, so that question comes with it.
 - Today a failed run stores no results, and everything is written in one transaction at the end.

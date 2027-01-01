@@ -14,6 +14,7 @@ A person's task. The maintainer arranges and holds the conversations; the agent 
 
 - Three to five people who match ticket 505's first user.
 - Ask about the last undocumented database they met before showing anything.
+- Ask whether they had only production, or also a backup, replica or test copy, and how many tables it had. [ticket 505](505-df2-first-user-and-workflow.md) assumed a copy and up to 300 tables.
 - Then let them try `datafoundry demo`, and watch. This also gives the three outside readers that roadmap item S5.5 still waits for.
 - Ask whether they could run it on a schema of their own, on their own machine, and share only scores or a list of wrong claims.
 

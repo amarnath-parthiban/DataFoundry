@@ -5,7 +5,7 @@ labels: [wayfinder:grilling]
 status: open
 assignee:
 parent: "500"
-blocked_by: ["508", "510", "511", "512", "513", "514", "515", "516", "517", "518", "519"]
+blocked_by: ["508", "510", "511", "512", "513", "514", "515", "516", "517", "518", "519", "521"]
 ---
 
 ## Question
@@ -34,3 +34,4 @@ Needs the maintainer's decision: the order, and each gate.
 - [How the map of an inherited database looks](517-df2-discovery-map-prototype.md)
 - [How Phase 2 is evaluated](518-df2-evaluation.md)
 - [What the project now says it is](519-df2-product-wording.md)
+- [Keeping state without a server](521-df2-state-without-a-server.md)

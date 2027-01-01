@@ -16,7 +16,7 @@ Build a cheap, throwaway page to react to, over made-up or benchmark data:
 
 - a picture of the whole source that stays readable at that size: by entity, by Role, or by search first;
 - a claim with its Evidence and doubt, one step from the picture;
-- the documentation page they would send a colleague;
+- the document they would send a colleague, which is the main result ([ticket 505](505-df2-first-user-and-workflow.md)): one offline HTML file with each table's purpose, Keys, joins, certainty and open questions;
 - the order in which doubts are offered for review.
 
 The page's security rules stay: local only, no outside script or font, names from sources shown as text.

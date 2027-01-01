@@ -24,7 +24,10 @@ Candidates from the proposal for Phases 1 and 2:
 - generated documentation;
 - an interactive map in the page;
 - background execution;
+- state without a server, and leaving out tables and columns (both from [ticket 505](505-df2-first-user-and-workflow.md));
 - better recall for Relationships, where 0.80 still misses the 0.85 bar.
+
+[ticket 505](505-df2-first-user-and-workflow.md) found that the first workflow needs no new connector, no link between two sources, and no lineage beyond view definitions.
 
 Decide for each: in, later, or not at all, with hours and the order. They do not all fit.
 
