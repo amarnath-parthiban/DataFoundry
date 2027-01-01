@@ -56,7 +56,7 @@ Decided by the maintainer on 2027-01-01.
 | 5. Identify business entities | In |
 | 6. Identify sensitive fields | In, from names only at first, to suggest what to leave out before anything is copied |
 | 7. Discover pipeline metadata | Out |
-| 8. Lineage and dependency graph | View definitions only |
+| 8. Lineage and dependency graph | View definitions only; amended by ticket 507: first on the stretch list |
 | 9. Generate documentation | In: the main result |
 | 10. Point out uncertain Relationships | In, exists; becomes the open questions |
 

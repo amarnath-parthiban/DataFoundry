@@ -5,7 +5,7 @@ labels: [wayfinder:grilling]
 status: open
 assignee:
 parent: "500"
-blocked_by: ["507", "512"]
+blocked_by: ["507", "522"]
 ---
 
 ## Question
@@ -17,10 +17,11 @@ Is background execution needed for one person on one machine?
 - Options: keep one process with progress and a safe stop; let a failed or stopped run continue from a checkpoint; or add `apps/worker` with a queue in PostgreSQL.
 - A worker meets the condition ticket 013 set for OpenTelemetry, so that question comes with it.
 - Today a failed run stores no results, and everything is written in one transaction at the end.
+- [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) plans no hours for a worker, so a yes has to displace something.
 
 Needs the maintainer's decision: a worker yes or no. Measure a wide schema before choosing one.
 
 ## Waits for
 
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
-- [The connector contract and the first new connectors](512-df2-connector-contract.md)
+- [Measure a schema of 300 tables](522-df2-measure-a-wide-schema.md)

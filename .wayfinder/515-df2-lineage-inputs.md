@@ -17,6 +17,7 @@ Which dependencies does DataFoundry read, and how do they join the graph?
 - Pipeline Autopsy keeps its own Lineage datasets and LineageEdges. What makes one of them the same thing as a DataAsset, and who decides when names do not match?
 - Table level or column level for the first version.
 - Whether "what depends on this table" is part of Phase 2, or waits for the impact analysis of Phase 3.
+- Settled by [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): dbt and OpenLineage inputs wait for Phase 3, and view definitions are first on the stretch list. What is left is the level, and how views join the graph.
 
 Needs the maintainer's decision: the first inputs, and the level.
 

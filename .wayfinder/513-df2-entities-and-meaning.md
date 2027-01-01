@@ -17,6 +17,7 @@ What does DataFoundry claim about meaning, and how does a person check it?
 - Method: rules and statistics first. If a language model proposes a name, rule 4 (checked before use), rule 6 (an evaluation suite) and rule 11 (works without it) apply, and the grouping itself must not need the model.
 - Each claim carries Evidence, rivals, a confidence and an undecided tier, as Keys and Relationships do. What counts as Evidence for a meaning?
 - How a Verdict on an entity works when a later snapshot adds a table.
+- Settled by [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): rules only, 30 hours, built after the first trial. The trial may show that the hours belong elsewhere.
 
 Needs the maintainer's decision: what is claimed, and the model's part.
 

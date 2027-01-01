@@ -17,6 +17,7 @@ A person's task. The maintainer arranges and holds the conversations; the agent 
 - Ask whether they had only production, or also a backup, replica or test copy, and how many tables it had. [ticket 505](505-df2-first-user-and-workflow.md) assumed a copy and up to 300 tables.
 - Then let them try `datafoundry demo`, and watch. This also gives the three outside readers that roadmap item S5.5 still waits for.
 - Ask whether they could run it on a schema of their own, on their own machine, and share only scores or a list of wrong claims.
+- The first trial of a plain document on someone's own database comes after about 100 hours of building ([What fits in Phases 0 to 2](507-df2-scope-and-budget.md)). Ask there whether they miss business entities: 65 hours depend on the answer.
 
 Record no name, employer, schema or data in this public repository: only the role, what they tried, and what failed.
 

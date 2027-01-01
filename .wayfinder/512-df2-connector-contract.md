@@ -2,7 +2,7 @@
 id: "512"
 title: The connector contract and the first new connectors
 labels: [wayfinder:grilling]
-status: open
+status: closed
 assignee:
 parent: "500"
 blocked_by: ["504", "507", "509"]
@@ -24,3 +24,7 @@ Needs the maintainer's decision: the first connectors, and outside plugins yes o
 - [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md)
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)
+
+## Out of scope (2027-01-01)
+
+Closed without an answer. [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) leaves new connectors and a reworked connector interface out of Phases 0 to 2, because the first workflow needs neither. Ask again when a person's source cannot be read today. [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md) has the starting point.

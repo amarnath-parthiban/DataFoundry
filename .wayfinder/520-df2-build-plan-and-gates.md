@@ -5,7 +5,7 @@ labels: [wayfinder:grilling]
 status: open
 assignee:
 parent: "500"
-blocked_by: ["508", "510", "511", "512", "513", "514", "515", "516", "517", "518", "519", "521"]
+blocked_by: ["508", "510", "511", "513", "514", "515", "516", "517", "518", "519", "521"]
 ---
 
 ## Question
@@ -18,6 +18,7 @@ Put the answers together into work that can start.
 - For each later phase, one paragraph and the condition that opens it. The starting point is the table "Later phases" in map 500.
 
 This ticket closes the map.
+- The hours, the order, the stretch list and a second cut after eight weeks come from [What fits in Phases 0 to 2](507-df2-scope-and-budget.md).
 
 Needs the maintainer's decision: the order, and each gate.
 
@@ -26,7 +27,6 @@ Needs the maintainer's decision: the order, and each gate.
 - [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md)
 - [History: what did we know, and when](510-df2-history-and-identity.md)
 - [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md)
-- [The connector contract and the first new connectors](512-df2-connector-contract.md)
 - [Business entities and column meaning](513-df2-entities-and-meaning.md)
 - [Finding sensitive columns](514-df2-sensitive-columns.md)
 - [Lineage and dependencies in the graph](515-df2-lineage-inputs.md)

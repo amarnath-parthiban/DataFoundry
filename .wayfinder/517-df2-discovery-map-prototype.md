@@ -20,6 +20,7 @@ Build a cheap, throwaway page to react to, over made-up or benchmark data:
 - the order in which doubts are offered for review.
 
 The page's security rules stay: local only, no outside script or font, names from sources shown as text.
+- Settled by [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): the document comes first, and its first version uses only today's results. The interactive map is last on the stretch list.
 
 Needs the maintainer's reaction to the prototype.
 

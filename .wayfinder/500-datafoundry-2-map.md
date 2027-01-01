@@ -31,11 +31,11 @@ A build-ready spec for the first three phases of DataFoundry 2.0: the product di
 
 ## Order
 
-1. Takeable now: [What fits in Phases 0 to 2](507-df2-scope-and-budget.md), [Keeping state without a server](521-df2-state-without-a-server.md), [Talk to three to five data engineers](506-df2-user-conversations.md) and [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md).
+1. Takeable now: [Keeping state without a server](521-df2-state-without-a-server.md), [Talk to three to five data engineers](506-df2-user-conversations.md), [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md), [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md), [Finding sensitive columns](514-df2-sensitive-columns.md) and [Measure a schema of 300 tables](522-df2-measure-a-wide-schema.md).
 2. [Talk to three to five data engineers](506-df2-user-conversations.md) runs beside everything else.
-3. [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) makes the cut. Most of the map waits for it.
+3. [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) made the cut on 2027-01-01. Its build order decides which ticket matters first: state without a server and the wide schema, before the graph.
 4. [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md), then [History: what did we know, and when](510-df2-history-and-identity.md) and [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md).
-5. [The connector contract and the first new connectors](512-df2-connector-contract.md), [Business entities and column meaning](513-df2-entities-and-meaning.md), [Finding sensitive columns](514-df2-sensitive-columns.md) and [Lineage and dependencies in the graph](515-df2-lineage-inputs.md), in any order.
+5. [Business entities and column meaning](513-df2-entities-and-meaning.md), [Finding sensitive columns](514-df2-sensitive-columns.md) and [Lineage and dependencies in the graph](515-df2-lineage-inputs.md), in any order.
 6. [Do long runs need a worker](516-df2-long-runs.md), [How the map of an inherited database looks](517-df2-discovery-map-prototype.md), [How Phase 2 is evaluated](518-df2-evaluation.md) and [What the project now says it is](519-df2-product-wording.md), each when its own blockers close.
 7. [The build plan, and the gates for Phases 3 to 6](520-df2-build-plan-and-gates.md) closes the map.
 
@@ -48,6 +48,7 @@ Beyond the six above:
 - [Larger and badly named schemas to evaluate on](503-df2-larger-schemas.md): public schemas of 400 to 1,500 tables exist with declared keys; Evergreen, DHIS2 and OFBiz lead the shortlist.
 - [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md): keep the two ports and add capabilities and a check; object storage is the cheapest next source; view definitions are the first lineage input, at table level.
 - [The first user and the first workflow](505-df2-first-user-and-workflow.md): a data engineer who must keep an inherited database running, on a copy of it, with no server to set up. They take away a document to send, with each join's certainty and the open questions.
+- [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): 208 planned hours of the maintainer's time and 100 stretch hours. A plain document reaches one person before the graph and entities are built; view definitions, recall, changes over time and the interactive map are stretch.
 
 ## Later phases
 
@@ -62,14 +63,14 @@ An outline only. [The build plan, and the gates for Phases 3 to 6](520-df2-build
 
 ## Not yet specified
 
-- Links between two sources: how they are found and scored, once the graph's boundary is known.
-- How changes over time are shown to a person, once the history rule is known.
-- Better Relationship recall on uninformative names. Whether entity or meaning claims help it is unknown until both exist.
+- How changes over time are shown to a person, once the history rule is known. A stretch item.
+- Better Relationship recall on uninformative names. Whether entity or meaning claims help it is unknown until both exist. A stretch item.
 - How a proposed data contract would follow from accepted claims. It belongs to Phase 3, but the graph should not make it hard.
 - What a second run on a changed source should skip, once a wide schema has been measured.
 
 ## Out of scope
 
+- [The connector contract and the first new connectors](512-df2-connector-contract.md), and links between two sources: the first workflow needs neither. They return when a person's source cannot be read, or spans two databases.
 - Sign-in, roles, tenants, SSO and SCIM, Kubernetes, a managed cloud, compliance programmes and a marketplace. The limits above rule them out for this map.
 - Paid warehouses (Snowflake, BigQuery, Redshift, Databricks), until a user has one.
 - Automatic changes to production, and any write to a source.
@@ -84,7 +85,7 @@ An outline only. [The build plan, and the gates for Phases 3 to 6](520-df2-build
 | 2. Evidence Graph | [Prior art for metadata graphs with history and evidence](501-df2-metadata-graph-prior-art.md), [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md), [History: what did we know, and when](510-df2-history-and-identity.md), [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md) |
 | 3.1 Discovery engine | [Prior art for inferring business entities, column meaning and sensitive columns](502-df2-semantic-discovery-prior-art.md), [Business entities and column meaning](513-df2-entities-and-meaning.md), [Finding sensitive columns](514-df2-sensitive-columns.md), [Lineage and dependencies in the graph](515-df2-lineage-inputs.md) |
 | 3.2 to 3.5 The other four modules | [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md) now; Phases 3 and 4 |
-| 4.1 Connectors | [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md), [The connector contract and the first new connectors](512-df2-connector-contract.md) |
+| 4.1 Connectors | [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md); the contract itself is [out of scope](512-df2-connector-contract.md) for now |
 | 4.2, 4.3 Deployment, identity and security | Phase 5 |
 | 4.4 Data contracts and quality | Phase 3 |
 | 4.5 Semantic layer | [Business entities and column meaning](513-df2-entities-and-meaning.md) for entities and meaning; metrics and approved definitions in Phase 4 |

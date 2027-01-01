@@ -20,6 +20,7 @@ Which things and links are in the Evidence Graph, and what is refused?
 - The name. `GLOSSARY.md` already defines SchemaGraph, so the two terms need a clear difference.
 
 Record the terms in `GLOSSARY.md` and the boundary in an ADR.
+- Settled by [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): links between two sources are not in Phases 0 to 2. The question left is only whether the graph's shape must leave room for them.
 
 Needs the maintainer's decision: the boundary, and whether it spans sources.
 

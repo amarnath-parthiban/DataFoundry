@@ -19,6 +19,7 @@ What numbers decide whether discovery works, and on what data?
 - Which set is sealed, who writes it, and when it is opened.
 - A real schema that cannot be shared: what the owner runs, what comes back, and how the result is reported without a pass bar.
 - Time and load on the source, as well as accuracy.
+- [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) holds 25 hours for this. Relationship recall stays under its 0.85 bar for the first version and is reported as unmet.
 
 Needs the maintainer's decision: every bar, every download, and the sealed set.
 
