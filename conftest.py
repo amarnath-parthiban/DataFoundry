@@ -1,4 +1,4 @@
-"""Shared pytest setup: Hypothesis profiles and the throwaway PostgreSQL database."""
+"""Shared pytest setup: Hypothesis profiles, and app state that is never the real one."""
 
 import os
 import uuid
@@ -13,6 +13,16 @@ from sqlalchemy.engine import make_url
 settings.register_profile("dev", max_examples=100)
 settings.register_profile("ci", max_examples=500, print_blob=True)
 settings.load_profile("ci" if os.environ.get("CI") else "dev")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _never_the_real_app_state(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """No test, and no command that a test starts, may open the developer's own app state: not
+    the file in the application data folder, nor the PostgreSQL named in their shell."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("DATAFOUNDRY_STATE_DIR", str(tmp_path_factory.mktemp("app-state")))
+        patch.delenv("DATAFOUNDRY_DATABASE_URL", raising=False)
+        yield
 
 
 @pytest.fixture(scope="session")

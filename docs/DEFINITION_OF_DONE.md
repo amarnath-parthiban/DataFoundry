@@ -9,5 +9,5 @@ A change is done when all of these hold. CI checks the first four.
 5. Operations from the event catalogue in `.wayfinder/013-events-and-execution-ids.md` emit their events. Nothing logs argv, connection URLs, sample values or row data.
 6. New domain vocabulary is in `GLOSSARY.md`, and existing terms are used as defined there.
 7. A hard-to-reverse architectural choice has an ADR in `docs/adr/` (CLAUDE.md rule 7).
-8. Stored snapshots, runs, claims and Verdicts stay immutable (rule 10). Schema changes come with an Alembic revision and pass the migration drift test.
+8. Stored snapshots, runs, claims and Verdicts stay immutable (rule 10). Schema changes come with an Alembic revision and pass the migration drift test. A change to Schema Archaeologist's tables also raises the local file's version and adds its upgrade (ADR 0026).
 9. Docs that the change makes wrong are updated in the same pull request: README, CLAUDE.md commands, `docs/`.

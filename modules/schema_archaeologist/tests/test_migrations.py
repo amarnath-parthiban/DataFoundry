@@ -1,4 +1,5 @@
-"""App state on a real PostgreSQL: migrations, repositories, immutability, reflection."""
+"""App state in both databases: repositories and immutability. On a real PostgreSQL also the
+migrations and reflection."""
 
 import sqlite3
 from collections.abc import Callable, Iterator
@@ -9,21 +10,18 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, inspect, select, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import DBAPIError, InternalError
+from sqlalchemy.exc import DBAPIError, IntegrityError, InternalError
 
 from schema_archaeologist import api
+from schema_archaeologist.infrastructure import tables
 
 ALEMBIC_INI = Path(__file__).parents[3] / "alembic.ini"
-
-
-@pytest.fixture(scope="module")
-def app_url(postgres_url: str) -> str:
-    config = Config(ALEMBIC_INI)
-    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
-    command.upgrade(config, "head")
-    return postgres_url
+# A test that only PostgreSQL can answer, on the same app state as the tests of both.
+on_postgres = pytest.mark.parametrize(
+    "app_state", [pytest.param("postgres", marks=pytest.mark.postgres)], indirect=True
+)
 
 
 @pytest.fixture(scope="module")
@@ -59,28 +57,63 @@ def source_schema(engine: Engine) -> str:
     return "shop"
 
 
-def _snapshot_twice(app_url: str) -> tuple[api.Adapters, api.SnapshotResult, api.SnapshotResult]:
-    """Register the test database itself as a source and snapshot it twice."""
-    adapters = api.connect(app_url)
-    url = make_url(app_url)
+@pytest.fixture(scope="module")
+def shop(
+    app_state: tuple[api.Adapters, Engine],
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[str, str | None]:
+    """The URL and password of a source: the PostgreSQL test database itself, with its `shop`
+    schema, or a SQLite file."""
+    if app_state[1].dialect.name == "postgresql":
+        request.getfixturevalue("source_schema")
+        url = make_url(request.getfixturevalue("app_url"))
+        password = url.password if isinstance(url.password, str) else None
+        return url._replace(password=None).render_as_string(hide_password=False), password
+    path = tmp_path_factory.mktemp("source") / "shop.db"
+    with sqlite3.connect(path) as connection:
+        connection.executescript("""
+            CREATE TABLE customer (id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL);
+            CREATE TABLE orders (
+                id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customer (id)
+            );
+            INSERT INTO customer VALUES (1, 'a@x'), (2, 'b@x');
+            INSERT INTO orders VALUES (1, 1), (2, 1), (3, 2);
+        """)
+    connection.close()
+    return f"sqlite:///{path.as_posix()}", None
+
+
+def test_snapshot_round_trips_and_is_unchanged(
+    app_state: tuple[api.Adapters, Engine], shop: tuple[str, str | None]
+) -> None:
+    adapters, _ = app_state
     source = api.add_source(
         adapters,
         name=f"self-{uuid4().hex[:8]}",
-        url=url._replace(password=None).render_as_string(hide_password=False),
-        password_env="TEST_PASSWORD",  # noqa: S106 (a variable name)
+        url=shop[0],
+        password_env="TEST_PASSWORD" if shop[1] else None,
     )
-    password = url.password if isinstance(url.password, str) else None
-    first = api.take_snapshot(adapters, source, password)
-    return adapters, first, api.take_snapshot(adapters, source, password)
+    first = api.take_snapshot(adapters, source, shop[1])
+    assert api.take_snapshot(adapters, source, shop[1]).unchanged
+    assert api.get_snapshot(adapters, first.snapshot.id) == first.snapshot
+    assert api.get_source(adapters, source.name) == source
 
 
 @pytest.mark.postgres
-def test_postgres_snapshot_round_trips_and_is_unchanged(app_url: str, source_schema: str) -> None:
-    adapters, first, again = _snapshot_twice(app_url)
-
-    assert again.unchanged
-    assert api.get_snapshot(adapters, first.snapshot.id) == first.snapshot
-    structure = first.snapshot.structure
+def test_postgres_structure_is_read(app_url: str, source_schema: str) -> None:
+    url = make_url(app_url)
+    source = api.DataSource(
+        id=uuid4(),
+        workspace_id=uuid4(),
+        name="self",
+        kind=api.SourceKind.POSTGRESQL,
+        url=url._replace(password=None).render_as_string(hide_password=False),
+        password_env=None,
+        added_at=datetime.now(UTC),
+    )
+    password = url.password if isinstance(url.password, str) else None
+    structure = api.in_memory().reader.read(source, password)
     names = {a.qualified_name: a.kind for a in structure.assets}
     assert names["shop.big_orders"] == "view"
     assert names["public.schema_snapshot"] == "table"
@@ -112,16 +145,13 @@ def test_source_connection_is_read_only(app_url: str) -> None:
 
 
 @pytest.fixture(scope="module")
-def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
-    """A completed run on the test database, so every immutable table has rows."""
-    adapters = api.connect(app_url)
-    url = make_url(app_url)
-    source = api.add_source(
-        adapters,
-        name=f"analyzed-{uuid4().hex[:8]}",
-        url=url._replace(password=None).render_as_string(hide_password=False),
-    )
-    password = url.password if isinstance(url.password, str) else None
+def analyzed(
+    app_state: tuple[api.Adapters, Engine], shop: tuple[str, str | None]
+) -> api.AnalysisRun:
+    """A completed run, so every immutable table has rows."""
+    adapters, _ = app_state
+    url, password = shop
+    source = api.add_source(adapters, name=f"analyzed-{uuid4().hex[:8]}", url=url)
     api.take_snapshot(adapters, source, password)
     run = api.analyze(adapters, source, password, trace_id="0" * 32)
     assert api.get_run(adapters, run.id) == run
@@ -135,7 +165,6 @@ def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
     return run
 
 
-@pytest.mark.postgres
 @pytest.mark.parametrize(
     "table", ["schema_snapshot", "analysis_run", "column_profile", "claim", "verdict"]
 )
@@ -144,12 +173,23 @@ def analyzed(app_url: str, source_schema: str) -> api.AnalysisRun:
     [
         "UPDATE {table} SET {column} = {column}",
         "DELETE FROM {table}",
-        "TRUNCATE {table} CASCADE",
+        # The third way to lose a row, which only one of the two databases has.
+        {
+            "postgresql": "TRUNCATE {table} CASCADE",
+            "sqlite": "INSERT OR REPLACE INTO {table} SELECT * FROM {table}",
+        },
     ],
+    ids=["update", "delete", "truncate-or-replace"],
 )
 def test_snapshots_runs_and_profiles_cannot_be_changed(
-    engine: Engine, analyzed: api.AnalysisRun, table: str, statement: str
+    app_state: tuple[api.Adapters, Engine],
+    analyzed: api.AnalysisRun,
+    table: str,
+    statement: str | dict[str, str],
 ) -> None:
+    _, engine = app_state
+    if isinstance(statement, dict):
+        statement = statement[engine.dialect.name]
     column = {
         "schema_snapshot": "content_hash",
         "analysis_run": "status",
@@ -159,6 +199,23 @@ def test_snapshots_runs_and_profiles_cannot_be_changed(
     sql = statement.format(table=table, column=column)
     with engine.begin() as connection, pytest.raises(DBAPIError, match="append-only"):
         connection.execute(text(sql))
+
+
+def test_a_source_and_the_workspace_may_change_but_a_used_one_stays(
+    app_state: tuple[api.Adapters, Engine], analyzed: api.AnalysisRun
+) -> None:
+    """The other two tables have no trigger, in either database (ADR 0003)."""
+    adapters, engine = app_state
+    unused = api.add_source(adapters, name=f"unused-{uuid4().hex[:8]}", url="sqlite:///none.db")
+    with engine.begin() as connection:
+        connection.execute(text("UPDATE workspace SET name = name"))
+        connection.execute(text("UPDATE data_source SET name = name"))
+        connection.execute(
+            text("DELETE FROM data_source WHERE name = :name"), {"name": unused.name}
+        )
+    assert unused.id not in {s.id for s in api.list_sources(adapters)}
+    with engine.begin() as connection, pytest.raises(IntegrityError, match=r"(?i)foreign key"):
+        connection.execute(text("DELETE FROM data_source"))
 
 
 @pytest.mark.postgres
@@ -215,7 +272,7 @@ def test_duckdb_probe_reads_postgres_read_only(
     assert email.is_unique
 
 
-@pytest.mark.postgres
+@on_postgres
 def test_verdict_revision_downgrades_and_upgrades(app_url: str, analyzed: api.AnalysisRun) -> None:
     """0002 only adds the verdict table: going back to 0001 and forward again keeps the rest."""
     config = Config(ALEMBIC_INI)
@@ -235,7 +292,7 @@ def test_verdict_revision_downgrades_and_upgrades(app_url: str, analyzed: api.An
 
 @pytest.mark.postgres
 def test_production_revision_leaves_existing_sources_unmarked(app_url: str) -> None:
-    """0015 marks no source that was registered before it, and the flag is stored and cleared."""
+    """0015 marks no source that was registered before it."""
     adapters = api.connect(app_url)
     name = f"marked-{uuid4().hex[:8]}"
     source = api.add_source(adapters, name=name, url="sqlite:///shop.db", production=True)
@@ -246,8 +303,15 @@ def test_production_revision_leaves_existing_sources_unmarked(app_url: str) -> N
     command.upgrade(config, "head")
 
     assert not api.readable_source(adapters, name).production
-    marked = api.mark_source(adapters, name, production=True)
-    assert api.get_source(adapters, name) == marked == source
+
+
+def test_the_production_mark_is_stored_and_cleared(
+    app_state: tuple[api.Adapters, Engine],
+) -> None:
+    adapters, _ = app_state
+    name = f"marked-{uuid4().hex[:8]}"
+    source = api.add_source(adapters, name=name, url="sqlite:///shop.db", production=True)
+    assert api.get_source(adapters, name) == source
     with pytest.raises(api.ProductionSourceError):
         api.readable_source(adapters, name)
     api.mark_source(adapters, name, production=False)
@@ -255,19 +319,21 @@ def test_production_revision_leaves_existing_sources_unmarked(app_url: str) -> N
     assert [s.production for s in api.list_sources(adapters) if s.name == name] == [False]
 
 
-@pytest.mark.postgres
-def test_claim_kind_revision_refuses_unknown_kinds_and_downgrades(
-    app_url: str, engine: Engine, analyzed: api.AnalysisRun
+def test_an_unknown_claim_kind_is_refused(
+    app_state: tuple[api.Adapters, Engine], analyzed: api.AnalysisRun
 ) -> None:
-    """0005 only adds the check on claim kinds: role claims are stored, an unknown kind is
-    refused, and going back to 0004 and forward again drops and restores the check."""
-    copy = (
-        "INSERT INTO claim (id, run_id, data_source_id, kind, subject, subject_key, confidence,"
-        " evidence) SELECT gen_random_uuid(), run_id, data_source_id, 'guess', subject,"
-        " subject_key, confidence, evidence FROM claim WHERE kind = 'role' LIMIT 1"
-    )
-    with engine.begin() as connection, pytest.raises(DBAPIError, match="ck_claim_kind"):
-        connection.execute(text(copy))
+    _, engine = app_state
+    with engine.begin() as connection:
+        row = connection.execute(select(tables.claim).limit(1)).mappings().one()
+        copy = {**row, "id": uuid4(), "kind": "guess"}
+        with pytest.raises(DBAPIError, match="ck_claim_kind"):
+            connection.execute(tables.claim.insert().values(**copy))
+
+
+@pytest.mark.postgres
+def test_claim_kind_revision_downgrades(app_url: str, engine: Engine) -> None:
+    """0005 only adds the check on claim kinds: going back to 0004 and forward again drops and
+    restores it."""
     config = Config(ALEMBIC_INI)
     config.set_main_option("sqlalchemy.url", app_url.replace("%", "%%"))
     exists = text("SELECT count(*) FROM pg_constraint WHERE conname = 'ck_claim_kind'")
@@ -279,9 +345,8 @@ def test_claim_kind_revision_refuses_unknown_kinds_and_downgrades(
         assert connection.execute(exists).scalar() == 1
 
 
-@pytest.mark.postgres
 def test_a_run_without_values_leaves_no_source_value_in_any_table(
-    app_url: str, tmp_path: Path
+    app_state: tuple[api.Adapters, Engine], tmp_path: Path
 ) -> None:
     """Every table and column of the app database is searched, not only the ones known to matter."""
     mark = f"zq{uuid4().hex}"
@@ -294,34 +359,27 @@ def test_a_run_without_values_leaves_no_source_value_in_any_table(
         people = [(f"{mark}-{i}@x", codes[i % 9][0]) for i in range(40)]
         connection.executemany("INSERT INTO person VALUES (?, ?)", people)
     connection.close()
-    adapters = api.connect(app_url)
+    adapters, engine = app_state
     name = f"marked-{uuid4().hex[:8]}"
     source = api.add_source(adapters, name=name, url=f"sqlite:///{path.as_posix()}")
     api.take_snapshot(adapters, source, None)
-    engine = create_engine(app_url)
 
     def holding() -> set[str]:
         with engine.connect() as connection:
-            tables = connection.exec_driver_sql(
-                "SELECT quote_ident(table_schema) || '.' || quote_ident(table_name)"
-                " FROM information_schema.tables"
-                " WHERE table_type = 'BASE TABLE'"
-                " AND table_schema NOT IN ('pg_catalog', 'information_schema')"
-            ).scalars()
+            schemas = set(inspect(connection).get_schema_names()) - {"information_schema"}
             return {
-                table
-                for table in tables
-                if connection.execute(
-                    text(f"SELECT EXISTS (SELECT 1 FROM {table} t WHERE t::text LIKE :mark)"),  # noqa: S608
-                    {"mark": f"%{mark}%"},
-                ).scalar_one()
+                f"{schema}.{table}"
+                for schema in schemas
+                for table in inspect(connection).get_table_names(schema)
+                if mark
+                in str(connection.exec_driver_sql(f'SELECT * FROM {schema}."{table}"').all())  # noqa: S608
             }
 
     api.analyze(adapters, source, None, trace_id="0" * 32, store_values=False)
     assert holding() == set()
     api.analyze(adapters, source, None, trace_id="0" * 32)
-    assert len(holding()) == 1  # the search does find a stored value: the profiles
-    engine.dispose()
+    (found,) = holding()  # the search does find a stored value
+    assert found.endswith(".column_profile")
 
 
 @pytest.mark.postgres

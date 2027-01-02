@@ -1,16 +1,22 @@
-"""Shared fixtures: a small declared database standing in for a benchmark."""
+"""Shared fixtures: both kinds of app database, and a small declared database standing in for a
+benchmark."""
 
 import sqlite3
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, create_engine
 
+from schema_archaeologist import api
 from schema_archaeologist.domain.profiles import InclusionCandidate
 from schema_archaeologist.domain.sources import DataSource
 from schema_archaeologist.domain.structure import AssetStructure, ColumnStructure
 from schema_archaeologist.evaluation import benchmarks
 from schema_archaeologist.evaluation.strip import strip_sqlite
+from schema_archaeologist.infrastructure.local_state import open_state
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.reflection import SqlAlchemySchemaReader
 
@@ -34,6 +40,32 @@ def _prior_model() -> Iterator[None]:
             "schema_archaeologist.infrastructure.models.DEFAULT_MODEL", "sa-prior-0.2.0.dev0.json"
         )
         yield
+
+
+@pytest.fixture(scope="session")
+def app_url(postgres_url: str, repo_root: Path) -> str:
+    """A migrated PostgreSQL app database."""
+    config = Config(repo_root / "alembic.ini")
+    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
+    command.upgrade(config, "head")
+    return postgres_url
+
+
+@pytest.fixture(
+    scope="module", params=["sqlite", pytest.param("postgres", marks=pytest.mark.postgres)]
+)
+def app_state(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Iterator[tuple[api.Adapters, Engine]]:
+    """App state in each database that can hold it (ADR 0026), and a way round the repositories."""
+    if request.param == "sqlite":
+        path = tmp_path_factory.mktemp("state") / "state.db"
+        adapters, engine = api.connect_file(path), open_state(path)
+    else:
+        url: str = request.getfixturevalue("app_url")
+        adapters, engine = api.connect(url), create_engine(url)
+    yield adapters, engine
+    engine.dispose()
 
 
 @pytest.fixture

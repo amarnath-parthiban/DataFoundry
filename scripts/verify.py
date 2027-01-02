@@ -1009,6 +1009,8 @@ def main() -> int:
     v = Verifier(postgres_url=options.postgres_url)
     with tempfile.TemporaryDirectory(prefix="datafoundry-verify-") as temporary:
         work = Path(temporary)
+        # No command here may open the person's own local app state (ADR 0026).
+        os.environ["DATAFOUNDRY_STATE_DIR"] = str(work / "state")
         for stage in stages:
             print(f"== {stage}", flush=True)
             began = time.perf_counter()

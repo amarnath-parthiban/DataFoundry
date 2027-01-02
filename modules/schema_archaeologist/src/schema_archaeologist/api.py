@@ -1,6 +1,8 @@
 """Schema Archaeologist's public interface. Nothing outside the module imports anything else."""
 
-from sqlalchemy import create_engine
+from pathlib import Path
+
+from sqlalchemy import Engine, create_engine
 
 from ai import ModelReply, ModelUnavailableError
 from ai.ollama import OllamaNarrator
@@ -75,6 +77,7 @@ from schema_archaeologist.evaluation.narration import (
 )
 from schema_archaeologist.evaluation.postgres import prepare_postgres
 from schema_archaeologist.infrastructure.catalog_reader import SourceSchemaReader
+from schema_archaeologist.infrastructure.local_state import open_state, state_copies
 from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.report import (
@@ -87,10 +90,10 @@ from schema_archaeologist.infrastructure.repositories import (
     InMemoryRunRepository,
     InMemorySnapshotRepository,
     InMemoryVerdictRepository,
-    PostgresDataSourceRepository,
-    PostgresRunRepository,
-    PostgresSnapshotRepository,
-    PostgresVerdictRepository,
+    SqlDataSourceRepository,
+    SqlRunRepository,
+    SqlSnapshotRepository,
+    SqlVerdictRepository,
 )
 from schema_archaeologist.infrastructure.shadow import validate_on_shadow
 from schema_archaeologist.infrastructure.tables import metadata
@@ -99,15 +102,23 @@ from schema_archaeologist.infrastructure.tables import metadata
 def connect(database_url: str) -> Adapters:
     """The default adapters: PostgreSQL app state at `database_url`, each source kind's reader."""
     # A failed statement's error, which the CLI logs, must not quote a Verdict's note or name.
-    engine = create_engine(database_url, hide_parameters=True)
+    return _sql_adapters(create_engine(database_url, hide_parameters=True))
+
+
+def connect_file(path: Path) -> Adapters:
+    """The same adapters over local app state: one SQLite file, made on first use (ADR 0026)."""
+    return _sql_adapters(open_state(path))
+
+
+def _sql_adapters(engine: Engine) -> Adapters:
     model, model_sha256 = load_model()
     return Adapters(
-        sources=PostgresDataSourceRepository(engine),
-        snapshots=PostgresSnapshotRepository(engine),
+        sources=SqlDataSourceRepository(engine),
+        snapshots=SqlSnapshotRepository(engine),
         reader=SourceSchemaReader(),
         probe=DuckDbDataProbe(),
-        runs=PostgresRunRepository(engine),
-        verdicts=PostgresVerdictRepository(engine),
+        runs=SqlRunRepository(engine),
+        verdicts=SqlVerdictRepository(engine),
         model=model,
         model_sha256=model_sha256,
     )
@@ -181,6 +192,7 @@ __all__ = [
     "benchmark_names",
     "build_report",
     "connect",
+    "connect_file",
     "diff_runs",
     "diff_snapshots",
     "engine_parity",
@@ -211,6 +223,7 @@ __all__ = [
     "record_verdict",
     "render",
     "schema_graph",
+    "state_copies",
     "take_snapshot",
     "type_family",
     "validate_on_shadow",

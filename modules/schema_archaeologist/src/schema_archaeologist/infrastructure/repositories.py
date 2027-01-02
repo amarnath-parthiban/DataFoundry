@@ -1,5 +1,5 @@
-"""PostgreSQL and in-memory repositories. Neither offers update or delete (rule 10),
-except of a DataSource's production flag."""
+"""SQL (PostgreSQL or the local SQLite file) and in-memory repositories. Neither offers update
+or delete (rule 10), except of a DataSource's production flag."""
 
 from collections.abc import Sequence
 from typing import Any
@@ -25,7 +25,7 @@ from schema_archaeologist.infrastructure.tables import (
 )
 
 
-class PostgresDataSourceRepository:
+class SqlDataSourceRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
@@ -58,7 +58,7 @@ class PostgresDataSourceRepository:
         return None if row is None else DataSource.model_validate(dict(row))
 
 
-class PostgresSnapshotRepository:
+class SqlSnapshotRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
@@ -136,7 +136,7 @@ class InMemorySnapshotRepository:
         return sorted(mine, key=lambda s: s.taken_at, reverse=True)
 
 
-class PostgresRunRepository:
+class SqlRunRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
@@ -289,7 +289,7 @@ class InMemoryRunRepository:
         return sorted(self._runs.values(), key=lambda r: r.started_at, reverse=True)
 
 
-class PostgresVerdictRepository:
+class SqlVerdictRepository:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 

@@ -697,9 +697,15 @@ def test_generate_writes_a_dataset_and_logs_its_events(
     assert "No SyntheticDataset" in capsys.readouterr().err
 
 
-@pytest.fixture(params=["memory", pytest.param("postgres", marks=pytest.mark.postgres)])
-def backend(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
-    """App state in memory, as `app_state` sets it, or in a migrated PostgreSQL."""
+@pytest.fixture(params=["memory", "file", pytest.param("postgres", marks=pytest.mark.postgres)])
+def backend(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """App state in memory, as `app_state` sets it, in the local file, or in a migrated PostgreSQL.
+    The file holds Schema Archaeologist's only."""
+    if request.param == "file":
+        file = api.connect_file(tmp_path / "state" / "state.db")
+        monkeypatch.setattr(main, "adapters", lambda: file)
     if request.param == "postgres":
         url: str = request.getfixturevalue("postgres_url")
         config = Config(Path(__file__).parents[3] / "alembic.ini")

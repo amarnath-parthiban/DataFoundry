@@ -138,7 +138,7 @@ Each is a recorded run that you can repeat, not a mock-up, and its page says wha
 
 ## Technology
 
-Python 3.13 in a [uv](https://docs.astral.sh/uv/) workspace. Pydantic, SQLAlchemy and Alembic over PostgreSQL 18 for app state, and DuckDB for analytics. Typer for the command line. FastAPI and a React and TypeScript page for local review. sqlglot compiles Intents, Schemathesis tests APIs, and OpenLineage describes pipeline runs. Ollama runs the optional local model.
+Python 3.13 in a [uv](https://docs.astral.sh/uv/) workspace. Pydantic, SQLAlchemy and Alembic over PostgreSQL 18 for app state, or a SQLite file for Schema Archaeologist, and DuckDB for analytics. Typer for the command line. FastAPI and a React and TypeScript page for local review. sqlglot compiles Intents, Schemathesis tests APIs, and OpenLineage describes pipeline runs. Ollama runs the optional local model.
 
 The public website is static: [`apps/site`](apps/site/) generates it from the report files, with no framework, no web font and no request to another host.
 
@@ -153,7 +153,7 @@ uv sync
 uv run datafoundry --version
 ```
 
-That is enough for the demos. The `datafoundry` commands also keep history in PostgreSQL, and the repository has a Docker Compose file for it:
+That is enough for the demos and for Schema Archaeologist, which keeps its history in [a file on your machine](docs/USAGE.md#the-local-app-state). The other four modules' commands keep theirs in PostgreSQL, and the repository has a Docker Compose file for it. Once its address is set, Schema Archaeologist uses it too, and starts empty there:
 
 1. Copy `.env.example` to `.env` and choose both passwords.
 2. Run `docker compose up -d`. On Windows, run it inside WSL2 and keep a WSL terminal open: WSL stops the VM, and PostgreSQL with it, when no session is left.
@@ -189,7 +189,7 @@ uv run python scripts/demo_autopsy.py ../demo-autopsy            # a late input,
 
 Open `../demo-platform/investigation/investigation.html` first: it names the Step that failed, and why.
 
-With the app database set up, analyze a database of your own:
+Then analyze a database of your own. This needs no server either, and your Verdicts are still there the next day:
 
 ```sh
 uv run datafoundry source add shop sqlite:///path/to/shop.db
@@ -234,7 +234,7 @@ Each module has a versioned set of cases with known answers and a versioned pass
 
 All five modules are released. [docs/STATUS.md](docs/STATUS.md) lists each one's features and releases.
 
-- **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker, whose development runs are on the scorecard, marked as unreleased. Also `datafoundry demo`, a form that builds an Intent, a Schema Archaeologist check step for a pipeline, and an Intent's result written to a new DuckDB or SQLite file.
+- **On `main`, not released:** a sixth benchmark database for Schema Archaeologist, and replay with earlier requests for ContractBreaker, whose development runs are on the scorecard, marked as unreleased. Also `datafoundry demo`, Schema Archaeologist without a database server, a form that builds an Intent, a Schema Archaeologist check step for a pipeline, and an Intent's result written to a new DuckDB or SQLite file.
 - **Tried and not released:** a third prompt for Intent Compiler. It met every development bar and missed both on a new sealed set of 60 questions, so the second prompt stays. [Its result](https://amarnath-parthiban.github.io/DataFoundry/scorecard.html#ic-prompt-version-3) is on the scorecard too.
 - **Measured and dropped:** name embeddings, recalibration from Verdicts, SDV as the default and more, with their numbers, in [`reports/did-not-work.html`](reports/did-not-work.html).
 - **Open research:** see the [open issues](https://github.com/amarnath-parthiban/DataFoundry/issues), where an idea that needs a decision first is labelled `needs-decision`.

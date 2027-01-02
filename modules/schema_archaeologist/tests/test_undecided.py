@@ -6,10 +6,9 @@ import logging
 from pathlib import Path
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from hypothesis import given
 from hypothesis import strategies as st
+from sqlalchemy import Engine
 
 from schema_archaeologist import api
 from schema_archaeologist.domain.candidates import KeyCandidate
@@ -29,7 +28,6 @@ from schema_archaeologist.infrastructure.repositories import (
     _run,
 )
 
-ALEMBIC_INI = Path(__file__).parents[3] / "alembic.ini"
 MODEL, MODEL_SHA256 = load_model()
 CONFIG = api.RunConfig(model=MODEL, model_sha256=MODEL_SHA256)
 NOTHING = api.SnapshotStructure(assets=())
@@ -297,14 +295,10 @@ def test_the_report_lists_them_in_their_own_section(analyzed: Analyzed, tmp_path
     ) == report.model_copy(update={"undecided": []})
 
 
-@pytest.mark.postgres
-def test_postgresql_stores_both_tiers_and_takes_a_verdict_on_an_undecided_claim(
-    postgres_url: str, school: tuple[benchmarks.Benchmark, Path]
+def test_each_database_stores_both_tiers_and_takes_a_verdict_on_an_undecided_claim(
+    app_state: tuple[api.Adapters, Engine], school: tuple[benchmarks.Benchmark, Path]
 ) -> None:
-    config = Config(ALEMBIC_INI)
-    config.set_main_option("sqlalchemy.url", postgres_url.replace("%", "%%"))
-    command.upgrade(config, "head")
-    adapters = api.connect(postgres_url)
+    adapters, _ = app_state
     source = api.add_source(
         adapters, name="undecided-claims", url=f"sqlite:///{school[1].as_posix()}"
     )

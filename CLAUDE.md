@@ -19,6 +19,7 @@ Run from the repo root (uv workspace, Python 3.13):
 - `uv run pytest -m browser` — the built page in Chromium, over in-memory state. Needs `npm ci` and `npm run build` in `apps/web`, and once `uv run playwright install chromium`. CI runs it on every pull request.
 - `uv run python scripts/verify.py` — every check plus a CLI end-to-end run on a scratch database; see `docs/VERIFICATION.md`.
 - `uv run alembic upgrade head` — apply migrations to `DATAFOUNDRY_DATABASE_URL`. Only when the user asks (rule 9).
+- Without `DATAFOUNDRY_DATABASE_URL`, Schema Archaeologist's commands use the user's own state file: set `DATAFOUNDRY_STATE_DIR` to a temporary folder for a trial run. The test suite does.
 - `npm ci`, `npm run dev` and `npm run build` (type check and bundle) in `apps/web` — the page over `uv run datafoundry serve`. The build in `apps/web/dist` is committed (ADR 0025): commit it with every page change; CI compares it.
 - `uv run datafoundry-site` — rebuild the public website, `reports/scorecard.json` and the README's results after a change to `reports/catalog.json`, a report or `apps/site` (ADR 0023). `--check` only compares; a test does the same. Never edit the generated pages by hand.
 - `docker compose up -d` — PostgreSQL 18 on `127.0.0.1:5432`. On Windows, run it inside WSL2 and keep a WSL session open, or the VM stops. Use `127.0.0.1` in URLs, not `localhost`.
@@ -39,7 +40,7 @@ An AI-assisted data engineering and operational intelligence platform: one modul
 ## Architecture
 
 - Modular monolith with independently executable workers. Do not split into microservices.
-- Stack: Python, Pydantic v2, SQLAlchemy 2, Alembic; Typer CLI (`datafoundry`) plus static HTML reports; a local FastAPI app and a React + TypeScript page (Vite) over it, read-only plus Verdicts (`.wayfinder/019-local-http-api.md`); PostgreSQL for app state, DuckDB for analytics; Ollama for local LLM inference; OpenLineage for pipeline events (Dagster and OpenTelemetry stay deferred until a module needs them, `.wayfinder/006-phase1-stack.md`). Everything runs locally at $0.
+- Stack: Python, Pydantic v2, SQLAlchemy 2, Alembic; Typer CLI (`datafoundry`) plus static HTML reports; a local FastAPI app and a React + TypeScript page (Vite) over it, read-only plus Verdicts (`.wayfinder/019-local-http-api.md`); PostgreSQL for app state, or a local SQLite file for Schema Archaeologist alone (ADR 0026), DuckDB for analytics; Ollama for local LLM inference; OpenLineage for pipeline events (Dagster and OpenTelemetry stay deferred until a module needs them, `.wayfinder/006-phase1-stack.md`). Everything runs locally at $0.
 - Layout (create directories as needed, not all at once):
   - `apps/` — `cli` (composition root for `datafoundry`), `api` (the HTTP API `datafoundry serve` runs), `web` (its page), `site` (generates the public website in `reports/`), later `worker`
   - `packages/` — code two or more modules share: `ai`, `report_kit`, `source_access`
@@ -58,7 +59,7 @@ An AI-assisted data engineering and operational intelligence platform: one modul
 6. Every AI-dependent feature has an evaluation suite: versioned dataset, expected outcome, success criterion, model/config versions, latency, failure classification.
 7. Every architectural change has a documented reason (ADR).
 8. External integrations sit behind adapters.
-9. Destructive actions require explicit authorization. Default to read-only DB access; ask before migrations.
+9. Destructive actions require explicit authorization. Default to read-only DB access; ask before migrations. One exception: the local app state file is upgraded without asking, after a copy is saved (ADR 0026).
 10. Immutability: schema snapshots and dataset versions are immutable, execution events are append-only, findings keep their evidence. Never overwrite prior runs or incident data.
 11. The platform must work without an LLM. Profiling, generation, testing, deterministic workflows, and event-based reconstruction must still function when Ollama is down.
 12. Do not build a custom data catalog or fuzzing engine.
