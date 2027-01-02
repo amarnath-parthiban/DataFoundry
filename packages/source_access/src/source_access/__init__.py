@@ -10,8 +10,8 @@ import duckdb
 from sqlalchemy.engine import make_url
 
 ALIAS = "src"
-# Server kinds: DuckDB extension and secret type, and default port.
-_SERVERS = {"postgresql": ("postgres", 5432), "mysql": ("mysql", 3306)}
+# Server kinds: DuckDB extension and secret type, its settings' prefix, and default port.
+_SERVERS = {"postgresql": ("postgres", "pg", 5432), "mysql": ("mysql", "mysql", 3306)}
 # Folder sources: each file with one of these suffixes is a view, read by this function.
 _FILE_READERS = {".parquet": "read_parquet", ".csv": "read_csv"}
 
@@ -59,8 +59,11 @@ def attach_read_only(
         return
     if kind not in _SERVERS:
         raise ValueError(f"Unsupported source kind {kind!r}.")
-    server, port = _SERVERS[kind]
+    server, prefix, port = _SERVERS[kind]
     load_extension(connection, server)
+    # Read at ATTACH. Left on, DuckDB 2 runs a whole query on the server, where the caller's
+    # memory limit does not hold and an interrupt does not stop it.
+    connection.execute(f"SET {prefix}_enable_remote_pushdown = false")
     options = {
         "HOST": parsed.host or "127.0.0.1",
         "PORT": str(parsed.port or port),
