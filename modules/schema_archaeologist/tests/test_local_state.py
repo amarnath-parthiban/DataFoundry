@@ -1,6 +1,7 @@
 """The local app state's file: first use, versions, and two programs at once (ADR 0026). What it
 stores and refuses is tested with PostgreSQL in test_migrations.py."""
 
+import hashlib
 import logging
 import sqlite3
 import stat
@@ -45,6 +46,27 @@ def test_the_first_use_makes_the_file_and_says_what_it_holds(
     if sys.platform != "win32":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
         assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
+
+
+def test_a_change_to_the_tables_needs_a_new_version_of_the_file(tmp_path: Path) -> None:
+    """The migrations' drift test, for the file: changed tables with the same `VERSION` would
+    leave every file that people already have without the change."""
+    path = tmp_path / "state.db"
+    api.connect_file(path)
+    with closing(sqlite3.connect(path)) as connection:
+        objects = connection.execute(
+            "SELECT type, name, tbl_name FROM sqlite_master WHERE type <> 'index' OR sql NOT NULL"
+            " ORDER BY name"
+        ).fetchall()
+        columns = [
+            (table, *connection.execute(f"PRAGMA table_info({table})").fetchall())
+            for kind, table, _ in objects
+            if kind == "table"
+        ]
+    digest = hashlib.sha256(repr((objects, columns)).encode()).hexdigest()[:12]
+    assert (local_state.VERSION, digest) == (1, "f4ba51c5a901"), (
+        "Raise VERSION, add the statements from the version before to UPGRADES, then pin this hash."
+    )
 
 
 def test_an_older_file_is_upgraded_after_a_copy(
