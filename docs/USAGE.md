@@ -42,6 +42,7 @@ Register a reader role on a non-production copy. A live database you want listed
 - `analyze` also keeps the Keys and Relationships it nearly selected, as undecided claims. `report` lists them with their Evidence and the reason, apart from the selected ones, and `verdict accept` or `verdict reject` works on them too. Until you accept one, no other module uses it, and `export` leaves it out in any case.
 - `export` writes DDL for PostgreSQL and SQLite sources, and DBML or Mermaid for any. It never touches the source. `--validate` creates the snapshot's tables in an empty scratch database of the same kind, applies the DDL and rolls it all back. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so its DDL rebuilds each table: apply it to a copy.
 - `analyze` reads a PostgreSQL, MySQL or MariaDB source at one moment: a row written while it copies the tables is in none of the copies. A SQLite, DuckDB or file source is read table by table, so a row written meanwhile can look like an orphan. Analyze a copy of a file that something else is writing to.
+- A DuckDB file source can be written by DuckDB 1 or 2. A table in a nested schema, which only DuckDB 2 can make, is not supported: `analyze` stops with a catalog error.
 - `analyze --no-values` stores no value read from the source. Without it, a run keeps each column's minimum and maximum, and a stored run cannot be changed. The claims are the same either way. See [the threat model](THREAT_MODEL.md#raw-values) for what is still stored.
 - `analyze --narrate` asks a local Ollama model (`qwen3:8b`, pinned by digest) to explain each selected Relationship. An explanation is kept only if every number and name in it is in the Evidence; without Ollama the run completes without one.
 
@@ -66,7 +67,7 @@ uv run datafoundry dataset diff <old-id> <new-id>                    # lineage, 
 uv run datafoundry dataset eval                                      # six benchmarks, three seeds each
 ```
 
-- The same seed gives the same file. The privacy measurements are not a privacy guarantee: see the [threat model](THREAT_MODEL.md).
+- The same seed gives the same file. A Parquet file also names the DuckDB version that wrote it, so after a DuckDB upgrade its bytes differ and its rows do not. The privacy measurements are not a privacy guarantee: see the [threat model](THREAT_MODEL.md).
 - SDV is an optional generator for comparison, never a core dependency ([ADR 0011](adr/0011-sdv-as-an-optional-generator.md)). It is under the Business Source License 1.1, not an open-source licence: `uv sync --extra sdv` accepts its terms. On seeds 0 to 2 it passes the bar on 2 of 5 databases to the copula's 3, copies rare combinations more often and takes about twice as long ([comparison](../reports/mirage/sdv-comparison/comparison.md)).
 - An experimental generator adds differentially private noise to the modelled columns' value shares and rank correlations: `generate <run-id> --generator dp --epsilon 2`. What it does not cover is listed in [ADR 0013](adr/0013-dp-generator-stays-an-experiment.md); its curves are in [`reports/mirage/dp-experiment/`](../reports/mirage/dp-experiment/curves.md).
 
@@ -144,7 +145,7 @@ uv run datafoundry intent plan <plan-id> --out ~/plan       # plan.json and plan
 uv run datafoundry intent report <run-id>                   # plan_run.json and plan_run.html; no rows
 ```
 
-An `export` Step writes `data.<format>` into a new folder under `--out`. Its `format` is `csv` (the default), `parquet`, `duckdb` or `sqlite`. The last two make a new database file with one table, `data`:
+An `export` Step writes `data.<format>` into a new folder under `--out`. Its `format` is `csv` (the default), `parquet`, `duckdb` or `sqlite`. The last two make a new database file with one table, `data`. DuckDB versions before 2.0 cannot open the `duckdb` one:
 
 ```yaml
 - {name: saved, op: export, input: late_by_country, folder: late_orders, format: sqlite}
