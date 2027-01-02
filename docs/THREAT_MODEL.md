@@ -248,7 +248,7 @@ Tickets [406](../.wayfinder/406-ic-validation-permissions.md), [407](../.wayfind
 ### The local app state
 
 - Without `DATAFOUNDRY_DATABASE_URL`, Schema Archaeologist keeps its app state in one SQLite file for each user ([ADR 0026](adr/0026-local-app-state-in-a-sqlite-file.md)). [USAGE.md](USAGE.md#the-local-app-state) says where it is. The other modules keep nothing there.
-- It holds what the same tables hold in PostgreSQL: each source's name and URL, without a password; table and column names; the notes of Verdicts and who gave them; and, for a run without `--no-values`, each column's minimum and maximum value and the text of a failed run's error. The command that makes the file says so.
+- It holds what the same tables hold in PostgreSQL: each source's name and URL, without a password; table and column names; the notes of Verdicts and who gave them; and, for a run without `--no-values`, each column's minimum and maximum value and the text of a failed run's error. The command that makes the file warns of the names, the notes and the values.
 - The file and its folder are made readable by their owner only. On Windows, the system and administrators can read them too. A folder that exists already, such as one named in `DATAFOUNDRY_STATE_DIR`, keeps the access it has: on Windows the file takes that access over.
 - The file is not encrypted. Its name and folder are in the log of the command that made or upgraded it.
 - Before an upgrade, DataFoundry saves a copy beside the file, with the same content and the same access. It never deletes one. `storage list` shows the file and the copies, and `storage clear` touches neither.

@@ -195,7 +195,7 @@ When `DATAFOUNDRY_DATABASE_URL` is not set, Schema Archaeologist keeps its sourc
 
 - Set `DATAFOUNDRY_STATE_DIR` to keep it in another folder. Use a folder on a local disk, not a network drive.
 - `serve` and `status` work from the file. The other four modules need PostgreSQL: their commands say so, and their lists are empty.
-- When `DATAFOUNDRY_DATABASE_URL` is set, PostgreSQL is used and the file is left alone. Nothing moves state between the two: sources and Verdicts in one are not in the other.
+- When `DATAFOUNDRY_DATABASE_URL` is set, PostgreSQL is used and the file is left alone. Nothing moves state between the two: sources and Verdicts in one are not in the other. `generate` and the `intent` commands start from a source in PostgreSQL, so register and analyze it there first.
 - A new version of DataFoundry upgrades an older file by itself. It first saves a copy beside it, `state-v<version>-<time>.db`, and prints both paths. To go back to the version before, put that copy in the place of `state.db`. An older DataFoundry refuses a newer file and does not change it.
 - `storage list` shows the file and its copies. DataFoundry never deletes them. To start again, delete `state.db` while no DataFoundry command is running.
 - The file holds the names of tables and columns, the notes of Verdicts and, without `--no-values`, each column's minimum and maximum value. So do its copies.
