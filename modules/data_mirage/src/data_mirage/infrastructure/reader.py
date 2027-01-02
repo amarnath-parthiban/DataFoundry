@@ -11,7 +11,7 @@ import duckdb
 from data_mirage.domain.model import SourceRef, SourceTable, Table
 from source_access import attach_read_only, identifier, table
 
-# DuckDB hands TIMESTAMP WITH TIME ZONE to Python only with pytz; read it as UTC instead.
+# DuckDB hands TIMESTAMP WITH TIME ZONE to Python with a time zone; read it as plain UTC.
 _AS_UTC = "TIMESTAMP WITH TIME ZONE"
 _CHUNK = 100_000  # rows fetched at a time
 

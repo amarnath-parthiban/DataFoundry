@@ -36,7 +36,7 @@ lineage input, and they can give column level.
    entry.
 6. **Plan for DuckDB 2.0.** It came out on 2026-10-21. Versions before 2.0 cannot read database
    files it creates, so today's DuckDB file source (pinned `<2`) cannot open them. Support for 1.5
-   ends in March 2027.
+   ends in March 2027. Done on 2027-01-02: the pins are `>=2.0,<3`.
 
 ### For ticket 515
 
