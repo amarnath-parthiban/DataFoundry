@@ -136,44 +136,70 @@ def main(
     """DataFoundry: AI-assisted data engineering, local-first."""
 
 
+def state_file() -> Path:
+    """Where local app state is kept: in DATAFOUNDRY_STATE_DIR, else in the person's application
+    data folder. Used when DATAFOUNDRY_DATABASE_URL names no PostgreSQL (ADR 0026)."""
+    folder = os.environ.get("DATAFOUNDRY_STATE_DIR")
+    if not folder and platform.system() == "Linux":
+        # Typer would name the folder for settings, which people often copy to other machines.
+        data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+        folder = str(Path(data) / "datafoundry")
+    return Path(folder or typer.get_app_dir("DataFoundry", roaming=False)).absolute() / "state.db"
+
+
+def _database_url(module: str) -> str:
+    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
+    if not url:
+        raise api.CatalogError(
+            f"{module} keeps its state in PostgreSQL only: set DATAFOUNDRY_DATABASE_URL to the app"
+            " database."
+        )
+    return url
+
+
 def adapters() -> api.Adapters:
     """The app-state adapters. Tests replace this function."""
     url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
-    if not url:
-        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
-    return api.connect(url)
+    return api.connect(url) if url else api.connect_file(state_file())
 
 
 def datasets() -> mirage.DatasetRepository:
     """Data Mirage's SyntheticDataset records. Tests replace this function."""
-    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
-    if not url:
-        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
-    return mirage.connect(url)
+    return mirage.connect(_database_url("Data Mirage"))
 
 
 def autopsy_store() -> autopsy.Store:
     """Pipeline Autopsy's app state. Tests replace this function."""
-    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
-    if not url:
-        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
-    return autopsy.connect(url)
+    return autopsy.connect(_database_url("Pipeline Autopsy"))
 
 
 def contract_store() -> contract.ContractRunRepository:
     """ContractBreaker's stored ContractRuns. Tests replace this function."""
-    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
-    if not url:
-        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
-    return contract.connect(url)
+    return contract.connect(_database_url("ContractBreaker"))
 
 
 def intent_store() -> intent.IntentStore:
     """Intent Compiler's Intents, Plans, Approvals and PlanRuns. Tests replace this function."""
-    url = os.environ.get("DATAFOUNDRY_DATABASE_URL")
-    if not url:
-        raise api.CatalogError("Set DATAFOUNDRY_DATABASE_URL to the app database.")
-    return intent.connect(url)
+    return intent.connect(_database_url("Intent Compiler"))
+
+
+def _every_state() -> tuple[
+    api.Adapters,
+    mirage.DatasetRepository,
+    autopsy.Store,
+    intent.IntentStore,
+    contract.ContractRunRepository,
+]:
+    """All five modules' app state. Without PostgreSQL the other four have none: they are empty."""
+    if os.environ.get("DATAFOUNDRY_DATABASE_URL"):
+        return adapters(), datasets(), autopsy_store(), intent_store(), contract_store()
+    return (
+        adapters(),
+        mirage.in_memory(),
+        autopsy.in_memory(),
+        intent.in_memory(),
+        contract.in_memory(),
+    )
 
 
 def _ollama_url() -> str | None:
@@ -722,10 +748,11 @@ def generate(
     goes beside the file or folder, or for a database to ~/.datafoundry/datasets/. Nothing is
     ever overwritten.
     """
+    records = datasets()  # first: it says so when there is no PostgreSQL
     generation = mirage.generate(
         adapters(),
         _uuid(run_id, "run"),
-        datasets=datasets(),
+        datasets=records,
         password_of=_env_password,
         trace_id=logs.trace_id_var.get(),
         code_commit=code_commit(),
@@ -819,9 +846,8 @@ def dataset_diff(
 ) -> None:
     """Print what changed between two SyntheticDatasets: series, parent, run and snapshot,
     config, row counts, and the Fidelity and Privacy-risk deltas."""
-    lines = mirage.diff_datasets(
-        adapters(), datasets(), _uuid(old, "dataset"), _uuid(new, "dataset")
-    )
+    records = datasets()  # first: it says so when there is no PostgreSQL
+    lines = mirage.diff_datasets(adapters(), records, _uuid(old, "dataset"), _uuid(new, "dataset"))
     typer.echo("\n".join(lines))
 
 
@@ -1745,23 +1771,26 @@ def _print_attempt(
 def status(as_json: AsJson = False) -> None:
     """Show what is configured, each source with the claims that wait for a Verdict in its latest
     run, and the ten latest executions of any module. Never prints a password or a URL."""
-    if not os.environ.get("DATAFOUNDRY_DATABASE_URL"):
-        if as_json:
-            typer.echo(json.dumps({"app_database": "not set", "sources": [], "executions": []}))
-        typer.echo("App database: not set (DATAFOUNDRY_DATABASE_URL).", err=True)
-        return
-    wired = adapters()
-    found = rows.overview(wired, datasets(), autopsy_store(), intent_store(), contract_store())
-    variables = {s.name: s.password_env for s in api.list_sources(wired)}
+    database = "set" if os.environ.get("DATAFOUNDRY_DATABASE_URL") else "not set"
+    file = None if database == "set" else str(state_file())
+    every = _every_state()
+    found = rows.overview(*every)
+    variables = {s.name: s.password_env for s in api.list_sources(every[0])}
     for row in found["sources"]:
         variable = variables[str(row["name"])]
         row["password"] = (
             "none needed" if not variable else "set" if os.environ.get(variable) else "not set"
         )
     if as_json:
-        typer.echo(json.dumps({"app_database": "set", **found}, indent=2))
+        typer.echo(json.dumps({"app_database": database, "state_file": file, **found}, indent=2))
         return
-    typer.echo("App database: set.", err=True)
+    typer.echo(f"App database: {database}.", err=True)
+    if file:
+        typer.echo(
+            f"Schema Archaeologist's state: {file}. The other modules need PostgreSQL"
+            " (DATAFOUNDRY_DATABASE_URL).",
+            err=True,
+        )
     for title, table in (("Sources", found["sources"]), ("Latest work", found["executions"])):
         typer.echo(f"\n{title}")
         shown = [{k: "-" if v is None else v for k, v in row.items()} for row in table]
@@ -1772,19 +1801,26 @@ def status(as_json: AsJson = False) -> None:
 
 @storage_app.command("list")
 def storage_list(as_json: AsJson = False) -> None:
-    """List the folders DataFoundry writes to on this machine, with their size. The app database
-    is not among them. `left over` is what a crash left in the temporary folder."""
+    """List what DataFoundry keeps on this machine, with its size, except a PostgreSQL app
+    database. `state` is the local app state and `state copies` were saved before its upgrades.
+    `left over` is what a crash left in the temporary folder."""
     home = Path.home() / ".datafoundry"
-    folders = [
-        ("benchmarks", [api.benchmark_dir()]),
-        ("logs", [logs.log_dir()]),
-        *((name, [home / name]) for name in ("reports", "evaluations", "datasets", "intent-runs")),
-        ("left over", sorted(Path(tempfile.gettempdir()).glob("datafoundry-*"))),
+    temporary = Path(tempfile.gettempdir())
+    state = state_file()
+    kept = [
+        ("state", state, [Path(f"{state}{end}") for end in ("", "-wal", "-shm")]),
+        ("state copies", state.with_name("state-v*.db"), api.state_copies(state)),
+        ("benchmarks", api.benchmark_dir(), [api.benchmark_dir()]),
+        ("logs", logs.log_dir(), [logs.log_dir()]),
+        *(
+            (name, home / name, [home / name])
+            for name in ("reports", "evaluations", "datasets", "intent-runs")
+        ),
+        ("left over", temporary / "datafoundry-*", sorted(temporary.glob("datafoundry-*"))),
     ]
     listed: list[dict[str, object]] = []
-    for name, paths in folders:
+    for name, where, paths in kept:
         found = [f for path in paths for f in _files(path)]
-        where = Path(tempfile.gettempdir()) / "datafoundry-*" if name == "left over" else paths[0]
         listed.append(
             {
                 "what": name,
@@ -1811,7 +1847,7 @@ def storage_clear(
     yes: Annotated[bool, typer.Option("--yes", help="Do not ask before deleting.")] = False,
 ) -> None:
     """Delete old files for good, after listing them and asking. Never touches the app database,
-    a report, a dataset or a holdout."""
+    the local app state, a report, a dataset or a holdout."""
     candidates = (
         api.rebuildable() if what == "benchmarks" else sorted(logs.log_dir().glob("*.jsonl"))
     )
@@ -1916,9 +1952,7 @@ def serve(
         typer.echo(f"No built page in {web}: serving the API only, so no Verdicts.", err=True)
     else:
         typer.echo(f"Serving the page in {web}", err=True)
-    app = server.create_app(
-        adapters(), datasets(), autopsy_store(), intent_store(), contract_store(), page
-    )
+    app = server.create_app(*_every_state(), page)
     typer.echo(f"http://{server.HOST}:{port}/", err=True)
     server.serve(app, port=port)
 
