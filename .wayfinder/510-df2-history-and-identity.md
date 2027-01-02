@@ -17,6 +17,7 @@ How does DataFoundry answer "what did this look like then, and why did we believ
 - Two times matter: when something was true in the source, and when DataFoundry learned it. Are both needed?
 - Identity: today a renamed asset is a new asset. Does a rename stay that way, become an inferred claim a person can accept, or need another rule? The same for a column.
 - Which of the proposal's history questions the first user needs, from ticket 505.
+- Settled by [Keeping state without a server](521-df2-state-without-a-server.md): whatever is stored must work in PostgreSQL and in a local SQLite file, so each new table is written and tested twice.
 
 Needs the maintainer's decision: the identity rule. Stored history would need a migration, which is applied only on request.
 

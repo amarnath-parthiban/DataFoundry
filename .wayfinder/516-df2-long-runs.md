@@ -18,6 +18,7 @@ Is background execution needed for one person on one machine?
 - A worker meets the condition ticket 013 set for OpenTelemetry, so that question comes with it.
 - Today a failed run stores no results, and everything is written in one transaction at the end.
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) plans no hours for a worker, so a yes has to displace something.
+- The first user has no PostgreSQL ([Keeping state without a server](521-df2-state-without-a-server.md)), so a queue there would not serve them. A worker or a checkpoint has to work from the local file.
 
 Needs the maintainer's decision: a worker yes or no. Measure a wide schema before choosing one.
 

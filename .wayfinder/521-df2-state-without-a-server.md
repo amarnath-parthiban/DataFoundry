@@ -2,8 +2,8 @@
 id: "521"
 title: Keeping state without a server
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: []
 ---
@@ -22,3 +22,16 @@ The first user installs once, runs one command with no database server, and find
 Needs an ADR, which may amend ADR 0003.
 
 Needs the maintainer's decision: the form of storage, and which modules it covers.
+
+## Resolution
+
+Decided by the maintainer on 2027-01-01. [ADR 0026](../docs/adr/0026-local-app-state-in-a-sqlite-file.md) has the reasons, the trial behind them and what was turned down. It amends ADR 0003.
+
+- **Form:** one SQLite file, used when `DATAFOUNDRY_DATABASE_URL` is not set.
+- **Immutability:** triggers in the file. They stop mistakes, not the file's owner.
+- **Modules:** Schema Archaeologist only. The other four still need PostgreSQL and say so.
+- **PostgreSQL:** stays supported, with the same storage tests on both. State does not move between the two.
+- **Upgrades:** DataFoundry upgrades the local file by itself, after saving a copy, and says so. PostgreSQL migrations still wait for the maintainer's yes.
+- **Place:** one file for each user, in the application data folder, created on first use. `status` prints its path, and a setting can move it.
+
+Left for the build: results of a wide schema in the file, and two programs writing at once. The trial covered neither.
