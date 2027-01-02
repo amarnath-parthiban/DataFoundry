@@ -78,6 +78,7 @@
 <div><p>Twenty-six tables in PostgreSQL hold what was observed and decided. Snapshots, runs, datasets, events and Verdicts can be added and read. A trigger refuses an update or a delete, so a bug or a hasty fix cannot rewrite what a past run said.</p>
 <p>Whole rows from your sources are never stored there, only structure, statistics and results.</p></div>
 <div><p>The price is that a mistake stays visible, and is corrected by a later record. The database never shrinks.</p>
+<p>Schema Archaeologist also works without the server: its seven tables then live in one SQLite file, under the same rule.</p>
 <p>Evaluations and demos skip it: every module also has in-memory storage with the same behavior. That is why the walkthrough needs no server.</p>
 <p class="links"><a href="{{ docs }}/docs/adr/0003-hybrid-app-state-with-trigger-immutability.md">Decision: immutability by trigger</a></p></div>
 </div>

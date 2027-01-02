@@ -43,7 +43,7 @@ uv run datafoundry --version") }}
 <h2>Set up the app database</h2>
 <div class="split">
 <div>
-<p>The <code>datafoundry</code> commands keep their history in PostgreSQL 18. The repository has a Docker Compose file for it.</p>
+<p>Schema Archaeologist needs no setup: it keeps its history in a file on your machine. The other four modules keep theirs in PostgreSQL 18, and the repository has a Docker Compose file for it.</p>
 <ol>
 <li>Copy <code>.env.example</code> to <code>.env</code> and choose both passwords.</li>
 <li>Start PostgreSQL. It listens on this machine only.</li>
@@ -109,7 +109,7 @@ uv run datafoundry autopsy investigate <workflow-run-id>") }}</div>
 <section id="page">
 <h2>Open the review page</h2>
 <div class="split">
-<div><p>With the app database set up, a local page lists everything recorded, starting with claims that wait for a Verdict. Building it once needs Node.js. It opens at <code>http://127.0.0.1:8000/</code>.</p></div>
+<div><p>A local page lists everything recorded, starting with claims that wait for a Verdict. Building it once needs Node.js. It opens at <code>http://127.0.0.1:8000/</code>.</p></div>
 {{ parts.code("cd apps/web && npm ci && npm run build && cd ../..
 uv run datafoundry serve") }}
 </div>

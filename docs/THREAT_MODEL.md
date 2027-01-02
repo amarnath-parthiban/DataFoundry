@@ -1,19 +1,19 @@
 # Threat model
 
-DataFoundry runs on one machine for one user. It connects to databases the user registers as DataSources, keeps its own state in a local PostgreSQL (the app database), and writes log files and reports under `~/.datafoundry/`. This page lists what it protects, what it trusts, and the controls in place. Update it when a change adds a new input, output or stored value.
+DataFoundry runs on one machine for one user. It connects to databases the user registers as DataSources, keeps its own state in a local PostgreSQL (the app database) or, for Schema Archaeologist without one, in a SQLite file (the local app state), and writes log files and reports under `~/.datafoundry/`. This page lists what it protects, what it trusts, and the controls in place. Update it when a change adds a new input, output or stored value.
 
 ## What is worth protecting
 
 - **Source credentials.** Passwords for the databases a user registers.
-- **Source data.** Rows in those databases. The app database keeps their structure and statistics, never whole rows, but the rows themselves are read: the probe copies each table it reads to a temporary folder (Read-only access to sources, below), Data Mirage reads every row of the supported columns into memory (Synthetic data, below), and an Intent's result holds rows by design (Running an Intent, below).
+- **Source data.** Rows in those databases. App state keeps their structure and statistics, never whole rows, but the rows themselves are read: the probe copies each table it reads to a temporary folder (Read-only access to sources, below), Data Mirage reads every row of the supported columns into memory (Synthetic data, below), and an Intent's result holds rows by design (Running an Intent, below).
 - **Source structure.** Asset and column names can reveal a business on their own.
 - **App state.** Snapshots, runs, claims and Verdicts are the record of what was observed and decided (rule 10).
 
 ## Trust boundaries
 
 - **A DataSource is untrusted input.** Its asset names, column names, type names and values may contain anything, including markup or text crafted to mislead a reader.
-- **The user and the local machine are trusted.** Anyone with the user's OS account can read `~/.datafoundry/` and the environment variables that hold passwords. DataFoundry does not defend against them.
-- **The app database is trusted** but is not allowed to forget: see Immutability below.
+- **The user and the local machine are trusted.** Anyone with the user's OS account can read `~/.datafoundry/`, the local app state and the environment variables that hold passwords. DataFoundry does not defend against them.
+- **App state is trusted**, in PostgreSQL and in the local file, but is not allowed to forget: see Immutability below.
 - **Web pages in the user's browser are untrusted.** While `datafoundry serve` runs, any page the user opens can send requests to `127.0.0.1`. See The HTTP API below.
 
 ## Controls
@@ -245,11 +245,23 @@ Tickets [406](../.wayfinder/406-ic-validation-permissions.md), [407](../.wayfind
 - Names from a DataSource are printed to the terminal as plain text.
 - `run.html` treats them as hostile. The run's JSON is embedded in a `<script type="application/json">` element with `<`, `>` and `&` escaped, so a name cannot close the element. The page script inserts every name with `textContent`, never as HTML, and the CSP nonce blocks any injected script or inline handler. A test analyzes a table named `</script><img src=x onerror=alert(1)>`.
 
+### The local app state
+
+- Without `DATAFOUNDRY_DATABASE_URL`, Schema Archaeologist keeps its app state in one SQLite file for each user ([ADR 0026](adr/0026-local-app-state-in-a-sqlite-file.md)). [USAGE.md](USAGE.md#the-local-app-state) says where it is. The other modules keep nothing there.
+- It holds what the same tables hold in PostgreSQL: each source's name and URL, without a password; table and column names; the notes of Verdicts and who gave them; and, for a run without `--no-values`, each column's minimum and maximum value and the text of a failed run's error. The command that makes the file says so.
+- The file and its folder are made readable by their owner only. On Windows, the system and administrators can read them too. A folder that exists already, such as one named in `DATAFOUNDRY_STATE_DIR`, keeps the access it has: on Windows the file takes that access over.
+- The file is not encrypted. Its name and folder are in the log of the command that made or upgraded it.
+- Before an upgrade, DataFoundry saves a copy beside the file, with the same content and the same access. It never deletes one. `storage list` shows the file and the copies, and `storage clear` touches neither.
+- An upgrade starts without asking. This exception to rule 9 is for this file only. It runs in one transaction, so a failed one changes nothing. A file written by a newer DataFoundry is refused and not changed.
+- Keep the file on a local disk. SQLite's locks are not reliable on a network drive, and two programs writing there at once could damage it.
+
 ### Immutability (rule 10)
 
 - Repositories offer no update or delete, except of a DataSource's production flag, which is a setting.
 - PostgreSQL triggers raise on UPDATE, DELETE and TRUNCATE of `schema_snapshot`, `analysis_run`, `column_profile`, `claim` and `verdict` (the last from migration `0002`), `synthetic_dataset` (migration `0003`), and Pipeline Autopsy's `workflow_run`, `execution_event`, `investigation`, `model_invocation` and `narration` (migration `0004`), and ContractBreaker's `contract`, `contract_run`, `contract_violation` and `contract_verdict` (migration `0007`), `contract_run_report` (migration `0009`) and `contract_run_request` (migration `0012`), and Intent Compiler's `intent`, `intent_plan`, `intent_approval`, `intent_model_invocation`, `plan_run` and `plan_run_event` (migration `0010`), and Pipeline Autopsy's `suspect_verdict` (migration `0011`). Since migration `0005`, the check `ck_claim_kind` also refuses a claim whose kind is not key, relationship, finding or role. Since migration `0006`, a SyntheticDataset's series and parent are columns of its own immutable row, set when it is stored: a new DatasetVersion points at its parent and never changes it. Since migration `0008`, a Violation's replay file is a column of its own immutable row, set when it is stored.
-- There is no delete command. To reset, drop the app database.
+- Triggers in the local file raise on UPDATE and DELETE of the same five Schema Archaeologist tables. SQLite has no TRUNCATE. Its `INSERT OR REPLACE` also replaces a row, and raises only on a connection with `recursive_triggers` on: every connection that DataFoundry opens turns that and `foreign_keys` on, and another program's may not.
+- In both databases this stops mistakes and bugs, not the owner, who can drop the triggers or the whole database.
+- There is no delete command. To reset, drop the app database or delete the local file.
 
 ### Downloaded code
 
@@ -275,7 +287,7 @@ Tickets [406](../.wayfinder/406-ic-validation-permissions.md), [407](../.wayfind
 
 ## Not covered
 
-- Encryption at rest of the app database, logs or reports. Use full-disk encryption.
+- Encryption at rest of the app database, the local app state, logs or reports. Use full-disk encryption.
 - Several users or a network-exposed service. The HTTP API has no authentication and no TLS because it answers this machine only; exposing it through a tunnel or a reverse proxy is not supported.
 - Other local processes and accounts calling the API. Any of them can read through it and post Verdicts under the serving user's name, and a posted reject keeps its claim from being selected in later runs of that source, so do not run `datafoundry serve` on a shared machine. The CSRF token is now only in the page `serve` serves (issue #213), but any local process can fetch that page as the browser does, so this does not stop other accounts posting Verdicts; a token file was rejected as awkward to restrict on Windows.
 - Differential privacy for a whole SyntheticDataset. The experimental `dp` generator covers part of each table only (above).

@@ -17,6 +17,7 @@ In PowerShell, set the variable with `$env:DATAFOUNDRY_TEST_DATABASE_URL = "..."
 ## What touches what
 
 - **Your app database:** never touched. `DATAFOUNDRY_DATABASE_URL` from your shell is ignored.
+- **Your local app state:** never touched. Every command gets a temporary `DATAFOUNDRY_STATE_DIR`, and the test suite sets its own.
 - **The scratch databases:** the `e2e` and `verdict` stages each create `datafoundry_verify_<random>`, migrate it, use it, and drop it, even when a step fails.
 - **The benchmark databases:** with a URL, `benchmark`, `eval`, `engine-parity` and `dirty` build one database per PostgreSQL benchmark, `datafoundry_bench_<name>_<hash>`, and its dirty variant, `datafoundry_bench_<name>_dirty_<hash>`, the first time, and reuse them afterwards. The `benchmark` stage also builds a declared copy, `datafoundry_bench_declared_<random>`, per PostgreSQL download and drops it. The same URL is passed as `DATAFOUNDRY_BENCHMARK_DATABASE_URL`.
 - **Logs and reports:** written to a temporary directory and deleted afterwards. `~/.datafoundry/logs` and `~/.datafoundry/reports` are not touched.

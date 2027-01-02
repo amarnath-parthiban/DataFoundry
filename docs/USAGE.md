@@ -2,7 +2,7 @@
 
 Every command by module, with what it writes and what it refuses. For a first run, start with the [quick start](../README.md#quick-start). The [website](https://amarnath-parthiban.github.io/DataFoundry/) explains each module with a worked example.
 
-The commands below keep their state in the app database, so set it up first ([installation](../README.md#installation)). Each prints the ID that the next one takes, and `--help` lists its options.
+Schema Archaeologist's commands need no setup: they keep their state in a [local file](#the-local-app-state). The other modules' commands keep theirs in PostgreSQL, so set it up before you use them ([installation](../README.md#installation)). Each prints the ID that the next one takes, and `--help` lists its options.
 
 - [Schema Archaeologist](#schema-archaeologist)
 - [Data Mirage](#data-mirage)
@@ -10,6 +10,7 @@ The commands below keep their state in the app database, so set it up first ([in
 - [ContractBreaker](#contractbreaker)
 - [Intent Compiler](#intent-compiler)
 - [The web page and API](#the-web-page-and-api)
+- [The local app state](#the-local-app-state)
 - [Logs and data](#logs-and-data)
 
 ## Schema Archaeologist
@@ -180,7 +181,24 @@ uv run datafoundry storage clear logs --older-than 90
 uv run datafoundry storage clear benchmarks
 ```
 
-`status` says whether the app database and each source's password variable are set, never what they hold. `storage clear` lists what it would delete and asks; `--yes` skips the question, and `--older-than` is 30 days unless you say otherwise. For `benchmarks` it deletes only the prepared public databases, which the next `eval` makes again without a download. Downloads and holdouts stay. It never touches the app database, a report or a dataset.
+`status` says whether the app database and each source's password variable are set, never what they hold, and where the local app state is when it is in use. `storage clear` lists what it would delete and asks; `--yes` skips the question, and `--older-than` is 30 days unless you say otherwise. For `benchmarks` it deletes only the prepared public databases, which the next `eval` makes again without a download. Downloads and holdouts stay. It never touches the app database, the local app state, a report or a dataset.
+
+## The local app state
+
+When `DATAFOUNDRY_DATABASE_URL` is not set, Schema Archaeologist keeps its sources, snapshots, runs and Verdicts in one file for each user, `state.db`. The first command makes it, and says where it is and what it holds.
+
+| System | Folder |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\DataFoundry` |
+| macOS | `~/Library/Application Support/DataFoundry` |
+| Linux | `$XDG_DATA_HOME/datafoundry`, or `~/.local/share/datafoundry` |
+
+- Set `DATAFOUNDRY_STATE_DIR` to keep it in another folder. Use a folder on a local disk, not a network drive.
+- `serve` and `status` work from the file. The other four modules need PostgreSQL: their commands say so, and their lists are empty.
+- When `DATAFOUNDRY_DATABASE_URL` is set, PostgreSQL is used and the file is left alone. Nothing moves state between the two: sources and Verdicts in one are not in the other.
+- A new version of DataFoundry upgrades an older file by itself. It first saves a copy beside it, `state-v<version>-<time>.db`, and prints both paths. To go back to the version before, put that copy in the place of `state.db`. An older DataFoundry refuses a newer file and does not change it.
+- `storage list` shows the file and its copies. DataFoundry never deletes them. To start again, delete `state.db` while no DataFoundry command is running.
+- The file holds the names of tables and columns, the notes of Verdicts and, without `--no-values`, each column's minimum and maximum value. So do its copies.
 
 ## Logs and data
 
