@@ -73,6 +73,7 @@ COMMANDS: dict[tuple[str, ...], str] = {
     ("run", "list"): "run list",
     ("analyze",): "analyze",
     ("report",): "report",
+    ("document",): "document",
     ("export",): "export",
     ("run", "diff"): "run diff",
     ("eval",): "eval",
@@ -383,6 +384,31 @@ def report(
             f"Undecided {claim.kind} {claim.id}{standing}: {claim.describe()}. {claim.reason}",
             err=True,
         )
+
+
+@app.command("document")
+def document(
+    run_id: Annotated[str, typer.Argument(help="The AnalysisRun's ID.")],
+    out: Annotated[
+        Path | None,
+        typer.Option(help="Directory to write to. Default: ~/.datafoundry/reports/<run-id>/."),
+    ] = None,
+) -> None:
+    """Write document.html: the run's tables, Keys, joins and open questions, in plain words for a
+    colleague. Prints its path.
+
+    It is made to be sent: one offline page with names and counts, and no score or value from the
+    source. `report` writes the pages with both.
+    """
+    run = _uuid(run_id, "run")
+    directory = out or Path.home() / ".datafoundry" / "reports" / str(run)
+    typer.echo(api.write_document(api.run_document(adapters(), run), directory))
+    typer.echo(
+        "It holds the names of your tables and columns, and counts: read it before you send it."
+        " Send this file only: run.json and run.html, which `report` writes, can hold values from"
+        " the source.",
+        err=True,
+    )
 
 
 @app.command("export")
