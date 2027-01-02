@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "generated_at": "2027-01-02T03:36:04.394346+00:00",
+  "algorithm_version": "0.3.0.dev0",
+  "code_commit": "319ef94113df8b19533e54dfa03da3b0aeaed1ee-dirty",
+  "seed": 522,
+  "row_scale": 1.0,
+  "filled": false,
+  "tables": 160,
+  "columns": 1432,
+  "rows": 691876,
+  "links_built": 320,
+  "source_mb": 47.8,
+  "peak_mb_before": 174,
+  "status": "completed",
+  "analyze_seconds": 143.6,
+  "peak_mb": 1113,
+  "phases": [
+    {
+      "name": "read structure",
+      "duration_ms": 321,
+      "count_in": 160,
+      "count_out": 160
+    },
+    {
+      "name": "profile",
+      "duration_ms": 9232,
+      "count_in": 160,
+      "count_out": 1432
+    },
+    {
+      "name": "generate candidates",
+      "duration_ms": 4945,
+      "count_in": 160,
+      "count_out": 269027
+    },
+    {
+      "name": "prune",
+      "duration_ms": 645,
+      "count_in": 269027,
+      "count_out": 135271
+    },
+    {
+      "name": "probe containment",
+      "duration_ms": 112617,
+      "count_in": 135271,
+      "count_out": 104437
+    },
+    {
+      "name": "score",
+      "duration_ms": 6908,
+      "count_in": 105018,
+      "count_out": 105018
+    },
+    {
+      "name": "select",
+      "duration_ms": 310,
+      "count_in": 105018,
+      "count_out": 464
+    },
+    {
+      "name": "reconcile",
+      "duration_ms": 0,
+      "count_in": 0,
+      "count_out": 0
+    },
+    {
+      "name": "derive Findings",
+      "duration_ms": 7512,
+      "count_in": 464,
+      "count_out": 16
+    },
+    {
+      "name": "label roles",
+      "duration_ms": 6,
+      "count_in": 160,
+      "count_out": 160
+    },
+    {
+      "name": "persist",
+      "duration_ms": 1,
+      "count_in": 2072,
+      "count_out": 2072
+    }
+  ],
+  "claims": {
+    "finding": 16,
+    "key": 144,
+    "relationship": 320,
+    "role": 160
+  },
+  "results_mb": 1.22,
+  "report_mb": 2.31,
+  "report_seconds": 0.0
+}

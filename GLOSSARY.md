@@ -82,6 +82,10 @@ _Avoid_: Reason, justification
 A human's accept or reject decision on a claim, or in ContractBreaker on a Violation: there accept says the service is wrong, so the Violation is a defect, and reject says the Contract or the check is. It is a separate record and never changes the stored claim or Violation it judges, or its confidence. The latest verdict on a subject counts: it is shown on its claim and on later claims with the same subject in the same data source. In later runs of that data source, a claim whose latest verdict is a reject is lowered just below the selection threshold, so it is not selected again (a rejected key takes its relationships with it) and is not kept as undecided; it still shows among the winner's rivals. An accept never makes a run select a claim: an accepted undecided claim stays undecided, and other modules may then use it. The scoring model never learns from verdicts. In Pipeline Autopsy a verdict judges one suspect of one investigation (accept: that node was a cause of that failure); it never changes the ranking or the evaluation, and it does not carry forward: a later investigation of the same node and failure class shows it only as history. An accept also takes the judged workflow run out of the healthy runs that later investigations compare with.
 _Avoid_: Review status, approval, label
 
+**Evidence Graph**:
+Everything DataFoundry knows about one data source, across all its schema snapshots and analysis runs: what the source declares, what was measured from it, and each claim with its evidence and verdicts. Every item says where it came from. It says what was known and why, over time; a SchemaGraph gives the joins of one run. It holds no owners, descriptions, tags or policies.
+_Avoid_: Catalog, knowledge graph, metadata graph
+
 **SchemaGraph**:
 One analysis run's assets, keys and relationships as other modules read them: declared, selected and undecided ones together, each with its origin, tier, confidence and the verdict that counts now. It is a versioned contract, computed at each read and never stored.
 _Avoid_: Join graph, ER model, claims (when read from another module)

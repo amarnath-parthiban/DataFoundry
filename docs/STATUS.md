@@ -103,7 +103,7 @@ What each module does today, with the tickets, migrations and releases behind it
 
 ## Where decisions live
 
-- Decisions live in `.wayfinder/` (closed planning maps `000`, `100`, `200`, `300` and `400`; each ticket's Resolution is authoritative) and `docs/adr/`.
+- Decisions live in `.wayfinder/` (closed planning maps `000`, `100`, `200`, `300` and `400`; open map `500`, DataFoundry 2.0; each ticket's Resolution is authoritative) and `docs/adr/`.
 - Future work is tracked as GitHub issues (#36 onward; labels `module:*`, `area:*`, `needs-decision`, `P1`-`P3`); an issue labelled `needs-decision` gets a wayfinder ticket or ADR before it is built.
 - Read the relevant ticket before designing or building anything.
 - `docs/background/` holds the original blueprint and module brief: historical, superseded where the map decided otherwise.

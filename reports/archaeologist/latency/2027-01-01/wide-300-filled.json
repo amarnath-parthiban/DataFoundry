@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "generated_at": "2027-01-02T03:40:01.916304+00:00",
+  "algorithm_version": "0.3.0.dev0",
+  "code_commit": "319ef94113df8b19533e54dfa03da3b0aeaed1ee-dirty",
+  "seed": 522,
+  "row_scale": 1.0,
+  "filled": true,
+  "tables": 300,
+  "columns": 2685,
+  "rows": 1246866,
+  "links_built": 600,
+  "source_mb": 87.6,
+  "peak_mb_before": 176,
+  "status": "stopped: memory limit",
+  "analyze_seconds": 168.9,
+  "peak_mb": 10091,
+  "phases": [
+    {
+      "name": "read structure",
+      "duration_ms": 559,
+      "count_in": 300,
+      "count_out": 300
+    },
+    {
+      "name": "profile",
+      "duration_ms": 21380,
+      "count_in": 300,
+      "count_out": 2685
+    }
+  ]
+}
