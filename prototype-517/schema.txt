@@ -1,0 +1,107 @@
+# PROTOTYPE, throwaway (ticket 517). A made-up database of a wholesale distributor.
+# table kind rows key | link>parent ... | other columns
+# link: ? some empty, ! some values missing from the parent
+country lookup 60 country_id | | name iso_code
+region lookup 24 region_id | country_id>country | name
+currency lookup 12 currency_code | | name symbol
+language lookup 9 lang_id | | name
+uom lookup 18 uom_id | | name abbrev
+tax_code lookup 14 tax_code_id | country_id>country | name rate_pct
+payment_term lookup 11 term_id | | name days_due
+ship_method lookup 8 ship_method_id | | name
+order_status lookup 9 status_id | | name
+invoice_status lookup 6 inv_status_id | | name
+reason_code lookup 31 reason_id | | name reason_group
+doc_type lookup 15 doc_type_id | | name
+customer entity 4200 customer_id | region_id>region term_id>payment_term currency>currency | name created_date credit_limit_amt is_active legacy_ref
+customer_contact entity 6100 contact_id | customer_id>customer lang_id>language | name email phone is_primary
+customer_address entity 7300 address_id | customer_id>customer country_id>country | street city postcode address_kind
+customer_group lookup 22 cust_group_id | | name discount_pct
+customer_group_member junction 5200 | customer_id>customer cust_group_id>customer_group | added_date
+customer_credit_hist history 9800 | customer_id>customer | valid_from valid_to credit_limit_amt
+customer_note entity 3900 note_id | customer_id>customer entered_by>employee | note_text entered_date
+cust_xref entity 3600 xref_id | cust_no>customer! | old_system_no imported_date
+prospect entity 1500 prospect_id | region_id>region owner_emp>employee? | name source_kind created_date
+supplier entity 640 supplier_id | country_id>country term_id>payment_term | name vat_no is_active
+supplier_contact entity 1100 sup_contact_id | supplier_id>supplier | name email phone
+supplier_item junction 8800 | supplier_id>supplier item_id>item | supplier_sku cost_amt lead_days
+supplier_rating history 2400 | supplier_id>supplier | valid_from valid_to score
+item entity 5200 item_id | category_id>item_category uom_id>uom brand_id>brand? | name sku list_price_amt weight is_active
+item_category lookup 58 category_id | | name sort_no
+brand lookup 130 brand_id | supplier_id>supplier | name
+item_barcode entity 6900 barcode_id | item_id>item | barcode pack_qty
+item_price history 14500 | item_id>item currency>currency | valid_from valid_to price_amt
+item_attr entity 11000 item_attr_id | item_id>item attr>attribute_def | attr_value
+attribute_def lookup 64 attr_id | uom_id>uom? | name data_kind
+item_substitute junction 1700 | item_id>item sub_item_id>item | priority
+item_document entity 2100 item_doc_id | item_id>item doc_id>document | sort_no
+price_list entity 38 price_list_id | currency>currency | name valid_from is_active
+price_list_line junction 16000 | price_list_id>price_list item_id>item | price_amt min_qty
+promotion entity 260 promo_id | | name valid_from valid_to discount_pct
+promotion_item junction 3100 | promo_id>promotion item_id>item | discount_pct
+warehouse entity 14 warehouse_id | region_id>region manager_id>employee | name is_active
+bin_location entity 3400 bin_id | warehouse_id>warehouse zone>whs_zone | bin_code max_weight
+whs_zone lookup 48 zone_id | warehouse_id>warehouse | name temp_kind
+stock_level junction 19000 | item_id>item bin_id>bin_location | qty_on_hand qty_reserved counted_date
+stock_move fact 28000 move_id | item_id>item from_bin>bin_location? to_bin>bin_location reason>reason_code moved_by>employee | qty moved_date
+stock_count entity 410 count_id | warehouse_id>warehouse counted_by>employee | count_date is_closed
+stock_count_line fact 12500 count_line_id | count_id>stock_count item_id>item bin_id>bin_location | qty_expected qty_found
+stock_adjust fact 4300 adj_id | item_id>item warehouse_id>warehouse reason>reason_code | qty adj_date cost_amt
+lot entity 7600 lot_id | item_id>item supplier_id>supplier | lot_no expiry_date
+quote entity 5200 quote_id | customer_id>customer sales_rep>employee | quote_date valid_to total_amt
+quote_line fact 17000 quote_line_id | quote_id>quote item_id>item | qty price_amt line_no
+sales_order fact 16500 order_id | customer_id>customer ship_to>customer_address status>order_status rep_id>employee quote_ref>quote? | order_date total_amt po_ref
+sales_order_line fact 30000 order_line_id | order_id>sales_order item_id>item uom_id>uom tax>tax_code | qty price_amt line_no
+sales_order_hist history 21000 | order_id>sales_order status>order_status | valid_from valid_to
+backorder fact 2600 backorder_id | order_line_id>sales_order_line warehouse_id>warehouse | qty due_date
+shipment fact 14800 shipment_id | order_id>sales_order warehouse_id>warehouse method>ship_method carrier_id>carrier | ship_date weight tracking_no
+shipment_line fact 27000 ship_line_id | shipment_id>shipment order_line_id>sales_order_line lot_id>lot? | qty
+carrier entity 21 carrier_id | country_id>country | name phone
+carrier_rate entity 840 rate_id | carrier_id>carrier region_id>region | max_weight rate_amt
+delivery_route entity 72 route_id | warehouse_id>warehouse driver>employee | name weekday
+route_stop junction 2900 | route_id>delivery_route address_id>customer_address | stop_no
+sales_return fact 1900 return_id | order_id>sales_order reason_id>reason_code | return_date is_credited
+sales_return_line fact 3300 return_line_id | return_id>sales_return item_id>item | qty condition_kind
+purchase_order fact 6400 po_id | supplier_id>supplier buyer_id>employee warehouse_id>warehouse status>order_status | po_date total_amt
+purchase_order_line fact 21000 po_line_id | po_id>purchase_order item_id>item | qty cost_amt line_no
+goods_receipt fact 6100 receipt_id | po_id>purchase_order received_by>employee | receipt_date slip_no
+goods_receipt_line fact 19500 receipt_line_id | receipt_id>goods_receipt po_line_id>purchase_order_line lot_id>lot | qty
+supplier_invoice fact 5900 sup_inv_id | supplier_id>supplier po_id>purchase_order? currency>currency | inv_date total_amt inv_no
+invoice fact 15200 invoice_id | customer_id>customer order_id>sales_order inv_status>invoice_status currency>currency | inv_date due_date total_amt
+invoice_line fact 29000 inv_line_id | invoice_id>invoice order_line_id>sales_order_line tax>tax_code | qty amount_amt
+payment fact 13900 payment_id | customer_id>customer bank_acct>bank_account | paid_date amount_amt method_kind
+payment_alloc junction 15100 | payment_id>payment invoice_id>invoice | amount_amt
+credit_note fact 1750 credit_id | invoice_id>invoice return_id>sales_return? | credit_date amount_amt
+dunning_letter fact 2200 letter_id | customer_id>customer invoice_id>invoice | sent_date level_no
+bank_account entity 9 bank_acct_id | currency>currency gl>gl_account | name iban
+gl_account entity 420 gl_account_id | | name account_kind is_active
+gl_period lookup 96 period_id | | name valid_from valid_to is_closed
+gl_journal fact 9200 journal_id | period_id>gl_period posted_by>employee doc_type>doc_type | posted_date memo_text
+gl_entry fact 30000 entry_id | journal_id>gl_journal account>gl_account cost_ctr>cost_center? | debit_amt credit_amt
+cost_center entity 64 cost_center_id | owner_emp>employee | name
+budget_line fact 5100 budget_line_id | account>gl_account period_id>gl_period cost_ctr>cost_center | amount_amt
+fixed_asset entity 880 asset_id | account>gl_account location>warehouse | name bought_date cost_amt
+asset_depreciation fact 9600 depr_id | asset_id>fixed_asset period_id>gl_period | amount_amt
+employee entity 540 emp_id | dept>department job>job_title | name email hired_date is_active
+department lookup 26 dept_id | | name
+job_title lookup 47 job_id | | name grade_no
+emp_manager junction 530 | emp_id>employee mgr_id>employee | valid_from
+emp_absence fact 4100 absence_id | emp_id>employee reason>reason_code | valid_from valid_to
+emp_salary history 1900 | emp_id>employee currency>currency | valid_from valid_to salary_amt
+timesheet fact 24000 ts_id | emp_id>employee cost_ctr>cost_center | work_date hours_qty
+app_user entity 510 user_id | emp_id>employee | login created_date is_active
+app_role lookup 17 role_id | | name
+user_role junction 1100 | user_id>app_user role_id>app_role | granted_date
+audit_log fact 30000 log_id | usr>app_user! | logged_date action_kind table_ref row_ref
+document entity 4700 doc_id | doc_type>doc_type uploaded_by>app_user | file_name uploaded_date size_qty
+service_case fact 3800 case_id | customer_id>customer item_id>item? assigned_to>employee | opened_date closed_date priority
+service_visit fact 2900 visit_id | case_id>service_case technician>employee | visit_date hours_qty
+service_part fact 3300 svc_part_id | visit_id>service_visit item_id>item | qty
+warranty entity 2600 warranty_id | item_id>item customer_id>customer | valid_from valid_to serial_no
+import_batch entity 310 batch_id | | file_name imported_date row_qty
+import_error fact 2700 imp_err_id | batch_id>import_batch | line_no message_text
+tmp_cust_load entity 1200 | | cust_no name region_txt
+tmp_price_2019 entity 5100 | | sku price_amt
+sys_param lookup 88 param_name | | param_value
+report_def entity 73 report_id | owner_user>app_user | name query_text
+report_run fact 8900 run_id | report_id>report_def usr>app_user | logged_date duration_qty
