@@ -22,6 +22,18 @@ Build a cheap, throwaway page to react to, over made-up or benchmark data:
 The page's security rules stay: local only, no outside script or font, names from sources shown as text.
 - Settled by [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): the document comes first, and its first version uses only today's results. The interactive map is last on the stretch list.
 
+**The prototype is built and waits for the maintainer's reaction (2027-01-01).** `prototype-517/document.html` is one offline page with three variants, switched with the bar at the bottom or `?variant=`. It shows a real `analyze` run of a made-up distributor database with 104 tables, and only what DataFoundry finds today. It is kept apart from `main`, on the branch `prototype/517-document`.
+
+- **A, Letter:** read from top to bottom. The most used tables first, then numbered questions with room for an answer, then every table from A to Z.
+- **B, Lookup:** find one table or column, and see its purpose, Key, joins, doubts and columns on one sheet.
+- **C, Neighbourhoods:** eight pictures, each around one much-used table. It groups tables by a simple rule of its own, which ticket 513 would have to replace.
+
+What building it showed:
+
+- The reasons stored for undecided claims are written for the person who runs DataFoundry ("It scored 0.32, and a Relationship needs 0.50"). A colleague who gets the document needs other words.
+- The document shows names and counts only. Minimum and maximum values are left out, because the file is meant to be sent.
+- It calls a join "strong" from 0.8 up. That line is a guess (ticket 518).
+
 Needs the maintainer's reaction to the prototype.
 
 ## Waits for

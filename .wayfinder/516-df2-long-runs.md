@@ -19,6 +19,7 @@ Is background execution needed for one person on one machine?
 - Today a failed run stores no results, and everything is written in one transaction at the end.
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) plans no hours for a worker, so a yes has to displace something.
 - The first user has no PostgreSQL ([Keeping state without a server](521-df2-state-without-a-server.md)), so a queue there would not serve them. A worker or a checkpoint has to work from the local file.
+- Measured in [Measure a schema of 300 tables](522-df2-measure-a-wide-schema.md): 300 ordinary made-up tables take 7.1 minutes and 2.4 GB in one process. The worst case fails on memory while candidates are made, which a worker would not fix. What a person lacks is progress during the probing, and a way to keep a stopped run's work.
 
 Needs the maintainer's decision: a worker yes or no. Measure a wide schema before choosing one.
 
