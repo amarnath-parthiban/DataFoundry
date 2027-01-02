@@ -2,8 +2,8 @@
 id: "515"
 title: Lineage and dependencies in the graph
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: ["504", "507", "509"]
 ---
@@ -27,3 +27,13 @@ Needs the maintainer's decision: the first inputs, and the level.
 - [Connector interfaces, and where lineage can be read for free](504-df2-connector-and-lineage-inputs.md)
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)
+
+## Resolution
+
+Decided by the maintainer on 2027-01-02, who took the recommendation made for this ticket as it stood.
+
+- **View definitions only.** dbt and OpenLineage wait for Phase 3 (ticket 507).
+- **Table level:** which views use which tables. Column level waits.
+- A view's definition is declared by the source, so the link from a view to a table is declared, not inferred (ADR 0027).
+
+It stays first on the stretch list, so it is built only when everything that is in is done.

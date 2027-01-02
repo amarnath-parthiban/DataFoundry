@@ -2,8 +2,8 @@
 id: "513"
 title: Business entities and column meaning
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: ["502", "507", "509"]
 ---
@@ -27,3 +27,13 @@ Needs the maintainer's decision: what is claimed, and the model's part.
 - [Prior art for inferring business entities, column meaning and sensitive columns](502-df2-semantic-discovery-prior-art.md)
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)
+
+## Resolution
+
+Decided by the maintainer on 2027-01-02, who took the recommendation made for this ticket as it stood.
+
+- **Entities come first:** the claim is that a set of tables describes one business entity. Column meaning waits.
+- **Rules only.** No model takes part (ticket 507).
+- It is built after the first trial, which may show that the hours belong elsewhere (ticket 507).
+
+Left for the build, and for [How Phase 2 is evaluated](518-df2-evaluation.md): what counts as Evidence, and how a Verdict holds when a later snapshot adds a table.

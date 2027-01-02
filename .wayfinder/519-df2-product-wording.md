@@ -24,3 +24,8 @@ Needs the maintainer's decision: the sentence that says what DataFoundry is, and
 
 - [The first user and the first workflow](505-df2-first-user-and-workflow.md)
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)
+
+## Settled so far
+
+- **The public site changes when the first version ships** (maintainer, 2027-01-02).
+- **The sentence is still open.** A proposal for the maintainer to accept or change: "DataFoundry tells you what is in a database you inherited, how sure it is, and what to ask."

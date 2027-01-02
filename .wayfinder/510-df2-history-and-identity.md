@@ -2,8 +2,8 @@
 id: "510"
 title: History: what did we know, and when
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: ["509"]
 ---
@@ -25,3 +25,14 @@ Needs the maintainer's decision: the identity rule. Stored history would need a 
 ## Waits for
 
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)
+
+## Resolution
+
+Decided by the maintainer on 2027-01-02, who took the recommendation made for this ticket as it stood.
+
+[ADR 0028](../docs/adr/0028-who-owns-the-evidence-graph-and-its-history.md) has the reasons.
+
+- **History is computed** at read time from the SchemaSnapshots, AnalysisRuns and Verdicts that exist. No graph is stored, so no migration is needed for it.
+- **A rename is a claim.** A renamed table or column is a new one until a person accepts that it is the same. DataFoundry may propose it, with Evidence, and never applies it by itself.
+
+Left for the build: what counts as Evidence for a rename, and how an accepted one is stored. That needs a table or a claim kind, and so a migration for PostgreSQL, which waits for its own yes.
