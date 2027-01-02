@@ -1,0 +1,83 @@
+/* The document sent to a colleague (ticket 517). Follows kit.css. `.js` is set by document.js. */
+.js .view:not(.on), html:not(.js) .search { display: none; }
+.js main > section { margin-top: 0; }
+
+.lookup {
+  max-width: var(--width); margin: 0 auto; padding: 0 var(--gutter);
+  display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0 48px; align-items: start;
+}
+.side {
+  position: sticky; top: var(--bar-h); max-height: calc(100vh - var(--bar-h)); overflow: auto;
+  padding: 28px 4px; scroll-padding-top: 130px;
+}
+/* The search stays in reach while the list scrolls under it. */
+.search { position: sticky; top: -28px; z-index: 1; padding-top: 20px; background: var(--page); }
+.lookup main { width: 100%; margin: 0; padding: 28px 0 48px; }
+h1 { font: 650 24px/1.2 var(--display); letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 30px; overflow-wrap: anywhere; }
+h2:focus { outline: none; }
+main p, main li, main dd { max-width: 76ch; overflow-wrap: anywhere; }
+/* A name from the source cannot turn around the text beside it. */
+code, .name, .hits { unicode-bidi: isolate; overflow-wrap: anywhere; }
+.table-wrap .name { overflow-wrap: normal; } /* this table scrolls inside its frame */
+
+.search label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.search input {
+  width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 16px;
+  border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--ink);
+}
+#count { min-height: 1.5em; margin-top: 4px; }
+#list summary { padding: 8px 0; font-weight: 600; font-size: 14px; cursor: pointer; }
+#names, .columns, .facts { list-style: none; margin: 0; padding: 0; }
+#names a {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px;
+  padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+}
+#names a:hover { background: var(--wash); }
+#names a[aria-current] { background: var(--raised); font-weight: 600; }
+.page-nav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+#names small, .columns small { color: var(--ink-2); font-size: 13px; font-weight: 400; }
+#names .hits { flex-basis: 100%; font-family: var(--code); }
+#names .hits:empty { display: none; }
+
+.missing { margin: 20px 0; padding: 12px 16px; border: 1px solid var(--baseline); border-radius: 6px; background: var(--surface); }
+.levels { margin: 0 0 16px; }
+.levels div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 16px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.levels dd { margin: 0; }
+.levels .meta { margin: 0; white-space: nowrap; }
+
+/* The word says how sure it is. The edge repeats it: dashed where the reader should check. */
+.sure {
+  display: inline-block; padding: 1px 8px; border: 1px solid var(--muted); border-radius: 999px;
+  font-size: 13px; white-space: nowrap;
+}
+.sure.confirmed, .sure.declared { border-color: var(--good); color: var(--good); }
+.sure.probable { border-style: dashed; }
+
+.facts li { padding: 8px 0; border-top: 1px solid var(--hair); }
+.joins li { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: start; }
+.reason { color: var(--ink-2); font-size: 14px; }
+.questions { padding-left: 2.6em; }
+.questions li { margin: 0 0 16px; }
+.questions li::marker { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.questions p { margin: 0 0 2px; }
+.columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; }
+.columns li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--hair); }
+.columns small { text-align: right; }
+
+@media (max-width: 860px) {
+  .lookup { display: block; }
+  .side { position: static; max-height: none; overflow: visible; padding-bottom: 0; }
+  .search { position: static; padding-top: 16px; }
+  #list nav { max-height: 50vh; overflow: auto; }
+  #names a { min-height: 44px; align-items: center; }
+  .levels div { grid-template-columns: 1fr; }
+  .joins li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
+/* Prints the view that is open, under the database's name; with script off, every view. */
+@media print {
+  .lookup { display: block; padding: 0; }
+  .side { position: static; max-height: none; overflow: visible; padding: 0; }
+  .search, #list { display: none; }
+  li { break-inside: avoid; }
+}

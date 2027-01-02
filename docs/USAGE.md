@@ -28,6 +28,7 @@ PAGILA_PASSWORD=... uv run datafoundry snapshot take pagila   # prints the snaps
 uv run datafoundry snapshot diff <old-snapshot-id> <new-snapshot-id>
 uv run datafoundry analyze chinook          # prints the AnalysisRun ID and its status
 uv run datafoundry report <run-id>          # run.json and run.html: the graph, each claim's Evidence and rivals
+uv run datafoundry document <run-id>        # document.html: the tables and joins in plain words, to send to a colleague
 uv run datafoundry run diff <old-run-id> <new-run-id>   # claims added, removed or changed: diff.json and diff.html
 uv run datafoundry verdict reject <claim-id> --note "coincidental overlap"   # or accept
 uv run datafoundry export <run-id> --validate sqlite:///scratch.db   # accepted claims as DDL, tried on an empty scratch database
@@ -41,6 +42,7 @@ Register a reader role on a non-production copy. A live database you want listed
 - `analyze` works on the source's latest snapshot and refuses to run if the structure has changed since.
 - A rejected claim is not selected again in later runs of that source: a rival can win instead, and the report shows the rejected one among its rivals. A rejected Key also takes out the Relationships that reference it. A later accept undoes a reject.
 - `analyze` also keeps the Keys and Relationships it nearly selected, as undecided claims. `report` lists them with their Evidence and the reason, apart from the selected ones, and `verdict accept` or `verdict reject` works on them too. Until you accept one, no other module uses it, and `export` leaves it out in any case.
+- `document` writes one offline page for somebody who has never seen DataFoundry. It opens on the most used tables, and has a sheet per table (likely purpose, Key, joins, open questions, columns), a search for a table or column, and one list of every open question. It holds names and counts, never a value or a score, but a name can be private too: read it before you send it. A claim you accepted is shown as confirmed by a person, and a rejected one is left out, so record your Verdicts first and write it again after new ones. It prints the sheet that is open. With script turned off it has no search and shows, and prints, every table in turn.
 - `export` writes DDL for PostgreSQL and SQLite sources, and DBML or Mermaid for any. It never touches the source. `--validate` creates the snapshot's tables in an empty scratch database of the same kind, applies the DDL and rolls it all back. A Relationship whose values have orphans is not exported; its Finding is printed instead. SQLite cannot add a constraint to an existing table, so its DDL rebuilds each table: apply it to a copy.
 - `analyze` reads a PostgreSQL, MySQL or MariaDB source at one moment: a row written while it copies the tables is in none of the copies. A SQLite, DuckDB or file source is read table by table, so a row written meanwhile can look like an orphan. Analyze a copy of a file that something else is writing to.
 - A DuckDB file source can be written by DuckDB 1 or 2. A table in a nested schema, which only DuckDB 2 can make, is not supported: `analyze` stops with a catalog error.

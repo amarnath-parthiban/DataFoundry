@@ -196,6 +196,7 @@ uv run datafoundry source add shop sqlite:///path/to/shop.db
 uv run datafoundry snapshot take shop
 uv run datafoundry analyze shop          # prints the run's ID
 uv run datafoundry report <run-id>       # run.json and run.html
+uv run datafoundry document <run-id>     # document.html, to send to a colleague
 ```
 
 ## Using each module

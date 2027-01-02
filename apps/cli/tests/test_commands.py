@@ -398,6 +398,25 @@ def test_report_writes_the_run_as_json_and_html(
     assert main.run(["report", "not-a-run"]) == 2
 
 
+def test_document_writes_one_page_to_send_and_says_which(
+    music_db: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    main.run(["source", "add", "music", f"sqlite:///{music_db.as_posix()}"])
+    main.run(["snapshot", "take", "music"])
+    capsys.readouterr()
+    main.run(["analyze", "music"])
+    run_id = capsys.readouterr().out.split()[0]
+
+    out = tmp_path / "to-send"
+    assert main.run(["document", run_id, "--out", str(out)]) == 0
+    printed = capsys.readouterr()
+    assert [*out.iterdir()] == [Path(printed.out.strip())] == [out / "document.html"]
+    assert "Send this file only" in printed.err
+    assert "artist_id" in (out / "document.html").read_text(encoding="utf-8")
+    assert main.run(["document", "not-a-run"]) == 2
+    assert main.run(["document", str(uuid.uuid4())]) == 1
+
+
 def test_report_lists_the_undecided_claims_and_a_verdict_on_one(
     app_state: api.Adapters,
     shop_db: Path,
