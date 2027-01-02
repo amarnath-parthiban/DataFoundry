@@ -6,7 +6,7 @@ of this, so the selected claims are the same with or without it.
 """
 
 from collections import defaultdict
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from uuid import uuid4
 
 from schema_archaeologist.domain.claims import InferredKey, InferredRelationship, Rival
@@ -56,6 +56,7 @@ PRESENT = {
     "redundant": "fewer of its columns are already unique",
     "inside_association": "it is only part of what looks like an association table's Key",
 }
+_PHRASES = LACKING | PRESENT
 
 
 def undecided_claims(
@@ -154,21 +155,21 @@ def _others[T: (ScoredKey, ScoredRelationship)](
 
 def _reason(kind: str, score: Score, needed: float, coefficients: Coefficients) -> str:
     text = f"It scored {score.confidence:.2f}, and a {kind} needs {needed:.2f} to be selected."
-    why = _held_back_by(score, coefficients)
-    return f"{text} What held it back most: {why}." if why else text
+    feature = held_back_by(score.features, coefficients)
+    return f"{text} What held it back most: {_PHRASES[feature]}." if feature else text
 
 
-def _held_back_by(score: Score, coefficients: Coefficients) -> str | None:
-    """What cost the candidate most, against the best value each feature could have had."""
+def held_back_by(features: Mapping[str, float], coefficients: Coefficients) -> str | None:
+    """The feature that cost the candidate most, against the best value each could have had."""
     costs: dict[str, float] = {}
     for name, weight in coefficients.weights.items():
-        value = score.features[name]
-        if name == "names_referenced_table" and score.features.get("most_specific") == 0:
+        value = features[name]
+        if name == "names_referenced_table" and features.get("most_specific") == 0:
             continue  # it is 0 then whatever the name says (`relationship_features`)
         if name in LACKING:
-            costs[LACKING[name]] = weight * (1 - value)
+            costs[name] = weight * (1 - value)
         elif name in PRESENT:
             # A Key has at least one column, so its first one costs nothing.
-            costs[PRESENT[name]] = -weight * (value - (name == "width"))
-    why = max(costs, key=lambda text: costs[text], default=None)
-    return why if why is not None and costs[why] > 0 else None
+            costs[name] = -weight * (value - (name == "width"))
+    worst = max(costs, key=lambda name: costs[name], default=None)
+    return worst if worst is not None and costs[worst] > 0 else None
