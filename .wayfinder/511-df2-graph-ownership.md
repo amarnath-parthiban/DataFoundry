@@ -2,8 +2,8 @@
 id: "511"
 title: Where the Evidence Graph lives, and how modules use it
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: ["509"]
 ---
@@ -26,3 +26,13 @@ Needs the maintainer's decision: the owner, and whether other modules write.
 ## Waits for
 
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)
+
+## Resolution
+
+Decided by the maintainer on 2027-01-02, who took the recommendation made for this ticket as it stood.
+
+[ADR 0028](../docs/adr/0028-who-owns-the-evidence-graph-and-its-history.md) has the reasons.
+
+- **Schema Archaeologist owns the Evidence Graph,** as it owns the catalog (ADR 0004).
+- **Other modules only read it,** through Schema Archaeologist's `api`. The import contracts that hold today already enforce that.
+- `SchemaGraph` stays at version 1 (ADR 0020).

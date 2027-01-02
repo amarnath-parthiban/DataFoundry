@@ -2,8 +2,8 @@
 id: "514"
 title: Finding sensitive columns
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: ["502", "507"]
 ---
@@ -25,3 +25,14 @@ Needs the maintainer's decision: the classes, and whether it only informs or als
 
 - [Prior art for inferring business entities, column meaning and sensitive columns](502-df2-semantic-discovery-prior-art.md)
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
+
+## Resolution
+
+Decided by the maintainer on 2027-01-02, who took the recommendation made for this ticket as it stood.
+
+- **Few classes.** The starting point is the five in the question: personal identifiers, contact details, financial, credentials and health.
+- **It informs and never blocks.** Nothing is left out unless the person says so.
+- **The report uses it first.** Data Mirage, narration and exports do not, for now.
+- **From names only** (ticket 505), and a flag gives its reason. The words never say that a source is free of sensitive data.
+
+Left for the build: the name list, and how a suggestion to leave a column out is shown before the copy.

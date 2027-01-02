@@ -31,7 +31,7 @@ A build-ready spec for the first three phases of DataFoundry 2.0: the product di
 
 ## Order
 
-1. Takeable now: [Talk to three to five data engineers](506-df2-user-conversations.md), [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md), [History: what did we know, and when](510-df2-history-and-identity.md), [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md), [Finding sensitive columns](514-df2-sensitive-columns.md), [What the project now says it is](519-df2-product-wording.md), [Do long runs need a worker](516-df2-long-runs.md), and everything in step 5.
+1. Takeable now: [Talk to three to five data engineers](506-df2-user-conversations.md), [How Phase 2 is evaluated](518-df2-evaluation.md) and the sentence in [What the project now says it is](519-df2-product-wording.md).
 2. [Talk to three to five data engineers](506-df2-user-conversations.md) runs beside everything else.
 3. [What fits in Phases 0 to 2](507-df2-scope-and-budget.md) made the cut on 2027-01-01. Its build order decides which ticket matters first: state without a server and the wide schema, before the graph.
 4. [History: what did we know, and when](510-df2-history-and-identity.md) and [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md).
@@ -53,6 +53,13 @@ Beyond the six above:
 - [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md): one graph for each DataSource, read from records that exist, where every item is declared, measured or a claim with Evidence. Owners, dashboards, policies and descriptions stay out ([ADR 0027](../docs/adr/0027-what-the-evidence-graph-holds.md)).
 - [Measure a schema of 300 tables](522-df2-measure-a-wide-schema.md): 300 ordinary made-up tables take 7.1 minutes and 2.4 GB in one process. Memory breaks first, while candidates are made, when many columns are unique by accident.
 - [How the map of an inherited database looks](517-df2-discovery-map-prototype.md): the document is a lookup page that opens on a short overview, with one list of open questions, reasons in plain words and no pictures at first.
+- [What happens to the four other modules, and to the unreleased work](508-df2-existing-modules-meanwhile.md): fixes only for the other four modules; Data Mirage is released now, ContractBreaker once its holdout has a yes, and Schema Archaeologist's model with 2.0.
+- [History: what did we know, and when](510-df2-history-and-identity.md): history is computed from stored records, and a rename is a claim that a person accepts ([ADR 0028](../docs/adr/0028-who-owns-the-evidence-graph-and-its-history.md)).
+- [Where the Evidence Graph lives, and how modules use it](511-df2-graph-ownership.md): Schema Archaeologist owns the Evidence Graph and other modules only read it (ADR 0028).
+- [Business entities and column meaning](513-df2-entities-and-meaning.md): entities before column meaning, by rules only, after the first trial.
+- [Finding sensitive columns](514-df2-sensitive-columns.md): a few classes, from names only, which inform and never block.
+- [Lineage and dependencies in the graph](515-df2-lineage-inputs.md): view definitions only, at table level.
+- [Do long runs need a worker](516-df2-long-runs.md): no worker and no checkpoint: one process with progress and a safe stop.
 
 ## Later phases
 
