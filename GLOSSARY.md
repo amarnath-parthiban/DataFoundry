@@ -90,6 +90,10 @@ _Avoid_: Catalog, knowledge graph, metadata graph
 One analysis run's assets, keys and relationships as other modules read them: declared, selected and undecided ones together, each with its origin, tier, confidence and the verdict that counts now. It is a versioned contract, computed at each read and never stored.
 _Avoid_: Join graph, ER model, claims (when read from another module)
 
+**Database document**:
+The offline page about one data source that is made to be sent to a colleague, drawn from one analysis run and the verdicts that count when it is written. It holds names and counts, never a value from the source or a confidence. Its open questions are the run's undecided claims and findings that no verdict has settled.
+_Avoid_: Report (that is the run's own page, for the person who runs DataFoundry), catalog
+
 **Shadow database**:
 An empty scratch database the user names, where exported Keys and Relationships are tried as DDL on the snapshot's tables, with no data, and then rolled back. Never a data source or the app database.
 _Avoid_: Staging database, test database

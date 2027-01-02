@@ -9,6 +9,7 @@ What each module does today, with the tickets, migrations and releases behind it
 - `eval` runs leave-one-database-out on Chinook, TPC-H, Northwind, Pagila, AdventureWorks and employees (PostgreSQL), with dirty variants and a feature ablation, and writes `evaluation.html`, which also gives the recall among selected and undecided claims together.
 - Each run counts the checks that were done, left out by a search cap or failed (by error class), and `analyze` and the report show one line of them.
 - `report` writes `run.json` and an offline `run.html`.
+- `document` writes one offline page to send to a colleague: each table's likely purpose, Keys, joins, open questions and columns, in plain words, with names and counts only ([ticket 517](../.wayfinder/517-df2-discovery-map-prototype.md)).
 - `run diff` writes `diff.json` and `diff.html` comparing two runs' claims by subject (`GET /api/runs/{old}/diff/{new}` returns the same JSON, issue #211).
 - `verdict` records accept or reject (migration `0002`), and a rejected claim is not selected again in later runs of its source (ticket 017); a run also keeps the Keys and Relationships it nearly selected as undecided claims, which the report shows apart from the selected ones and a person can accept or reject (ADR 0021, roadmap item S1.1).
 - `analyze --no-values` runs the same analysis and stores no value read from the source: no minimum or maximum, and no error text (roadmap item S5.3, MD-10). `analyze` reads a PostgreSQL, MySQL or MariaDB source at one moment.
