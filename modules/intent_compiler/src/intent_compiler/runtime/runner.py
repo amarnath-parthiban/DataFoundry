@@ -114,7 +114,7 @@ def run_plan(
             result_columns = tuple(relation.columns)
             relation.write_parquet(str(run_folder / "result.parquet"))
             result_sha = _csv_sha256(connection, plan.result_sql, run_folder)
-            preview = tuple(connection.sql(plan.result_sql).fetchmany(preview_rows))
+            preview = tuple(connection.execute(plan.result_sql).fetchmany(preview_rows))
         exports = []
         reports = run_folder / ".reports.partial"
         for step, sql in sinks:
@@ -138,9 +138,8 @@ def run_plan(
                 exports.append(out / step.folder)
             else:
                 reports.mkdir(exist_ok=True)
-                page = render_report(
-                    step.title, relation.columns, relation.fetchmany(REPORT_ROWS), rows
-                )
+                shown = connection.execute(sql).fetchmany(REPORT_ROWS)
+                page = render_report(step.title, relation.columns, shown, rows)
                 (reports / f"{step.name}.html").write_text(page, encoding="utf-8")
             timings.append(StepTiming(step.name, _since(started), rows))
         timer.cancel()
@@ -206,15 +205,14 @@ def _quote(name: str) -> str:
 
 
 def _one_row(connection: duckdb.DuckDBPyConnection, sql: str) -> tuple[bool, int]:
-    row = connection.execute(sql).fetchone()
-    assert row is not None
-    return bool(row[0]), int(row[1])
+    # `fetchall` ends the result: DuckDB refuses a relation's query while one is still open.
+    ((broke, count),) = connection.execute(sql).fetchall()
+    return bool(broke), int(count)
 
 
 def _count(connection: duckdb.DuckDBPyConnection, step: str) -> int:
-    row = connection.execute(f"SELECT count(*) FROM {_quote(step)}").fetchone()  # noqa: S608 - quoted
-    assert row is not None
-    return int(row[0])
+    ((count,),) = connection.execute(f"SELECT count(*) FROM {_quote(step)}").fetchall()  # noqa: S608 - quoted
+    return int(count)
 
 
 def _in_time(deadline: float, step: str) -> None:

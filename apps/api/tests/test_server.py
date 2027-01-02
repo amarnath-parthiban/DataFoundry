@@ -1004,7 +1004,7 @@ def test_a_form_with_joins_filters_and_measures_gives_an_intent_that_runs(
     )
     assert outcome.succeeded
     (result,) = (tmp_path / "built").rglob("result.parquet")
-    found = duckdb.sql(f"SELECT * FROM '{result.as_posix()}' ORDER BY 1").fetchall()  # noqa: S608
+    found = duckdb.execute(f"SELECT * FROM '{result.as_posix()}' ORDER BY 1").fetchall()  # noqa: S608
     with closing(sqlite3.connect(chinook)) as db:
         expected = db.execute(
             "SELECT r.Name, count(*), sum(t.Milliseconds) FROM Track t"
