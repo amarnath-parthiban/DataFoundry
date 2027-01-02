@@ -1,16 +1,18 @@
 """Report writers: the run's JSON export and its offline HTML page, the same pair for a diff of
-two runs, and the evaluation's page (ticket 009).
+two runs, the evaluation's page (ticket 009), and the document made to be sent (ticket 517).
 
 The HTML page is one self-contained file: the run's JSON, the page's script and style and the
 vendored Cytoscape.js are inlined, and a Content-Security-Policy forbids every network fetch.
 """
 
 import secrets
+from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
 
 from report_kit import environment
 from schema_archaeologist.application.report import RunDiff, RunReport
+from schema_archaeologist.domain.document import CERTAINTY, PURPOSE, Document
 
 CYTOSCAPE = "cytoscape-3.35.0.min.js"
 
@@ -55,6 +57,24 @@ def write_html_report(report: RunReport, directory: Path) -> Path:
         style=_asset("run.css"),
         script=_asset("run.js"),
         cytoscape=_asset(f"vendor/{CYTOSCAPE}"),
+    )
+    path.write_text(html, encoding="utf-8", newline="")
+    return path
+
+
+def write_document(document: Document, directory: Path) -> Path:
+    """`document.html`, readable without script. It has no JSON beside or inside it, so that it
+    holds nothing that it does not show."""
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / "document.html"
+    html = _environment.get_template("document.html.j2").render(
+        document=document,
+        certainty=CERTAINTY,
+        purpose=PURPOSE,
+        made_at=datetime.now(UTC),
+        nonce=secrets.token_urlsafe(16),
+        style=_asset("document.css"),
+        script=_asset("document.js"),
     )
     path.write_text(html, encoding="utf-8", newline="")
     return path

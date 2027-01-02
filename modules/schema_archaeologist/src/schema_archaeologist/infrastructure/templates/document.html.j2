@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{ nonce }}'; style-src 'nonce-{{ nonce }}'; base-uri 'none'; form-action 'none'">
+<meta name="generator" content="DataFoundry Schema Archaeologist">
+<title>{{ document.source_name }}: its tables and joins</title>
+<style nonce="{{ nonce }}">
+{{ kit_css | safe }}
+{{ style | safe }}
+</style>
+<script nonce="{{ nonce }}">
+{{ script | safe }}
+</script>
+</head>
+<body>
+{%- import "kit.html.j2" as kit %}
+{%- set tables = document.sheets | rejectattr("is_view") | list | length %}
+{%- set views = (document.sheets | length) - tables %}
+{%- macro number(n) %}{{ "{:,}".format(n) }}{% endmacro %}
+{%- macro count(n, noun) %}{{ number(n) }} {{ noun }}{{ "" if n == 1 else "s" }}{% endmacro %}
+{#- A `Text`: words and names in turn. #}
+{%- macro words(text) %}{% for part in text %}{% if loop.index0 % 2 %}<code>{{ part }}</code>{% else %}{{ part }}{% endif %}{% endfor %}{% endmacro %}
+{%- macro sentences(texts) %}{% for text in texts %}{{ words(text) }}{{ "" if loop.last else " " }}{% endfor %}{% endmacro %}
+{%- macro sure(level) %}<span class="sure {{ level }}">{{ certainty[level][0] }}</span>{% endmacro %}
+{%- macro link(table) %}<a class="name" href="#{{ table.id }}">{{ table.name }}</a>{% endmacro %}
+{{ kit.topbar("Schema Archaeologist", "Database document", [
+  ("overview", "Overview"),
+  ("questions", "Open questions (" ~ (document.questions | length) ~ ")"),
+]) }}
+<div class="lookup">
+<aside class="side" aria-label="Database and tables">
+  <h1>{{ document.source_name }}</h1>
+  <noscript><p class="meta">Script is turned off, so there is no search here and every table is below. Your browser's own search finds a name in this page.</p></noscript>
+  <div class="search" role="search">
+    <label for="find">Find a table or column</label>
+    <input id="find" type="search" autocomplete="off" spellcheck="false">
+    <p id="count" class="meta" role="status"></p>
+  </div>
+  <details id="list" open>
+    <summary>All tables</summary>
+    <nav aria-label="Tables">
+      <ul id="names">
+        {%- for sheet in document.sheets %}
+        <li><a href="#{{ sheet.table.id }}"><span class="name">{{ sheet.table.name }}</span> <small>{{ "view" if sheet.is_view else sheet.role or "" }}{% if sheet.questions %}{{ ", " if sheet.is_view or sheet.role }}{{ sheet.questions | length }} open{% endif %}</small> <small class="hits"></small></a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
+  </details>
+</aside>
+
+<main id="main">
+  <section class="view on" id="overview" aria-labelledby="overview-title">
+    <h2 id="overview-title" tabindex="-1">Overview</h2>
+    <p class="summary"><strong>{{ count(tables, "table") }}</strong>{% if views %}, {{ count(views, "view") }}{% endif %}, <strong>{{ count(document.joins.total(), "join") }}</strong> and <strong>{{ count(document.questions | length, "open question") }}</strong>.</p>
+    {#- A test holds these two figures to the published evaluation. #}
+    <p class="missing"><strong>Joins may be missing.</strong> On its test databases DataFoundry finds about 8 of 10 joins, which is below its own target of 85%. So a table that is shown without a join may still have one.
+    {%- if document.failed_checks %} In this analysis {{ count(document.failed_checks, "check") }} also failed, and each of them could hide a join.{% endif %}</p>
+
+    <h3>The most used tables</h3>
+    {%- if document.most_used %}
+    <p class="lede">The tables that most other tables point to. They are a good place to start.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">Table</th><th scope="col">Likely purpose</th><th scope="col" class="num">Rows</th><th scope="col" class="num">Used by</th></tr></thead>
+      <tbody>
+        {%- for sheet in document.most_used %}
+        <tr><th scope="row">{{ link(sheet.table) }}</th><td>{{ purpose[sheet.role] }}</td><td class="num">{% if sheet.row_count is not none %}{{ number(sheet.row_count) }}{% endif %}</td><td class="num">{{ count(sheet.used_by, "table") }}</td></tr>
+        {%- endfor %}
+      </tbody>
+    </table></div>
+    {%- else %}
+    <p class="lede">No join was found, so no table is known to be used by another one.</p>
+    {%- endif %}
+
+    <h3>How sure each join is</h3>
+    <dl class="levels">
+      {%- for level, (_, meaning) in certainty.items() %}
+      <div><dt>{{ sure(level) }}</dt><dd>{{ meaning }} <span class="meta">{{ count(document.joins[level], "join") }}</span></dd></div>
+      {%- endfor %}
+    </dl>
+    <p>The same words are used for Keys. A Key is the column, or the columns together, that tell one row of a table from every other row.</p>
+
+    <h3>What this was made from</h3>
+    <p>DataFoundry {{ document.run.algorithm_version }} analyzed <strong class="name">{{ document.source_name }}</strong> on {{ document.run.started_at.strftime("%Y-%m-%d at %H:%M UTC") }}, and this file was written on {{ made_at.strftime("%Y-%m-%d at %H:%M UTC") }}. Changes made to the database since the analysis are not in it. Likely purposes are guesses, from each table's Key, joins and column types.</p>
+    <p>It holds the names of tables and columns, and counts. It holds no value from the database.</p>
+    <p class="meta">Run <code>{{ document.run.id }}</code></p>
+  </section>
+
+  <section class="view" id="questions" aria-labelledby="questions-title">
+    <h2 id="questions-title" tabindex="-1">Open questions</h2>
+    {%- if document.questions %}
+    <p class="lede">What the data alone could not settle. Questions about the tables that most others use come first. To answer one, give its number.</p>
+    <ol class="questions">
+      {%- for question in document.questions %}
+      <li><p>{{ words(question.doubt.question) }}</p>
+        <p class="reason">{{ sentences(question.doubt.reasons) }}</p>
+        <p class="reason">{{ link(question.doubt.table) }}, used by {{ count(question.used_by, "other table") }}</p></li>
+      {%- endfor %}
+    </ol>
+    {%- else %}
+    <p class="lede">There are none.</p>
+    {%- endif %}
+  </section>
+  {%- for sheet in document.sheets %}
+
+  <section class="view" id="{{ sheet.table.id }}" aria-labelledby="{{ sheet.table.id }}-name">
+    <h2 id="{{ sheet.table.id }}-name" class="name" tabindex="-1">{{ sheet.table.name }}</h2>
+    {%- if sheet.is_view %}
+    <p class="summary">A view: a stored query over other tables. Keys and joins are worked out for tables only.</p>
+    {%- else %}
+    <p class="summary">{% if sheet.role %}<span class="likely">{{ "Purpose, confirmed by a person:" if sheet.role_confirmed else "Likely purpose:" }}</span> {% endif %}{{ purpose[sheet.role] }}</p>
+    {%- endif %}
+    <p class="meta">{% if sheet.row_count is not none %}{{ count(sheet.row_count, "row") }}. {% endif %}{{ count(sheet.columns | length, "column") }}. Used by {{ count(sheet.used_by, "other table") }}.</p>
+    {%- if not sheet.is_view %}
+
+    <h3>Key</h3>
+    {%- if sheet.keys %}
+    <ul class="facts">
+      {%- for key in sheet.keys %}
+      <li><code>{{ key.columns | join(", ") }}</code> {{ sure(key.certainty) }}</li>
+      {%- endfor %}
+    </ul>
+    {%- else %}
+    <p>No Key was found.</p>
+    {%- endif %}
+    {%- endif %}
+    {%- if sheet.questions %}
+
+    <h3>Open questions</h3>
+    <ol class="questions">
+      {%- for question in sheet.questions %}
+      <li value="{{ question.number }}"><p>{{ words(question.doubt.question) }}</p>
+        <p class="reason">{{ sentences(question.doubt.reasons) }}</p></li>
+      {%- endfor %}
+    </ol>
+    {%- endif %}
+    {%- if sheet.confirmed %}
+
+    <h3>Known problems</h3>
+    <p class="lede">A person confirmed these.</p>
+    <ul class="facts">
+      {%- for doubt in sheet.confirmed %}
+      <li><code>{{ doubt.subject }}</code> {{ sentences(doubt.reasons) }}</li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+    {%- if not sheet.is_view %}
+
+    <h3>Joins</h3>
+    {%- if sheet.joins %}
+    <ul class="facts joins">
+      {%- for join in sheet.joins %}
+      <li><span><code>{{ join.columns | join(", ") }}</code> {{ "points to" if join.points_out else "is pointed to by" }} {{ link(join.other) }} <code>{{ join.other_columns | join(", ") }}</code></span> {{ sure(join.certainty) }}{% if join.matched %} <span class="reason">{{ join.matched }}</span>{% endif %}</li>
+      {%- endfor %}
+    </ul>
+    {%- else %}
+    <p>No join was found. One may be missing.</p>
+    {%- endif %}
+    {%- endif %}
+
+    <h3>Columns</h3>
+    <ul class="columns">
+      {%- for name, type in sheet.columns %}
+      <li><code>{{ name }}</code> <small>{{ type }}</small></li>
+      {%- endfor %}
+    </ul>
+  </section>
+  {%- endfor %}
+</main>
+</div>
+{{ kit.footer("Schema Archaeologist") }}
+</body>
+</html>

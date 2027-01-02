@@ -27,7 +27,13 @@ from schema_archaeologist.application.catalog import (
 from schema_archaeologist.application.export import export_run
 from schema_archaeologist.application.graph import schema_graph
 from schema_archaeologist.application.ports import DataProbe, NarrationModel, SchemaReader
-from schema_archaeologist.application.report import RunDiff, RunReport, build_report, diff_runs
+from schema_archaeologist.application.report import (
+    RunDiff,
+    RunReport,
+    build_report,
+    diff_runs,
+    run_document,
+)
 from schema_archaeologist.application.verdicts import record_verdict
 from schema_archaeologist.domain.claims import (
     AssetRole,
@@ -79,6 +85,7 @@ from schema_archaeologist.infrastructure.models import load_model
 from schema_archaeologist.infrastructure.probe import DuckDbDataProbe
 from schema_archaeologist.infrastructure.report import (
     write_diff,
+    write_document,
     write_html_report,
     write_json_report,
 )
@@ -210,11 +217,13 @@ __all__ = [
     "rebuildable",
     "record_verdict",
     "render",
+    "run_document",
     "schema_graph",
     "take_snapshot",
     "type_family",
     "validate_on_shadow",
     "write_diff",
+    "write_document",
     "write_evaluation",
     "write_html_report",
     "write_json_report",

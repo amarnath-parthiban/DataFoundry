@@ -1,5 +1,5 @@
 """A run's report, and the diff of two runs' claims: documents built from app state with the
-same models (ticket 010)."""
+same models (ticket 010). And the document about the run's database to send to a colleague."""
 
 from datetime import datetime
 from typing import Literal
@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from schema_archaeologist.application.analysis import get_run
 from schema_archaeologist.application.catalog import Adapters, get_snapshot
+from schema_archaeologist.application.graph import schema_graph
 from schema_archaeologist.application.verdicts import verdicts_for
 from schema_archaeologist.domain.claims import (
     Claim,
@@ -17,6 +18,7 @@ from schema_archaeologist.domain.claims import (
     InferredRelationship,
     diff_claims,
 )
+from schema_archaeologist.domain.document import Document, build_document
 from schema_archaeologist.domain.errors import CatalogError
 from schema_archaeologist.domain.profiles import ColumnProfile
 from schema_archaeologist.domain.runs import AnalysisRun
@@ -117,4 +119,17 @@ def build_report(adapters: Adapters, run_id: UUID) -> RunReport:
             for v in stored
             if v.id in applied
         },
+    )
+
+
+def run_document(adapters: Adapters, run_id: UUID) -> Document:
+    graph = schema_graph(adapters, run_id)
+    report = build_report(adapters, run_id)
+    return build_document(
+        report.source_name,
+        get_snapshot(adapters, graph.snapshot_id).structure,
+        graph,
+        report.run,
+        [*report.claims, *report.undecided],
+        {claim_id: v.decision for claim_id, v in report.verdicts.items()},
     )
