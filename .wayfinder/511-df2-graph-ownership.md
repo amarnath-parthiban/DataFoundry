@@ -19,6 +19,7 @@ Which code owns the graph, and how do the other modules read from it and add to 
 - What import-linter must enforce.
 
 Needs an ADR, which may amend ADR 0004 and ADR 0020.
+- Settled by [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md): pipeline events stay in Pipeline Autopsy, pipelines and contracts wait for Phase 3, and `SchemaGraph` stays at version 1. So no other module has anything to write to it in Phases 0 to 2.
 
 Needs the maintainer's decision: the owner, and whether other modules write.
 

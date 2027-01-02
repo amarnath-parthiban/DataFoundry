@@ -18,6 +18,7 @@ A person's task. The maintainer arranges and holds the conversations; the agent 
 - Then let them try `datafoundry demo`, and watch. This also gives the three outside readers that roadmap item S5.5 still waits for.
 - Ask whether they could run it on a schema of their own, on their own machine, and share only scores or a list of wrong claims.
 - The first trial of a plain document on someone's own database comes after about 100 hours of building ([What fits in Phases 0 to 2](507-df2-scope-and-budget.md)). Ask there whether they miss business entities: 65 hours depend on the answer.
+- Ask in that trial whether they knew a join that DataFoundry missed and wanted to add it. The first version cannot record one ([What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md)).
 
 Record no name, employer, schema or data in this public repository: only the role, what they tried, and what failed.
 

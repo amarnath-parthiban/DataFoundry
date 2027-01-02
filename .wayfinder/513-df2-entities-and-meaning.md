@@ -18,6 +18,7 @@ What does DataFoundry claim about meaning, and how does a person check it?
 - Each claim carries Evidence, rivals, a confidence and an undecided tier, as Keys and Relationships do. What counts as Evidence for a meaning?
 - How a Verdict on an entity works when a later snapshot adds a table.
 - Settled by [What fits in Phases 0 to 2](507-df2-scope-and-budget.md): rules only, 30 hours, built after the first trial. The trial may show that the hours belong elsewhere.
+- Settled by [What the Evidence Graph holds, and where it stops](509-df2-evidence-graph-contents.md): an entity or a meaning enters only as a claim with Evidence that a Verdict can judge. A hand-written description is refused.
 
 Needs the maintainer's decision: what is claimed, and the model's part.
 

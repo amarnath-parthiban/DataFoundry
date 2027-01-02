@@ -2,8 +2,8 @@
 id: "509"
 title: What the Evidence Graph holds, and where it stops
 labels: [wayfinder:grilling]
-status: open
-assignee:
+status: closed
+assignee: Amarnath Parthiban
 parent: "500"
 blocked_by: ["501", "507"]
 ---
@@ -28,3 +28,14 @@ Needs the maintainer's decision: the boundary, and whether it spans sources.
 
 - [Prior art for metadata graphs with history and evidence](501-df2-metadata-graph-prior-art.md)
 - [What fits in Phases 0 to 2](507-df2-scope-and-budget.md)
+
+## Resolution
+
+Decided by the maintainer on 2027-01-01. [ADR 0027](../docs/adr/0027-what-the-evidence-graph-holds.md) has the boundary for all twelve kinds, the reasons and what was turned down. `GLOSSARY.md` has the term.
+
+- **What it is:** everything DataFoundry knows about one DataSource, across its snapshots and runs, read from records that exist. `SchemaGraph` stays at version 1 as the view of one run.
+- **In:** sources, assets with their columns, Keys and Relationships, Evidence, Verdicts, and DataFoundry's own snapshots and runs.
+- **Out:** applications, dashboards, policies, owners, and hand-written descriptions and tags. Pipelines and contracts may join in Phase 3.
+- **New claims:** entities, column meanings and sensitive columns enter only as claims with Evidence, open to a Verdict.
+- **A join a person knows** cannot be added in the first version. The first trial asks whether that is missed. If it is, it goes on the stretch list, and DataFoundry checks the join against the data.
+- **Imports and several sources:** the shape leaves room for both, and neither is built.
